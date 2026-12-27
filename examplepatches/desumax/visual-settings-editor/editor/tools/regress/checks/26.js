@@ -14,7 +14,7 @@ module.exports = [{
   async run() {
     const bad = [], { p, ctx, errors } = await phone();
     try {
-      for (const sec of ["ghost", "danmaku"]) {
+      for (const sec of ["comments", "ambient"]) {
         await p.evaluate(s => { setPicker(false); quickSection(s); }, sec); await p.waitForTimeout(1200);
         for (const step of ["first tap", "second tap"]) {
           const r = await p.evaluate(async () => {
@@ -66,7 +66,7 @@ module.exports = [{
   async run() {
     const { p, ctx, errors } = await phone(); let r;
     try {
-      await p.evaluate(() => { setPicker(false); quickSection("danmaku"); const t = document.querySelector("#list .group > .unit > .row > .side > .lt7[aria-checked=false]"); if (t) t.click(); }); await p.waitForTimeout(2200);
+      await p.evaluate(() => { setPicker(false); quickSection("danmaku"); const t = document.querySelector("#list .mainsw .lt7[aria-checked=false]"); if (t) t.click(); }); await p.waitForTimeout(2200);
       r = await p.evaluate(async () => {
         const w = [...document.querySelectorAll("#list .row:not(.dis) .wheel:not(.off)")][0]; $("scroller").scrollTop += w.getBoundingClientRect().top - 500; await new Promise(y => setTimeout(y, 300));
         const b = w.getBoundingClientRect(); return { rest: [...document.querySelectorAll("#list .wheel .wtrack")].filter(e => getComputedStyle(e).willChange !== "auto").length, x: b.x + b.width / 2, y: b.y + b.height / 2 };

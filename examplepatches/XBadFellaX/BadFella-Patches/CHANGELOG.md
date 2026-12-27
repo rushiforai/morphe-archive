@@ -1,3 +1,67 @@
+## 3.1.0 (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **tickbase:** preserve null-user guard in computeAchievements e78cb97
+* **tickbase:** show Forever and hide trial/purchase UI on My Premium f3c5ffc
+
+### ✨ New Features
+
+* **tickbase:** add one billion XP to Unlock all achievements 211c6e9
+* **tickbase:** add opt-in GmsCore support for push notifications 4778a45
+* **tickbase:** add opt-in Unlock all achievements patch f5535f9
+* **tickbase:** add Tickbase Premium and notification patches 95b694b
+* **tickbase:** enable local Founder badges, crown, and gold icon 3f8e847
+* **tickbase:** hide trial countdown and See Premium button on Account settings 26be55e
+
+## 3.1.0-dev.8 (2026-12-26)
+
+### ✨ New Features
+
+- **Tickbase:** add the opt-in **Tickbase GmsCore support** patch, which delivers push notifications through MicroG.
+
+## 3.1.0-dev.7 (2026-12-26)
+
+### ✨ New Features
+
+- **Tickbase:** the opt-in **Unlock all achievements** patch now also adds one billion XP, which reaches the top level (99).
+
+## 3.1.0-dev.6 (2026-12-26)
+
+### ✨ New Features
+
+- **Tickbase:** add the opt-in **Unlock all achievements** patch.
+
+## 3.1.0-dev.5 (2026-12-26)
+
+### 🐛 Bug Fixes
+
+- **Tickbase:** show **Forever** on the Settings **My Premium** row and **You have Tickbase Premium** without purchase buttons on the **Premium** screen.
+
+## 3.1.0-dev.4 (2026-12-26)
+
+### ✨ New Features
+
+- **Tickbase:** show Tickbase Premium without the trial countdown or See Premium button on signed-in accounts.
+
+## 3.1.0-dev.3 (2026-12-26)
+
+### 🐛 Bug Fixes
+
+- **Tickbase:** guard `premiumSince` in `computeAchievements` when signed out so Settings and Login do not crash.
+
+## 3.1.0-dev.2 (2026-12-26)
+
+### ✨ New Features
+
+- **Tickbase:** enable local Founder crown, Founder badges, and Founder gold app icon.
+
+## 3.1.0-dev.1 (2026-12-26)
+
+### ✨ New Features
+
+- **Tickbase:** support Tickbase 1.6.3 (build 69) with client-side Premium features/limits, PairIP bypass, Expo OTA guard, and Firebase/Play signature notification restoration.
+
 ## 3.0.0 (2026-12-25)
 
 ### ⚠ BREAKING CHANGES
@@ -6,7 +70,7 @@
 
 ### 🐛 Bug Fixes
 
-* **brams:** support keyboard 1.5.44 6a241a6
+* **Brams Keyboard:** support keyboard 1.5.44 6a241a6
 * **build:** compile pinned Morphe dependencies in CI 1150f63
 * keep rolling 2-3 reviewed versions for fast-moving apps f6ed917
 * **linkedin,wisprflow:** support LinkedIn 4.1.1287 and Wispr Flow 2.9.1 36fdabb
@@ -18,7 +82,7 @@
 
 ### ✨ New Features
 
-* **brams:** enable local Brams Pass One entitlement 98770b3
+* **Brams Keyboard:** enable local Brams Pass One entitlement 98770b3
 * **gmscore:** support Morphe MicroG 8.0 (app.morphe.android.gms) 5e3e39e
 * offer only the latest reviewed app versions a6f758c
 * **ticktick:** add GmsCore support for Google Calendar integration 7264a37

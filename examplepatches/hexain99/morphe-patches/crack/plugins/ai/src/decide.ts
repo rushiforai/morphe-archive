@@ -258,19 +258,13 @@ export function createDecide(
 
   return async (state, questions, { credential: id, model: named, timeoutMs, signal }) => {
     const usage: Array<Usage> = [];
-    const failed = (error: AiError): AiResult<AiDecision> => ({
-      ok: false,
-      error,
-      usage,
-      retries: 0,
-    });
     const credential = credentialOf(id);
     if (!credential) {
-      return failed(missingConnection());
+      return { ok: false, error: missingConnection(), usage, retries: 0 };
     }
     const wire = wireOf(credential, named, state, questions);
     if (isError(wire)) {
-      return failed(wire);
+      return { ok: false, error: wire, usage, retries: 0 };
     }
     const { model } = wire;
     const body = JSON.stringify(wire.body);

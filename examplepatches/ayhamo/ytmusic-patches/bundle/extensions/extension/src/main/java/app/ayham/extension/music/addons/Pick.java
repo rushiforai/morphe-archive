@@ -21,7 +21,7 @@ public final class Pick {
     static final int MAX_OPEN_ATMOS = 1;     // Atmos rows opened, ahead of the stereo ones (the phone's switch): 1 + 3 stays in the 5 /stream a minute
     static final double PREFER_SEC = 3;      // rows this close in length go first
     static final double DOWNLOAD_SLACK_SEC = 2;
-    static final double PREVIEW_MAX_SEC = 35, PREVIEW_SONG_SEC = 45;   // (Mornye) a clip this short of a longer song
+    static final double PREVIEW_MAX_SEC = 35, PREVIEW_SONG_SEC = 45;   // a clip this short of a longer song
 
     public static final String LOSSLESS = "LOSSLESS", HIGH = "HIGH", LOW = "LOW";
     /** Quality tiers asked of an addon (Protocol.paramsFor): Hi-Res or CD by name; LOSSLESS is its best. */
@@ -172,7 +172,7 @@ public final class Pick {
 
     /** The rows that are this song, best first (at most max); the others go to refused. */
     private static List<Row> matched(List<Row> usable, TrackMatcher.Target target, Double song, double slack, List<Refusal> refused, int max) {
-        // ISRC first (ours, from Mornye): an equal ISRC is the same recording, whatever the titles say
+        // ISRC first: an equal ISRC is the same recording, whatever the titles say
         String want = isrcOf(target.isrc);
         List<Row> byIsrc = new ArrayList<>(), rest = new ArrayList<>();
         for (Row r : usable) {

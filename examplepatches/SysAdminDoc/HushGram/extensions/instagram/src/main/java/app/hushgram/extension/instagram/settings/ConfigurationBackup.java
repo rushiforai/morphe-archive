@@ -34,10 +34,13 @@ import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.download.SaveFolder;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.direct.HeaderMenu;
+import app.hushgram.extension.instagram.comment.CommentMenuItems;
+import app.hushgram.extension.instagram.comment.SavedComments;
 import app.hushgram.extension.instagram.direct.MessageBox;
 import app.hushgram.extension.instagram.explore.SearchDates;
 import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.instagram.feed.MenuItems;
+import app.hushgram.extension.instagram.feed.PeekItems;
 import app.hushgram.extension.instagram.profile.NotificationKinds;
 import app.hushgram.extension.instagram.profile.ProfileTabs;
 import app.hushgram.extension.instagram.misc.GlassBlur;
@@ -60,11 +63,15 @@ import app.hushgram.extension.shared.settings.preference.AbstractPreferenceFragm
 
 /**
  * A portable, typed settings file. It never reads the host's preferences or private ledgers. Of
- * HushGram's own lists it carries only Saved profiles, under {@link #PROFILES} and only when
- * something is saved, so a file without them still opens in a build from before (#629).
+ * HushGram's own lists it carries only Saved profiles, under {@link #PROFILES}, and Saved comments,
+ * under {@link #COMMENTS} (#1243), each only when something is saved, so a file without them still
+ * opens in a build from before (#629).
  */
 public final class ConfigurationBackup {
-    /** Room for a full Saved profiles list beside the settings. */
+    /**
+     * Room for a full Saved profiles list beside the settings. Saved comments take what's left, the
+     * newest first, so a long list of long comments never makes an export fail.
+     */
     public static final int MAX_BYTES = 1024 * 1024;
     /**
      * Bounds a file's entries, well past the settings a build with every patch has, which passed 512 as
@@ -72,6 +79,7 @@ public final class ConfigurationBackup {
      */
     public static final int MAX_ENTRIES = 1024;
     static final String PROFILES = "profiles";
+    static final String COMMENTS = "comments";
     public static final long UNDO_WINDOW_MS = 10_000;
     /** The ordinary text bound. Selection and blocked-word lists have the larger bound below. */
     static final int MAX_TEXT = 256;
@@ -82,10 +90,12 @@ public final class ConfigurationBackup {
     public static final int MAX_WORDS_TEXT = 4096;
     /**
      * Four values for each setting, which takes three (its entry, type and value), and room for
-     * every saved profile's fields, a few more than this build writes. The only array is the profiles.
+     * every saved profile's fields and every saved comment's, a few more than this build writes. The
+     * only arrays are the two lists and a profile's folders.
      */
     private static final SettingsJson.Limits LIMITS = new SettingsJson.Limits(4,
-            4 * MAX_ENTRIES + 8 * SavedProfiles.MAX_PROFILES, MAX_WORDS_TEXT, SavedProfiles.MAX_PROFILES, MAX_BYTES);
+            4 * MAX_ENTRIES + 8 * SavedProfiles.MAX_PROFILES + 10 * SavedComments.MAX_COMMENTS, MAX_WORDS_TEXT,
+            Math.max(SavedProfiles.MAX_PROFILES, SavedComments.MAX_COMMENTS), MAX_BYTES);
     /**
      * Guards the Undo state below. It's a lock of its own, never the class's: an import holds the class
      * lock from its validation through its disk commit, and the page reads whether Undo is on offer, and
@@ -96,8 +106,17 @@ public final class ConfigurationBackup {
     private static Map<Setting<?>, Object> importedValues;
     private static Map<Setting<?>, Long> importedRevisions;
     private static SavedProfiles.Merged undoProfiles;
+    private static SavedComments.Merged undoComments;
     private static long undoUntil;
     private static long undoId;
+    /**
+     * Settings per account (#1199): the account an import went onto, known once that account is left,
+     * and whether the settings Undo puts back that aren't the same on every account sit in its copy now.
+     */
+    @Nullable private static String undoAccount;
+    private static boolean undoAway;
+    /** In place of a setting's revision: it changed after the import, so Undo keeps it as it is. */
+    private static final long CHANGED = -1;
 
     private ConfigurationBackup() {}
 
@@ -129,16 +148,20 @@ public final class ConfigurationBackup {
         public final Map<Setting<?>, Object> before;
         /** Saved profiles an import added to the list, or an Undo took back off it. */
         public final int profiles;
+        /** Saved comments an import added to the list, or an Undo took back off it (#1243). */
+        public final int comments;
         /** Settings the file didn't name that went back to their defaults (#1091). Not counted in {@link #applied}. */
         public final int reset;
 
-        Result(int applied, int skipped, int held, boolean restart, Map<Setting<?>, Object> before, int profiles, int reset) {
+        Result(int applied, int skipped, int held, boolean restart, Map<Setting<?>, Object> before, int profiles,
+               int comments, int reset) {
             this.applied = applied;
             this.skipped = skipped;
             this.held = held;
             this.restart = restart;
             this.before = Collections.unmodifiableMap(before);
             this.profiles = profiles;
+            this.comments = comments;
             this.reset = reset;
         }
     }
@@ -154,7 +177,8 @@ public final class ConfigurationBackup {
                 || setting == Settings.LOCK_EACH_CHAT || setting == Settings.LOCK_AGAIN || setting == Settings.UNLOCK_WITH
                 || setting.key.startsWith("hushgram_settings_lock") || setting == BaseSettings.PAUSED
                 || setting == BaseSettings.DEBUG || setting == Settings.FONT || setting == Settings.EMOJI_FONT
-                || setting == Settings.STORY_FONTS || setting == Settings.STORY_EMOJI || setting == Settings.NOTO_EMOJI
+                || setting == Settings.STORY_FONTS || setting == Settings.STORY_EMOJI || setting == Settings.IOS_SHARED_POST_FONT
+                || setting == Settings.NOTO_EMOJI
                 || setting == Settings.SETTINGS_HEADER_LOGO || setting == Settings.CHAT_BACKGROUND_PICTURE
                 || setting == Settings.HEADER_PICTURE || setting == Settings.VIEWING_HISTORY_DAYS;
     }
@@ -163,6 +187,9 @@ public final class ConfigurationBackup {
     static Map<String, Setting<?>> eligible() {
         Map<String, Setting<?>> settings = new LinkedHashMap<>();
         for (PatchFamily family : PatchFamily.inThisBuild()) {
+            for (Setting<?> setting : family.switches) settings.put(setting.key, setting);
+        }
+        for (RegisteredFamily family : RegisteredFamily.inThisBuild()) {
             for (Setting<?> setting : family.switches) settings.put(setting.key, setting);
         }
         if (PatchFamily.STORY_RING.inBuild()) {
@@ -180,7 +207,10 @@ public final class ConfigurationBackup {
             settings.put(Settings.UPLOAD_PHOTO_QUALITY.key, Settings.UPLOAD_PHOTO_QUALITY);
             settings.put(Settings.UPLOAD_PHOTO_SIZE.key, Settings.UPLOAD_PHOTO_SIZE);
         }
+        // Speed button on feed videos: its row shows only when the feed player's speed setter was found (#976).
+        if (PatchFamily.feedSpeedButtonInBuild()) settings.put(Settings.FEED_SPEED_BUTTON.key, Settings.FEED_SPEED_BUTTON);
         if (PatchFamily.ROUNDED_POST_CORNERS.inBuild()) settings.put(Settings.ROUNDED_CORNER_SIZE.key, Settings.ROUNDED_CORNER_SIZE);
+        if (PatchFamily.PROFILE_REEL_SORT.inBuild()) settings.put(Settings.PROFILE_LOADED_ORDER.key, Settings.PROFILE_LOADED_ORDER);
         if (PatchFamily.AMBIENT_LIGHT.inBuild()) {
             settings.put(Settings.AMBIENT_LIGHT_SPREAD.key, Settings.AMBIENT_LIGHT_SPREAD);
             settings.put(Settings.AMBIENT_LIGHT_SPEED.key, Settings.AMBIENT_LIGHT_SPEED);
@@ -268,11 +298,13 @@ public final class ConfigurationBackup {
         if (PatchFamily.REEL_SCROLLING.inBuild()) {
             settings.put(Settings.SCROLL_BREAK.key, Settings.SCROLL_BREAK);
             settings.put(Settings.SCROLL_BREAK_LENGTH.key, Settings.SCROLL_BREAK_LENGTH);
+            settings.put(Settings.SCROLL_BREAK_DAILY.key, Settings.SCROLL_BREAK_DAILY);
             settings.put(Settings.REEL_CAP_COUNT.key, Settings.REEL_CAP_COUNT);
             settings.put(Settings.REEL_CAP_BREAK.key, Settings.REEL_CAP_BREAK);
         }
         if (PatchFamily.REEL_DECLUTTER.inBuild()) {
             settings.put(Settings.FRIENDS_TAB_PICKS.key, Settings.FRIENDS_TAB_PICKS);
+            settings.put(Settings.REEL_ROW_LOWER.key, Settings.REEL_ROW_LOWER);
             settings.put(Settings.BURN_IN_GUARD.key, Settings.BURN_IN_GUARD);
             settings.put(Settings.BURN_IN_WAIT.key, Settings.BURN_IN_WAIT);
             settings.put(Settings.BURN_IN_STAY_DIM.key, Settings.BURN_IN_STAY_DIM);
@@ -292,6 +324,12 @@ public final class ConfigurationBackup {
         if (PatchFamily.favoritesFeedInBuild()) settings.put(Settings.FAVORITES_TAB_TARGET.key, Settings.FAVORITES_TAB_TARGET);
         if (PatchFamily.MESSAGE_BOX.inBuild()) settings.put(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key, Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
         if (PatchFamily.ASK_BEFORE_CALL.inBuild()) settings.put(Settings.CHAT_HEADER_MENU.key, Settings.CHAT_HEADER_MENU);
+        if (PatchFamily.ASK_BEFORE_LIKE.inBuild()) settings.put(Settings.HIDDEN_PEEK_ITEMS.key, Settings.HIDDEN_PEEK_ITEMS);
+        if (PatchFamily.COMMENT_COPY.inBuild() || PatchFamily.COMMENT_PHOTO.inBuild()) {
+            settings.put(Settings.HIDDEN_COMMENT_MENU_ITEMS.key, Settings.HIDDEN_COMMENT_MENU_ITEMS);
+        }
+        // Its row shows only where Instagram's favorites can get the GIFs (#1136).
+        if (PatchFamily.commentGifInstagramInBuild()) settings.put(Settings.FAVORITE_GIFS_PLACE.key, Settings.FAVORITE_GIFS_PLACE);
         if (PatchFamily.MENU_ITEMS.inBuild()) {
             settings.put(Settings.HIDDEN_MENU_ITEMS.key, Settings.HIDDEN_MENU_ITEMS);
             settings.put(Settings.MENU_ORDER.key, Settings.MENU_ORDER);
@@ -302,6 +340,9 @@ public final class ConfigurationBackup {
         }
         if (PatchFamily.STORY_TIME.inBuild()) settings.put(Settings.STORY_TIME_MODE.key, Settings.STORY_TIME_MODE);
         if (PatchFamily.STORY_MENTIONS.inBuild()) settings.put(Settings.STORY_MENTIONS_LOOK.key, Settings.STORY_MENTIONS_LOOK);
+        if (PatchFamily.STORY_SEEN.inBuild() && PatchFamily.STORY_DOWNLOAD.inBuild()) {
+            settings.put(Settings.STORY_VIEWS_HIDDEN_FROM.key, Settings.STORY_VIEWS_HIDDEN_FROM);
+        }
         if (PatchFamily.STORY_SEEN.inBuild() || PatchFamily.STORY_DOWNLOAD.inBuild()) {
             settings.put(Settings.STORY_BUTTONS_PLACE.key, Settings.STORY_BUTTONS_PLACE);
         }
@@ -343,6 +384,7 @@ public final class ConfigurationBackup {
         if (PatchFamily.FEED_AUTO_SCROLL.inBuild()) {
             settings.put(Settings.FEED_AUTO_SCROLL_SECONDS.key, Settings.FEED_AUTO_SCROLL_SECONDS);
         }
+        if (PatchFamily.homePostAgeInBuild()) settings.put(Settings.HOME_POST_MAX_DAYS.key, Settings.HOME_POST_MAX_DAYS);
         if (PatchFamily.STORY_SEEK_BAR.inBuild()) {
             settings.put(Settings.STORY_SEEK_BAR_LOOK.key, Settings.STORY_SEEK_BAR_LOOK);
             settings.put(Settings.STORY_SEEK_BAR_POSITION.key, Settings.STORY_SEEK_BAR_POSITION);
@@ -354,7 +396,10 @@ public final class ConfigurationBackup {
             settings.put(Settings.FULL_SCREEN_HIDES.key, Settings.FULL_SCREEN_HIDES);
             settings.put(Settings.REEL_TAB_BAR_GAP.key, Settings.REEL_TAB_BAR_GAP);
         }
-        if (PatchFamily.TAB_BAR_LAYOUT.inBuild()) settings.put(Settings.TAB_BAR_LAYOUT.key, Settings.TAB_BAR_LAYOUT);
+        if (PatchFamily.TAB_BAR_LAYOUT.inBuild()) {
+            settings.put(Settings.TAB_BAR_LAYOUT.key, Settings.TAB_BAR_LAYOUT);
+            settings.put(Settings.DOCKED_TAB_BAR.key, Settings.DOCKED_TAB_BAR);
+        }
         // The Saved long press sits on the Tab bar page, which these patches bring (discussion #988).
         if (PatchFamily.TAB_BAR_LAYOUT.inBuild() || PatchFamily.REELS_TAB.inBuild() || PatchFamily.GLASS_TAB_BAR.inBuild()) {
             settings.put(Settings.SAVED_TAB_TARGET.key, Settings.SAVED_TAB_TARGET);
@@ -384,6 +429,7 @@ public final class ConfigurationBackup {
             settings.put(Settings.GLASS_TAB_BAR_TINT.key, Settings.GLASS_TAB_BAR_TINT);
             settings.put(Settings.GLASS_TAB_BAR_TINT_CUSTOM.key, Settings.GLASS_TAB_BAR_TINT_CUSTOM);
             settings.put(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, Settings.GLASS_TAB_BAR_SIDE_MARGIN);
+            settings.put(Settings.GLASS_TAB_BAR_PILL_SIDE.key, Settings.GLASS_TAB_BAR_PILL_SIDE);
             settings.put(Settings.GLASS_TAB_BAR_SATURATION.key, Settings.GLASS_TAB_BAR_SATURATION);
         }
         if (PatchFamily.SHARED_POST_LOOK.inBuild()) {
@@ -399,6 +445,9 @@ public final class ConfigurationBackup {
         if (PatchFamily.ACCENT_COLOR.inBuild()) {
             settings.put(Settings.ACCENT_HUE.key, Settings.ACCENT_HUE);
             settings.put(Settings.ACCENT_CUSTOM.key, Settings.ACCENT_CUSTOM);
+            settings.put(Settings.ACCENT_TEXT_COLOR.key, Settings.ACCENT_TEXT_COLOR);
+            settings.put(Settings.ACCENT_LINK_COLOR.key, Settings.ACCENT_LINK_COLOR);
+            settings.put(Settings.ACCENT_DIVIDER_COLOR.key, Settings.ACCENT_DIVIDER_COLOR);
         }
         if (PatchFamily.FONT.inBuild()) {
             settings.put(Settings.FONT.key, Settings.FONT);
@@ -465,6 +514,7 @@ public final class ConfigurationBackup {
             settings.put(Settings.DOWNLOAD_CONVERT.key, Settings.DOWNLOAD_CONVERT);
             settings.put(Settings.DOWNLOAD_NO_AV1.key, Settings.DOWNLOAD_NO_AV1);
             settings.put(Settings.DOWNLOAD_NO_HDR.key, Settings.DOWNLOAD_NO_HDR);
+            settings.put(Settings.DOWNLOAD_ORIGINAL_SOUND.key, Settings.DOWNLOAD_ORIGINAL_SOUND);
             settings.put(Settings.SAVE_VIDEOS_AS_MKV.key, Settings.SAVE_VIDEOS_AS_MKV);
             // The switch only. What it remembered stays in DownloadHistory's own file, never exported.
             settings.put(Settings.DOWNLOAD_SKIP_SAVED.key, Settings.DOWNLOAD_SKIP_SAVED);
@@ -479,11 +529,18 @@ public final class ConfigurationBackup {
             // Its row shows only with Save comment photo in the build (#959).
             if (PatchFamily.COMMENT_PHOTO.inBuild()) settings.put(Settings.COMMENT_SAVE_FOLDER.key, Settings.COMMENT_SAVE_FOLDER);
             settings.put(Settings.SAVE_FOLDER_PER_ACCOUNT.key, Settings.SAVE_FOLDER_PER_ACCOUNT);
+            settings.put(Settings.SAVE_ONE_ALBUM.key, Settings.SAVE_ONE_ALBUM);
             settings.put(Settings.SAVE_NAME_BY_POST.key, Settings.SAVE_NAME_BY_POST);
             settings.put(Settings.SAVE_POST_DATE.key, Settings.SAVE_POST_DATE);
             settings.put(Settings.SAVE_PHOTO_METADATA.key, Settings.SAVE_PHOTO_METADATA);
             settings.put(Settings.SAVE_PHOTO_SCRUB.key, Settings.SAVE_PHOTO_SCRUB);
             settings.put(Settings.FILENAME_TEMPLATE.key, Settings.FILENAME_TEMPLATE);
+        }
+        // Its row shows with any download patch, as the Downloads section does (#1259).
+        if (PatchFamily.REEL_DOWNLOAD.inBuild() || PatchFamily.STORY_DOWNLOAD.inBuild()
+                || PatchFamily.VIDEO_DOWNLOAD.inBuild() || PatchFamily.PROFILE_PICTURE.inBuild()
+                || PatchFamily.VOICE_MESSAGE.inBuild() || PatchFamily.DM_MEDIA.inBuild()) {
+            settings.put(Settings.DOWNLOAD_QUIET.key, Settings.DOWNLOAD_QUIET);
         }
         settings.put(BaseSettings.DEBUG.key, BaseSettings.DEBUG);
         settings.put(Settings.NAVIGATION_SETTINGS_TARGET.key, Settings.NAVIGATION_SETTINGS_TARGET);
@@ -492,6 +549,7 @@ public final class ConfigurationBackup {
         // A backup with every way in off still leaves the menu row ({@link SettingsEntry#menuRowLeftOut}).
         settings.put(Settings.SETTINGS_SHORTCUT.key, Settings.SETTINGS_SHORTCUT);
         settings.put(Settings.SETTINGS_LOGO_PRESS.key, Settings.SETTINGS_LOGO_PRESS);
+        settings.put(Settings.PAUSE_SHORTCUT.key, Settings.PAUSE_SHORTCUT);
         settings.put(Settings.CATEGORY_PAGES.key, Settings.CATEGORY_PAGES);
         settings.put(Settings.CATEGORY_OWN_PAGE.key, Settings.CATEGORY_OWN_PAGE);
         settings.put(Settings.CATEGORY_GRID.key, Settings.CATEGORY_GRID);
@@ -508,34 +566,82 @@ public final class ConfigurationBackup {
     }
 
     /**
-     * Export saved choices even during Pause, never the neutral answers the hooks see, and the
-     * saved profiles while Saved profiles is in the build.
+     * Export saved choices even during Pause, never the neutral answers the hooks see, the saved
+     * profiles while Saved profiles is in the build, and the saved comments while Save comments is.
      */
     public static synchronized byte[] export() throws IOException {
+        return export(true);
+    }
+
+    /**
+     * One account's copy for Settings per account (#1199): what {@link #export()} writes, on one
+     * line, without the saved profiles and comments (one list each for every account) and without the settings
+     * {@link #keptByReset} keeps, so the locks, Pause, Debug, fonts and pictures stay the same on
+     * every account.
+     */
+    static synchronized byte[] accountCopy() throws IOException {
+        return export(false);
+    }
+
+    private static byte[] export(boolean file) throws IOException {
         synchronized (Setting.class) {
             try {
                 Map<String, Setting<?>> allowed = eligible();
                 JSONObject values = new JSONObject();
                 for (Setting<?> setting : allowed.values()) {
-                    Object value = setting.savedValue();
-                    values.put(setting.key, new JSONObject().put("type", type(value))
-                            .put("value", value instanceof Enum ? ((Enum<?>) value).name() : value));
+                    if (!file && keptByReset(setting)) continue;
+                    values.put(setting.key, entry(setting.savedValue()));
                 }
                 JSONObject root = new JSONObject().put("project", "HushGram").put("schema", 1).put("settings", values);
+                if (!file) {
+                    byte[] bytes = root.toString().getBytes(StandardCharsets.UTF_8);
+                    if (bytes.length > MAX_BYTES || values.length() > MAX_ENTRIES) throw invalid();
+                    return bytes;
+                }
                 Context context = allowed.containsKey(Settings.SAVED_PROFILES.key) ? Utils.getContext() : null;
                 JSONArray profiles = context == null ? new JSONArray() : SavedProfiles.backup(context, true);
                 if (profiles.length() > 0) root.put(PROFILES, profiles);
+                Context commented = allowed.containsKey(Settings.SAVE_COMMENTS.key) ? Utils.getContext() : null;
+                JSONArray comments = commented == null ? new JSONArray() : SavedComments.backup(commented);
+                if (comments.length() > 0) root.put(COMMENTS, comments);
                 byte[] bytes = root.toString(2).getBytes(StandardCharsets.UTF_8);
                 // Picture addresses are most of a long list, and Instagram stops answering them within days anyway.
                 if (bytes.length > MAX_BYTES && profiles.length() > 0) {
                     bytes = root.put(PROFILES, SavedProfiles.backup(context, false)).toString(2).getBytes(StandardCharsets.UTF_8);
                 }
+                if (bytes.length > MAX_BYTES && comments.length() > 0) bytes = newestCommentsThatFit(root, comments);
                 if (bytes.length > MAX_BYTES || values.length() > MAX_ENTRIES) throw invalid();
                 return bytes;
             } catch (JSONException failure) {
                 throw invalid();
             }
         }
+    }
+
+    /**
+     * [root] with as many of the newest of [comments] as fit {@link #MAX_BYTES}, found by halving, and
+     * none when not even one does. Comments can run to thousands of characters, so a full list of long
+     * ones is bigger than a file may be, and the oldest stay on the phone only.
+     */
+    private static byte[] newestCommentsThatFit(JSONObject root, JSONArray comments) throws JSONException {
+        int fits = 0;
+        int over = comments.length();
+        byte[] best = null;
+        while (fits < over) {
+            int tried = (fits + over + 1) / 2;
+            JSONArray newest = new JSONArray();
+            for (int at = 0; at < tried; at++) newest.put(comments.get(at));
+            byte[] bytes = root.put(COMMENTS, newest).toString(2).getBytes(StandardCharsets.UTF_8);
+            if (bytes.length <= MAX_BYTES) {
+                fits = tried;
+                best = bytes;
+            } else {
+                over = tried - 1;
+            }
+        }
+        if (best != null) return best;
+        root.remove(COMMENTS);
+        return root.toString(2).getBytes(StandardCharsets.UTF_8);
     }
 
     /** Read at most the bound plus one byte; a dishonest provider cannot grow an unbounded buffer. */
@@ -567,9 +673,23 @@ public final class ConfigurationBackup {
 
     /** Rechecks the calling page's permission at the transaction boundary, after file validation. */
     public static synchronized Result restore(byte[] bytes, java.util.function.BooleanSupplier mayCommit) throws IOException {
+        return restore(bytes, mayCommit, true);
+    }
+
+    /**
+     * Puts an account's copy from {@link #accountCopy()} back (#1199) the way a restore does, but
+     * with no Undo on offer and never a saved profile, and the settings {@link #keptByReset} keeps
+     * stay as they are even when the copy names them.
+     */
+    static synchronized Result applyAccountCopy(byte[] bytes) throws IOException {
+        return restore(bytes, () -> true, false);
+    }
+
+    private static Result restore(byte[] bytes, java.util.function.BooleanSupplier mayCommit, boolean file) throws IOException {
         final Map<Setting<?>, Object> updates = new LinkedHashMap<>();
         final Map<String, Setting<?>> allowed = eligible();
         final List<SavedProfiles.Profile> profiles = new ArrayList<>();
+        final List<SavedComments.Saved> comments = new ArrayList<>();
         // Every setting the file has an entry for, taken or not: a skipped one stays as it is.
         final java.util.Set<Setting<?>> named = new java.util.HashSet<>();
         int skipped = 0;
@@ -577,10 +697,12 @@ public final class ConfigurationBackup {
         try {
             JSONObject root = SettingsJson.parseObject(bytes, LIMITS);
             boolean listed = root.has(PROFILES);
-            if (root.length() != (listed ? 4 : 3) || !"HushGram".equals(root.get("project"))
+            boolean commented = root.has(COMMENTS);
+            if (root.length() != 3 + (listed ? 1 : 0) + (commented ? 1 : 0) || !"HushGram".equals(root.get("project"))
                     || !(root.get("schema") instanceof Integer) || root.getInt("schema") != 1
                     || !(root.get("settings") instanceof JSONObject)
-                    || listed && !(root.get(PROFILES) instanceof JSONArray)) throw invalid();
+                    || listed && !(root.get(PROFILES) instanceof JSONArray)
+                    || commented && !(root.get(COMMENTS) instanceof JSONArray)) throw invalid();
             JSONObject values = root.getJSONObject("settings");
             if (values.length() > MAX_ENTRIES) throw invalid();
             for (java.util.Iterator<String> keys = values.keys(); keys.hasNext();) {
@@ -614,6 +736,7 @@ public final class ConfigurationBackup {
                     skipped++;
                     continue;
                 }
+                if (!file && keptByReset(setting)) continue;
                 if (heldByLock(setting)) {
                     // Counted only when the file asked for a change: one matching what's saved changed nothing.
                     if (!value.equals(setting.savedValue())) held++;
@@ -633,35 +756,48 @@ public final class ConfigurationBackup {
                 // An entry that isn't an account is a file of the wrong shape. One the list couldn't
                 // have saved is left out, and so is the whole list without Saved profiles in the build.
                 JSONArray entries = root.getJSONArray(PROFILES);
-                boolean taken = allowed.containsKey(Settings.SAVED_PROFILES.key);
+                boolean taken = file && allowed.containsKey(Settings.SAVED_PROFILES.key);
                 for (int at = 0; at < entries.length(); at++) {
                     if (!(entries.get(at) instanceof JSONObject)) throw invalid();
                     SavedProfiles.Profile profile = taken ? SavedProfiles.fromBackup(entries.getJSONObject(at)) : null;
                     if (profile != null) profiles.add(profile);
                 }
             }
+            if (commented) {
+                // The same for the comments, without Save comments in the build (#1243).
+                JSONArray entries = root.getJSONArray(COMMENTS);
+                boolean taken = file && allowed.containsKey(Settings.SAVE_COMMENTS.key);
+                for (int at = 0; at < entries.length(); at++) {
+                    if (!(entries.get(at) instanceof JSONObject)) throw invalid();
+                    SavedComments.Saved saved = taken ? SavedComments.fromBackup(entries.getJSONObject(at)) : null;
+                    if (saved != null) comments.add(saved);
+                }
+            }
         } catch (JSONException | IllegalArgumentException failure) {
             throw invalid();
         }
-        return commit(updates, allowed, named, profiles, skipped, held, mayCommit);
+        return commit(updates, allowed, named, profiles, comments, skipped, held, mayCommit, file);
     }
 
     /**
      * Reset all settings (#1091): every setting a backup carries goes back to how HushGram comes, as
      * a restore of a file that names none of them would, in one save with Undo. The ones
-     * {@link #keptByReset} keeps stay as they are, and so do saved profiles.
+     * {@link #keptByReset} keeps stay as they are, and so do saved profiles and comments.
      */
     public static synchronized Result resetAll(java.util.function.BooleanSupplier mayCommit) throws IOException {
-        return commit(new LinkedHashMap<>(), eligible(), Collections.emptySet(), Collections.emptyList(), 0, 0, mayCommit);
+        return commit(new LinkedHashMap<>(), eligible(), Collections.emptySet(), Collections.emptyList(),
+                Collections.emptyList(), 0, 0, mayCommit, true);
     }
 
     /**
      * Saves [updates] and, in the same batch, the default of every other setting in [allowed] that
-     * [named] doesn't hold, then offers Undo for all of it.
+     * [named] doesn't hold, then offers Undo for all of it when it's [undoable].
      */
     private static Result commit(Map<Setting<?>, Object> updates, Map<String, Setting<?>> allowed,
                                  java.util.Set<Setting<?>> named, List<SavedProfiles.Profile> profiles,
-                                 int skipped, int held, java.util.function.BooleanSupplier mayCommit) throws IOException {
+                                 List<SavedComments.Saved> comments,
+                                 int skipped, int held, java.util.function.BooleanSupplier mayCommit,
+                                 boolean undoable) throws IOException {
         Context context = Utils.getContext();
         synchronized (Setting.class) {
             requirePermission(mayCommit);
@@ -692,20 +828,24 @@ public final class ConfigurationBackup {
                 }
             }
             if (!before.isEmpty()) {
-                forgetUndo();
+                // An account's copy coming back keeps an import's Undo, which goes with its own account (#1199).
+                if (undoable) forgetUndo();
                 for (var changed : before.entrySet()) AbstractPreferenceFragment.noteRunningValue(changed.getKey(), changed.getValue());
                 try {
                     Setting.saveAll(updates);
                 } catch (Setting.BatchFailed failure) {
-                    if (!failure.restored) offerUndo(before, new SavedProfiles.Merged());
+                    if (!failure.restored && undoable) offerUndo(before, new SavedProfiles.Merged(), new SavedComments.Merged());
                     throw failure;
                 }
             }
-            // The accounts go on the list once the settings are saved, so a save that fails adds none.
+            // The accounts and comments go on their lists once the settings are saved, so a save that fails adds none.
             SavedProfiles.Merged merged = profiles.isEmpty() || context == null
                     ? new SavedProfiles.Merged() : SavedProfiles.merge(context, profiles);
-            if (!before.isEmpty() || !merged.isEmpty()) offerUndo(before, merged);
-            return new Result(updates.size() - reset, skipped, held, restart, before, merged.added.size(), reset);
+            SavedComments.Merged kept = comments.isEmpty() || context == null
+                    ? new SavedComments.Merged() : SavedComments.merge(context, comments);
+            if (undoable && (!before.isEmpty() || !merged.isEmpty() || !kept.isEmpty())) offerUndo(before, merged, kept);
+            return new Result(updates.size() - reset, skipped, held, restart, before, merged.added.size(),
+                    kept.added.size(), reset);
         }
     }
 
@@ -729,6 +869,7 @@ public final class ConfigurationBackup {
         int longest = setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
                 || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
+                || setting == Settings.STORY_VIEWS_HIDDEN_FROM
                 || setting == Settings.HIDDEN_SETTINGS_ROWS
                 || setting == Settings.MUTED_NOTIFICATION_CHANNELS || setting == Settings.HIDDEN_NOTIFICATION_KINDS
                 ? MAX_WORDS_TEXT : MAX_TEXT;
@@ -822,6 +963,10 @@ public final class ConfigurationBackup {
         if (setting == Settings.APP_PROXY_SERVER) return text.equals(AppProxy.normalize(text));
         // The row saves the custom color as #RRGGBB, so a file holds it that way or blank.
         if (setting == Settings.ACCENT_CUSTOM) return text.isEmpty() || text.equals(CustomAccent.normalize(text));
+        // The Text, Link and Divider color rows save the same way (#1223).
+        if (setting == Settings.ACCENT_TEXT_COLOR || setting == Settings.ACCENT_LINK_COLOR || setting == Settings.ACCENT_DIVIDER_COLOR) {
+            return text.isEmpty() || text.equals(CustomAccent.normalize(text));
+        }
         // The Custom ring color rows save the same way (#696).
         if (setting == Settings.STORY_RING_CUSTOM || setting == Settings.STORY_RING_CUSTOM_END) {
             return text.isEmpty() || text.equals(CustomAccent.normalize(text));
@@ -848,6 +993,10 @@ public final class ConfigurationBackup {
         if (setting == Settings.CHAT_HEADER_MENU) return text.equals(HeaderMenu.join(HeaderMenu.parse(text)));
         // The three-dot menu items left out, as the names the list keeps them by with commas between, in the order it lists them.
         if (setting == Settings.HIDDEN_MENU_ITEMS) return text.equals(MenuItems.join(MenuItems.parse(text)));
+        // The comment menu items left out (#1114), by the names its list keeps them by, in the order it lists them.
+        if (setting == Settings.HIDDEN_COMMENT_MENU_ITEMS) return text.equals(CommentMenuItems.join(CommentMenuItems.parse(text)));
+        // The items left out when you hold a grid post (#603), by the names its list keeps them by, in its order.
+        if (setting == Settings.HIDDEN_PEEK_ITEMS) return text.equals(PeekItems.join(PeekItems.parse(text)));
         // Menu order: the posts' and reels' items by those names, then the story menu's each marked story:, in the user's order (#1016).
         if (setting == Settings.MENU_ORDER) {
             return text.equals(MenuItems.joinOrder(MenuItems.postOrder(text), MenuItems.storyOrder(text)));
@@ -870,7 +1019,8 @@ public final class ConfigurationBackup {
         if (setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES
                 || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
-                || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS) {
+                || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
+                || setting == Settings.STORY_VIEWS_HIDDEN_FROM) {
             return blockedWordsAllowed(text);
         }
         // An enum constant name of Instagram's; a name this Instagram lacks keeps its heart.
@@ -932,6 +1082,8 @@ public final class ConfigurationBackup {
             Map<Setting<?>, Object> expected;
             Map<Setting<?>, Long> revisions;
             SavedProfiles.Merged profiles;
+            SavedComments.Merged comments;
+            String away;
             synchronized (UNDO) {
                 // The deadline can pass while the page's permission is checked.
                 if (undoDeadline(token) == 0) return null;
@@ -939,9 +1091,12 @@ public final class ConfigurationBackup {
                 expected = importedValues;
                 revisions = importedRevisions;
                 profiles = undoProfiles;
+                comments = undoComments;
+                away = undoAway ? undoAccount : null;
                 forgetUndo();
             }
             Map<Setting<?>, Object> before = new LinkedHashMap<>();
+            Map<Setting<?>, Object> copied = new LinkedHashMap<>();
             boolean restart = false;
             int skipped = 0;
             int held = 0;
@@ -951,6 +1106,11 @@ public final class ConfigurationBackup {
                 if (heldByLock(setting)) {
                     entries.remove();
                     if (!entry.getValue().equals(setting.savedValue())) held++;
+                } else if (away != null && !keptByReset(setting)) {
+                    // It went with the account the file was imported onto, so it goes back in that account's copy.
+                    entries.remove();
+                    if (revisions.get(setting) == CHANGED) skipped++;
+                    else copied.put(setting, entry.getValue());
                 } else if (revisions.get(setting) != setting.savedRevision()
                         || !expected.get(setting).equals(setting.savedValue())) {
                     entries.remove();
@@ -960,15 +1120,97 @@ public final class ConfigurationBackup {
                     restart |= setting.rebootApp;
                 }
             }
+            // First, so a copy that can't be saved leaves the settings in use as they are.
+            int inCopy = copied.isEmpty() ? 0 : undoInCopy(away, copied, expected);
+            skipped += copied.size() - inCopy;
             for (var changed : before.entrySet()) AbstractPreferenceFragment.noteRunningValue(changed.getKey(), changed.getValue());
             Setting.saveAll(values);
             Context context = Utils.getContext();
             int gone = profiles.isEmpty() || context == null ? 0 : SavedProfiles.takeBack(context, profiles);
-            return new Result(values.size(), skipped, held, restart, before, gone, 0);
+            int unsaved = comments.isEmpty() || context == null ? 0 : SavedComments.takeBack(context, comments);
+            return new Result(values.size() + inCopy, skipped, held, restart, before, gone, unsaved, 0);
         }
     }
 
-    private static void offerUndo(Map<Setting<?>, Object> values, SavedProfiles.Merged profiles) {
+    /**
+     * Puts [values] back in [account]'s copy (#1199), each only while the copy still holds what the
+     * import saved, and answers how many went back. Nothing in use changes, so nothing waits on a restart.
+     */
+    private static int undoInCopy(String account, Map<Setting<?>, Object> values, Map<Setting<?>, Object> expected)
+            throws IOException {
+        String copy = AccountSettings.copyOf(account);
+        if (copy == null) return 0;
+        JSONObject root;
+        JSONObject settings;
+        try {
+            root = SettingsJson.parseObject(copy, LIMITS);
+            settings = root.getJSONObject("settings");
+        } catch (IOException | JSONException unreadable) {
+            // Its account drops a copy this build can't read when it comes back, so there's nothing to put back.
+            return 0;
+        }
+        int restored = 0;
+        try {
+            for (var undone : values.entrySet()) {
+                Setting<?> setting = undone.getKey();
+                JSONObject saved = settings.optJSONObject(setting.key);
+                // One the copy doesn't name goes back to its default when the account comes back.
+                Object now = saved == null ? setting.defaultValue
+                        : accepted(setting, saved.optString("type"), saved.opt("value"));
+                if (!expected.get(setting).equals(now)) continue;
+                settings.put(setting.key, entry(undone.getValue()));
+                restored++;
+            }
+        } catch (JSONException failure) {
+            throw invalid();
+        }
+        if (restored > 0 && !AccountSettings.keepCopy(account, root.toString())) {
+            throw new IOException("Couldn't save the account's settings");
+        }
+        return restored;
+    }
+
+    /**
+     * Settings per account (#1199) has kept the settings in use as [left]'s copy and is about to put
+     * another account's back. An import's Undo goes with the account it went onto: what it puts back
+     * that isn't the same on every account now sits in that copy, and one changed since the import
+     * stays as it is.
+     */
+    static void accountLeft(String left) {
+        synchronized (Setting.class) {
+            synchronized (UNDO) {
+                if (!canUndo() || undoAway) return;
+                undoAccount = left;
+                undoAway = true;
+                for (Setting<?> setting : undoValues.keySet()) {
+                    if (keptByReset(setting)) continue;
+                    if (importedRevisions.get(setting) != setting.savedRevision()
+                            || !importedValues.get(setting).equals(setting.savedValue())) importedRevisions.put(setting, CHANGED);
+                }
+            }
+        }
+    }
+
+    /**
+     * [came]'s copy is in use now (#1199). When the import's Undo went with that account, Undo works on
+     * the settings in use again, counting changes from here, since putting the copy back saved them anew.
+     */
+    static void accountCame(String came) {
+        synchronized (Setting.class) {
+            synchronized (UNDO) {
+                if (!canUndo() || !undoAway || !came.equals(undoAccount)) return;
+                undoAway = false;
+                for (Setting<?> setting : undoValues.keySet()) {
+                    if (keptByReset(setting) || importedRevisions.get(setting) == CHANGED) continue;
+                    importedRevisions.put(setting, importedValues.get(setting).equals(setting.savedValue())
+                            ? setting.savedRevision() : CHANGED);
+                }
+            }
+        }
+    }
+
+    private static void offerUndo(Map<Setting<?>, Object> values, SavedProfiles.Merged profiles,
+                                  SavedComments.Merged comments) {
         Map<Setting<?>, Object> imported = new LinkedHashMap<>();
         Map<Setting<?>, Long> revisions = new LinkedHashMap<>();
         for (Setting<?> setting : values.keySet()) {
@@ -987,6 +1229,9 @@ public final class ConfigurationBackup {
             importedValues = imported;
             importedRevisions = revisions;
             undoProfiles = profiles;
+            undoComments = comments;
+            undoAccount = null;
+            undoAway = false;
             undoId++;
             undoUntil = SystemClock.elapsedRealtime() + timeout;
         }
@@ -999,8 +1244,48 @@ public final class ConfigurationBackup {
             importedValues = null;
             importedRevisions = null;
             undoProfiles = null;
+            undoComments = null;
+            undoAccount = null;
+            undoAway = false;
             undoUntil = 0;
         }
+    }
+
+    /** The root key of Instagram's own mc_overrides.json that holds its experiment overrides. */
+    private static final String EXPERIMENTS = "_qe_overrides_";
+    /** A root key of that file naming one config: its number, a colon and its name, which can be empty. */
+    private static final String CONFIG_LABEL = "[1-9][0-9]{0,6}:[^:]*";
+    /** Room for a whole flags file, which nests one level deeper than a settings file and holds far more. */
+    private static final SettingsJson.Limits FLAGS_LIMITS = new SettingsJson.Limits(5, 65536, 10000, 16384, MAX_BYTES);
+
+    /**
+     * Whether [bytes] is a file of Instagram's flags rather than a settings file, so the settings import
+     * can say so (#825): an override export from HushGram 0.0.13 or older, whose project is
+     * HushGram-overrides, or Instagram's own mc_overrides.json, which holds a list under each config's
+     * label and maybe the experiments' list. HushGram imports neither since its developer options left
+     * in 0.0.14. Never throws.
+     */
+    static boolean isFlagsFile(@Nullable byte[] bytes) {
+        if (bytes == null) return false;
+        try {
+            JSONObject root = SettingsJson.parseObject(bytes, FLAGS_LIMITS);
+            if (root.has("project")) return "HushGram-overrides".equals(root.opt("project"));
+            boolean config = false;
+            for (java.util.Iterator<String> keys = root.keys(); keys.hasNext();) {
+                String label = keys.next();
+                if (!(root.get(label) instanceof JSONArray)) return false;
+                if (label.matches(CONFIG_LABEL)) config = true;
+                else if (!EXPERIMENTS.equals(label)) return false;
+            }
+            return config;
+        } catch (Exception notFlags) {
+            return false;
+        }
+    }
+
+    /** One setting's entry in a file or an account's copy. */
+    private static JSONObject entry(Object value) throws IOException, JSONException {
+        return new JSONObject().put("type", type(value)).put("value", value instanceof Enum ? ((Enum<?>) value).name() : value);
     }
 
     private static String type(Object value) throws IOException {

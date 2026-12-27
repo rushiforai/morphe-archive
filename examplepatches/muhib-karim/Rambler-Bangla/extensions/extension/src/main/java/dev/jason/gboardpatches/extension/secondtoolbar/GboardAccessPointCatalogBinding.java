@@ -9,7 +9,7 @@ import java.util.*;
 import dev.jason.gboardpatches.extension.core.GboardReflect;
 
 /** Target read/dispatch boundary for inspecting registered Gboard Access Points on {@code mwv.h} and triggering via {@code phr#aw(ohe)}. */
-final class GboardAccessPointCatalogBinding {
+public final class GboardAccessPointCatalogBinding {
     private final Class<?> controllerClass, mapClass, descriptorClass, serviceClass;
     private final Field controllerDescriptorMap, descriptorToken, descriptorIconResId, descriptorIconObject, descriptorLabelResId, actionEntries;
     private final Method mapSize, mapValueAt, mapGet, descriptorLabel, descriptorAction, descriptorDisabled, eventFactory, serviceDispatchEvent;
@@ -40,7 +40,7 @@ final class GboardAccessPointCatalogBinding {
         pressActionType = press;
     }
 
-    static GboardAccessPointCatalogBinding resolve(ClassLoader loader) throws ReflectiveOperationException {
+    public static GboardAccessPointCatalogBinding resolve(ClassLoader loader) throws ReflectiveOperationException {
         if (loader == null) throw new IllegalArgumentException("Target classloader required");
         return new GboardAccessPointCatalogBinding(loader);
     }
@@ -50,7 +50,7 @@ final class GboardAccessPointCatalogBinding {
         return (map != null && mapClass.isInstance(map)) ? map : null;
     }
 
-    List<DiscoveredAccessPoint> snapshotCatalog(Object controller, Context context) {
+    public List<DiscoveredAccessPoint> snapshotCatalog(Object controller, Context context) {
         List<DiscoveredAccessPoint> result = new ArrayList<>();
         try {
             Object map = mapFor(controller); if (map == null) return result;
@@ -143,8 +143,8 @@ final class GboardAccessPointCatalogBinding {
         return f;
     }
 
-    static final class DiscoveredAccessPoint {
-        final String token, label, iconResName; final int iconResId, labelResId; final Drawable drawable; final boolean disabled;
+    public static final class DiscoveredAccessPoint {
+        public final String token, label, iconResName; public final int iconResId, labelResId; public final Drawable drawable; public final boolean disabled;
         DiscoveredAccessPoint(String t, String l, int ir, String irn, int lr, Drawable d, boolean dis) {
             token = t; label = l; iconResId = ir; iconResName = irn; labelResId = lr; drawable = d; disabled = dis;
         }

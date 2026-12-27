@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T16:37:10",
-  "description": "## [1.46.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.45.0...v1.46.0) (2026-12-24)\n\n### ✨ New Features\n\n* **mifitness:** add patches for Mi Fitness 3.60.0i ([8d3e5e5](https://github.com/callMeBeyonder/morphe-patches/commit/8d3e5e565a2afeee5ad797b39c926ddb84a27587))",
-  "download_url": "https://github.com/callMeBeyonder/morphe-patches/releases/download/v1.46.0/patches-1.46.0.mpp",
+  "created_at": "2026-12-26T14:48:01",
+  "description": "## [1.47.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.46.0...v1.47.0) (2026-12-26)\n\n### ✨ New Features\n\n* **themovementathlete:** add premium unlock for 1.70.64 ([7d5bb01](https://github.com/callMeBeyonder/morphe-patches/commit/7d5bb01df841eaefbe5bfe49220429c0f934fdce))",
+  "download_url": "https://github.com/callMeBeyonder/morphe-patches/releases/download/v1.47.0/patches-1.47.0.mpp",
   "signature_download_url": "",
-  "version": "1.46.0"
+  "version": "1.47.0"
 }

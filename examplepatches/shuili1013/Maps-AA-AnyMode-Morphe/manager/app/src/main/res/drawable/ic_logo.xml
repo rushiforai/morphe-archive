@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A helmet seen from the front that ends in the point of a map pin; visor and vent are cut out. Drawn for this app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="@color/brand" android:fillType="evenOdd"
+        android:pathData="M54,24 C40,24 29.5,34.5 29.5,47.5 C29.5,62 42,70 54,86 C66,70 78.5,62 78.5,47.5 C78.5,34.5 68,24 54,24 Z M39,41 C48,37 60,37 69,41 C71,42 71.5,44 71,46.5 L69.5,52 C69,54 67.5,55 65.5,55 L42.5,55 C40.5,55 39,54 38.5,52 L37,46.5 C36.5,44 37,42 39,41 Z M48.5,62 L59.5,62 L57,65.5 L51,65.5 Z" />
+</vector>

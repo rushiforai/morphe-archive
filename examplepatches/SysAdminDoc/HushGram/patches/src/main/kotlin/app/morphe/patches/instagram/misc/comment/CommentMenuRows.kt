@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -21,11 +21,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
  * family's own row subtype, factory and callback reader, so neither mistakes the other's rows.
  */
 
-internal fun BytecodePatchContext.validateCommentHook() {
+internal fun validateCommentHook() {
     stub(COMMENT_HOOK.substringBefore("->"), "rows", listOf(LIST, OBJECT, "Landroid/content/Context;"), LIST)
+    stub(COMMENT_ACTIONS, "icon", listOf(OBJECT), "I")
 }
 
-internal fun BytecodePatchContext.validateActionRow(rowType: String, bridge: String) {
+internal fun validateActionRow(rowType: String, bridge: String) {
     stub(bridge, "newRow", listOf(OBJECT), OBJECT)
     stub(bridge, "callback", listOf(OBJECT), OBJECT)
     stub(rowType, "<init>", List(4) { OBJECT }, "V", false)
@@ -35,7 +36,7 @@ internal fun BytecodePatchContext.validateActionRow(rowType: String, bridge: Str
  * The renderer's one call into the extension. The first family in a patch run puts it in, and the
  * second finds it there; the surface they share refused a renderer that already had it.
  */
-internal fun BytecodePatchContext.applyCommentHook(surface: CommentSurface) {
+internal fun applyCommentHook(surface: CommentSurface) {
     val renderer = mutableClassDefBy(surface.renderer.definingClass).methods.single { it.matches(surface.renderer) }
     when (renderer.code().count { it.call()?.toString() == COMMENT_HOOK }) {
         0 -> Unit
@@ -56,10 +57,28 @@ internal fun BytecodePatchContext.applyCommentHook(surface: CommentSurface) {
         $call, $COMMENT_HOOK
         move-result-object v${surface.rows}
     """.trimIndent())
+    surface.icon?.let { applyRowIcon(surface, it) }
+}
+
+/** #1114: the shared hook's icon bridge answers a native row's drawable id, and 0 for anything else. */
+private fun applyRowIcon(surface: CommentSurface, icon: LabelRead) {
+    val row = surface.rowConstructor.definingClass
+    replace(stub(COMMENT_ACTIONS, "icon", listOf(OBJECT), "I"), 2, """
+        instance-of v0, p0, $row
+        if-eqz v0, :none
+        check-cast p0, $row
+        iget-object p0, p0, ${icon.labelField}
+        if-eqz p0, :none
+        iget v0, p0, ${icon.idField}
+        return v0
+        :none
+        const/4 v0, 0x0
+        return v0
+    """)
 }
 
 /** A family's row: a subtype of the native row with the family's icon and label, and its reader. */
-internal fun BytecodePatchContext.applyActionRow(surface: CommentSurface, rowType: String, bridge: String,
+internal fun applyActionRow(surface: CommentSurface, rowType: String, bridge: String,
                                                  icon: Int, label: Int) {
     val row = stub(rowType, "<init>", List(4) { OBJECT }, "V", false)
     val factory = stub(bridge, "newRow", listOf(OBJECT), OBJECT)
@@ -105,7 +124,7 @@ internal fun BytecodePatchContext.applyActionRow(surface: CommentSurface, rowTyp
  * conversion's raw parameter or the copy's source. The first family in a patch run puts it in, and
  * the second finds the field there.
  */
-internal fun BytecodePatchContext.keepRawComment(surface: CommentSurface) {
+internal fun keepRawComment(surface: CommentSurface) {
     val keeping = surface.keeping ?: return
     val model = mutableClassDefBy(surface.selectedType)
     // The class's fields and its instance fields are separate sets: the dex is written from the
@@ -139,24 +158,24 @@ internal fun BytecodePatchContext.keepRawComment(surface: CommentSurface) {
             ":none",
             "return-object v0",
         )
-        wrapper.addInstructionsWithLabels(0, body.joinToString("\n"))
+        wrapper.addInstructions(0, body.joinToString("\n"))
         owner.methods.add(wrapper)
     }
     wrap(keeping.conversion, keeping.rawAt, emptyList())
     for ((copy, from) in keeping.copies) wrap(copy, from, listOf("if-eqz v1, :none", "iget-object v1, v1, $field"))
 }
 
-internal fun BytecodePatchContext.stub(type: String, name: String, parameters: List<String>, returns: String,
+internal fun stub(type: String, name: String, parameters: List<String>, returns: String,
                                        static: Boolean = true) =
     mutableClassDefBy(type).methods.filter { it.name == name && it.parameters() == parameters && it.returnType == returns &&
         AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) == static }
         .singleOrNull() ?: refuse("extension has no unique $name bridge on $type")
 
-internal fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, body: String) {
+internal fun replace(method: MutableMethod, registers: Int, body: String) {
     val replacement = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType,
         method.accessFlags, method.annotations, method.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {
-        addInstructionsWithLabels(0, body.trimIndent())
+        addInstructions(0, body.trimIndent())
     }
     val owner = mutableClassDefBy(method.definingClass)
     owner.methods.remove(method)

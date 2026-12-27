@@ -48,6 +48,7 @@ public final class HistoryTest {
         checks=0;
         String version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;
         boolean v191=version.contains("191"),v226=version.contains("226");
+        int historyMode=(v191||v226)?100:103;
         String rowType=v191?"o.onAdDisplayed$setIcon":v226?"o.Yy2$open":"o.getAvailabilityStatus$r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ";
         String archiveIdField=v191?"h":v226?"g":"b";
         ClassLoader loader=context.getClassLoader();
@@ -60,6 +61,10 @@ public final class HistoryTest {
         Object old=row(type,b,"old",now-8L*86400000),never=row(type,a,"never",0);
         threadId(a1,archiveIdField,1001);threadId(a2,archiveIdField,1002);threadId(b1,archiveIdField,1003);
         threadId(c1,archiveIdField,1004);threadId(old,archiveIdField,1005);threadId(never,archiveIdField,1006);
+        Object customSectionRow=row(type,a,"custom-section",now-6000);
+        threadId(customSectionRow,archiveIdField,1007);
+        check(HiddenDroppedThreads.historyMode(100)==(v191||v226),"History mode 100 is limited to 191/226");
+        check(HiddenDroppedThreads.historyMode(103)==(!v191&&!v226),"History mode 103 is limited to 242");
         List<Object> source=Arrays.asList(a2,b1,c1,a1,old,never);
         String headingType=v191?"o.onAdDisplayed$write":v226?"o.Yy2$ComponentActivity":"o.getAvailabilityStatus$RemoteActionCompatParcelizer";
         Object fiveMinutes=heading(loader,headingType,"5分前"),tenMinutes=heading(loader,headingType,"10分前"),customHeading=heading(loader,headingType,"自分のラベル");
@@ -75,14 +80,22 @@ public final class HistoryTest {
         Map<String,?> beforeOrder=orderPrefs.getAll();
         try {
             orderPrefs.edit().clear().commit();
+            prefs.edit().remove("browsingHistoryDays").commit();
+            BrowsingHistory.initialize(context);
+            check(BrowsingHistory.days()==0,"New installations show browsing history for the full period by default");
             prefs.edit().putBoolean("groupBrowsingHistoryByBoard",true).putInt("browsingHistoryDays",2).commit();
             BrowsingHistory.initialize(context);
-            List<?> result=BrowsingHistory.transform(source,103);
+            List<?> result=BrowsingHistory.transform(source,historyMode);
             check(result.equals(Arrays.asList(a1,a2,b1,c1)),"Native row fields: recency grouping, date filtering: "+result);
             check(source.size()==6 && source.get(0)==a2,"Native input untouched");
-            int historyMode=(v191||v226)?100:103;
+            List<Object> sectionSource=Arrays.asList(fiveMinutes,a2,b1,a1,tenMinutes,c1,customHeading,customSectionRow);
+            List<?> sections=BrowsingHistory.transform(sectionSource,historyMode);
+            check(sections.equals(Arrays.asList(fiveMinutes,a1,a2,b1,tenMinutes,c1,customHeading,customSectionRow)),
+                    "Native relative-time headings survive refresh and board grouping remains within each section");
+            check(sectionSource.get(0)==fiveMinutes&&sectionSource.size()==8,"Heading projection leaves native input untouched");
             if(v191||v226)check(BrowsingHistory.transform(source,102).equals(source),"Non-history thread screen content unchanged");
             else check(BrowsingHistory.transform(source,100).equals(source),"All/favorite screen content unchanged");
+            check(BrowsingHistory.transform(source,v191||v226?103:100).equals(source),"Other version history ID is not intercepted");
             check(BrowsingHistory.transform(source,101).equals(source),"Unread screen unchanged");
             check(BrowsingHistory.transform(source,-101).equals(source),"Reverse unread screen unchanged");
             check(BrowsingHistory.transform(source,102).equals(source),"Thread screen unchanged");
@@ -97,8 +110,7 @@ public final class HistoryTest {
             List<Object> archiveSource=Arrays.asList(archived,sameIdOnOtherBoard);
             List<?> homeThreads=BrowsingHistory.transform(archiveSource,102);
             BrowsingHistory.markArchived(a.toString(),archivedId);
-            BrowsingHistory.refreshVisible(null);
-            check(homeThreads.equals(List.of(sameIdOnOtherBoard)),"Successful archive removes only its thread from visible HOME threads");
+            check(homeThreads.equals(archiveSource),"Previously submitted HOME projection is not mutated");
             check(BrowsingHistory.transform(archiveSource,102).equals(List.of(sameIdOnOtherBoard)),
                     "Stale HOME source cannot restore an archived thread");
             check(containsKey(BrowsingHistory.transform(archiveSource,104),archiveKey),"Archive keeps posting history");
@@ -114,7 +126,7 @@ public final class HistoryTest {
                 List<?> live=BrowsingHistory.transform(cachedSource,historyMode);
                 List<?> otherScreen=BrowsingHistory.transform(cachedSource,102);
                 BrowsingHistory.removeDeletedHistoryThread(a.toString(),deletedId,now);
-                check(live.equals(Arrays.asList(sameIdOtherBoard,b1)),"Deleting a history entry updates its live displayed list");
+                check(live.contains(deleted),"Previously submitted history projection is not mutated");
                 check(otherScreen.contains(deleted),"Deleting history does not remove the row from another HOME screen");
                 check(BrowsingHistory.transform(cachedSource,historyMode).equals(Arrays.asList(sameIdOtherBoard,b1)),
                         "A later refresh cannot restore the deleted entry from a stale source copy");
@@ -123,11 +135,11 @@ public final class HistoryTest {
                 check(BrowsingHistory.transform(reopenedSource,historyMode).contains(reopened),
                         "Reopening the thread adds its newer history entry again");
             }
-            check(BrowsingHistory.transform(source,-103).equals(result),"Signed history sort");
+            check(BrowsingHistory.transform(source,-historyMode).equals(result),"Signed history sort");
             prefs.edit().putInt("browsingHistoryDays",0).commit();
-            check(BrowsingHistory.transform(source,103).equals(Arrays.asList(a1,a2,never,b1,old,c1)),"All-period grouping retains zero-timestamp legacy rows");
+            check(BrowsingHistory.transform(source,historyMode).equals(Arrays.asList(a1,a2,never,b1,old,c1)),"All-period grouping retains zero-timestamp legacy rows");
             prefs.edit().putBoolean("groupBrowsingHistoryByBoard",false).commit();
-            check(BrowsingHistory.transform(source,103).equals(source),"Feature off retains native content");
+            check(BrowsingHistory.transform(source,historyMode).equals(source),"Feature off retains native content");
             prefs.edit().putBoolean("groupBrowsingHistoryByBoard",true).putInt("browsingHistoryDays",2).commit();
             if(v191 || v226) {
                 String listType=v191?"o.onAdDisplayed$setBackgroundResource":"o.Yy2$CheckResult";
@@ -166,7 +178,7 @@ public final class HistoryTest {
                     ((List<?>)nativeRows).remove(0); // Simulate ChMate completing its native swipe removal.
                     BrowsingHistory.nativeHistoryDeleteResult(deleteFragment,0,callbackId,true);
                     List<?> expectedAfterDelete=Arrays.asList(callbackOther,b1);
-                    check(liveDisplay.equals(expectedAfterDelete),"Native 191 deletion immediately updates the visible history copy");
+                    check(liveDisplay.contains(callbackTarget),"Native 191 deletion leaves the submitted projection untouched");
                     check(BrowsingHistory.transform(staleSource,historyMode).equals(expectedAfterDelete),
                             "Native 191 deletion stays removed from stale refresh input");
                     List<?> rememberedHistoryAfter=HiddenDroppedThreads.source(rememberedHistoryWrapper,rememberedHistory);
@@ -192,10 +204,10 @@ public final class HistoryTest {
                 Class<?> options=Class.forName("o.ApiApiOptionsHasAccountOptions",true,loader);
                 Object opt=options.getConstructors()[0].newInstance(1f,0,false,false,false,false,false,false);
                 Constructor<?> ctor=data.getConstructor(List.class,int.class,boolean.class,options,int.class,int.class);
-                Object state=ctor.newInstance(source,2,false,opt,103,0);
+                Object state=ctor.newInstance(source,2,false,opt,historyMode,0);
                 check(((List<?>)field(state,"a").get(state)).equals(result),"242 native AdapterData constructor connected");
-                check(((Integer)field(state,"b").get(state))==103,"242 mode retained");
-                for(int mode:new int[]{101,-101,102,104,105,106,107}) {
+                check(((Integer)field(state,"b").get(state))==historyMode,"242 mode retained");
+                for(int mode:new int[]{100,101,-101,102,104,105,106,107}) {
                     for(int sort=0;sort<5;sort++) {
                         List<Object> ordered=new ArrayList<>(source);
                         if((sort&1)!=0)Collections.reverse(ordered);

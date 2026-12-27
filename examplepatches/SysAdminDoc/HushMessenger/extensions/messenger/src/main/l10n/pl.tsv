@@ -179,6 +179,7 @@ call_captions_shown_title	Pokazuj napisy w języku
 call_captions_shown_hint	Napisy są tłumaczone na telefonie na ten język. Lista pokazuje to, co według telefonu potrafi zrobić, a ostatni wiersz otwiera wszystkie inne znane mu języki.
 call_captions_phone_language	Język telefonu (%1$s)
 call_captions_detect	Wykryj język
+call_captions_detect_needs_two	Aby napisy rozpoznawały język rozmówcy, telefon potrzebuje dwóch z tych języków. Wybierz jeden oznaczony do pobrania, a potem otwórz tę listę ponownie, by znaleźć Wykryj język.
 call_captions_untranslated_choice	Tak, jak mówią, bez tłumaczenia
 call_captions_loading	Sprawdzam, co ma Twój telefon
 call_captions_download	%1$s (najpierw pobieranie)
@@ -208,6 +209,8 @@ local_pin_kept	Przypięty na tym telefonie
 local_pin_removed	Odpięty
 pinned_chats_by_activity	Sortuj przypięte czaty według ostatniej wiadomości
 pinned_chats_by_activity_help	Układa przypięte czaty według ich ostatniej wiadomości, od najnowszej, zarówno te, które trzyma Messenger, jak i te przypięte na tym telefonie. Pozostałe czaty zostają na swoim miejscu. Działa też przy wyłączonej opcji Przypinaj więcej czatów i wtedy układa te, które trzyma Messenger.
+exact_time_full	Zawsze pokazuj datę i godzinę
+exact_time_full_help	Każdy czat na liście pokazuje datę z rokiem i godzinę ostatniej wiadomości, w kolejności daty używanej przez telefon, zamiast samej godziny dla dzisiejszych i dnia tygodnia dla tego tygodnia. Zajmuje więcej miejsca, więc widać mniej ostatniej wiadomości.
 hidden_chats_hide	Ukryj na liście czatów
 hidden_chats_show	Pokaż na liście czatów
 hidden_chats_hidden	Ukryty na Twojej liście czatów
@@ -593,6 +596,16 @@ tab_badges_keep_menu	Zostaw plakietkę Menu
 tab_badges_keep_facebook	Zostaw plakietkę przycisku Facebook
 experimental	Eksperymentalne
 new_setting	Nowe
+new_setting_mark	Oznaczaj nowe ustawienia
+new_setting_mark_off	Wyłączone
+new_setting_mark_visit	Dopóki nie opuszczę strony
+new_setting_mark_3d	3 dni
+new_setting_mark_7d	7 dni
+new_setting_mark_help_off	Ustawienia dodane w aktualizacji nie dostają kropki.
+new_setting_mark_help_visit	Kropka oznacza każde ustawienie dodane w aktualizacji, dopóki nie opuścisz jego strony.
+new_setting_mark_help_days	Kropka oznacza każde ustawienie dodane w aktualizacji przez %1$s od pierwszego otwarcia jego strony.
+new_setting_mark_hint	Wybierz, jak długo kropka zostaje przy każdym ustawieniu dodanym w aktualizacji.
+new_setting_mark_picked	Nowe ustawienia: %1$s
 choice_on	%s: włączone
 choice_off	%s: wyłączone
 appearance	Wygląd

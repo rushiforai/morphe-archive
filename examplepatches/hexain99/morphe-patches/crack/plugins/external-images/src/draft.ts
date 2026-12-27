@@ -157,24 +157,10 @@ export function checkDraft(
     examples.length && !examples.some((url) => /%20|\+/.test(url))
       ? listCodes(setup).filter((code) => /\s/.test(code))
       : [];
-  const known = { examples, unsourced, spaced };
   if (
     !expansion.ok &&
-    expansion.problems.every((problem) => problem.param && unfilled.includes(problem.param))
+    !expansion.problems.every((problem) => problem.param && unfilled.includes(problem.param))
   ) {
-    return {
-      ok: true,
-      check: {
-        setup,
-        unfilled,
-        count: 0,
-        missing: [...urls],
-        examplesMissing: examples,
-        ...known,
-      },
-    };
-  }
-  if (!expansion.ok) {
     return {
       ok: false,
       reason: expansion.problems
@@ -182,18 +168,19 @@ export function checkDraft(
         .join(' '),
     };
   }
-  const made = new Set(
-    expansion.gallery.groups.flatMap((group) => group.images.map((image) => image.url)),
-  );
+  const { count, groups } = expansion.ok ? expansion.gallery : { count: 0, groups: [] };
+  const made = new Set(groups.flatMap((group) => group.images.map((image) => image.url)));
   return {
     ok: true,
     check: {
       setup,
       unfilled,
-      count: expansion.gallery.count,
+      count,
       missing: urls.filter((url) => !made.has(url)),
+      examples,
       examplesMissing: examples.filter((url) => !made.has(url)),
-      ...known,
+      unsourced,
+      spaced,
     },
   };
 }

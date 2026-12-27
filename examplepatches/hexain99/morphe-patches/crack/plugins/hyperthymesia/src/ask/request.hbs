@@ -10,6 +10,7 @@ The kinds:
 - "state": what holds now: who holds a thing, where something is, how one feels about another, or a promise's phase.
 - "report": what a character said happened, which the story did not show. It may be false.
 - "rule": what the player wrote about the story's world.
+A fact with list=player or list=on goes to the story's writer with every message, because the player or the model that learns the chat put it on that list. list=removed and list=off are facts they took off it or left out.
 
 Look up what FACTS does not settle. {{#if facts.length < total}}Call search with the words a stored fact would use, and list to go through every fact by its title. {{/if}}Call read for facts with those they link to, messages for the full story messages a fact was learned from, history for how given facts came to say what they say and when, and changes for what was lately learned, edited, deleted, or taken back. Messages have numbers, counted from the chat's first. A recorded time is when the phone stored the change, not a time in the story. Look up everything you need in as few calls as you can, because the player pays for each request, and answer without a call when you already have what you need. FACTS says only what holds now, without when or from what message, so when the question asks when, since when, from whom, or how something changed, call history for those facts before you answer. When the story gives no time of its own, say at which message it happened.
 

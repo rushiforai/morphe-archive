@@ -215,11 +215,11 @@ final class InlineMediaPlayer {
         return false;
     }
 
-    /** Returns true when inline timeline videos should start muted (defaults to true). */
+    /** Returns true when inline timeline videos should start muted (defaults to false). */
     static boolean startVideoMuted(Context context) {
-        if (context == null) return true;
+        if (context == null) return false;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return prefs.getBoolean("startVideoMuted", true);
+        return prefs.getBoolean("startVideoMuted", false);
     }
 
     /**

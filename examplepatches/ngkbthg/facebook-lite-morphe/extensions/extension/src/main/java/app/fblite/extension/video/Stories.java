@@ -282,7 +282,7 @@ final class Stories {
     }
 
     /**
-     * Texts of one view: a TextView's text, texts of text components the view holds (method AHV) and plain string
+     * Texts of one view: a TextView's text, texts of text components the view holds (method AJh) and plain string
      * fields of the view and the app objects below it. Component parents are not followed, or the whole screen's
      * texts would be reached.
      */
@@ -321,8 +321,8 @@ final class Stories {
                     continue;
                 }
                 for (Field f : fields) {
-                    // A19 is the parent link of the app's components.
-                    if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getName().equals("A19")) continue;
+                    // A1A is the parent link of the app's components.
+                    if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getName().equals("A1A")) continue;
                     Object value;
                     try {
                         f.setAccessible(true);

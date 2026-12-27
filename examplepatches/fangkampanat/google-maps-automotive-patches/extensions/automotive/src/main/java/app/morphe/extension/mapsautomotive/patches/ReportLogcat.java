@@ -39,7 +39,7 @@ final class ReportLogcat {
     private static final Pattern EPOCH = Pattern.compile("^\\s*(\\d+)\\.(\\d{3})\\s+(\\d+)\\s+(\\d+)\\s+([VDIWEFA])\\s(.*?)\\s*:(?: (.*))?$");
     private static final Pattern SIGNAL_PROCESS = Pattern.compile("pid (\\d+) \\((.*)\\)\\s*$");
     private static final Pattern SIGNAL_THREAD = Pattern.compile(" in tid \\d+ \\((.*?)\\), pid ");
-    // "pid: 123, tid: 456, name: RenderThread  >>> app.morphe.android.apps.maps.automotive <<<"
+    // "pid: 123, tid: 456, name: RenderThread  >>> com.google.android.apps.maps <<<"
     private static final Pattern TOMBSTONE_PROCESS = Pattern.compile(">>> (\\S+) <<<");
     private static final Pattern TOMBSTONE_THREAD = Pattern.compile("name: (.*?)\\s+>>> ");
     // Numbers in a message, so "Invalid ID 0x0000002a." and "Invalid ID 0x00000028." count as one message.
@@ -67,7 +67,7 @@ final class ReportLogcat {
     /** A native crash found in the crash log buffer. */
     static final class NativeCrash {
         final long time;
-        /** The libc line, such as "Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 123 (main), pid 123 (maps.automotive)". */
+        /** The libc line, such as "Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 123 (main), pid 123 (droid.apps.maps)". */
         final String signal;
         /** The full process name from the tombstone, else the short name from the signal line. */
         final String process, thread;

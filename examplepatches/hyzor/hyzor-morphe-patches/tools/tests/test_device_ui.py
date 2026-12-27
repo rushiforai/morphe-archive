@@ -1,0 +1,143 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import device_test as dt  # noqa: E402
+import device_ui as du  # noqa: E402
+from check_updates import discover_apps  # noqa: E402
+
+APP = "com.example.app"
+
+
+def node(text="", id="", bounds="[0,0][100,100]", package=APP):
+    return (
+        f'<node text="{text}" content-desc="" resource-id="{package}:id/{id}" '
+        f'package="{package}" bounds="{bounds}"/>'
+    )
+
+
+class FakeDevice:
+    """Shows one screen, or the next one after every swipe, and remembers the taps."""
+
+    def __init__(self, *screens):
+        self.screens = list(screens)
+        self.taps = []
+
+    def shell(self, *command):
+        if command[:2] == ("uiautomator", "dump"):
+            return "UI hierchary dumped to: x"
+        if command[0] == "cat":
+            return f"<hierarchy>{self.screens[0]}</hierarchy>"
+        if command == ("wm", "size"):
+            return "Physical size: 1080x2400"
+        if command == ("wm", "density"):
+            return "Physical density: 420"
+        if command[1] == "swipe" and len(self.screens) > 1:
+            self.screens.pop(0)
+        if command[1] == "tap":
+            self.taps.append(tuple(map(int, command[2:])))
+        return ""
+
+    def screenshot(self, path):
+        pass
+
+
+@mock.patch("time.sleep", lambda _: None)
+class UiTest(unittest.TestCase):
+    def ui(self, *screens):
+        self.device = FakeDevice(*screens)
+        return du.Ui(self.device, APP, Path())
+
+    def test_taps_the_middle_of_a_text_or_id(self):
+        ui = self.ui(node("Settings", "menu", "[0,100][200,300]"))
+        ui.tap("settings")
+        ui.tap("#menu")
+        self.assertEqual(self.device.taps, [(100, 200), (100, 200)])
+
+    def test_a_missing_element_means_the_flow_changed(self):
+        ui = self.ui(node("Something new"))
+        with mock.patch.object(du.Ui.find, "__defaults__", (0,)):
+            with self.assertRaisesRegex(du.FlowChanged, "Something new"):
+                ui.tap("Settings")
+        self.assertEqual(self.device.taps, [])
+
+    def test_never_taps_another_app(self):
+        ui = self.ui(node("Settings", package="com.other"))
+        with self.assertRaisesRegex(du.FlowChanged, "com.other"):
+            ui.tap("Settings")
+        with self.assertRaises(du.FlowChanged):
+            ui.tap_at(0.5, 0.5)
+        self.assertEqual(self.device.taps, [])
+
+    def test_scrolls_a_row_out_from_under_the_navigation_bar(self):
+        ui = self.ui(
+            node("FTP Server", bounds="[0,2340][100,2380]"),
+            node("FTP Server", bounds="[0,1500][100,1600]"),
+        )
+        ui.tap("FTP Server")
+        self.assertEqual(self.device.taps, [(50, 1550)])
+
+    def test_a_button_just_above_the_navigation_bar_is_tapped_in_place(self):
+        ui = self.ui(node("Start", bounds="[0,2139][100,2264]"), node("Scrolled"))
+        ui.tap("Start")
+        self.assertEqual(self.device.taps, [(50, 2201)])
+
+    def test_a_failed_check_does_not_stop_the_flow(self):
+        ui = self.ui(node("Free plan"))
+        ui.check("Pro badge", ui.find("#pro_badge", timeout=0), "no badge")
+        ui.check("plan shown", ui.find("Free plan"), "no plan")
+        self.assertEqual([passed for _, passed, _ in ui.results], [False, True])
+
+
+class ExitCodeTest(unittest.TestCase):
+    """Runs the whole test with a fake device and flow."""
+
+    def exit_code(self, flow, log="", **settings):
+        device = mock.Mock(**{
+            "package_dump.return_value": "versionName=1.0\n",
+            "log_since.return_value": log,
+            "in_foreground.return_value": True,
+        })
+        with (
+            mock.patch.object(dt, "read_apk", return_value=dt.Apk(APP, "1.0", False)),
+            mock.patch.object(dt, "load_flow", return_value=SimpleNamespace(run=flow, __file__="flow.py", **settings)),
+            mock.patch.object(dt, "evidence_dir", return_value=self.directory),
+            mock.patch("builtins.print"),
+        ):
+            return dt.test(self.directory / "app.apk", device, False, 0)
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name)
+
+    def test_tells_a_broken_patch_from_a_changed_flow(self):
+        def changed(ui):
+            raise du.FlowChanged("no 'Settings'")
+
+        self.assertEqual(self.exit_code(lambda ui: None), 0)
+        self.assertEqual(self.exit_code(lambda ui: ui.check("VIP", False, "gone")), 1)
+        self.assertEqual(self.exit_code(changed), 3)
+
+    def test_a_missing_analytics_flag_fails_when_the_flow_expects_it(self):
+        self.assertEqual(self.exit_code(lambda ui: None, DISABLES_ANALYTICS=True), 1)
+
+    def test_a_crash_fails_the_test(self):
+        log = f"E AndroidRuntime: Process: {APP}, PID: 1"
+        self.assertEqual(self.exit_code(lambda ui: None, log), 1)
+
+
+class FlowModulesTest(unittest.TestCase):
+    def test_every_flow_belongs_to_an_app(self):
+        packages = {app.folder: app.package for app in discover_apps()}
+        for path in (Path(dt.__file__).parent / "device_flows").glob("[!_]*.py"):
+            self.assertIn(path.stem, packages)
+            self.assertTrue(callable(dt.load_flow(packages[path.stem]).run))
+
+
+if __name__ == "__main__":
+    unittest.main()

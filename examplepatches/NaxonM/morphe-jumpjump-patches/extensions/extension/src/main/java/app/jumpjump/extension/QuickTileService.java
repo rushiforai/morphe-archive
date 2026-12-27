@@ -66,8 +66,19 @@ public final class QuickTileService extends TileService {
         tile.updateTile();
     }
 
+    private String tileText(String key, String fallback) {
+        try {
+            return new ModCopy(this).text(key);
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
     private void syncTile(boolean active) {
-        syncTileState(active ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE, active ? "Connected" : "Disconnected");
+        syncTileState(
+                active ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE,
+                active ? tileText("qs_connected", "Connected") : tileText("qs_disconnected", "Disconnected")
+        );
     }
 
     private void scheduleConnectVerification() {
@@ -149,7 +160,7 @@ public final class QuickTileService extends TileService {
                     } else {
                         startService(serviceIntent);
                     }
-                    syncTileState(Tile.STATE_ACTIVE, "Connecting...");
+                    syncTileState(Tile.STATE_ACTIVE, tileText("qs_connecting", "Connecting…"));
                     scheduleConnectVerification();
                     return;
                 } catch (Exception e) {

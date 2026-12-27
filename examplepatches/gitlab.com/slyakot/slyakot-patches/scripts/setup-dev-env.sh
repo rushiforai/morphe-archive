@@ -148,6 +148,14 @@ install_tools() {
     download "https://github.com/EFForg/apkeep/releases/download/$APKEEP_VERSION/apkeep-x86_64-unknown-linux-gnu" "$TOOLS/apkeep/apkeep"
     chmod +x "$TOOLS/apkeep/apkeep"
   fi
+
+  if [[ ! -x "$TOOLS/ffmpeg/ffmpeg" ]]; then
+    log "Downloading static ffmpeg (with libx264)"
+    download "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz" "$tmp/ffmpeg.tar.xz"
+    rm -rf "$TOOLS/ffmpeg" && mkdir -p "$TOOLS/ffmpeg"
+    tar -xJf "$tmp/ffmpeg.tar.xz" -C "$TOOLS/ffmpeg" --strip-components=1
+    chmod +x "$TOOLS/ffmpeg/ffmpeg" "$TOOLS/ffmpeg/ffprobe"
+  fi
 }
 
 # Writes a wrapper to ~/.local/bin, never replacing a command this script did not write.
@@ -180,6 +188,8 @@ write_wrappers() {
   wrap rg "\"$TOOLS/ripgrep/rg\""
   wrap fd "\"$TOOLS/fd/fd\""
   wrap apkeep "\"$TOOLS/apkeep/apkeep\""
+  wrap ffmpeg "\"$TOOLS/ffmpeg/ffmpeg\""
+  wrap ffprobe "\"$TOOLS/ffmpeg/ffprobe\""
 }
 
 write_local_properties() {
@@ -205,7 +215,7 @@ setup_gitlab_auth() {
 status() {
   local missing=0 t
   printf '\nToolchain (%s):\n' "$TOOLS"
-  for t in java adb aapt2 apksigner zipalign d8 apktool apkeditor jadx morphe-desktop glab rg fd apkeep; do
+  for t in java adb aapt2 apksigner zipalign d8 apktool apkeditor jadx morphe-desktop glab rg fd apkeep ffmpeg; do
     if command -v "$t" >/dev/null 2>&1 && [[ -x "$(command -v "$t")" ]]; then
       printf '  %-15s ok\n' "$t"
     else

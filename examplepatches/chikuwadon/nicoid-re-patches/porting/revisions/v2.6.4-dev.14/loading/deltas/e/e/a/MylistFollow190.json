@@ -1,0 +1,10 @@
+[
+  [
+    922,
+    922,
+    [
+      "    invoke-static/range {v7 .. v7}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ]
+]

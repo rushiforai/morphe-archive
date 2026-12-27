@@ -7,18 +7,22 @@ package app.hushgram.extension.instagram.reels;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -152,6 +156,7 @@ public final class FullScreenBars {
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
     private static Teller teller = FullScreenBars::tellHeights;
     static final String COUNT_KEYBOARD = "kept the navigation bar's space for the keyboard";
+    static final String COUNT_NO_PHANTOM_KEYBOARD = "kept a hidden bar from reading as the keyboard";
     private static Keyboard keyboard = FullScreenBars::keyboardInFront;
     /** The camera cutout's height a test gave the window, or -1 for the window's own. */
     private static int cutoutTop = -1;
@@ -299,7 +304,7 @@ public final class FullScreenBars {
      */
     public static boolean exploreSelected(View decor) {
         View viewer = find(decor, VIEWER);
-        if (viewer != null && fills(viewer, decor)) return false;
+        if (viewer != null && anyCovers(decor, VIEWER, FILL_SHARE)) return false;
         return SEARCH_TAB.equals(selectedTab(decor));
     }
 
@@ -326,7 +331,8 @@ public final class FullScreenBars {
      */
     static Screen screenOf(View decor) {
         View viewer = find(decor, VIEWER);
-        if (viewer != null && fills(viewer, decor)) return Screen.REELS;
+        // Any viewer: the Reels tab's stays in the window hidden behind a reel opened from Saved (#1090).
+        if (viewer != null && anyCovers(decor, VIEWER, FILL_SHARE)) return Screen.REELS;
         if (anyCovers(decor, STORY_VIEWER, FILL_SHARE)) return Screen.STORIES;
         if (messagesShowing(decor)) return Screen.MESSAGES;
         String tab = selectedTab(decor);
@@ -559,10 +565,53 @@ public final class FullScreenBars {
      * or the one it last offered while HushGram hides the bar. 0 on a phone with no navigation bar. Only a
      * window that reports no bar asks, and the front window's insets can't tell that Samsung from the top
      * half of a split screen, so they don't decide here: the hidden bar's height is the lift when "Remove
-     * the empty space at the bottom" is left out and Instagram's guess is 0.
+     * the empty space at the bottom" is left out and Instagram's guess is 0. Where the window ends tells
+     * them apart ({@link #unreportedNavHeight(View)}).
      */
     public static int unreportedNavHeight() {
         return Math.max(BottomSpace.guessedHeight(), hiddenNavHeight(0));
+    }
+
+    /**
+     * {@link #unreportedNavHeight()} for [view]'s window, kept only where the window reaches the foot of the
+     * screen. The top half of a split screen or a pop-up window ends above it, with no navigation bar under it,
+     * and reports none just like the Samsung of #633, so it keeps no room for one. A window or a screen that
+     * can't be read counts as reaching it, as every window did before.
+     */
+    public static int unreportedNavHeight(@Nullable View view) {
+        return unreportedNavHeight(windowFoot(view), screenFoot(view));
+    }
+
+    /**
+     * {@link #unreportedNavHeight()} where the window's foot [windowFoot] reaches the screen's foot [screenFoot],
+     * both on the screen, and 0 where it sits above it. A foot below 1 is one that couldn't be read.
+     */
+    static int unreportedNavHeight(int windowFoot, int screenFoot) {
+        return windowFoot > 0 && screenFoot > 0 && windowFoot < screenFoot ? 0 : unreportedNavHeight();
+    }
+
+    /** Where [view]'s window ends on the screen, or 0 when it can't be told. */
+    private static int windowFoot(@Nullable View view) {
+        View root = view == null ? null : view.getRootView();
+        if (root == null || !root.isAttachedToWindow() || root.getHeight() <= 0) return 0;
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        return at[1] + root.getHeight();
+    }
+
+    /** Where the screen [view] shows on ends, the most room a window there can have, or 0 when it can't be told. */
+    @SuppressWarnings("deprecation")
+    private static int screenFoot(@Nullable View view) {
+        if (view == null) return 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowManager manager = view.getContext().getSystemService(WindowManager.class);
+            return manager == null ? 0 : manager.getMaximumWindowMetrics().getBounds().bottom;
+        }
+        Display display = view.getDisplay();
+        if (display == null) return 0;
+        Point size = new Point();
+        display.getRealSize(size);
+        return size.y;
     }
 
     /**
@@ -594,13 +643,48 @@ public final class FullScreenBars {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private static boolean keyboardInFront() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false;
         Activity activity = resumed.get();
         if (activity == null) activity = GlassTabBar.activityInFront();
         Window window = activity == null ? null : activity.getWindow();
-        WindowInsets insets = window == null ? null : window.getDecorView().getRootWindowInsets();
-        return insets != null && insets.isVisible(WindowInsets.Type.ime());
+        View decor = window == null ? null : window.getDecorView();
+        WindowInsets insets = decor == null ? null : decor.getRootWindowInsets();
+        if (insets == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return insets.isVisible(WindowInsets.Type.ime());
+        return keyboardBelow(insets.getSystemWindowInsetBottom(), insets.getStableInsetBottom(), decor.getHeight());
+    }
+
+    /**
+     * Whether a keyboard takes the bottom of a window [height] tall, on Android 9 and 10, whose insets have no
+     * keyboard of their own: the window's bottom inset, [system], then holds the keyboard's height over the
+     * navigation bar's, which its stable inset, [stable], holds alone. Seen as never up there, the keyboard left
+     * the 0 answered for a hidden bar or a floating pill in place, and a message or reply box sat a navigation
+     * bar's height low, behind the keys (#1121). A gap of a seventh of the window or less isn't a keyboard.
+     */
+    static boolean keyboardBelow(int system, int stable, int height) {
+        return height > 0 && system - Math.max(0, stable) > height / 7;
+    }
+
+    /**
+     * Called by Instagram's older keyboard watcher with the keyboard height it's about to tell its screens
+     * (#1155). The watcher works the height out from the window's size less the bars it sees, and a bar
+     * HushGram hides isn't seen, so with no keyboard up it still told the reply bar of a reel opened from a
+     * chat that one was up. The reel then stayed dimmed under a shade that took every tap. A height of a
+     * seventh of the screen or less, while a bar is hidden and no keyboard shows, is told as 0. If anything
+     * throws, the height goes through as it came.
+     */
+    public static int keyboardHeight(int height) {
+        try {
+            if (height <= 0 || height > Resources.getSystem().getDisplayMetrics().heightPixels / 7) return height;
+            if (!anyHidden(false) && !anyHidden(true)) return height;
+            if (keyboard.shown()) return height;
+            HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_NO_PHANTOM_KEYBOARD);
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "keyboard height", failure);
+            return height;
+        }
     }
 
     /**

@@ -23,9 +23,9 @@ import org.w3c.dom.Element
  * Firebase and Google Analytics initialisation flags. Keys ending in `_deactivated` use
  * inverted semantics (true = off); the rest are direct (false = off).
  *
- * 2.34.0.8791 ships none of these keys, so all of them are added. The app calls
+ * 2.34.1.8988 ships none of these keys, so all of them are added. The app calls
  * `FirebaseAnalytics.getInstance` and logs screen views and user properties through its own
- * facade (`b95`/`rm`), so the flags are what turn the measurement into no-ops.
+ * facade (`wi5`/`fn`), so the flags are what turn the measurement into no-ops.
  */
 private val FORCE_OFF_KEYS = listOf(
     "firebase_data_collection_default_enabled" to "false",
@@ -48,7 +48,7 @@ private val FORCE_OFF_KEYS = listOf(
  * Permissions that exist only for advertising-ID access or Play install attribution.
  *
  * `BILLING` and `INTERNET` are untouched: the premium purchase and the app's own sync keep
- * working. All five are declared in 2.34.0.8791 (the Google Mobile Ads SDK and AppsFlyer are
+ * working. All five are declared in 2.34.1.8988 (the Google Mobile Ads SDK and AppsFlyer are
  * both bundled), so a build without them has to be re-checked rather than silently skipped.
  */
 private val PERMISSIONS_TO_REMOVE = listOf(
@@ -114,21 +114,6 @@ internal val trackingManifestPatch = patch(
                 }
             }
 
-            // The Facebook SDK is not bundled in 2.34.0.8791, but its opt-in meta-data is still
-            // merged in from a dependency. It is inert without the SDK; turning the flags off
-            // keeps a future build that re-adds the SDK from collecting by default.
-            val facebookFlags = setOf(
-                "com.facebook.sdk.AutoInitEnabled",
-                "com.facebook.sdk.AutoLogAppEventsEnabled",
-                "com.facebook.sdk.AdvertiserIDCollectionEnabled",
-            )
-            for (index in 0 until declared.length) {
-                val element = declared.item(index) as? Element ?: continue
-                if (element.getAttribute("android:name") in facebookFlags) {
-                    element.setAttribute("android:value", "false")
-                }
-            }
-
             var removedPermissions = 0
             for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
                 val permissions = document.getElementsByTagName(tag)
@@ -188,23 +173,22 @@ internal val trackingManifestPatch = patch(
  * Analytics for Firebase, Crashlytics, Firebase Performance and Sessions, and Customer.io's
  * analytics data pipeline.
  *
- * ### What 2.34.0.8791 ships
+ * ### What 2.34.1.8988 ships
  *
  * - **AppsFlyer** — initialised in `GoogleSnoreLabApp.onCreate`; the SDK collects the install
  *   referrer, the advertising ID, activity/attribution data and every event the app's
- *   analytics facade (`nid`) forwards. `onelink.me` deep links ride on it too.
+ *   analytics facade (`y8e`) forwards. `onelink.me` deep links ride on it too.
  * - **Firebase Analytics / Crashlytics / Performance / Sessions** — Google Analytics
  *   measurement services and receivers are declared in the manifest, and the app logs screen
- *   views and user properties through `b95`. There is no app-level
+ *   views and user properties through `wi5`. There is no app-level
  *   `setAnalyticsCollectionEnabled`/`setCrashlyticsCollectionEnabled` call, so the manifest
  *   flags are the effective switch.
  * - **Customer.io** — the push and in-app-messaging provider, whose SDK also bundles the
  *   Segment-based DataPipelines analytics client. The app does not call `track`/`identify`
  *   itself, so the config toggles (lifecycle events, device attributes, automatic CIO
  *   destination) are the whole collection surface.
- * - **Google Mobile Ads / Facebook** — the ads SDK is bundled but only requests ads for free
- *   accounts (this patch set also unlocks premium), and the Facebook SDK is not bundled at all;
- *   the ad/install permissions are removed regardless.
+ * - **Google Mobile Ads** — the ads SDK is bundled but only requests ads for free accounts (this
+ *   patch set also unlocks premium); the ad/install permissions are removed regardless.
  *
  * ### Hooks
  *
@@ -256,7 +240,7 @@ val disableTrackingPatch = patch(
         AppsFlyerLogEventListenerFingerprint.method.returnEarlyVoid()
 
         // With the SDK never initialised there is no AppsFlyer ID; the app reads it
-        // (`eq2`) and forwards it, so return null instead of leaving a locally generated
+        // (`dw2`) and forwards it, so return null instead of leaving a locally generated
         // identifier for the app to send.
         AppsFlyerUidFingerprint.method.returnEarlyNull()
 

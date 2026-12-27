@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.confirm
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -47,7 +47,7 @@ class AskBeforeRefreshHookTest {
     @Test
     fun theEndOfAPullAsksBeforeItCallsTheListener() {
         val context = PatchContexts.of(listOf(listener(), layout(), pullEnd(), nested(), extension()) + tabBar())
-        context.askBeforeRefresh()
+        askBeforeRefresh()
 
         val code = context.pullEndCode()!!
         assertEquals(
@@ -66,7 +66,7 @@ class AskBeforeRefreshHookTest {
     @Test
     fun aPullPastThePointAsksBeforeTheNestedLayoutCallsItsListener() {
         val context = PatchContexts.of(listOf(listener(), layout(), pullEnd(), nested(), extension()) + tabBar())
-        context.askBeforeRefresh()
+        askBeforeRefresh()
 
         val code = context.triggerCode()!!
         assertEquals(
@@ -110,7 +110,7 @@ class AskBeforeRefreshHookTest {
     @Test
     fun aTapOnTheTabShowingAsksTheExtensionFirst() {
         val context = PatchContexts.of(listOf(listener(), layout(), pullEnd(), nested(), extension()) + tabBar())
-        context.askBeforeRefresh()
+        askBeforeRefresh()
 
         val code = context.retapCode()!!
         assertEquals(
@@ -294,7 +294,7 @@ class AskBeforeRefreshHookTest {
         val have = (classes + homes).mapTo(HashSet()) { it.type }
         val slice = (classes + homes + FixtureDex.classes(bundle, kept.toSet() - have).values).distinctBy { it.type }
         val context = PatchContexts.of(slice + extension())
-        context.askBeforeRefresh()
+        askBeforeRefresh()
 
         val retaps = buttons.flatMap { button ->
             context.mutableClassDefBy(button.type).methods.filter { method -> method.implementation?.instructions?.any { it.calls(RETAP) } == true }
@@ -372,7 +372,7 @@ class AskBeforeRefreshHookTest {
         val retap = context.retapCode()?.map(::shape)
         val bridges = context.bridges()
         val stubs = context.stubs()
-        assertNotNull(case, assertThrows(case, PatchException::class.java) { context.askBeforeRefresh() })
+        assertNotNull(case, assertThrows(case, PatchException::class.java) { askBeforeRefresh() })
         assertEquals(case, before, context.pullEndCode()?.map(::shape))
         assertEquals("$case: the nested layout untouched", trigger, context.triggerCode()?.map(::shape))
         assertEquals("$case: the tab button untouched", retap, context.retapCode()?.map(::shape))
@@ -634,7 +634,7 @@ class AskBeforeRefreshHookTest {
         fun method(owner: String, name: String, parameters: List<String>, registers: Int, flags: Int, body: String): Method =
             MutableMethod(ImmutableMethod(owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
                 flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body.trimIndent())
+                addInstructions(0, body.trimIndent())
             }.let(ImmutableMethod::of)
     }
 }

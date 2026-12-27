@@ -11,7 +11,9 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>{
  prefs.edit().putBoolean('enabled',true).putInt('threshold',1).putInt('filterLevel',4).putLong('cursor',0).putStringSet('exceptions',Java.use('java.util.HashSet').$new()).putStringSet('excludedBoards',Java.use('java.util.HashSet').$new()).commit();
  const f=S.class.getDeclaredField('nextSync');f.setAccessible(true);const next=f.getLong(null);f.setLong(null,Date.now()+3600000);
  try{
- check(String(Java.use('app.morphe.extension.chmate.SharedNgBoardCatalog').resolve(app,'android'))==='5ch/all','native Android key resolves to parent 5ch');check(String(Java.use('app.morphe.extension.chmate.SharedNgRules').boardLabel('jbbs.shitaraba.net/all'))==='したらば掲示板','external service label');
+ const catalog=Java.use('app.morphe.extension.chmate.SharedNgBoardCatalog'),bf=catalog.class.getDeclaredField('boards'),tf=catalog.class.getDeclaredField('until');bf.setAccessible(true);tf.setAccessible(true);const oldBoards=Java.retain(bf.get(null)),oldUntil=tf.getLong(null);
+ try{const fixture=List.$new(),arr=Java.use('java.lang.reflect.Array'),str=Java.use('java.lang.String'),row=arr.newInstance(str.class,2);arr.set(row,0,str.$new('android'));arr.set(row,1,str.$new('egg.5ch.io'));fixture.add(row);bf.set(null,fixture);tf.setLong(null,Java.use('android.os.SystemClock').elapsedRealtime()+60000);check(String(catalog.resolve(app,'android'))==='5ch/all','registered Android key resolves to parent 5ch');}finally{bf.set(null,oldBoards);tf.setLong(null,oldUntil);}
+ check(String(Java.use('app.morphe.extension.chmate.SharedNgRules').boardLabel('jbbs.shitaraba.net/all'))==='したらば掲示板','external service label');
  const rules=[{id:'a'.repeat(64),board:'5ch/android',kind:'id',value:'SyntheticId',period:'2026-10-22',votes:5,minVotes:5,minLevel:3},{id:'b'.repeat(64),board:'5ch/android',kind:'suffix',value:'Ab12',period:'2026-10-22',votes:10,minVotes:10,minLevel:4}];
  field.set(null,S.decode(Array.$new.overload('java.lang.String').call(Array,JSON.stringify(rules))));S.reload();
  check(match('https://egg.5ch.io/android/','SyntheticId','','2026/10/22'),'ID applies to exact day');

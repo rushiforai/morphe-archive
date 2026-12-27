@@ -291,7 +291,7 @@ module.exports = [
     report: "Dec 2 (Max, liquid glass round 3): the unlock animation's doors had no colour split like the liquid glass, only frosted; it must stay cheap with many settings unlocking at once",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
-      const K = "morphe_niconico_comments";
+      const K = "morphe_live_chat_translate";
       await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1500));
         window.__u = { n: 0, split: 0, rim: 0, idle: 0, peak: 0 };
         const f = () => { for (const L of ulkLens) { __u.n = Math.max(__u.n, ulkLens.size); const ds = document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length; if (ds === 3) __u.split++; const bend = +(L.ab || 0); __u.peak = Math.max(__u.peak, bend); if (L.rim && L.rim.style.boxShadow.includes("255, 40, 40")) __u.rim++; if (!L.c.style.filter && bend === 0) __u.idle++; } if (performance.now() - __u.t0 < 2500) requestAnimationFrame(f); };

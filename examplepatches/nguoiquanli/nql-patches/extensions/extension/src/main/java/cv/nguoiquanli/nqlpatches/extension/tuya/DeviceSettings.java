@@ -72,17 +72,18 @@ public final class DeviceSettings implements Application.ActivityLifecycleCallba
         if (root == null) return;
         boolean react = name.contains("ThingRCTSmartPanel");
         if (dark) {
-            a.getWindow().setBackgroundDrawable(new ColorDrawable(0xff101114));
+            a.getWindow().setBackgroundDrawable(new ColorDrawable(0xff000000));
             if (Build.VERSION.SDK_INT >= 29 && !react) root.setForceDarkAllowed(false);
             int flags = a.getWindow().getDecorView().getSystemUiVisibility();
             a.getWindow().getDecorView().setSystemUiVisibility(flags &
                     ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
         }
         boolean automatic = react && Build.VERSION.SDK_INT >= 29 && night;
-        Observer o = new Observer(root, vi, dark && !automatic, mini);
+        Observer o = new Observer(root, vi, dark && !automatic, mini, dark);
         active.put(a, o);
         root.getViewTreeObserver().addOnGlobalLayoutListener(o);
-        root.post(o);
+        // The first layout may already contain a live WebView.
+        o.run();
     }
 
     private void stop(Activity a) {
@@ -103,40 +104,65 @@ public final class DeviceSettings implements Application.ActivityLifecycleCallba
 
     private static final class Observer implements ViewTreeObserver.OnGlobalLayoutListener, Runnable {
         final View root;
-        final boolean vi, dark, mini;
+        private void lightIcons() {
+            View decor = root.getRootView();
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController controller = decor.getWindowInsetsController();
+                if (controller == null) return;
+                int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                if ((controller.getSystemBarsAppearance() & mask) != 0)
+                    controller.setSystemBarsAppearance(0, mask);
+            } else {
+                int flags = decor.getSystemUiVisibility();
+                if ((flags & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0)
+                    decor.setSystemUiVisibility(flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            }
+        }
+        final boolean vi, dark, mini, darkControls;
         boolean running = true, queued;
-        long last, web;
-        Observer(View root, boolean vi, boolean dark, boolean mini) {
+        long last;
+        final long start = SystemClock.uptimeMillis();
+        final WeakHashMap<WebView, Long> probes = new WeakHashMap<>();
+        Observer(View root, boolean vi, boolean dark, boolean mini, boolean darkControls) {
             this.root = root;
             this.vi = vi;
             this.dark = dark;
             this.mini = mini;
+            this.darkControls = darkControls;
         }
 
         public void onGlobalLayout() {
             if (!running || queued) return;
             queued = true;
             root.removeCallbacks(this);
-            root.postDelayed(this, Math.max(0, last + 160 - SystemClock.uptimeMillis()));
+            long now = SystemClock.uptimeMillis();
+            if (now - start < 600 && now - last >= 16) run();
+            else root.postDelayed(this, Math.max(0, last + 64 - now));
         }
 
         public void run() {
             if (!running) return;
             queued = false;
             last = SystemClock.uptimeMillis();
-            if (root.isShown()) {
-                boolean inject = last >= web;
-                if (inject) web = last + 1400;
-                apply(root, inject);
-            }
-            // Some downloaded panels repaint or replace their document without an Android layout.
-            if (running && !queued) root.postDelayed(this, 1500);
+            if (dark) lightIcons();
+            apply(root);
+            // Probe during startup even if the renderer never requests another layout.
+            long age = last - start;
+            if (running && !queued) root.postDelayed(this, age < 600 ? 48 : age < 2400 ? 160 : 900);
         }
 
-        private void apply(View view, boolean inject) {
+        private void apply(View view) {
             if (view.getVisibility() != View.VISIBLE || view instanceof EditText) return;
             if (view instanceof WebView) {
-                if (inject) installDocument((WebView)view, vi, dark, mini);
+                WebView page = (WebView)view;
+                Long next = probes.get(page);
+                if (next == null || last >= next) {
+                    probes.put(page, last + 48);
+                    installDocument(page, vi, dark, mini, result -> {
+                        if (running && "true".equals(result))
+                            probes.put(page, SystemClock.uptimeMillis() + (page.getProgress() < 100 ? 80 : 850));
+                    });
+                }
                 return;
             }
             if (vi && view instanceof TextView) {
@@ -148,15 +174,17 @@ public final class DeviceSettings implements Application.ActivityLifecycleCallba
                     if ("Cập nhật phần mềm".equals(translated)) text.setMaxLines(2);
                 }
             }
-            if (dark) tint(view);
+            if (darkControls && tintSwitch(view)) return;
+            if (dark) tint(view, mini);
             if (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup)view;
-                for (int i = 0; i < group.getChildCount(); i++) apply(group.getChildAt(i), inject);
+                for (int i = 0; i < group.getChildCount(); i++) apply(group.getChildAt(i));
             }
         }
     }
 
-    private static void installDocument(WebView web, boolean vi, boolean dark, boolean mini) {
+    private static void installDocument(WebView web, boolean vi, boolean dark, boolean mini,
+                                        android.webkit.ValueCallback<String> ready) {
         try {
             if (!web.getSettings().getJavaScriptEnabled()) return;
             if (script == null) {
@@ -168,7 +196,7 @@ public final class DeviceSettings implements Application.ActivityLifecycleCallba
                     script = out.toString(StandardCharsets.UTF_8.name());
                 }
             }
-            web.evaluateJavascript("(" + script + ")(" + vi + "," + dark + "," + mini + ")", null);
+            web.evaluateJavascript("(" + script + ")(" + vi + "," + dark + "," + mini + ")", ready);
         } catch (IOException | RuntimeException ignored) { /* detached or already destroyed */ }
     }
 
@@ -179,16 +207,74 @@ public final class DeviceSettings implements Application.ActivityLifecycleCallba
 
     private static int surface(int color) {
         if (!neutral(color) || Color.red(color) < 198) return color;
-        return Color.red(color) >= 252 ? 0xff212226 : 0xff101114;
+        return Color.red(color) >= 252 ? 0xff1b1b1b : 0xff000000;
     }
 
-    private static void tint(View view) {
+    // A mini-app may put its native title on top of a WebView or a bitmap.
+    // Leave the original ink alone unless a dark surface is known.
+    private static boolean darkBehind(View v) {
+        while (v != null && v.getId() != android.R.id.content) {
+            Drawable bg = v.getBackground();
+            if (bg instanceof ColorDrawable) {
+                int c = ((ColorDrawable)bg).getColor();
+                if (Color.alpha(c) >= 200)
+                    return Math.max(Color.red(c), Math.max(Color.green(c), Color.blue(c))) < 120;
+            } else if (bg != null) return false;
+            v = v.getParent() instanceof View ? (View)v.getParent() : null;
+        }
+        return false;
+    }
+
+    private static final ColorStateList ARROW = ColorStateList.valueOf(0xffefefef);
+    private static final ColorStateList TRACK = new ColorStateList(
+            new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0xff23865c, 0xff5b5b60});
+    private static final ColorStateList THUMB = new ColorStateList(
+            new int[][]{{android.R.attr.state_checked}, {}}, new int[]{Color.WHITE, Color.WHITE});
+
+    private static boolean tintSwitch(View view) {
+        if (!(view instanceof android.widget.CompoundButton)) return false;
+        if (view instanceof android.widget.Switch) {
+            if (Build.VERSION.SDK_INT >= 29 && view.isForceDarkAllowed()) view.setForceDarkAllowed(false);
+            android.widget.Switch toggle = (android.widget.Switch)view;
+            if (toggle.getTrackTintList() != TRACK) toggle.setTrackTintList(TRACK);
+            if (toggle.getThumbTintList() != THUMB) toggle.setThumbTintList(THUMB);
+            return true;
+        }
+        // ReactSwitch inherits SwitchCompat. Keep the host's drawable geometry and listeners.
+        Class<?> type = view.getClass();
+        while (type != null && !type.getSimpleName().equals("SwitchCompat") &&
+                !type.getSimpleName().equals("ReactSwitch")) type = type.getSuperclass();
+        if (type == null) return false;
+        try {
+            for (String part : new String[]{"Track", "Thumb"}) {
+                ColorStateList colors = part.equals("Track") ? TRACK : THUMB;
+                if (type.getMethod("get" + part + "TintList").invoke(view) != colors)
+                    type.getMethod("set" + part + "TintList", ColorStateList.class).invoke(view, colors);
+            }
+            if (Build.VERSION.SDK_INT >= 29 && view.isForceDarkAllowed()) view.setForceDarkAllowed(false);
+            return true;
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            return false;
+        }
+    }
+
+    private static void tint(View view, boolean mini) {
+        if (view instanceof android.widget.ImageView && view.getId() > 0 && view.getWidth() > 0
+                && view.getWidth() <= 52 * view.getResources().getDisplayMetrics().density) {
+            try {
+                String id = view.getResources().getResourceEntryName(view.getId());
+                if (id.matches("(^|.*_)(back|back_btn|back_icon|arrow_left|arrow_right|chevron|iv_back)$")) {
+                    android.widget.ImageView icon = (android.widget.ImageView)view;
+                    if (icon.getImageTintList() != ARROW) icon.setImageTintList(ARROW);
+                }
+            } catch (android.content.res.Resources.NotFoundException ignored) {}
+        }
         Drawable bg = view.getBackground();
         if (bg != null) tintDrawable(bg, 0);
         if (view instanceof TextView) {
             TextView text = (TextView)view;
             int ink = text.getCurrentTextColor();
-            if (text.isEnabled() && neutral(ink) && Color.red(ink) < 145)
+            if ((!mini || darkBehind(view)) && text.isEnabled() && neutral(ink) && Color.red(ink) < 145)
                 text.setTextColor(Color.red(ink) < 65 ? 0xfff1f2f4 : 0xffbec0c6);
         }
     }

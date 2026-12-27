@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.direct;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
@@ -139,6 +141,24 @@ public class OnlineHistoryTest {
         assertFalse(offline.online);
         assertEquals("offline since their last activity", 5000L, offline.time);
         assertFalse("the call was counted", HookStatus.snapshot().isEmpty());
+    }
+
+    /** #1105: the live stream's updates go one person at a time into Instagram's cache, and they're noted too. */
+    @Test public void anUpdateForOnePersonIsNotedLikeTheMergedOnes() throws Exception {
+        Settings.ONLINE_HISTORY.save(true);
+        names.put("8", "bo");
+        OnlineHistory.updated(new Object(), state("{\"user_id\":\"8\",\"is_active\":true}"));
+        OnlineHistory.updated(new Object(), null);
+        Utils.awaitBackgroundTasksForTests();
+        OnlineHistory.updated(new Object(), state("{\"user_id\":\"8\",\"is_active\":false,\"lastActivityAtMs\":3000}"));
+        Utils.awaitBackgroundTasksForTests();
+
+        List<OnlineHistory.Event> events = OnlineHistory.events(context);
+        assertEquals(2, events.size());
+        assertEquals("bo", events.get(0).username);
+        assertTrue("came online when it came in", events.get(0).online);
+        assertFalse(events.get(1).online);
+        assertEquals("offline since their last activity", 3000L, events.get(1).time);
     }
 
     @Test public void aThrowingReadLeavesInstagramAloneAndIsReported() throws Exception {
@@ -264,5 +284,33 @@ public class OnlineHistoryTest {
         assertEquals(Collections.emptyList(), changes());
         OnlineHistoryRows.forget();
         assertEquals("and the file went with it", Collections.emptyList(), changes());
+    }
+
+    /** Undo on Clear online history puts everyone back; once it's dropped by a leave the clear is final. */
+    @Test public void aClearKeptForUndoComesBackWholeOrGoesForGood() {
+        OnlineHistoryRows.note(context, "1", "ann", true, 0, 1000);
+        OnlineHistoryRows.note(context, "2", "bo", true, 0, 1200);
+        OnlineHistoryRows.note(context, "1", "", false, 1500, 2000);
+        List<String> before = changes();
+        assertEquals(3, before.size());
+        File file = new File(new File(context.getFilesDir(), "hushgram-online"), "history.json");
+
+        ClearedFiles held = OnlineHistory.clearForUndo(context);
+        assertNotNull(held);
+        assertFalse(file.exists());
+        assertEquals(Collections.emptyList(), changes());
+        assertTrue(OnlineHistory.putBack(context, held));
+        assertEquals(before, changes());
+        assertFalse("an Undo is used once", OnlineHistory.putBack(context, held));
+        OnlineHistoryRows.forget();
+        assertEquals("back on disk too", before, changes());
+
+        // Clear, then leave the page.
+        held = OnlineHistory.clearForUndo(context);
+        assertNotNull(held);
+        held.drop();
+        assertFalse(OnlineHistory.putBack(context, held));
+        assertEquals(Collections.emptyList(), changes());
+        assertFalse(file.exists());
     }
 }

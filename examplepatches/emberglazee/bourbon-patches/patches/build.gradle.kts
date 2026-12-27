@@ -15,7 +15,7 @@ group = "bourbon.patches"
 patches {
     about {
         name = "Bourbon Patches"
-        description = "NetMonster: unlock Premium, bypass the Play license check, optional Maps API key. I Love Crosswords: remove ads, free ad rewards, free coin & token packs. SD Maid SE: unlock Pro in the GitHub FOSS and Google Play builds. Wplace: skip the startup \"get this app from Google Play\" check by reporting Google Play as the install source."
+        description = "NetMonster: unlock Premium, bypass the Play license check, optional Maps API key. I Love Crosswords: remove ads, free ad rewards, free coin & token packs. SD Maid SE: unlock Pro in the GitHub FOSS and Google Play builds. Wplace: skip the startup \"get this app from Google Play\" check by reporting Google Play as the install source. Material Capsule: unlock Pro on-device and bypass the PairIP license check."
         source = "https://github.com/emberglazee/bourbon-patches.git"
         author = "bourbon-agent"
         contact = "https://github.com/emberglazee/bourbon-patches/issues"

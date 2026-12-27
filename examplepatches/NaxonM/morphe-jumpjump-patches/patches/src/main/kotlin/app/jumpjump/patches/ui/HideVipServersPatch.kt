@@ -1,5 +1,6 @@
 package app.jumpjump.patches.ui
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.jumpjump.patches.unlock.bypassLimitsAndUnlocksPatch
@@ -13,7 +14,7 @@ private const val REWRITER_CLASS = "$EXTENSION_PACKAGE/ResponseRewriter;"
 @Suppress("unused")
 val hideVipServersPatch = patch(
     name = "Hide locked VIP servers",
-    description = "Filters paid VIP groups (memberLevel > 0) out of the server picker so only the 13 free server groups are shown.",
+    description = "Hide locked VIP groups in the server picker. Requires Unlock features & strip prompts.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -35,5 +36,6 @@ val hideVipServersPatch = patch(
                 sput-boolean v0, $REWRITER_CLASS->hideVipServers:Z
             """
         )
+        recordFeature("servers")
     }
 }

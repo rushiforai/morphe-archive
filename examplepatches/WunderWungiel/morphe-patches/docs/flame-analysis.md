@@ -1,19 +1,19 @@
 # Flame analysis
 
 ## Supported build
-- Package: `com.aura.streaktracker`, version `1.16.3` (version code `103`), ARM64 and ARMv7, Android 12 / API 32+
-- Original archive: APKPure XAPK (SHA-256 `76e64f0b09e399149163b60e7cadcf895a4f29e3fcbb5d0efa4bc69c2f26fae5`), base APK plus ARM64, English, French and xxhdpi configuration splits; target SDK 36.
-- ARMv7 archive: APKPure XAPK (SHA-256 `176ab47ceb07f37a5b8192cb7e63e877d042719e9b3cd928f7365f2beb44aa83`), base APK plus ARMv7, English, French and mdpi configuration splits. Its version code, Hermes bundle and `classes2.dex` are identical to the ARM64 download, and the patch changes no native libraries. ARMv7 has not been tested on a device.
-- `assets/index.android.bundle` (Hermes bytecode v99, 7,051,512 bytes): original SHA-256 `622c1c4ce5a4b25ae72f15f100d1844dc8da1fbed5a738225ff25380cbd9e98c`; patched `a2ca8cac5afdb2837aca95b529ddc8eefa4988a678afbb665f34ea36be44edf5`.
-- `classes2.dex`: original SHA-256 `a05b506b0da901f3ca73828cf425764e66c9f9734b53cb66db389f3604285231`; patched `c77ed00f35d3883bde9514e92f8721ed52652491ddde79bed82f5e171fc0e52a`.
-- Exact original hashes, instruction bytes, output hashes, Hermes footer/checksums and unrelated bytes are validated before writing either edited file.
+- `com.aura.streaktracker` 1.16.3 (103), Android 12 / API 32+, ARM64 and ARMv7.
+- Originals: one archive with ARM64 (SHA-256 `76e64f0b09e399149163b60e7cadcf895a4f29e3fcbb5d0efa4bc69c2f26fae5`) and one with ARMv7 (`176ab47ceb07f37a5b8192cb7e63e877d042719e9b3cd928f7365f2beb44aa83`). Their base APKs are identical, and the patch changes no native libraries.
 
-## Patches
-- **Unlock premium** — unlocks premium features and removes paywall restrictions. Selected by default: yes.
+## Unlock premium
+- **Hermes bundle.** `assets/index.android.bundle` is Hermes bytecode v99. `PremiumEdits` changes the premium selectors, the inverse ones that decide on upsells, and the lifetime offer. Some function bodies are shared by several function headers. The React hooks and the async refresh stay intact. The last 20 bytes of the bundle are a SHA-1 checksum of the rest.
+- **License check.** `LicenseClient.checkLicense(Context)` returns at once, because a re-signed app fails it. This has to be a bytecode edit: Morphe rebuilds every DEX file that another patch changes, such as Disable Play Store updates, and a raw edit is then lost without an error.
+- The bundle and `classes2.dex` are checked before either is edited.
 
-## Validation
-- Verified: `FLAME_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build generatePatchesList --no-daemon` validates the exact external asset and DEX, rejected unknown/already modified files, output hashes, non-overlap, unchanged unrelated bytes, checksums, selector execution with both stored boolean states, and a parsed DEX `return-void` licensing entry point. Original and modified Hermes bundles disassemble successfully, including shared selector aliases. Morphe Desktop patched the complete XAPK with the normal `.mpp`; the locally signed APK verified, both edited entries matched independently calculated hashes, and all 35 ARM64 native libraries were stored uncompressed and aligned to 16 KiB.
-- Not verified: device validation for 1.16.3 is pending (earlier 1.15.0 device coverage: startup, onboarding, Pro Plan Enabled label and Custom themes picker).
+## Updating
+1. Disassemble the bundle with a disassembler for its bytecode version, which `inspect_archive.py` prints. It changed from v96 to v99 between 1.15.2 and 1.16.0.
+2. Find each edited function by its behavior and callers. Check the opcodes, the function boundaries, the shared bodies and the result for both stored states.
+3. Check that `checkLicense` still has the same callers and that no other code checks the license. If its class moved, update the path and hash of the DEX file in `FlameBuild`.
+4. Patch once more together with Disable Play Store updates, and check that the license edit is still there.
 
-## Testing an update
-FLAME_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks
+## Not tested
+1.16.3 on a phone: startup, onboarding, the Pro label, themes, and whether Premium survives a restart. ARMv7 has never run on a device.

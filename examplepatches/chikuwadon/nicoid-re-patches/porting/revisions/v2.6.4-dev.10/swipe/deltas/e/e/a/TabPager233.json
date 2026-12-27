@@ -1,0 +1,362 @@
+[
+  [
+    77,
+    77,
+    [
+      "    invoke-static {p0}, Le/e/a/TabSwipe310;->end(Le/e/a/TabPager233$Drag;)V\n"
+    ]
+  ],
+  [
+    131,
+    132,
+    []
+  ],
+  [
+    133,
+    134,
+    []
+  ],
+  [
+    290,
+    322,
+    [
+      "    invoke-static {p1, v3}, Le/e/a/TabSwipe310;->settle(Le/e/a/TabPager233$Drag;F)J\n"
+    ]
+  ],
+  [
+    324,
+    330,
+    []
+  ],
+  [
+    333,
+    334,
+    []
+  ],
+  [
+    443,
+    444,
+    [
+      "    if-nez v1, :cond_3b\n"
+    ]
+  ],
+  [
+    446,
+    447,
+    []
+  ],
+  [
+    448,
+    449,
+    []
+  ],
+  [
+    450,
+    453,
+    [
+      "    if-nez v1, :motion_enabled309\n"
+    ]
+  ],
+  [
+    454,
+    455,
+    []
+  ],
+  [
+    456,
+    460,
+    [
+      "    goto :cond_3b\n",
+      "    :motion_enabled309\n",
+      "\n"
+    ]
+  ],
+  [
+    472,
+    473,
+    [
+      "    fill-array-data v3, :array_a6\n"
+    ]
+  ],
+  [
+    484,
+    485,
+    [
+      "    if-nez v1, :cond_39\n"
+    ]
+  ],
+  [
+    488,
+    489,
+    [
+      "    :cond_39\n"
+    ]
+  ],
+  [
+    491,
+    493,
+    [
+      "    :cond_3b\n"
+    ]
+  ],
+  [
+    515,
+    516,
+    [
+      "    if-gez p1, :cond_51\n"
+    ]
+  ],
+  [
+    519,
+    522,
+    [
+      "    goto :goto_52\n",
+      "\n",
+      "    :cond_51\n"
+    ]
+  ],
+  [
+    524,
+    525,
+    [
+      "    :goto_52\n"
+    ]
+  ],
+  [
+    529,
+    544,
+    [
+      "    :cond_64\n"
+    ]
+  ],
+  [
+    548,
+    549,
+    [
+      "    if-ne v1, v2, :cond_6c\n"
+    ]
+  ],
+  [
+    553,
+    553,
+    [
+      "\n",
+      "    :cond_6c\n",
+      "    invoke-static {p0}, Le/e/a/TabPager233;->stage(Le/e/a/TabPager233$Drag;)V\n",
+      "\n",
+      "    iget-object v1, p0, Le/e/a/TabPager233$Drag;->stage:Landroid/widget/FrameLayout;\n",
+      "\n",
+      "    if-nez v1, :cond_78\n",
+      "\n",
+      "    iput v2, p0, Le/e/a/TabPager233$Drag;->neighborVisibility:I\n",
+      "\n",
+      "    iput-object p1, p0, Le/e/a/TabPager233$Drag;->target:Le/e/a/SavedTabs227$Tab;\n",
+      "\n",
+      "    return-void\n"
+    ]
+  ],
+  [
+    555,
+    557,
+    [
+      "    invoke-static {p0, p1}, Le/e/a/TabPager233;->neighbor(Le/e/a/TabPager233$Drag;Le/e/a/SavedTabs227$Tab;)V\n",
+      "\n",
+      "    iget-object p1, p0, Le/e/a/TabPager233$Drag;->target:Le/e/a/SavedTabs227$Tab;\n",
+      "\n",
+      "    if-nez p1, :cond_87\n",
+      "\n",
+      "    iget p1, p0, Le/e/a/TabPager233$Drag;->dx:F\n",
+      "\n",
+      "    const v3, 0x3e3851ec    # 0.18f\n",
+      "\n",
+      "    mul-float p1, p1, v3\n",
+      "\n",
+      "    goto :goto_89\n",
+      "\n",
+      "    :cond_87\n",
+      "    iget p1, p0, Le/e/a/TabPager233$Drag;->dx:F\n",
+      "\n",
+      "    :goto_89\n",
+      "    invoke-static {p0, p1}, Le/e/a/TabSwipe310;->frame(Le/e/a/TabPager233$Drag;F)V\n",
+      "    iget-object v3, p0, Le/e/a/TabPager233$Drag;->outgoing:Landroid/view/View;\n",
+      "\n",
+      "    if-eqz v3, :cond_92\n",
+      "\n",
+      "    iget-object v3, p0, Le/e/a/TabPager233$Drag;->outgoing:Landroid/view/View;\n",
+      "\n",
+      "    invoke-virtual {v3, p1}, Landroid/view/View;->setTranslationX(F)V\n",
+      "\n",
+      "    :cond_92\n",
+      "    iget-object v3, p0, Le/e/a/TabPager233$Drag;->neighbor:Landroid/view/View;\n",
+      "\n",
+      "    if-eqz v3, :cond_a5\n",
+      "\n",
+      "    iget-object v3, p0, Le/e/a/TabPager233$Drag;->neighbor:Landroid/view/View;\n",
+      "\n",
+      "    iget v1, p0, Le/e/a/TabPager233$Drag;->dx:F\n",
+      "\n",
+      "    cmpg-float v1, v1, v2\n",
+      "\n",
+      "    if-gez v1, :cond_9f\n",
+      "\n",
+      "    goto :goto_a0\n",
+      "\n",
+      "    :cond_9f\n",
+      "    neg-int v0, v0\n",
+      "\n",
+      "    :goto_a0\n",
+      "    int-to-float v1, v0\n",
+      "\n",
+      "    add-float/2addr p1, v1\n",
+      "\n",
+      "    invoke-virtual {v3, p1}, Landroid/view/View;->setTranslationX(F)V\n",
+      "\n",
+      "    :cond_a5\n",
+      "    iget-object v0, p0, Le/e/a/TabPager233$Drag;->host:Le/e/a/MultiTabs227$Host;\n",
+      "    iget-object v0, v0, Le/e/a/MultiTabs227$Host;->bar:Landroid/view/View;\n"
+    ]
+  ],
+  [
+    558,
+    626,
+    []
+  ],
+  [
+    627,
+    633,
+    [
+      "    return-void\n",
+      "\n",
+      "    :array_a6\n"
+    ]
+  ],
+  [
+    671,
+    672,
+    [
+      "    if-eqz p1, :cond_34\n"
+    ]
+  ],
+  [
+    677,
+    678,
+    [
+      "    goto :goto_34\n"
+    ]
+  ],
+  [
+    681,
+    682,
+    []
+  ],
+  [
+    683,
+    684,
+    []
+  ],
+  [
+    685,
+    689,
+    [
+      "    move-result-object v0\n",
+      "    # Cache miss retains the existing labelled placeholder. Do not draw GONE cached children.\n",
+      "\n",
+      "    :cond_1f\n",
+      "    invoke-static {p1}, Le/e/a/TabSwipe310;->label(Le/e/a/SavedTabs227$Tab;)Ljava/lang/String;\n",
+      "    move-result-object p1\n"
+    ]
+  ],
+  [
+    708,
+    712,
+    [
+      "    :cond_34\n",
+      "    :goto_34\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ],
+  [
+    997,
+    997,
+    [
+      "    # A mounted inline slot keeps its parent, visibility and Surface. Only position is animated.\n",
+      "    invoke-static {p0}, Le/e/a/TabSwipe310;->canLive(Le/e/a/TabPager233$Drag;)Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :snapshot310\n",
+      "    goto :build310\n",
+      "    :snapshot310\n"
+    ]
+  ],
+  [
+    1000,
+    1001,
+    []
+  ],
+  [
+    1009,
+    1014,
+    [
+      "    if-nez v0, :cond_26\n",
+      "\n",
+      "    return-void\n",
+      "\n",
+      "    :cond_26\n"
+    ]
+  ],
+  [
+    1020,
+    1020,
+    [
+      "    :build310\n",
+      "    iget-object v0, p0, Le/e/a/TabPager233$Drag;->captured:Landroid/graphics/Bitmap;\n",
+      "    if-nez v0, :snap310\n",
+      "    const/4 v0, 0x1\n",
+      "    goto :mode310\n",
+      "    :snap310\n",
+      "    const/4 v0, 0x0\n",
+      "    :mode310\n",
+      "    invoke-static {p0, v0}, Le/e/a/TabSwipe310;->begin(Le/e/a/TabPager233$Drag;Z)V\n"
+    ]
+  ],
+  [
+    1056,
+    1056,
+    [
+      "    iget-object v3, p0, Le/e/a/TabPager233$Drag;->captured:Landroid/graphics/Bitmap;\n",
+      "    if-nez v3, :color310\n",
+      "    const/4 v2, 0x0\n",
+      "    :color310\n"
+    ]
+  ],
+  [
+    1114,
+    1114,
+    [
+      "    if-nez v0, :outgoing310\n",
+      "    return-void\n",
+      "    :outgoing310\n"
+    ]
+  ],
+  [
+    1195,
+    1196,
+    [
+      "    if-nez v4, :drain310\n",
+      "    # A fresh gesture preempts an unfinished settle; never issue a second already-committed selection.\n",
+      "    invoke-virtual {v6}, Landroid/animation/ValueAnimator;->isRunning()Z\n",
+      "    move-result v6\n",
+      "    if-eqz v6, :drain310\n",
+      "    goto :cond_34\n",
+      "    :drain310\n"
+    ]
+  ],
+  [
+    1695,
+    1695,
+    [
+      "    iput p1, v2, Le/e/a/TabPager233$Drag;->releasePx310:F\n",
+      "\n"
+    ]
+  ]
+]

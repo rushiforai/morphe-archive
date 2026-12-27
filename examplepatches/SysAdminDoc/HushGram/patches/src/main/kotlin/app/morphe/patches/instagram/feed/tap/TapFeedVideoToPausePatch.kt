@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.feed.tap
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.ads.adDetailsGetter
@@ -96,7 +97,7 @@ internal const val FEED_PREVIEW = "FEED_PREVIEW"
 /** The reason the feed video controller plays a video with when a tap asks for it. */
 internal const val FEED_START_REASON = "start"
 
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
+private val MEDIA: String get() = modelMedia
 private const val VIEW = "Landroid/view/View;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
@@ -163,7 +164,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * couldn't find.
  */
 @Suppress("unused")
-val tapFeedVideoToPausePatch = bytecodePatch(
+val tapFeedVideoToPausePatch = patch(
     name = "Tap a feed video to pause it",
     description = "A tap on the video playing in a feed pauses it in place instead of opening it in Reels, and " +
         "another tap plays it again. Ads keep Instagram's own tap. Starts off. Turn it on in HushGram settings > Feed. " +
@@ -252,7 +253,7 @@ internal class TapSpot(val point: String, val width: FieldReference, val height:
  * width and height and a MotionEvent's x and y, in that order. Null on a build that differs, which leaves the stub
  * unfilled: the pause works as before, and the extension reports the spot missing once that switch is on.
  */
-private fun BytecodePatchContext.findTapSpot(point: String): TapSpot? {
+private fun findTapSpot(point: String): TapSpot? {
     val pointClass = classDefByOrNull(point)?.takeIf { it.isPublic() } ?: return null
     val maker = pointClass.methods.singleOrNull {
         it.name == "<init>" && it.implementation != null && it.parameterTypes.map(Any::toString) == SPOT_PARAMETERS
@@ -299,7 +300,7 @@ internal class VideoCover(val holder: FieldReference, val cover: MethodReference
  * with that interface's type, the video's holder. Null on a build that differs or keeps any of it out of the extension's
  * reach, which leaves the stub unfilled: the pause works as before, with no icon.
  */
-private fun BytecodePatchContext.findVideoCover(controller: ClassDef, item: FieldReference): VideoCover? {
+private fun findVideoCover(controller: ClassDef, item: FieldReference): VideoCover? {
     val callback = controller.methods.singleOrNull { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(Any::toString) == listOf("I", "I", "Z") &&
             method.returnType == "V" && loadsString(method, COVER_REPORT)
@@ -348,7 +349,7 @@ private fun BytecodePatchContext.findVideoCover(controller: ClassDef, item: Fiel
  * launcher: at most one call, which nothing branches onto, on one of the controller's own fields
  * with the module's name, into a method that tells the controller to stop.
  */
-internal fun BytecodePatchContext.findFeedTap(): FeedTap {
+internal fun findFeedTap(): FeedTap {
     val handlers = classesLoadingString(FEED_TAP_HANDLER_STRING).flatMap { it.methods }.filter { method ->
         val p = method.parameterTypes.map(Any::toString)
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
@@ -725,7 +726,7 @@ internal class ReelsLauncher(val method: Method, val supplier: FieldReference, v
  * tap handler hands a tap to, from a lazy field of its own, which is how the extension reaches the
  * controller from there.
  */
-private fun BytecodePatchContext.findReelsLauncher(state: String, module: String): ReelsLauncher {
+private fun findReelsLauncher(state: String, module: String): ReelsLauncher {
     val launchers = classesLoadingString(REELS_LAUNCHER_STRING).flatMap { it.methods }.filter { method ->
         val p = method.parameterTypes.map(Any::toString)
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
@@ -766,7 +767,7 @@ private fun BytecodePatchContext.findReelsLauncher(state: String, module: String
 }
 
 /** Whether [type] is the enum saying where the Reels launcher was asked from, the one naming [VIDEO_TAP] and [FEED_PREVIEW]. */
-private fun BytecodePatchContext.isEntryPoint(type: String): Boolean {
+private fun isEntryPoint(type: String): Boolean {
     val entryPoints = classDefByOrNull(type) ?: return false
     if (entryPoints.superclass != ENUM) return false
     val names = entryPoints.methods.singleOrNull { it.name == "<clinit>" } ?: return false
@@ -824,14 +825,14 @@ private const val LAUNCHER_LOCALS = 4
  * parameter's register, so it has no local to lend. The pause and the play take spare parameters
  * for the reason and the flags they load.
  */
-internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
+internal fun applyFeedTapPause(found: FeedTap) {
     val extension = mutableClassDefBy(FEED_PLAYER_READER)
     fun stub(name: String): MutableMethod = extension.methods.single { it.isStub(name, FEED_PLAYER_STUBS.toMap().getValue(name)) }
 
     // The stubs first: the handler calls into the extension only once everything it asks is in place.
     val ask = if (found.supplierIsInterface) "invoke-interface" else "invoke-virtual"
     // Answers an Object: a handler whose module isn't made yet answers null.
-    stub("controllerOf").addInstructionsWithLabels(
+    stub("controllerOf").addInstructions(
         0,
         """
             check-cast p0, ${found.handler.definingClass}
@@ -848,7 +849,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
     // Answers an Object: the same controller, reached from the Reels launcher's own lazy field for the
     // module, and null while a launcher's module isn't made yet.
     val launcherAsk = if (found.launcherIsInterface) "invoke-interface" else "invoke-virtual"
-    stub("controllerOfLauncher").addInstructionsWithLabels(
+    stub("controllerOfLauncher").addInstructions(
         0,
         """
             check-cast p0, ${found.launcher.definingClass}
@@ -863,7 +864,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
         """,
     )
     // Answers an Object: a controller with no item bound answers null.
-    stub("shownOf").addInstructionsWithLabels(
+    stub("shownOf").addInstructions(
         0,
         """
             check-cast p0, ${found.controller}
@@ -875,7 +876,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
             return-object p0
         """,
     )
-    stub("pageOf").addInstructionsWithLabels(
+    stub("pageOf").addInstructions(
         0,
         """
             check-cast p1, ${found.state}
@@ -885,7 +886,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
             return-object p0
         """,
     )
-    stub("adDetailsOf").addInstructionsWithLabels(
+    stub("adDetailsOf").addInstructions(
         0,
         """
             check-cast p0, $MEDIA
@@ -894,7 +895,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
             return-object p0
         """,
     )
-    stub("playerOf").addInstructionsWithLabels(
+    stub("playerOf").addInstructions(
         0,
         """
             check-cast p0, ${found.controller}
@@ -902,7 +903,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
             return-object p0
         """,
     )
-    stub("playing").addInstructionsWithLabels(
+    stub("playing").addInstructions(
         0,
         """
             check-cast p0, ${found.isPlaying.definingClass}
@@ -915,7 +916,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
     )
     val reason = found.reasonText?.let { "const-string p1, \"$it\"" }
         ?: "sget-object p1, ${found.reasonKey}\ninvoke-static { p1 }, ${found.reasonName}\nmove-result-object p1"
-    stub("pause").addInstructionsWithLabels(
+    stub("pause").addInstructions(
         0,
         """
             check-cast p0, ${found.controller}
@@ -927,7 +928,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
     // The tap's own flags: false, true and false, and from 458 true for the fourth, which needs a range
     // of six registers the stub's four parameters can't give, so that stub gets locals of its own.
     if (found.play.parameterTypes.size == 5) {
-        stub("start").addInstructionsWithLabels(
+        stub("start").addInstructions(
             0,
             """
                 check-cast p0, ${found.controller}
@@ -954,7 +955,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
             """,
         )
     }
-    stub("mark").addInstructionsWithLabels(
+    stub("mark").addInstructions(
         0,
         """
             check-cast p0, ${found.state}
@@ -967,7 +968,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
     )
     // Answers an Object: a float[] of the tapped view's width and height and the tap's x and y in it.
     found.spot?.let { spot ->
-        stub("spotOf").addInstructionsWithLabels(
+        stub("spotOf").addInstructions(
             0,
             """
                 check-cast p0, ${spot.point}
@@ -993,7 +994,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
     }
     // Answers an Object: the cover image over the controller's video, or null while it has no item or holder.
     found.cover?.let { cover ->
-        stub("coverOf").addInstructionsWithLabels(
+        stub("coverOf").addInstructions(
             0,
             """
                 check-cast p0, ${found.controller}
@@ -1010,7 +1011,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
     }
     // The handler is (View, Media, point, holder, state, ...): the post is p2, the point p3 and the state p5.
     mutable(found.handler).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -1028,7 +1029,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
     // The press entry is (View, Media, point[, holder], state): the post is p2, the point p3 and the
     // state its last parameter, p4 or p5.
     mutable(found.press).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -1057,7 +1058,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
     // The launcher is (View, entry point, a, b, Media, state, List, boolean, boolean): the entry point is
     // p2, the post p5 and the state p6.
     mutable(found.launcher).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -1081,7 +1082,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
                 code[it].opcode == Opcode.INVOKE_VIRTUAL && code[it].methodReference()?.toString() == handoff.call.toString()
             }
             val at = calls.singleOrNull() ?: refuse("expected ${found.controller}->${found.tap.name} to call ${handoff.call} once, found ${calls.size}")
-            addInstructionsWithLabels(
+            addInstructions(
                 at,
                 """
                     invoke-static { }, $FEED_SKIPS_HANDOFF
@@ -1095,7 +1096,7 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
 }
 
 /** The string the instruction at [at] writes: a const-string's, or a static pool's answer moved out right there. */
-private fun BytecodePatchContext.stringWrittenAt(code: List<Instruction>, at: Int): String? =
+private fun stringWrittenAt(code: List<Instruction>, at: Int): String? =
     if (code[at].opcode == Opcode.MOVE_RESULT_OBJECT && at > 0) stringLoadedAt(code, at - 1) else stringLoadedAt(code, at)
 
 /**
@@ -1214,7 +1215,7 @@ private fun Method.reference(): MethodReference =
 
 private fun Field.reference(): FieldReference = ImmutableFieldReference(definingClass, name, type)
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

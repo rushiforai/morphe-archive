@@ -8,7 +8,7 @@
 // story's AI, so nothing a plugin adds to a message may tell it.
 import { statusOf } from './crack-chat.ts';
 import type { CrackRequest } from './crack-chat.ts';
-import { isRecord } from './util.ts';
+import { isRecord, text } from './util.ts';
 
 export interface WikiPage {
   id: string;
@@ -18,8 +18,6 @@ export interface WikiPage {
   /** Whether the author hid the whole page as a spoiler. */
   spoiler: boolean;
 }
-
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
 /** A response's body, which Crack wraps as {result, data} unless its client already unwrapped it. */
 export function dataOf(body: unknown): Record<string, unknown> | null {

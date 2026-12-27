@@ -9,7 +9,7 @@ object Constants {
         name = "SnoreLab",
         packageName = "com.snorelab.app",
 
-        // The tested artifact is the base APK (`com.snorelab.app.apk`) of the 2.34.0.8791
+        // The tested artifact is the base APK (`com.snorelab.app.apk`) of the 2.34.1.8988
         // XAPK, which also carries ABI, locale and density splits. The patch only touches
         // code, which lives in the base APK.
         apkFileType = ApkFileType.XAPK,
@@ -19,7 +19,7 @@ object Constants {
             // Version the fingerprints below were verified against. The APK declares
             // minSdkVersion 29, so Morphe needs it here or it offers the bundle to devices
             // that cannot install the app.
-            AppTarget(version = "2.34.0.8791", versionCode = 87910, minSdk = 29),
+            AppTarget(version = "2.34.1.8988", versionCode = 89880, minSdk = 32),
         ),
     )
 }

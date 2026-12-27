@@ -484,6 +484,7 @@ public final class AccentTheme {
                 HookStatus.counted(FamilyNames.ACCENT_COLOR, BADGES);
             }
         }
+        int text = 0;
         if (Settings.ACCENT_ICONS.get()) {
             int attr = id(resources, ICON_ATTRIBUTE, "attr", app);
             boolean dark = attr != 0 && dark(context, theme, attr);
@@ -493,7 +494,7 @@ public final class AccentTheme {
             } else {
                 theme.applyStyle(icons, true);
                 HookStatus.counted(FamilyNames.ACCENT_COLOR, ICONS);
-                applyText(resources, theme, app, hue, dark);
+                text = applyText(resources, theme, app, hue, dark);
             }
         }
         if (Settings.ACCENT_RINGS.get()) {
@@ -522,6 +523,8 @@ public final class AccentTheme {
                 rememberSurfaces(resources, theme, app, dark);
             }
         }
+        // The colors typed for parts go on last, over the accent color's (#1223).
+        AccentParts.apply(context, text >= 1, text >= 2, customNames);
     }
 
     /**
@@ -855,12 +858,14 @@ public final class AccentTheme {
             AccentHue hue = AccentColor.picked();
             if (hue != null) {
                 if (AccentColor.role(color) != AccentColor.Role.NONE) {
-                    int swapped = AccentColor.swap(color, hue);
+                    int swapped = AccentColor.answer(color, hue);
                     if (swapped != color) HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
                     return swapped;
                 }
                 if (Settings.ACCENT_ICONS.get() && Settings.ACCENT_TEXT.get()) {
-                    int link = AccentColor.swap(dark ? LINK_ON_DARK : LINK_ON_LIGHT, hue) & 0xffffff;
+                    // Text color, when one is typed, in place of the icons' shade, as the text styles have it (#1223).
+                    Integer typedText = AccentParts.text();
+                    int link = typedText != null ? typedText : AccentColor.swap(dark ? LINK_ON_DARK : LINK_ON_LIGHT, hue) & 0xffffff;
                     if (rgb == (dark ? PRISM_TEXT_ON_DARK : PRISM_TEXT_ON_LIGHT)) {
                         HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
                         return color & 0xff000000 | link;
@@ -1579,6 +1584,26 @@ public final class AccentTheme {
         }
     }
 
+    /**
+     * Injected right before the reply bar under a reel, photo or video you open in a chat makes the icon color
+     * of the chat's theme, [color], into the filter its voice, gallery, sticker and + buttons share (#187). The
+     * default theme's is white over the media, which no icon style reaches. Answers {@link #barIcons(int)}'s
+     * answer, the picked color's light shade for white, so the buttons follow Icons in the accent color and stay
+     * readable over the media. The bar's text keeps its white. Answers [color] with the switch off, HushGram
+     * paused, a theme's own color or anything thrown.
+     */
+    public static int replyBarIcons(int color) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            int icons = iconShade(color);
+            if (icons != color) HookStatus.counted(FamilyNames.ACCENT_COLOR, BAR_ICONS);
+            return icons;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "reply bar icons", failure);
+            return color;
+        }
+    }
+
     /** Counted each time a tab's icon on Instagram's newer tab bar takes the picked color (#187). */
     static final String NEWER_TAB_ICONS = "Newer tab bar icons given the accent color";
 
@@ -2191,25 +2216,26 @@ public final class AccentTheme {
      * Lays [hue]'s text style for a [dark] theme or a light one onto [theme] right after its icon style
      * with Text in the accent color on (#187), counting it, or counting it missing on a build without
      * the text styles. With Gray text in the accent color on under it, the gray text style follows
-     * (#8), counted the same way.
+     * (#8), counted the same way. Answers how many went on, for Text color's styles to follow (#1223).
      */
-    private static void applyText(Resources resources, Resources.Theme theme, String app, AccentHue hue, boolean dark) {
-        if (!Settings.ACCENT_TEXT.get()) return;
+    private static int applyText(Resources resources, Resources.Theme theme, String app, AccentHue hue, boolean dark) {
+        if (!Settings.ACCENT_TEXT.get()) return 0;
         int text = id(resources, textStyle(hue, dark), "style", app);
         if (text == 0) {
             HookStatus.counted(FamilyNames.ACCENT_COLOR, TEXT_MISSING);
-            return;
+            return 0;
         }
         theme.applyStyle(text, true);
         HookStatus.counted(FamilyNames.ACCENT_COLOR, TEXT);
-        if (!Settings.ACCENT_SUBTEXT.get()) return;
+        if (!Settings.ACCENT_SUBTEXT.get()) return 1;
         int subtext = id(resources, subtextStyle(hue, dark), "style", app);
         if (subtext == 0) {
             HookStatus.counted(FamilyNames.ACCENT_COLOR, SUBTEXT_MISSING);
-            return;
+            return 1;
         }
         theme.applyStyle(subtext, true);
         HookStatus.counted(FamilyNames.ACCENT_COLOR, SUBTEXT);
+        return 2;
     }
 
     /** The style pointing the gradient Instagram's story rings read at [hue]'s shades (#187). */

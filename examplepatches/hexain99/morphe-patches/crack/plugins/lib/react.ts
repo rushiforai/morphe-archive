@@ -79,6 +79,19 @@ export function isFunctionComponent<Props = object>(
   return typeof component === 'function';
 }
 
+/**
+ * Wraps a component of Crack's that is a plain function, so the wrapper can call it and change what
+ * it renders. Any other component stays as it is. Returns the undo.
+ */
+export function wrapFunction<Props = object>(
+  name: string,
+  wrap: (Original: (props: Props) => Node) => Component<Props>,
+): PalaceUndo {
+  return palace.react.wrapComponent<unknown>(name, (Original) =>
+    isFunctionComponent<Props>(Original) ? wrap(Original) : Original,
+  );
+}
+
 /** Whether an element is a fragment, which only groups its children. */
 export function isFragment(element: Element): boolean {
   return element.type === react().Fragment;
@@ -123,12 +136,37 @@ export function replaceElement(
   return undefined;
 }
 
+/**
+ * What a settings screen rendered, with `added` after the last row of its last group of `Row`s.
+ * Undefined for a screen without such a group.
+ */
+export function withRowAtEnd(node: Node, Row: unknown, added: Node): Element | undefined {
+  if (!isElement(node)) {
+    return undefined;
+  }
+  const children = childrenOf(node);
+  if (children.some((child) => isElement(child) && child.type === Row)) {
+    return withChildren(node, ...children, added);
+  }
+  for (let at = children.length - 1; at >= 0; at--) {
+    const changed = withRowAtEnd(children[at], Row, added);
+    if (changed) {
+      return withChildren(node, ...children.slice(0, at), changed, ...children.slice(at + 1));
+    }
+  }
+  return undefined;
+}
+
 export function useState<T>(initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
   return react().useState(initial);
 }
 
 export function useEffect(effect: EffectCallback, dependencies?: DependencyList): void {
   react().useEffect(effect, dependencies);
+}
+
+export function useLayoutEffect(effect: EffectCallback, dependencies?: DependencyList): void {
+  react().useLayoutEffect(effect, dependencies);
 }
 
 export function useRef<T>(initial: T): RefObject<T> {
@@ -148,6 +186,14 @@ export function useSyncExternalStore<T>(
   getSnapshot: () => T,
 ): T {
   return react().useSyncExternalStore(subscribe, getSnapshot);
+}
+
+/** A hook: `read` of a store that calls back when it changes, kept current. */
+export function useStored<T>(
+  store: { onChange(listener: () => void): () => void } | undefined,
+  read: () => T,
+): T {
+  return useSyncExternalStore((onChange) => store?.onChange(onChange) ?? (() => {}), read);
 }
 
 export function createContext<T>(value: T): Context<T> {

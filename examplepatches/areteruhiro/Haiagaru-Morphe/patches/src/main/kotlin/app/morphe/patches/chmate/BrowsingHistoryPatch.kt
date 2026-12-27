@@ -7,6 +7,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -47,7 +49,7 @@ internal fun BytecodePatchContext.patchGroupedBrowsingHistory(version: String) {
         }
         check(ctor.implementation!!.registerCount <= 16)
         // p2 is the layout type. p5, stored as AdapterData.b, is the HOME sort ID:
-        // 101 = unread, 103 = browsing history, 104 = posted history.
+        // 100 = browsing history on 191/226; 103 = history on 242; 101 = unread, 104 = posted.
         ctor.addInstructions(0, """
             invoke-static {p1, p5}, $HISTORY->transform(Ljava/util/List;I)Ljava/util/List;
             move-result-object p1
@@ -72,6 +74,28 @@ internal fun BytecodePatchContext.patchGroupedBrowsingHistory(version: String) {
             else -> return
         }
         val klass = mutableClassDefBy(owner)
+        // The legacy tab click increments the shared index itself before
+        // calling the sort method. Suppress only this click's cycle; other
+        // native callers can still request an explicit sort change.
+        val click=klass.methods.single {
+            it.name=="a" && it.parameterTypes==listOf("I") && it.returnType=="V"
+        }
+        val clickCode=click.implementation!!.instructions.toList()
+        val increment=clickCode.withIndex().single { it.value.opcode==Opcode.ADD_INT_2ADDR }
+        val add=increment.value as TwoRegisterInstruction
+        val sortCall=clickCode.withIndex().single { (_,instruction) ->
+            val ref=(instruction as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass==owner && ref.name==name && ref.parameterTypes==listOf("I","Z")
+        }
+        val flag=(sortCall.value as FiveRegisterInstruction).registerE
+        check(flag<16 && add.registerA<16 && add.registerB<16)
+        click.addInstructions(sortCall.index,"""
+            invoke-static {v$flag}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyTabToggle(Z)Z
+            move-result v$flag
+        """.trimIndent())
+        click.replaceInstruction(increment.index,
+            "invoke-static {v${add.registerA}, v${add.registerB}}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyTabIncrement(II)I")
+        click.addInstructions(increment.index+1,"move-result v${add.registerA}")
         val original = klass.methods.single {
             it.name == name && it.parameterTypes == listOf("I", "Z") && it.returnType == "V"
         }
@@ -83,8 +107,11 @@ internal fun BytecodePatchContext.patchGroupedBrowsingHistory(version: String) {
             ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList())))
         val invoke = if(original.accessFlags and 2 != 0) "invoke-direct/range" else "invoke-virtual/range"
         wrapper.addInstructions(0, """
+            invoke-static {p0, p1, p2}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyEnter(Ljava/lang/Object;IZ)Z
+            move-result p2
             invoke-static/range {p0 .. p1}, $HISTORY->prepareLegacy(Ljava/lang/Object;I)V
             $invoke {p0 .. p2}, $renamed
+            invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyExit(Ljava/lang/Object;I)V
             invoke-static/range {p0 .. p1}, $HISTORY->applyLegacy(Ljava/lang/Object;I)V
             return-void
         """.trimIndent())

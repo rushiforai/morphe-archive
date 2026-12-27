@@ -25,8 +25,8 @@
 // Its other export, checkForceUpdateAtBoot, reads the same minimum at launch and hands the provider
 // the answer as isBlockedAtBoot; with the provider replaced, nothing uses it.
 import type { HotUpdater } from '@hot-updater/react-native';
-import { defines } from '../../lib/modules.ts';
-import { isFunction, isRecord } from '../../lib/util.ts';
+import { defines, hookFunction } from '../../lib/modules.ts';
+import { isRecord } from '../../lib/util.ts';
 
 const METHODS = ['checkForUpdate', 'updateBundle', 'getBundleId', 'reload'];
 
@@ -95,19 +95,13 @@ palace.plugin({
         ({ children }: { children?: unknown }) => children,
       ),
     );
-    onCleanup(
-      palace.modules.getModules(
-        defines<{ checkStoreForceUpdateRequired: () => Promise<boolean> }>({
-          checkStoreForceUpdateRequired: isFunction,
-        }),
-        (exports, id) => {
-          onCleanup(
-            instead(exports, 'checkStoreForceUpdateRequired', () => Promise.resolve(false)),
-          );
-          logger.log(`Disabled forced store updates in module ${id}`);
-        },
-        { max: 1 },
-      ),
+    hookFunction<{ checkStoreForceUpdateRequired: () => Promise<boolean> }>(
+      { onCleanup },
+      'checkStoreForceUpdateRequired',
+      (exports, id) => {
+        logger.log(`Disabled forced store updates in module ${id}`);
+        return instead(exports, 'checkStoreForceUpdateRequired', () => Promise.resolve(false));
+      },
     );
   },
 });

@@ -23,9 +23,9 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Spotify Canvas, Metrolist's DirectCanvasProvider (getSpotifyCanvas): an anonymous web-player token
- * (spotlib's Auth and Totp), Spotify's search (the pathfinder searchTopResultsList query),
- * Metrolist's match rules, and the canvas from pathfinder's "canvas" query (canvas.md §4 rule 5).
+ * Spotify Canvas: an anonymous web-player token (a TOTP code, as the web player sends it), then,
+ * adapted from Metrolist's DirectCanvasProvider, Spotify's search (the pathfinder searchTopResultsList query),
+ * the match rules, and the canvas from pathfinder's "canvas" query (canvas.md §4 rule 5).
  * With the listener's own Spotify sign-in (SpotifySession) the canvas is asked with their token
  * first, then anonymously (§4 rule 0). Only scdn.co media over https is taken (trustedMedia). The
  * clip is saved in the canvas cache. Off the main thread.
@@ -40,7 +40,7 @@ final class SpotifyCanvas {
     private static final String USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0";
     private static final String APP_VERSION = "1.2.96.390.gd46a85db";
     private static final String WEB_CLIENT_ID = "d8a5ed958d274c2e8ee717e6a4b0971d";
-    /** spotlib's Totp: the web player's secret (obfuscated), version 61, 30 s steps. */
+    /** The web player's TOTP secret (obfuscated), version 61, 30 s steps. */
     private static final String TOTP_SECRET = ",7/*F(\"rLJ2oxaKL^f+E1xvP@N";
     private static final int TOTP_VERSION = 61;
     private static final int TIMEOUT_MS = 8_000, MAX_BYTES = 256 * 1024;
@@ -60,7 +60,7 @@ final class SpotifyCanvas {
 
     /**
      * The song's Canvas clip as a file in cacheDir/canvas, or null (no canvas, or no match). [album]
-     * (null) and [durationMs] (0) when unknown: Metrolist checks each only when both sides know it.
+     * (null) and [durationMs] (0) when unknown: each is checked only when both sides know it.
      */
     static File find(String title, String artist, String album, long durationMs, File cacheDir) throws Exception {
         return find(title, artist, album, durationMs, cacheDir, true);
@@ -108,7 +108,7 @@ final class SpotifyCanvas {
         return out;
     }
 
-    /** Metrolist's spotifyCanvas: the first matching track among the top 10 results that has a canvas. */
+    /** The first matching track among the top 10 results that has a canvas. */
     static String canvasUrl(String title, String artist, String album, long durationMs) throws Exception {
         String primary = artist.split("\\s*(,|&| x | X |\\bfeat\\.?|\\bft\\.?)\\s*")[0].trim();
         JSONObject vars = new JSONObject()
@@ -180,7 +180,7 @@ final class SpotifyCanvas {
         return canvasQuery(trackId, false);
     }
 
-    /** Pathfinder's "canvas" query (Metrolist 460a3168a): data.trackUnion.canvas.url when trusted. */
+    /** Pathfinder's "canvas" query: data.trackUnion.canvas.url when trusted. */
     private static String canvasQuery(String trackId, boolean signed) throws Exception {
         JSONObject answer = query("canvas", CANVAS_HASH, new JSONObject().put("trackUri", "spotify:track:" + trackId), signed);
         return canvasOf(app.ayham.extension.music.automix.Json.parse(answer.toString()));
@@ -289,7 +289,7 @@ final class SpotifyCanvas {
         }
     }
 
-    /** spotlib's AuthHttp: the anonymous web-player token (TOTP), then the client token. */
+    /** The anonymous web-player token (TOTP), then the client token. */
     private static void auth() throws Exception {
         if (accessToken == null || System.currentTimeMillis() > accessExpires - 60_000) {
             String code = totp(System.currentTimeMillis());
@@ -337,7 +337,7 @@ final class SpotifyCanvas {
         }
     }
 
-    /** spotlib's Totp.code: HOTP (SHA-1, 6 digits) over 30 s steps, with the de-obfuscated secret. */
+    /** The TOTP code: HOTP (SHA-1, 6 digits) over 30 s steps, with the de-obfuscated secret. */
     static String totp(long nowMs) throws Exception {
         StringBuilder raw = new StringBuilder();
         for (int i = 0; i < TOTP_SECRET.length(); i++) raw.append(TOTP_SECRET.charAt(i) ^ (i % 33 + 9));
@@ -369,7 +369,7 @@ final class SpotifyCanvas {
         return o instanceof String && trusted((String) o) ? (String) o : null;
     }
 
-    /** Metrolist's trustedMedia for Spotify: https on 443, no user info, a scdn.co host. */
+    /** Spotify's media only: https on 443, no user info, a scdn.co host. */
     static boolean trusted(String url) {
         if (url == null) return false;
         try {
@@ -399,7 +399,7 @@ final class SpotifyCanvas {
         return both.size() / (double) Math.max(x.size(), y.size());
     }
 
-    /** Metrolist's DirectCanvasProvider.matches: the artist (or the primary one) exactly, title words 75%, length within 10 s, album 50%. */
+    /** The match rules: the artist (or the primary one) exactly, title words 75%, length within 10 s, album 50%. */
     static boolean matches(String title, String artist, String album, long duration, String foundTitle, String foundArtist,
                            String foundAlbum, long foundDuration, String primary, String foundPrimary) {
         Set<String> want = words(artist), got = words(foundArtist), wantP = words(primary), gotP = words(foundPrimary);

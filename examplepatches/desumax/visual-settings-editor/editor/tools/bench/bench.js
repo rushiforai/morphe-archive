@@ -49,6 +49,7 @@ const SCEN = {
   dropdown: ["comments", "#list .selbtn", `$("dlg").classList.contains("open")`],
   fold: ["feed", "#list .bandbtn", "[...folded].join()"],
   tab: ["player", "#tabs [data-tab=fullscreen]", "section"],
+  tab_niconico: ["comments", "#tabs [data-tab=danmaku]", "section"],
   card_feed: ["menu", "#pickGrid [data-group=g_feed]", SHOWN],
   card_player: ["menu", "#pickGrid [data-group=g_player]", SHOWN],
   back_feed: ["feed", "#btnBack", SHOWN],

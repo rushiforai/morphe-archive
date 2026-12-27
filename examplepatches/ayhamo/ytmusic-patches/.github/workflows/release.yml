@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version, e.g. 0.1.0 (no v)"
+        description: "Version, e.g. 2.8.0, or 2.8.0.1 for a fix of ours (no v)"
         required: true
       notes:
         description: "Release notes; empty: docs/releases/v<version>.md"
@@ -44,7 +44,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "version must look like 1.2.3"; exit 1; }
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$' || { echo "version must look like 1.2.3 or 1.2.3.4"; exit 1; }
           [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "releases are cut from main"; exit 1; }
           old=$(python3 -c 'import json; print(json.load(open("patches-bundle.json"))["version"])')
           [ "$old" != "$VERSION" ] && [ "$(printf '%s\n' "$old" "$VERSION" | sort -V | tail -1)" = "$VERSION" ] || { echo "v$VERSION isn't newer than v$old"; exit 1; }

@@ -11,16 +11,17 @@ import type {
 } from '../types.ts';
 import { escapeRegExp, fill } from '../util.ts';
 import { errorMessage, isRecord } from '../../../lib/util.ts';
+import { cosine } from './consolidate.ts';
 import { embeddingSourceHash } from './embedding-text.ts';
 import {
   calcReinjectionScore,
   detectActiveCharacters,
   graphOverlapScore,
   isRelatedToActive,
-  isTimelineEvent,
   maintenanceRecallScore,
   relationshipGraphScore,
   resolveTemporalRecall,
+  summaryAt,
   temporalRecencyScore,
   unresolvedPriorityScore,
 } from './memory.ts';
@@ -35,10 +36,8 @@ export interface ScanConfig {
 
 export interface SearchConfig extends ScanConfig, DecayConfig {
   turnCounter?: number | null;
-  maxEntries?: number;
   embeddingEnabled?: boolean;
   embeddingWeight?: number;
-  embeddingThreshold?: number;
   decayEnabled?: boolean;
   temporalGraphEnabled?: boolean;
   temporalWeight?: number;
@@ -59,8 +58,8 @@ export interface SearchConfig extends ScanConfig, DecayConfig {
 export interface SearchSources {
   /** Embeds the query text. Absent when no embedding key is configured. */
   embedQuery?: (text: string) => Promise<Array<number> | null>;
-  /** The stored embeddings of the given entries. */
-  embeddings?: (entryIds: Array<number>) => Array<EmbeddingRow>;
+  /** The stored embeddings. */
+  embeddings?: ReadonlyArray<EmbeddingRow>;
   /** Per entry ID, the turn it was last injected at in this chat, for entries that do not record it themselves. */
   lastMention?: Record<string, number> | null;
   /** Fuzzy trigger scores worked out before, kept for later searches. */
@@ -68,33 +67,18 @@ export interface SearchSources {
   warn?: (message: string) => void;
 }
 
-export type ScoreComponents = RankComponents;
-
 export interface Scored {
   entry: LoreEntry;
   score: number;
-  tScore?: number;
-  eSim?: number;
-  matchedTrigger?: string;
-  components?: ScoreComponents;
+  components?: RankComponents;
   temporalRecall?: TemporalRecallCandidate;
   temporalJudge?: TemporalDecision;
-  origScore?: number;
-  llmScore?: number;
 }
 
 export interface SearchResult {
   /** Entries with a score above zero, best first. */
   scored: Array<Scored>;
   activeNames: Array<string>;
-  searchStats: {
-    trigOnly: number;
-    embOnly: number;
-    both: number;
-    embeddingOk: boolean;
-    temporalRecallCount: number;
-    temporalRecallHasCue: boolean;
-  };
 }
 
 /** Similarity of two strings by the two-character sequences they share, 0 to 1. */
@@ -121,19 +105,6 @@ export function bigramSimilarity(a: string, b: string): number {
     }
   });
   return (2 * shared) / (A.size + B.size);
-}
-
-function cosineSimilarity(a: Array<number>, b: Array<number>): number {
-  let dot = 0;
-  let na = 0;
-  let nb = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    na += a[i] * a[i];
-    nb += b[i] * b[i];
-  }
-  const denominator = Math.sqrt(na) * Math.sqrt(nb);
-  return denominator === 0 ? 0 : dot / denominator;
 }
 
 /** The configured window of recent messages that triggers are searched in, besides the user's message. */
@@ -292,25 +263,23 @@ export function triggerScan(
   return hits;
 }
 
-/** Best embedding similarity per entry ID, from stored embeddings that still match their entry. */
 /** Whether a stored vector was made from the entry as it is now. */
-function isCurrent(row: EmbeddingRow, entry: LoreEntry): boolean {
+export function isCurrent(row: EmbeddingRow, entry: LoreEntry): boolean {
   return (
     (!row.packName || row.packName === entry.packName) &&
     (row.sourceHash || row.hash) === embeddingSourceHash(entry, row.field)
   );
 }
 
+/** Best similarity to the query per entry ID, from rows that are current. */
 function embeddingScores(
   queryVector: Array<number>,
-  entries: Array<LoreEntry>,
   rows: Array<EmbeddingRow>,
 ): Map<number, number> {
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const scores = new Map<number, number>();
   for (const row of rows) {
-    const entry = byId.get(row.entryId);
-    if (!entry || !isCurrent(row, entry)) {
+    // A shorter vector is another model's: there is nothing to compare.
+    if (row.vector.length < queryVector.length) {
       continue;
     }
     let boost = 1.0;
@@ -320,25 +289,12 @@ function embeddingScores(
     if (row.schemaVersion && row.schemaVersion < 2) {
       boost *= 0.95;
     }
-    const similarity = cosineSimilarity(queryVector, row.vector) * boost;
+    const similarity = cosine(queryVector, row.vector) * boost;
     if (similarity > (scores.get(row.entryId) ?? -Infinity)) {
       scores.set(row.entryId, similarity);
     }
   }
   return scores;
-}
-
-/** Whether any row is a current vector of an entry, so that a query has something to be compared with. */
-function hasCurrentEmbedding(entries: Array<LoreEntry>, rows: Array<EmbeddingRow>): boolean {
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  return rows.some((row) => {
-    const entry = byId.get(row.entryId);
-    return !!entry && isCurrent(row, entry);
-  });
-}
-
-function setting(value: number | undefined | null, fallback: number): number {
-  return value ?? fallback;
 }
 
 export async function hybridSearch(
@@ -349,35 +305,28 @@ export async function hybridSearch(
   sources: SearchSources = {},
 ): Promise<SearchResult> {
   const embeddingEnabled = !!config.embeddingEnabled;
-  const embeddingWeight = embeddingEnabled ? setting(config.embeddingWeight, 0.4) : 0;
+  const embeddingWeight = embeddingEnabled ? (config.embeddingWeight ?? 0.4) : 0;
   const triggerWeight = 1 - embeddingWeight;
-  const threshold = setting(config.embeddingThreshold, CORE_DEFAULTS.embeddingThreshold);
   const turnCounter = config.turnCounter ?? null;
-  const activeBoost = setting(config.activeCharBoost, 1.0);
-  const inactivePenalty = setting(config.inactiveCharPenalty, 1.0);
+  const activeBoost = config.activeCharBoost ?? 1.0;
+  const inactivePenalty = config.inactiveCharPenalty ?? 1.0;
   const decayEnabled = config.decayEnabled !== false;
   const temporalEnabled = config.temporalGraphEnabled !== false;
-  const activeEntityWeight = setting(config.activeEntityWeight, CORE_DEFAULTS.activeEntityWeight);
-  const relationshipGraphWeight = setting(
-    config.relationshipGraphWeight,
-    CORE_DEFAULTS.relationshipGraphWeight,
-  );
-  const temporalWeight = setting(config.temporalWeight, CORE_DEFAULTS.temporalWeight);
-  const unresolvedWeight = setting(config.unresolvedWeight, CORE_DEFAULTS.unresolvedWeight);
+  const activeEntityWeight = config.activeEntityWeight ?? CORE_DEFAULTS.activeEntityWeight;
+  const relationshipGraphWeight =
+    config.relationshipGraphWeight ?? CORE_DEFAULTS.relationshipGraphWeight;
+  const temporalWeight = config.temporalWeight ?? CORE_DEFAULTS.temporalWeight;
+  const unresolvedWeight = config.unresolvedWeight ?? CORE_DEFAULTS.unresolvedWeight;
   const periodicRecallEnabled = config.periodicRecallEnabled !== false;
   const maintenanceWeight = periodicRecallEnabled
-    ? setting(config.maintenanceWeight, CORE_DEFAULTS.maintenanceWeight)
+    ? (config.maintenanceWeight ?? CORE_DEFAULTS.maintenanceWeight)
     : 0;
   const timelineRetrievalEnabled = config.timelineRetrievalEnabled !== false;
-  const timelineRecallWeight = setting(
-    config.timelineRecallWeight,
-    CORE_DEFAULTS.timelineRecallWeight,
-  );
+  const timelineRecallWeight = config.timelineRecallWeight ?? CORE_DEFAULTS.timelineRecallWeight;
   const timelineNoCuePenalty = periodicRecallEnabled
-    ? setting(config.timelineNoCuePenalty, CORE_DEFAULTS.timelineNoCuePenalty)
+    ? (config.timelineNoCuePenalty ?? CORE_DEFAULTS.timelineNoCuePenalty)
     : 0;
-  const timelineRecallLimit =
-    config.timelineRecallPoolLimit || Math.max(8, (config.maxEntries || 4) * 3);
+  const timelineRecallLimit = config.timelineRecallPoolLimit || 12;
   const lastMention = decayEnabled ? sources.lastMention || null : null;
   const warn = sources.warn || (() => {});
 
@@ -386,13 +335,15 @@ export async function hybridSearch(
   // The query is embedded only when a stored vector can be compared with it, and the request is
   // on its way while the trigger words are scanned.
   let similarities = new Map<number, number>();
-  let embeddingOk = false;
   let queryVector: Promise<Array<number> | null> | null = null;
   let rows: Array<EmbeddingRow> = [];
   if (embeddingEnabled && sources.embedQuery && sources.embeddings) {
-    const ids = enabled.map((entry) => entry.id);
-    rows = ids.length ? sources.embeddings(ids) : [];
-    if (hasCurrentEmbedding(enabled, rows)) {
+    const byId = new Map(enabled.map((entry) => [entry.id, entry]));
+    rows = sources.embeddings.filter((row) => {
+      const entry = byId.get(row.entryId);
+      return !!entry && isCurrent(row, entry);
+    });
+    if (rows.length) {
       const tail = recentMsgs
         .slice(-2)
         .map((m) => m.message)
@@ -414,8 +365,7 @@ export async function hybridSearch(
     try {
       const vector = await queryVector;
       if (vector) {
-        similarities = embeddingScores(vector, enabled, rows);
-        embeddingOk = true;
+        similarities = embeddingScores(vector, rows);
       }
     } catch (error) {
       warn(`Query embedding failed: ${errorMessage(error)}`);
@@ -427,7 +377,6 @@ export async function hybridSearch(
 
   const recalled = new Map<number, TemporalRecallCandidate>();
   let temporalRecallHasCue = false;
-  let temporalRecallCount = 0;
   if (temporalEnabled && timelineRetrievalEnabled) {
     const recall = resolveTemporalRecall(userInput, recentMsgs, enabled, {
       currentTurn: turnCounter || 0,
@@ -437,27 +386,15 @@ export async function hybridSearch(
     });
     temporalRecallHasCue = recall.hasCue;
     recall.candidates.forEach((candidate) => recalled.set(candidate.entry.id, candidate));
-    temporalRecallCount = recalled.size;
   }
 
-  let trigOnly = 0;
-  let embOnly = 0;
-  let both = 0;
   const scored: Array<Scored> = enabled.map((entry) => {
     const hit = triggerHits.get(entry.id);
     const tScore = hit ? hit.triggerScore : 0;
     const eSim = similarities.get(entry.id) || 0;
-    const eScore = eSim > threshold ? eSim : 0;
-    if (tScore > 0 && eScore > 0) {
-      both++;
-    } else if (tScore > 0) {
-      trigOnly++;
-    } else if (eScore > 0) {
-      embOnly++;
-    }
+    const eScore = eSim > CORE_DEFAULTS.embeddingThreshold ? eSim : 0;
 
     let score = triggerWeight * tScore + embeddingWeight * eScore;
-    let matchedTrigger = hit ? hit.matchedTrigger : '';
 
     let lastMentioned: number | null = entry.lastMentionedTurn ?? lastMention?.[entry.id] ?? null;
     // A mention after the current turn means the counter was reset; treat the entry as unmentioned.
@@ -482,7 +419,7 @@ export async function hybridSearch(
       score *= isRelatedToActive(entry, activeNames) ? activeBoost : inactivePenalty;
     }
 
-    const components: ScoreComponents = {};
+    const components: RankComponents = {};
     if (temporalEnabled) {
       const activeEntity = graphOverlapScore(entry, activeNames);
       const relationshipGraph = relationshipGraphScore(entry, activeNames);
@@ -497,13 +434,9 @@ export async function hybridSearch(
       score += temporal * temporalWeight;
       score += unresolved * unresolvedWeight;
       score += maintenance * maintenanceWeight;
-      const recall =
-        timelineRetrievalEnabled && isTimelineEvent(entry) ? recalled.get(entry.id) : undefined;
+      const recall = recalled.get(entry.id);
       const timelineRecall = recall ? recall.score : 0;
       if (recall) {
-        if (!matchedTrigger && recall.matchedTriggers.length) {
-          matchedTrigger = recall.matchedTriggers.join(',');
-        }
         let boost =
           timelineRecall * timelineRecallWeight * (temporalRecallHasCue ? 1 : timelineNoCuePenalty);
         if (!temporalRecallHasCue && tScore <= 0 && eScore <= 0 && timelineRecall < 0.45) {
@@ -516,7 +449,6 @@ export async function hybridSearch(
         relationshipGraph,
         temporal,
         unresolved,
-        maintenance,
         timelineRecall,
       });
     }
@@ -529,21 +461,13 @@ export async function hybridSearch(
       score += 0.4;
     }
 
-    return { entry, score, tScore, eSim, matchedTrigger, components };
+    return { entry, score, components };
   });
 
   scored.sort((a, b) => b.score - a.score);
   return {
     scored: scored.filter((row) => row.score > 0),
     activeNames,
-    searchStats: {
-      trigOnly,
-      embOnly,
-      both,
-      embeddingOk,
-      temporalRecallCount,
-      temporalRecallHasCue,
-    },
   };
 }
 
@@ -553,14 +477,6 @@ export interface RerankConfig {
   rerankMinLlmScore?: number;
   rerankAnchorBoost?: number;
   rerankPrompt?: string;
-}
-
-function summaryOf(entry: LoreEntry): string {
-  const summary = entry.summary;
-  if (typeof summary === 'object') {
-    return summary.compact || summary.full || summary.micro || '';
-  }
-  return summary || '';
 }
 
 /** The scores in a model's reply: {"scores":[5,4,...]} or [{"i":1,"s":5},...]. Null when it is neither. */
@@ -608,14 +524,14 @@ export async function smartRerank(
     return candidates;
   }
   const maxCandidates = config.rerankMaxCandidates || 8;
-  const blendWeight = setting(config.rerankBlendWeight, 0.5);
-  const minLlmScore = setting(config.rerankMinLlmScore, 2);
-  const anchorBoost = setting(config.rerankAnchorBoost, 1.0);
+  const blendWeight = config.rerankBlendWeight ?? 0.5;
+  const minLlmScore = config.rerankMinLlmScore ?? 2;
+  const anchorBoost = config.rerankAnchorBoost ?? 1.0;
   const top = candidates.slice(0, maxCandidates);
   const list = top
     .map(
       (row, i) =>
-        `${i + 1}. [${row.entry.type}] ${row.entry.name}: ${summaryOf(row.entry).slice(0, 100)}`,
+        `${i + 1}. [${row.entry.type}] ${row.entry.name}: ${summaryAt(row.entry.summary, 'compact').slice(0, 100)}`,
     )
     .join('\n');
   const template = config.rerankPrompt || CORE_DEFAULTS.rerankPrompt;
@@ -642,7 +558,7 @@ export async function smartRerank(
       if (row.entry.anchor) {
         score += anchorBoost;
       }
-      return { ...row, origScore: row.score, llmScore, score };
+      return { ...row, llmScore, score };
     });
     const kept = reranked.filter((row) => row.llmScore > minLlmScore || row.entry.anchor);
     if (kept.length === 0) {
@@ -652,7 +568,7 @@ export async function smartRerank(
     const lowest = kept[kept.length - 1].score;
     const rest: Array<Scored> = candidates
       .slice(maxCandidates)
-      .map((row) => ({ ...row, origScore: row.score, score: Math.min(row.score, lowest * 0.99) }));
+      .map((row) => ({ ...row, score: Math.min(row.score, lowest * 0.99) }));
     return [...kept, ...rest];
   } catch (error) {
     opts.warn?.(`Rerank failed, keeping search order: ${errorMessage(error)}`);

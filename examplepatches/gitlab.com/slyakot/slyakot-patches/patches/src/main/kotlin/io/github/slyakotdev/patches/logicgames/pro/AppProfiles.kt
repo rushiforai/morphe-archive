@@ -7,8 +7,6 @@ package io.github.slyakotdev.patches.logicgames.pro
 
 internal data class ShareSite(val callFileOffset: Int, val fieldLoadHex: String, val addViewHex: String)
 
-internal data class PromoSite(val fileOffset: Int, val segmentHex: String, val setVisibilityHex: String)
-
 internal data class SizeHelperSite(
     val variant: Int,
     val fileOffset: Int,
@@ -39,41 +37,19 @@ internal data class SwitchSite(
     val fileOffset: Int, val ilOffset: Int, val count: Int, val targets: List<Int>, val size: Int, val openIlOffset: Int,
 )
 
-internal enum class GiveHintVariant { LG1, HELPER, PREFS }
-
-internal data class GiveHintSite(
-    val variant: GiveHintVariant,
-    // HELPER: segment at IL 0x36 of get_SecondsBeforeNextHint, and the 420s guard ldc.
-    // PREFS: threshold/remaining segments of GiveHint itself.
-    val segmentFile: Int,
-    val getClickSoundHex: String,
-    val guardFile: Int,
-    val guardExpectedHex: String,
-    val thresholdFile: Int,
-    val thresholdExpectedHex: String,
-    val thresholdTargetIl: Int,
-    val remainingFile: Int,
-    val remainingExpectedHex: String,
-    val unused: String,
-    val clickSoundDefaultFile: Int,
-    val clickSoundDefaultHex: String,
-)
-
 internal data class SettingsSite(
     val typesFileOffset: Int,
     val expectedTypes: List<Int>,
     val separatorValue: Int,
-    val cycleValue: Int,
     val separatorRows: List<Int>,
-    val hintRow: Int,
+    val upgradeRow: Int,
     val emptiedStrings: List<Pair<Int, String>>,
-    val hintTitleHeapOffset: Int,
-    val hintTitleExpected: String,
-    val hintDescHeapOffset: Int,
-    val hintDescExpected: String,
-    val hintDescReplacement: String,
-    val hintImageFileOffset: Int,
-    val hintImageHex: String,
+    val upgradeTitleHeapOffset: Int,
+    val upgradeTitleExpected: String,
+    val upgradeDescHeapOffset: Int,
+    val upgradeDescExpected: String,
+    val upgradeImageFileOffset: Int,
+    val upgradeImageHex: String,
     val emptyStringTokenHex: String,
 )
 
@@ -89,8 +65,6 @@ internal data class InstrSite(
 )
 
 internal data class DarkSwap(val fileOffset: Int, val expectedHex: String, val replacementHex: String)
-
-internal data class CycleTextPositionFix(val opcodeFileOffsets: List<Int>)
 
 internal data class TileAnimationSite(
     val delayFileOffsets: List<Int>,
@@ -112,11 +86,9 @@ internal class LogicGamesProfile(
     val applicationClass: String,
     val adStubs: List<IlMethodPatch>,
     val shareSites: List<ShareSite>,
-    val promo: PromoSite,
     val sizeHelper: SizeHelperSite,
     val qolStubs: List<IlMethodPatch>,
     val openSwitch: SwitchSite?,
-    val giveHint: GiveHintSite,
     val settings: SettingsSite,
     val instructions: InstrSite,
     val downloadFile: Int,
@@ -126,7 +98,6 @@ internal class LogicGamesProfile(
     val darkSwaps: List<DarkSwap>,
     val moreAppsRemoval: MoreAppsSite,
     val tileAnimation: TileAnimationSite,
-    val cycleTextFix: CycleTextPositionFix,
     val hintPopupHeapOffset: Int,
 )
 
@@ -152,7 +123,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         shareSites = listOf(
             ShareSite(0x2708d, "7ba8030004", "6f2700000a"), ShareSite(0x27100, "7ba9030004", "6f2700000a"), ShareSite(0x27172, "7baa030004", "6f2700000a"), ShareSite(0x271ff, "7bab030004", "6f2700000a"),
         ),
-        promo = PromoSite(0x26a67, "027ba10300041a9a1720d00700001728ff04000626", "6fa702000a"),
         sizeHelper = SizeHelperSite(1, 0x25e9c, 804, 4, 0x2e, 74, 0x25ec9, "6fba00000a", "72c89a0070", "72f49a0070", "72009b0070", "6f7d02000a", "6f7e02000a", "281d060006", "6f6001000a", "2819060006", "6f6101000a", "281c060006", "281b060006", "281a060006", "07", "1305", "1105"),
         qolStubs = listOf(
             IlMethodPatch("LogicGames.NavigationHelpers.GoToSharePage", 0x24514, 25, "02d0d6000002280a01000a734a02000a", IlReturn.VOID),
@@ -170,8 +140,7 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
             IlMethodPatch("LogicGames.GameBoardListPage.ShowHedgehogGardens", 0x2be5c, 215, "027b100400043a9700000002027223ae", IlReturn.VOID),
         ),
         openSwitch = SwitchSite(0x25459, 77, 13, listOf(5, 28, 49, 70, 227, 93, 227, 113, 133, 151, 169, 189, 209), 57, 361),
-        giveHint = GiveHintSite(GiveHintVariant.LG1, 0, "28cc020006", 0, "", 0, "", 0, 0, "", "", 0x1c8f2, "1928cd020006"),
-        settings = SettingsSite(0x84160, listOf(5, 6, 5, 6, 0, 4, 3, 0, 1, 0, 2, 0, 0, 6, 5, 6, 5), 6, 3, listOf(0, 14), 2, listOf(0x3913a to "72b3d20070", 0x391d7 to "72c7d10070", 0x391b0 to "72f5d30070", 0x3924d to "7245d60070"), 0x7c27f, "Upgrade to Remove Ads", 0x7c3f1, "Better concentrate and quick input", "Minutes between hints", 0x39301, "7275d20070", "01000070"),
+        settings = SettingsSite(0x84160, listOf(5, 6, 5, 6, 0, 4, 3, 0, 1, 0, 2, 0, 0, 6, 5, 6, 5), 6, listOf(0, 14), 2, listOf(0x3913a to "72b3d20070", 0x391d7 to "72c7d10070", 0x391b0 to "72f5d30070", 0x3924d to "7245d60070"), 0x7c27f, "Upgrade to Remove Ads", 0x7c3f1, "Better concentrate and quick input", 0x39301, "7275d20070", "01000070"),
         instructions = InstrSite(0x3510f, "186fac02000a", 0x2c844, "28a7050006", 3, 0x2c924, "72c0be0070", "a1b90070"),
         downloadFile = 0x22569,
         downloadHex = "2812050006",
@@ -182,7 +151,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         ),
         moreAppsRemoval = MoreAppsSite(0x302c3, 243, 327, 0x302c4, "726aca0070"),
         tileAnimation = TileAnimationSite(listOf(0x2ba36, 0x2ba9a), 0x2bc6b),
-        cycleTextFix = CycleTextPositionFix(listOf()),
         hintPopupHeapOffset = 0x79644,
     ),
     "LogicGames2" to LogicGamesProfile(
@@ -208,7 +176,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         shareSites = listOf(
             ShareSite(0x19759, "7bea030004", "6f0b00000a"), ShareSite(0x197cc, "7beb030004", "6f0b00000a"), ShareSite(0x1983e, "7bec030004", "6f0b00000a"), ShareSite(0x198cb, "7bed030004", "6f0b00000a"),
         ),
-        promo = PromoSite(0x190ee, "027be20300041a9a1720d00700001728f303000626", "6f9d02000a"),
         sizeHelper = SizeHelperSite(1, 0x18640, 749, 4, 0x2e, 72, 0x1866d, "6f1a02000a", "724b920070", "7277920070", "7283920070", "6f7402000a", "6f7502000a", "2842050006", "6f0801000a", "283e050006", "6f0901000a", "2841050006", "2840050006", "283f050006", "07", "0d", "09"),
         qolStubs = listOf(
             IlMethodPatch("LogicGames2.NavigationHelpers.GoToSharePage", 0x1690c, 25, "02d06e000002285400000a735500000a", IlReturn.VOID),
@@ -224,8 +191,7 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
             IlMethodPatch("LogicGames2.GameBoardPuzzle.FadeIn", 0x26de0, 61, "2200000000220000803f73b102000a0a", IlReturn.VOID),
         ),
         openSwitch = SwitchSite(0x171c7, 75, 7, listOf(5, 25, 43, 63, 81, 99, 119), 33, 247),
-        giveHint = GiveHintSite(GiveHintVariant.HELPER, 0x1be06, "2878010006", 0x1be17, "20a4010000", 0, "", 0, 0, "", "", 0xd1f2, "192879010006"),
-        settings = SettingsSite(0x2ad14, listOf(5, 6, 5, 6, 0, 4, 3, 0, 1, 0, 2, 0, 0, 6, 7, 5, 5, 5, 5, 6, 5), 6, 3, listOf(0, 14, 15, 16, 17, 18), 2, listOf(0x22aee to "722bc50070", 0x22baf to "723fc40070", 0x22b64 to "726dc60070", 0x22c25 to "72edc80070", 0x22b6d to "7250400070", 0x22b76 to "723bc10070", 0x22b7f to "72b3c10070", 0x22b88 to "725c410070"), 0x6998b, "Upgrade to Remove Ads", 0x69af5, "Better concentrate and get a Quick Input Panel", "Minutes between hints", 0x22d26, "72edc40070", "01000070"),
+        settings = SettingsSite(0x2ad14, listOf(5, 6, 5, 6, 0, 4, 3, 0, 1, 0, 2, 0, 0, 6, 7, 5, 5, 5, 5, 6, 5), 6, listOf(0, 14, 15, 16, 17, 18), 2, listOf(0x22aee to "722bc50070", 0x22baf to "723fc40070", 0x22b64 to "726dc60070", 0x22c25 to "72edc80070", 0x22b6d to "7250400070", 0x22b76 to "723bc10070", 0x22b7f to "72b3c10070", 0x22b88 to "725c410070"), 0x6998b, "Upgrade to Remove Ads", 0x69af5, "Better concentrate and get a Quick Input Panel", 0x22d26, "72edc40070", "01000070"),
         instructions = InstrSite(0x27433, "186f2401000a", 0x1f91f, "2899040006", 2, 0x1f9fc, "72d5b30070", "b6ae0070"),
         downloadFile = 0x1406d,
         downloadHex = "2806040006",
@@ -236,7 +202,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         ),
         moreAppsRemoval = MoreAppsSite(0x21f2b, 183, 382, 0x21f2c, "72bbc00070"),
         tileAnimation = TileAnimationSite(listOf(0x1edd7, 0x1ee3e), 0x1efab),
-        cycleTextFix = CycleTextPositionFix(listOf()),
         hintPopupHeapOffset = 0x67237,
     ),
     "LogicGames3" to LogicGamesProfile(
@@ -262,7 +227,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         shareSites = listOf(
             ShareSite(0x155b8, "7b7e030004", "6f1d00000a"), ShareSite(0x15630, "7b7f030004", "6f1d00000a"), ShareSite(0x156a6, "7b80030004", "6f1d00000a"), ShareSite(0x15737, "7b81030004", "6f1d00000a"),
         ),
-        promo = PromoSite(0x14e76, "027b750300041a9a1720d00700001717288903000626", "6fb802000a"),
         sizeHelper = SizeHelperSite(2, 0x14228, 759, 4, 0x44, 60, 0x0, "6f3402000a", "72b5760070", "72e1760070", "72ed760070", "6f8a02000a", "6f8b02000a", "28d7040006", "6f2c00000a", "28d3040006", "6f2b00000a", "28d6040006", "28d5040006", "28d4040006", "07", "0d", "09"),
         qolStubs = listOf(
             IlMethodPatch("LogicGames3.NavigationHelpers.GoToSharePage", 0x12390, 49, "032808030006022c080275360000012d", IlReturn.VOID),
@@ -278,8 +242,7 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
             IlMethodPatch("LogicGames3.GameBoardPuzzle.FadeIn", 0x21d30, 61, "2200000000220000803f73cb02000a0a", IlReturn.VOID),
         ),
         openSwitch = SwitchSite(0x12cb2, 90, 7, listOf(2, 17, 35, 53, 71, 89, 104), 33, 247),
-        giveHint = GiveHintSite(GiveHintVariant.HELPER, 0x17dfa, "2803010006", 0x17e0b, "20a4010000", 0, "", 0, 0, "", "", 0x8c0c, "192804010006"),
-        settings = SettingsSite(0x25dfc, listOf(5, 6, 5, 6, 0, 4, 3, 0, 1, 0, 2, 1, 0, 0, 6, 5, 6, 5), 6, 3, listOf(0, 15), 2, listOf(0x1d982 to "72c6a40070", 0x1da28 to "72daa30070", 0x1da01 to "7228a60070", 0x1daa7 to "72d4a80070"), 0x5d35e, "Upgrade to Remove Ads", 0x5d4f0, "Better concentrate and get a quick input !", "Minutes between hints", 0x1db58, "7288a40070", "7b060070"),
+        settings = SettingsSite(0x25dfc, listOf(5, 6, 5, 6, 0, 4, 3, 0, 1, 0, 2, 1, 0, 0, 6, 5, 6, 5), 6, listOf(0, 15), 2, listOf(0x1d982 to "72c6a40070", 0x1da28 to "72daa30070", 0x1da01 to "7228a60070", 0x1daa7 to "72d4a80070"), 0x5d35e, "Upgrade to Remove Ads", 0x5d4f0, "Better concentrate and get a quick input !", 0x1db58, "7288a40070", "7b060070"),
         instructions = InstrSite(0x22383, "186f1b01000a", 0x1b8db, "2837040006", 2, 0x1b9b8, "721c980070", "fd920070"),
         downloadFile = 0xf6f1,
         downloadHex = "289b030006",
@@ -290,7 +253,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         ),
         moreAppsRemoval = MoreAppsSite(0x1ce32, 170, 277, 0x1ce33, "72eea10070"),
         tileAnimation = TileAnimationSite(listOf(0x1adbf, 0x1ae26), 0x1af93),
-        cycleTextFix = CycleTextPositionFix(listOf()),
         hintPopupHeapOffset = 0x5b0dd,
     ),
     "LogicGames4" to LogicGamesProfile(
@@ -316,7 +278,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         shareSites = listOf(
             ShareSite(0x14268, "7b65030004", "6f1400000a"), ShareSite(0x142e0, "7b66030004", "6f1400000a"), ShareSite(0x14356, "7b67030004", "6f1400000a"), ShareSite(0x143e7, "7b68030004", "6f1400000a"),
         ),
-        promo = PromoSite(0x13b36, "027b5c0300041a9a1720d00700001717288003000626", "6fad02000a"),
         sizeHelper = SizeHelperSite(2, 0x12ef4, 759, 4, 0x44, 60, 0x0, "6f2802000a", "728f740070", "72bb740070", "72c7740070", "6f8202000a", "6f8302000a", "28d1040006", "6ffc00000a", "28cd040006", "6ffd00000a", "28d0040006", "28cf040006", "28ce040006", "07", "0d", "09"),
         qolStubs = listOf(
             IlMethodPatch("LogicGames4.NavigationHelpers.GoToSharePage", 0x10db8, 43, "022c080275230000012d072827050006", IlReturn.VOID),
@@ -333,8 +294,7 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
             IlMethodPatch("LogicGames4.GameBoardPuzzle.FadeIn", 0x20c5c, 61, "2200000000220000803f73c002000a0a", IlReturn.VOID),
         ),
         openSwitch = SwitchSite(0x116c0, 68, 7, listOf(5, 25, 45, 63, 81, 99, 119), 33, 240),
-        giveHint = GiveHintSite(GiveHintVariant.HELPER, 0x16a76, "28da000006", 0x16a87, "20a4010000", 0, "", 0, 0, "", "", 0x6f56, "1928db000006"),
-        settings = SettingsSite(0x24f74, listOf(5, 6, 0, 4, 3, 0, 1, 0, 2, 0, 0, 0, 6, 5, 6, 5), 6, 3, listOf(13), 0, listOf(0x1c7e7 to "7288a30070", 0x1c87b to "72d6a50070"), 0x5df7a, "Play Games Services", 0x5de8e, "Check your progress", "Mins between hints", 0x1c91f, "720ca20070", "6f020070"),
+        settings = SettingsSite(0x24f74, listOf(5, 6, 0, 4, 3, 0, 1, 0, 2, 0, 0, 0, 6, 5, 6, 5), 6, listOf(13), 0, listOf(0x1c7e7 to "7288a30070", 0x1c87b to "72d6a50070"), 0x5df7a, "Play Games Services", 0x5de8e, "Check your progress", 0x1c91f, "720ca20070", "6f020070"),
         instructions = InstrSite(0x212af, "186f1501000a", 0x1a557, "2826040006", 2, 0x1a634, "723a950070", "1b900070"),
         downloadFile = 0xe31d,
         downloadHex = "2892030006",
@@ -345,7 +305,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         ),
         moreAppsRemoval = MoreAppsSite(0x1bbe5, 181, 288, 0x1bbe6, "720c9f0070"),
         tileAnimation = TileAnimationSite(listOf(0x19a47, 0x19aae), 0x19c1b),
-        cycleTextFix = CycleTextPositionFix(listOf()),
         hintPopupHeapOffset = 0x5bd71,
     ),
     "LogicGames5" to LogicGamesProfile(
@@ -371,7 +330,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         shareSites = listOf(
             ShareSite(0x197b7, "7b16040004", "6f1400000a"), ShareSite(0x1982f, "7b17040004", "6f1400000a"), ShareSite(0x198a5, "7b18040004", "6f1400000a"), ShareSite(0x19936, "7b19040004", "6f1400000a"),
         ),
-        promo = PromoSite(0x1907a, "027b0d0400041a9a1720d00700001717281404000626", "6f6f01000a"),
         sizeHelper = SizeHelperSite(2, 0x18410, 765, 4, 0x44, 60, 0x0, "6f8002000a", "7245810070", "7271810070", "727d810070", "6fd602000a", "6fd702000a", "286d050006", "6f3701000a", "2869050006", "6f3801000a", "286c050006", "286b050006", "286a050006", "07", "0d", "09"),
         qolStubs = listOf(
             IlMethodPatch("LogicGames5.NavigationHelpers.GoToSharePage", 0x1619c, 43, "022c080275430000012d0728c3050006", IlReturn.VOID),
@@ -388,8 +346,7 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
             IlMethodPatch("LogicGames5.GameBoardPuzzle.FadeIn", 0x26f64, 61, "2200000000220000803f731703000a0a", IlReturn.VOID),
         ),
         openSwitch = SwitchSite(0x16b27, 87, 7, listOf(5, 25, 43, 61, 81, 99, 119), 33, 259),
-        giveHint = GiveHintSite(GiveHintVariant.HELPER, 0x1c22a, "2824010006", 0x1c23b, "20a4010000", 0, "", 0, 0, "", "", 0xaa10, "192825010006"),
-        settings = SettingsSite(0x2c134, listOf(5, 6, 5, 6, 0, 4, 3, 0, 1, 0, 2, 1, 0, 0, 0, 0, 6, 5, 6, 5), 6, 3, listOf(0, 17), 2, listOf(0x224a2 to "721cae0070", 0x2255a to "725ead0070", 0x22533 to "72c2af0070", 0x225eb to "72d0b20070"), 0x68b80, "Upgrade to Remove Ads", 0x68d56, "Better concentrate and quick input", "Minutes between hints", 0x2269c, "7233470070", "01000070"),
+        settings = SettingsSite(0x2c134, listOf(5, 6, 5, 6, 0, 4, 3, 0, 1, 0, 2, 1, 0, 0, 0, 0, 6, 5, 6, 5), 6, listOf(0, 17), 2, listOf(0x224a2 to "721cae0070", 0x2255a to "725ead0070", 0x22533 to "72c2af0070", 0x225eb to "72d0b20070"), 0x68b80, "Upgrade to Remove Ads", 0x68d56, "Better concentrate and quick input", 0x2269c, "7233470070", "01000070"),
         instructions = InstrSite(0x275bf, "186f4f01000a", 0x20317, "28bf040006", 2, 0x203f4, "72a0a10070", "819c0070"),
         downloadFile = 0x13651,
         downloadHex = "2826040006",
@@ -400,7 +357,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         ),
         moreAppsRemoval = MoreAppsSite(0x2196f, 171, 278, 0x21970, "7272ab0070"),
         tileAnimation = TileAnimationSite(listOf(0x1f5e7, 0x1f64e), 0x1f7bc),
-        cycleTextFix = CycleTextPositionFix(listOf()),
         hintPopupHeapOffset = 0x66a2b,
     ),
     "ParksSeasons" to LogicGamesProfile(
@@ -426,7 +382,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         shareSites = listOf(
             ShareSite(0xbb81, "7b9d020004", "6fe301000a"), ShareSite(0xbbf4, "7b9e020004", "6fe301000a"), ShareSite(0xbc66, "7b9f020004", "6fe301000a"), ShareSite(0xbcf3, "7ba0020004", "6fe301000a"),
         ),
-        promo = PromoSite(0xb54b, "027b960200041a9a1720d007000017280c02000626", "6f6f02000a"),
         sizeHelper = SizeHelperSite(2, 0x9e70, 766, 4, 0x44, 60, 0x0, "6fbc01000a", "7239500070", "7265500070", "7271500070", "6f2d02000a", "6f2e02000a", "286e030006", "6fe500000a", "286a030006", "6fe600000a", "286d030006", "286c030006", "286b030006", "07", "0d", "09"),
         qolStubs = listOf(
             IlMethodPatch("ParksSeasons.NavigationHelpers.GoToSharePage", 0x7fd0, 25, "02d066000002286e00000a73d501000a", IlReturn.VOID),
@@ -444,8 +399,7 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
             IlMethodPatch("ParksSeasons.GameBoardPuzzle.FadeIn", 0x15eb8, 61, "2200000000220000803f738f02000a0a", IlReturn.VOID),
         ),
         openSwitch = null,
-        giveHint = GiveHintSite(GiveHintVariant.PREFS, 0, "2824000006", 0, "", 0xdd3b, "072300000000000000404178010000", 442, 0xdd6d, "230000000000005e40110459691305", "", 0xc7a, "192825000006"),
-        settings = SettingsSite(0x49c90, listOf(4, 5, 0, 3, 3, 1, 0, 2, 0, 0, 0, 0, 0, 5, 6, 4, 4, 4, 4), 5, 3, listOf(14, 15, 16, 17, 18), 0, listOf(0x198a0 to "72a68e0070", 0x1994f to "726e910070", 0x198a9 to "72ca8e0070", 0x19958 to "7294910070", 0x198b2 to "72088f0070", 0x19961 to "72ca910070", 0x198bb to "72448f0070", 0x1996a to "72fe910070", 0x198c4 to "72668f0070", 0x19973 to "722e920070"), 0x44fe0, "Play Games Services", 0x44ef4, "Check your progress", "Mins between hints", 0x19a05, "72ea8c0070", "e90b0070"),
+        settings = SettingsSite(0x49c90, listOf(4, 5, 0, 3, 3, 1, 0, 2, 0, 0, 0, 0, 0, 5, 6, 4, 4, 4, 4), 5, listOf(14, 15, 16, 17, 18), 0, listOf(0x198a0 to "72a68e0070", 0x1994f to "726e910070", 0x198a9 to "72ca8e0070", 0x19958 to "7294910070", 0x198b2 to "72088f0070", 0x19961 to "72ca910070", 0x198bb to "72448f0070", 0x1996a to "72fe910070", 0x198c4 to "72668f0070", 0x19973 to "722e920070"), 0x44fe0, "Play Games Services", 0x44ef4, "Check your progress", 0x19a05, "72ea8c0070", "e90b0070"),
         instructions = InstrSite(0x1633b, "186f7502000a", 0x10bcb, "28c5020006", 2, 0x10ca8, "72fb780070", "57730070"),
         downloadFile = 0x5f69,
         downloadHex = "282f020006",
@@ -456,7 +410,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         ),
         moreAppsRemoval = MoreAppsSite(0x1221c, 168, 252, 0x1221d, "72cf850070"),
         tileAnimation = TileAnimationSite(listOf(0xfcf8, 0xfc95), 0xff86),
-        cycleTextFix = CycleTextPositionFix(listOf(0x1a9aa, 0x1ab3c)),
         hintPopupHeapOffset = 0x42318,
     ),
     "TownAndCountry" to LogicGamesProfile(
@@ -482,7 +435,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         shareSites = listOf(
             ShareSite(0xce13, "7bb6020004", "6f0901000a"), ShareSite(0xce82, "7bb7020004", "6f0901000a"), ShareSite(0xcef0, "7bb8020004", "6f0901000a"), ShareSite(0xcf79, "7bb9020004", "6f0901000a"),
         ),
-        promo = PromoSite(0xc817, "027baf0200041a9a1720d007000017287a02000626", "6f6e02000a"),
         sizeHelper = SizeHelperSite(2, 0xbcdc, 725, 4, 0x44, 60, 0x0, "6ff101000a", "72d54e0070", "72014f0070", "720d4f0070", "6f3902000a", "6f3a02000a", "28ae030006", "6fe100000a", "28aa030006", "6fe200000a", "28ad030006", "28ac030006", "28ab030006", "07", "0d", "09"),
         qolStubs = listOf(
             IlMethodPatch("TownAndCountry.NavigationHelpers.GoToSharePage", 0xa518, 25, "02d079000002288500000a730802000a", IlReturn.VOID),
@@ -501,8 +453,7 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
             IlMethodPatch("TownAndCountry.GameBoardPuzzle.FadeIn", 0x18758, 61, "2200000000220000803f738702000a0a", IlReturn.VOID),
         ),
         openSwitch = null,
-        giveHint = GiveHintSite(GiveHintVariant.PREFS, 0, "2851000006", 0, "", 0xefcb, "072300000000000000404178010000", 442, 0xeffd, "230000000000005e40110459691305", "", 0x2b1a, "192852000006"),
-        settings = SettingsSite(0x1c9d0, listOf(4, 5, 0, 3, 1, 0, 2, 0, 0, 0, 0, 5, 6, 4, 4, 4, 4, 5, 4), 5, 3, listOf(12, 13, 14, 15, 16), 0, listOf(0x13b56 to "72337d0070", 0x13b5f to "72837d0070", 0x13c05 to "72cd7f0070", 0x13b68 to "72c17d0070", 0x13c0e to "72f97f0070", 0x13b71 to "72fd7d0070", 0x13c17 to "722d800070", 0x13b7a to "72197e0070", 0x13c20 to "7263800070"), 0x8a8e7, "Play Games Services (coming up)", 0x890ad, "Check your progress", "Mins between hints", 0x13cbb, "727b640070", "49000070"),
+        settings = SettingsSite(0x1c9d0, listOf(4, 5, 0, 3, 1, 0, 2, 0, 0, 0, 0, 5, 6, 4, 4, 4, 4, 5, 4), 5, listOf(12, 13, 14, 15, 16), 0, listOf(0x13b56 to "72337d0070", 0x13b5f to "72837d0070", 0x13c05 to "72cd7f0070", 0x13b68 to "72c17d0070", 0x13c0e to "72f97f0070", 0x13b71 to "72fd7d0070", 0x13c17 to "722d800070", 0x13b7a to "72197e0070", 0x13c20 to "7263800070"), 0x8a8e7, "Play Games Services (coming up)", 0x890ad, "Check your progress", 0x13cbb, "727b640070", "49000070"),
         instructions = InstrSite(0x18bd7, "186f7302000a", 0x11fa8, "2827030006", 3, 0x12088, "7222700070", "6e6a0070"),
         downloadFile = 0x81e9,
         downloadHex = "2889020006",
@@ -513,7 +464,6 @@ internal val LOGICGAMES_PROFILES: Map<String, LogicGamesProfile> = mapOf(
         ),
         moreAppsRemoval = MoreAppsSite(0x137a9, 157, 257, 0x137aa, "729f7b0070"),
         tileAnimation = TileAnimationSite(listOf(0x10ff8, 0x10f96), 0x1115e),
-        cycleTextFix = CycleTextPositionFix(listOf(0x13f3d, 0x1407b)),
         hintPopupHeapOffset = 0x888fd,
     ),
 )

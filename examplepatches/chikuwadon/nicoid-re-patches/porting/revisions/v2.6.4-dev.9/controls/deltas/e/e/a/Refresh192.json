@@ -1,0 +1,24 @@
+[
+  [
+    462,
+    463,
+    [
+      "    .registers 8\n"
+    ]
+  ],
+  [
+    475,
+    475,
+    [
+      "    move v4, p2\n"
+    ]
+  ],
+  [
+    583,
+    583,
+    [
+      "\n",
+      "    invoke-static {p1, v0, v4}, Le/e/a/ListSignal264;->firstContent(Le/e/a/Refresh192$Session;Ljava/util/ArrayList;Z)V\n"
+    ]
+  ]
+]

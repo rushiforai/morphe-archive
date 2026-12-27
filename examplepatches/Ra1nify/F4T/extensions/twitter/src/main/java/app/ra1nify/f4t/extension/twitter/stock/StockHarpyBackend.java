@@ -165,6 +165,14 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
                                 opKey = "userMedia";
                                 vars.put("rest_id", targetId);
                                 break;
+                            case USER_PHOTOS:
+                                opKey = "userProfilePhotos";
+                                vars.put("rest_id", targetId);
+                                break;
+                            case USER_VIDEOS:
+                                opKey = "userProfileVideos";
+                                vars.put("rest_id", targetId);
+                                break;
                             case USER_LIKES:
                                 opKey = "userFavorites";
                                 vars.put("rest_id", targetId);
@@ -345,6 +353,106 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
         @Override
         public void deleteTweet(long tweetId, BackendTypes.Callback<Boolean> callback) {
             runTweetMutation("deletePost", tweetId, callback);
+        }
+
+        @Override
+        public void setPinned(long tweetId, boolean pinned,
+                              BackendTypes.Callback<Boolean> callback) {
+            // PinPost/UnpinPost: data.pin_tweet|unpin_tweet { success }
+            runTweetMutationChecked(pinned ? "pinPost" : "unpinPost", tweetId,
+                    pinned ? "pin_tweet" : "unpin_tweet", callback);
+        }
+
+        @Override
+        public void setHighlighted(long tweetId, boolean highlighted,
+                                   BackendTypes.Callback<Boolean> callback) {
+            // PostHighlightsAdd/Delete: data.tweet_highlights_put|delete { success, message }
+            runTweetMutationChecked(highlighted ? "postHighlightsAdd" : "postHighlightsDelete",
+                    tweetId, highlighted ? "tweet_highlights_put" : "tweet_highlights_delete",
+                    callback);
+        }
+
+        @Override
+        public void clearAllBookmarks(final BackendTypes.Callback<Boolean> callback) {
+            final long uid = env.getActiveUserId();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                    // BookmarkAllDeleteMutation takes no variables.
+                    StockHttpJsonEngine.HttpJsonResult res =
+                            StockHttpJsonEngine.executeGraphqlPost(uid, "bookmarkAllDelete",
+                                    new JSONObject());
+                    if (!res.ok || hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    JSONObject data = res.json != null ? res.json.optJSONObject("data") : null;
+                    if (data != null && data.has("bookmark_all_delete")
+                            && !data.isNull("bookmark_all_delete")) {
+                        Object v = data.opt("bookmark_all_delete");
+                        if (v instanceof Boolean && !((Boolean) v).booleanValue()) {
+                            StockHttpJsonEngine.postError(callback,
+                                    BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                            "bookmarkAllDelete returned false"));
+                            return;
+                        }
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "backend task failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        private void runTweetMutationChecked(final String opKey, final long tweetId,
+                                             final String dataField,
+                                             final BackendTypes.Callback<Boolean> callback) {
+            final long uid = env.getActiveUserId();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                    JSONObject vars = new JSONObject();
+                    try {
+                        vars.put("tweet_id", String.valueOf(tweetId));
+                    } catch (Throwable ignored) {
+                    }
+                    StockHttpJsonEngine.HttpJsonResult res =
+                            StockHttpJsonEngine.executeGraphqlPost(uid, opKey, vars);
+                    if (!res.ok || hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    JSONObject data = res.json != null ? res.json.optJSONObject("data") : null;
+                    JSONObject result = data != null ? data.optJSONObject(dataField) : null;
+                    if (result != null && result.has("success") && !result.isNull("success")) {
+                        Object v = result.opt("success");
+                        boolean ok = v instanceof Boolean
+                                ? ((Boolean) v).booleanValue()
+                                : !"false".equalsIgnoreCase(String.valueOf(v));
+                        if (!ok) {
+                            String msg = jsonString(result, "message");
+                            StockHttpJsonEngine.postError(callback,
+                                    BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                            opKey + " failed"
+                                                    + (msg.isEmpty() ? "" : ": " + msg)));
+                            return;
+                        }
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "backend task failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
         }
 
         private void runTweetMutation(final String opKey, final long tweetId,
@@ -735,6 +843,20 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
                 final String timelineId, final String cursor,
                 final BackendTypes.Callback<app.ra1nify.f4t.extension.twitter.backend.ExploreTypes.ExploreFeed> callback) {
             StockExploreService.fetchTimeline(env, timelineId, cursor, callback);
+        }
+
+        @Override
+        public void fetchAiTrend(
+                final String trendId,
+                final BackendTypes.Callback<app.ra1nify.f4t.extension.twitter.backend.ExploreTypes.ExploreFeed> callback) {
+            StockExploreService.fetchAiTrend(env, trendId, callback);
+        }
+
+        @Override
+        public void fetchTopicPage(
+                final String timelineId,
+                final BackendTypes.Callback<app.ra1nify.f4t.extension.twitter.backend.ExploreTypes.ExploreFeed> callback) {
+            StockExploreService.fetchTopicPage(env, timelineId, callback);
         }
 
         private JSONObject buildSearchVars(String query, BackendServices.SearchProduct product, String cursor) {
@@ -1171,6 +1293,21 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
     static JSONObject buildPostTweetRequestInput(String text, long replyToTweetId,
                                                          String quoteUrl, List<String> mediaIds)
             throws Exception {
+        return buildPostTweetRequestInput(text, replyToTweetId, quoteUrl, mediaIds,
+                "", "", "", false);
+    }
+
+    // Extended PostTweetRequestInput for draft/scheduled writes. The 12.53
+    // schema (PostTweetRequestInput) defines status/attachment_url/media_ids/
+    // possibly_sensitive; card/geo/control have no slot there, so they are
+    // accepted here for callers but only emitted when set (CreatePost-style
+    // keys) - verify server leniency before wiring StockComposeService.
+    static JSONObject buildPostTweetRequestInput(String text, long replyToTweetId,
+                                                         String quoteUrl, List<String> mediaIds,
+                                                         String cardUri, String placeId,
+                                                         String conversationControl,
+                                                         boolean possiblySensitive)
+            throws Exception {
         JSONObject post = new JSONObject();
         post.put("status", text != null ? text : "");
         if (replyToTweetId > 0L) {
@@ -1188,7 +1325,49 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
             }
             if (arr.length() > 0) post.put("media_ids", arr);
         }
+        if (possiblySensitive) {
+            post.put("possibly_sensitive", true);
+        }
+        if (cardUri != null && !cardUri.trim().isEmpty()) {
+            post.put("card_uri", cardUri.trim());
+        }
+        if (placeId != null && !placeId.trim().isEmpty()) {
+            JSONObject geo = new JSONObject();
+            geo.put("place_id", placeId.trim());
+            post.put("geo", geo);
+        }
+        if (conversationControl != null && !conversationControl.trim().isEmpty()) {
+            String mode = conversationControl.trim();
+            if ("Followers".equals(mode)) mode = "Community";
+            JSONObject cc = new JSONObject();
+            cc.put("mode", mode);
+            post.put("conversation_control", cc);
+        }
         return post;
+    }
+
+    static JSONObject buildPostTweetRequestInput(BackendTypes.ComposeRequest req)
+            throws Exception {
+        if (req == null) return buildPostTweetRequestInput("", 0L, "", null);
+        return buildPostTweetRequestInput(req.text, req.replyToTweetId, req.quoteUrl,
+                req.mediaIds, req.cardUri, req.placeId, req.conversationControl,
+                req.possiblySensitive);
+    }
+
+    static JSONObject buildPostTweetRequestInput(BackendTypes.DraftPostItem item)
+            throws Exception {
+        if (item == null) return buildPostTweetRequestInput("", 0L, "", null);
+        return buildPostTweetRequestInput(item.text, item.replyToTweetId, item.quoteUrl,
+                item.mediaIds, item.cardUri, item.placeId, item.conversationControl,
+                item.possiblySensitive);
+    }
+
+    static JSONObject buildPostTweetRequestInput(BackendTypes.ScheduledPostItem item)
+            throws Exception {
+        if (item == null) return buildPostTweetRequestInput("", 0L, "", null);
+        return buildPostTweetRequestInput(item.text, item.replyToTweetId, item.quoteUrl,
+                item.mediaIds, item.cardUri, item.placeId, item.conversationControl,
+                item.possiblySensitive);
     }
 
     static String[] validatePollChoices(List<String> choices) {

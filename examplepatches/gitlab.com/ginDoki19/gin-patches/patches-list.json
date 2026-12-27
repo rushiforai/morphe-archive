@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "patches": [
     {
       "name": "Add fullscreen back button",
@@ -152,6 +152,68 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Clean the feed",
+      "description": "Choose whether to hide the Way2News logo on regular feed cards, video posters, and image cards.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "sun.way2sms.hyd.com",
+          "name": "Way2News",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "768cac508e58f01b8d369e76d37a4ffabfcb34ae2fc85525623c8e5acb622992"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7",
+              "versionCodes": {
+                "ARM64_V8A": 415,
+                "ARMEABI_V7A": 415,
+                "X86_64": 415,
+                "X86": 415
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": "Base APK, version 9.7 (415)"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideFeedLogo",
+          "title": "Hide logo from feed",
+          "description": "Hides the Way2News app logo on regular feed cards, while leaving video posters to their own option.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideVideoLogo",
+          "title": "Hide logo from videos",
+          "description": "Hides the Way2News app logo on normal-feed video poster overlays.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideImageCardLogo",
+          "title": "Hide logo from image cards",
+          "description": "Hides only the Way2News fallback mark in the image-card writer block.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Clear search on navigation",
@@ -408,7 +470,7 @@
     },
     {
       "name": "Google Drive backup through MicroG-RE",
-      "description": "Enables Daylio Google Drive sign-in and backup through MicroG-RE. Off by default; requires a Google account in MicroG-RE.",
+      "description": "Enables Daylio Google Drive sign-in and backup through Morphe MicroG RE 8+. Off by default; requires a Google account in MicroG RE.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -442,7 +504,7 @@
     },
     {
       "name": "Google sign-in through MicroG RE",
-      "description": "Enables Google sign-in in WPS through MicroG RE. A Google account is required.",
+      "description": "Enables Google sign-in in WPS through Morphe MicroG RE 8+. A Google account is required.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -476,7 +538,7 @@
         {
           "key": "spoofOriginalIdentity",
           "title": "Use WPS identity for sign-in",
-          "description": "Lets Google recognize WPS during sign-in through MicroG RE.",
+          "description": "Lets Google recognize WPS during sign-in through Morphe MicroG RE 8+.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -485,7 +547,7 @@
         {
           "key": "routeGoogleServices",
           "title": "Route Google services through MicroG",
-          "description": "Sends WPS Google service requests through MicroG RE.",
+          "description": "Routes WPS Google service requests through Morphe MicroG RE 8+.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -494,7 +556,7 @@
         {
           "key": "forceGmsAvailability",
           "title": "Enable Google services availability",
-          "description": "Lets WPS treat MicroG RE as available Google services.",
+          "description": "Lets WPS treat Morphe MicroG RE 8+ as available Google services.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -503,7 +565,7 @@
         {
           "key": "routePush",
           "title": "Route notifications through MicroG",
-          "description": "Sends WPS push notifications through MicroG RE.",
+          "description": "Routes WPS push notifications through Morphe MicroG RE 8+.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -512,7 +574,7 @@
         {
           "key": "addMicrogQueries",
           "title": "Allow WPS to find MicroG",
-          "description": "Lets WPS find Google services and MicroG on Android 11 and later.",
+          "description": "Lets WPS find Morphe MicroG RE 8+ on Android 11 and later.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -1667,8 +1729,8 @@
     },
     {
       "name": "Reduce WPS ad and promo clutter",
-      "description": "Optional controls to block ads and hide upgrade promotions in WPS Office 26.12.1. Sign-in and premium access remain separate.",
-      "default": false,
+      "description": "Blocks WPS ads and hides selected upgrade promotions by default in WPS Office 26.12.1. Sign-in and premium access remain separate.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -1704,7 +1766,7 @@
           "description": "Blocks WPS ads. Does not change membership or sign-in.",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": false,
+          "default": true,
           "values": null
         },
         {
@@ -1713,7 +1775,7 @@
           "description": "Hides storage and export upgrade prompts. Premium checks and other editor tips stay unchanged.",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": false,
+          "default": true,
           "values": null
         },
         {
@@ -1722,7 +1784,7 @@
           "description": "Hides campaign cards on the Me tab. The membership card and other Me-tab features stay visible.",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": false,
+          "default": true,
           "values": null
         },
         {
@@ -1731,7 +1793,7 @@
           "description": "Hides the Pro+ card on the Me page and the promo banner in the account drawer. Other account details stay visible.",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": false,
+          "default": true,
           "values": null
         }
       ]
@@ -2731,6 +2793,68 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Suppress third-party feed ad requests",
+      "description": "Independently control third-party feed requests, internal panel ads, and backfill promotions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "sun.way2sms.hyd.com",
+          "name": "Way2News",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "768cac508e58f01b8d369e76d37a4ffabfcb34ae2fc85525623c8e5acb622992"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7",
+              "versionCodes": {
+                "ARM64_V8A": 415,
+                "ARMEABI_V7A": 415,
+                "X86_64": 415,
+                "X86": 415
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": "Base APK, version 9.7 (415)"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "blockThirdPartyFeedAds",
+          "title": "Block third-party feed ad requests",
+          "description": "Stops Google/Meta and other provider requests that use Way2News' shared ad-request gate.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "suppressInternalPanelAds",
+          "title": "Suppress internal panel ads",
+          "description": "Disables the app-managed panel ad insertion callbacks in the feed.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "suppressBackfillPromotions",
+          "title": "Suppress backfill and promoted feed rows",
+          "description": "Disables Google/Meta backfill insertion and Way2News server/backfill promo rows in the feed.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Unlock AdGuard Mini Premium",

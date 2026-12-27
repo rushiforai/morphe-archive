@@ -11,6 +11,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
+import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -21,28 +22,34 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RenderNode;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.hardware.HardwareBuffer;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
+import android.text.Layout;
 import android.transition.TransitionValues;
 import android.transition.Visibility;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.AccelerateInterpolator;
+import android.view.animation.AnimationUtils;
 import android.view.animation.DecelerateInterpolator;
+import android.widget.EditText;
 import android.widget.PopupWindow;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.List;
 import java.util.Objects;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -256,7 +263,7 @@ public final class ForceAnimationsPatch {
             final int height = view.getHeight();
             int[] menuLocation = new int[2];
             view.getLocationOnScreen(menuLocation);
-            final float[] hidden = getHiddenState(width, height, menuLocation);
+            float[] hidden = getHiddenState(width, height, menuLocation);
             view.setPivotX(hidden[0]);
             view.setPivotY(hidden[1]);
 
@@ -292,7 +299,7 @@ public final class ForceAnimationsPatch {
             sceneRoot.getLocationOnScreen(menuLocation);
             menuLocation[0] += bounds.left;
             menuLocation[1] += bounds.top;
-            final float[] hidden = getHiddenState(bounds.width(), bounds.height(), menuLocation);
+            float[] hidden = getHiddenState(bounds.width(), bounds.height(), menuLocation);
 
             // Closing is opening backwards.
             BitmapDrawable picture = new BitmapDrawable(view.getResources(), snapshot);
@@ -374,12 +381,182 @@ public final class ForceAnimationsPatch {
      * @param anchor The button that opens the menu.
      */
     public static void setFloatingMenuAnchor(PopupWindow popupWindow, View anchor) {
-        final WeakReference<View> reference = new WeakReference<>(anchor);
+        WeakReference<View> reference = new WeakReference<>(anchor);
         if (popupWindow.getEnterTransition() instanceof FloatingMenuTransition transition) {
             transition.anchor = reference;
         }
         if (popupWindow.getExitTransition() instanceof FloatingMenuTransition transition) {
             transition.anchor = reference;
+        }
+    }
+
+    public static final class AnimateSearchCursorAvailability implements Setting.Availability {
+        @Override
+        public boolean isAvailable() {
+            return Settings.FORCE_ANIMATIONS.get() != AnimationsMode.ALWAYS_OFF;
+        }
+
+        @Override
+        public List<Setting<?>> getParentSettings() {
+            return List.of(Settings.FORCE_ANIMATIONS);
+        }
+    }
+
+    /**
+     * The cursor of the search bar and its animation. The system blinks the cursor and moves it at once,
+     * so its cursor is kept transparent, and is only visible while it is drawn here.
+     * <p>
+     * Each frame of the animation draws the whole search bar again, so there is one only when the cursor
+     * looks different from the last frame, instead of at the refresh rate of the screen.
+     */
+    private static final class AnimatedCursor {
+        private static final long MOVE_DURATION_MS = 160;
+        /**
+         * How long the cursor stays fully visible after it moves, before it fades out and in.
+         */
+        private static final long FADE_DELAY_MS = 500;
+        /**
+         * How long the cursor takes to fade out, and then to fade in.
+         */
+        private static final long FADE_DURATION_MS = 600;
+        /**
+         * Frames to fade out or in, each one with the same change of the opacity.
+         */
+        private static final int FADE_FRAMES = 16;
+
+        private static final TimeInterpolator MOVE_INTERPOLATOR = new DecelerateInterpolator();
+
+        private final Drawable drawable;
+        private final Rect padding = new Rect();
+        private final Runnable drawNextFrame;
+        /**
+         * The text position the cursor is at or moves to, or -1 if the cursor is not shown.
+         */
+        private int offset = -1;
+        private float startX;
+        private float x;
+        private float targetX;
+        private long moveTime;
+
+        AnimatedCursor(EditText searchBar, Drawable drawable) {
+            this.drawable = drawable;
+            drawable.getPadding(padding);
+            drawable.mutate().setAlpha(0);
+
+            WeakReference<EditText> searchBarRef = new WeakReference<>(searchBar);
+            drawNextFrame = () -> {
+                EditText view = searchBarRef.get();
+                if (view != null) {
+                    view.invalidate();
+                }
+            };
+        }
+
+        /**
+         * @param newX Horizontal position of the cursor in the search bar.
+         */
+        void draw(EditText searchBar, Canvas canvas, int newOffset, float newX, int top, int bottom) {
+            final long now = AnimationUtils.currentAnimationTimeMillis();
+            if (offset < 0) {
+                startX = x = targetX = newX;
+                moveTime = now;
+            } else if (offset != newOffset || targetX != newX) {
+                startX = x;
+                targetX = newX;
+                moveTime = now;
+            }
+            offset = newOffset;
+
+            final long elapsed = now - moveTime;
+            x = startX + (targetX - startX)
+                    * MOVE_INTERPOLATOR.getInterpolation(Math.min(1f, (float) elapsed / MOVE_DURATION_MS));
+
+            double opacity = 1;
+            long nextFrameDelay = 0;
+            if (elapsed >= FADE_DELAY_MS) {
+                final long fadeTime = elapsed - FADE_DELAY_MS;
+                final double faded = (1 - Math.cos(Math.PI * (fadeTime % FADE_DURATION_MS) / FADE_DURATION_MS)) / 2;
+                opacity = fadeTime / FADE_DURATION_MS % 2 == 0 ? 1 - faded : faded;
+
+                final double nextFaded = (Math.floor(faded * FADE_FRAMES) + 1) / FADE_FRAMES;
+                nextFrameDelay = (long) Math.ceil(Math.acos(1 - 2 * nextFaded) / Math.PI * FADE_DURATION_MS)
+                        - fadeTime % FADE_DURATION_MS;
+            } else if (x == targetX) {
+                nextFrameDelay = FADE_DELAY_MS - elapsed;
+            }
+
+            // The system sets the bounds only when the cursor moves.
+            Rect systemBounds = drawable.copyBounds();
+            drawable.setBounds(0, top - padding.top, drawable.getIntrinsicWidth(), bottom + padding.bottom);
+            drawable.setAlpha((int) Math.round(255 * opacity));
+            canvas.save();
+            canvas.translate(x - padding.left, 0);
+            drawable.draw(canvas);
+            canvas.restore();
+            drawable.setAlpha(0);
+            drawable.setBounds(systemBounds);
+
+            // The search bar is also drawn for other reasons, such as the blink of the system.
+            searchBar.removeCallbacks(drawNextFrame);
+            searchBar.postOnAnimationDelayed(drawNextFrame, nextFrameDelay);
+        }
+    }
+
+    /**
+     * The cursor of the last search bar. Used only on the main thread.
+     */
+    @Nullable
+    private static AnimatedCursor searchCursor;
+
+    /**
+     * Injection point.
+     * <p>
+     * After the search bar has drawn its text. The cursor fades out and in while nothing is typed,
+     * and moves to its new position while typing.
+     * The cursor of a text field is available since Android 10.
+     */
+    public static void drawSearchCursor(EditText searchBar, Canvas canvas) {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                return;
+            }
+            Drawable drawable = searchBar.getTextCursorDrawable();
+            if (drawable == null) {
+                return;
+            }
+
+            AnimatedCursor cursor = searchCursor;
+            if (!Settings.ANIMATE_SEARCH_CURSOR.isAvailable() || !Settings.ANIMATE_SEARCH_CURSOR.get()
+                    // The animations are turned off in the system settings.
+                    || !ValueAnimator.areAnimatorsEnabled()) {
+                searchCursor = null;
+                // Turned off while the app is open, so the system draws its cursor again.
+                if (drawable.getAlpha() == 0) {
+                    drawable.setAlpha(255);
+                }
+                return;
+            }
+
+            if (cursor == null || cursor.drawable != drawable) {
+                searchCursor = cursor = new AnimatedCursor(searchBar, drawable);
+            }
+
+            final int offset = searchBar.getSelectionEnd();
+            Layout layout = searchBar.getLayout();
+            if (layout == null || offset < 0 || offset != searchBar.getSelectionStart()
+                    || !searchBar.isFocused() || !searchBar.hasWindowFocus() || !searchBar.isCursorVisible()) {
+                cursor.offset = -1;
+                return;
+            }
+
+            final int line = layout.getLineForOffset(offset);
+            final int top = searchBar.getTotalPaddingTop();
+            cursor.draw(searchBar, canvas, offset,
+                    // The cursor is sharp only at a whole pixel. Between two positions it moves smoothly.
+                    Math.round(searchBar.getTotalPaddingLeft() + layout.getPrimaryHorizontal(offset)),
+                    top + layout.getLineTop(line), top + layout.getLineBottom(line));
+        } catch (Exception ex) {
+            Logger.printException(() -> "drawSearchCursor failure", ex);
         }
     }
 }

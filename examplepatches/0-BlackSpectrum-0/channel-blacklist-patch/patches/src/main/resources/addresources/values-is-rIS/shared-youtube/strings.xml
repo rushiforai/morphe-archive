@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Heiti forrits</string>
   <string name="morphe_custom_branding_name_ai_hint">Nafnið sem sýnt er undir app-tákninu á ræsivindugluggann</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Bakgrunnur fyrir dökkt þema</string>
+  <string name="morphe_theme_colors_title">Litir þema</string>
+  <string name="morphe_theme_colors_summary">Bakgrunns-, text- og accentlitir appsins</string>
+  <string name="morphe_theme_colors_dark">Dökkt þema</string>
+  <string name="morphe_theme_colors_light">Ljóst þema</string>
+  <string name="morphe_theme_colors_background">Bakgrunnur</string>
+  <string name="morphe_theme_colors_foreground">Texti og tákn</string>
+  <string name="morphe_theme_colors_accent">Aðallitur</string>
+  <string name="morphe_theme_colors_system">Kerfislitur</string>
   <string name="morphe_theme_color_dark_entry_2">Hreint svart</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Hrein svartur)</string>
   <string name="morphe_theme_color_dark_entry_9">Klassískt YouTube</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Dökkgulur</string>
   <string name="morphe_theme_color_dark_entry_14">Dökkappelsínugult</string>
   <string name="morphe_theme_color_dark_entry_15">Dökkrautt</string>
-  <string name="morphe_theme_color_dark_custom_title">Sérsniðinn dökkur bakgrunnur</string>
   <string name="morphe_theme_color_entry_1">Sjálfgefið</string>
   <string name="morphe_theme_color_entry_4">Material You (Hlutlaus)</string>
   <string name="morphe_theme_color_entry_5">Material You (Aðal)</string>
@@ -118,6 +124,8 @@ Til að breyta tákninu alls staðar skaltu keyra plástra aftur og breyta plás
   <string name="morphe_spoof_video_streams_summary">"Lagfærir vandamál með spilun fyrir flesta notendur með því að krefjast samhæfs myndstreymis
 
 Ef þú ert YouTube Premium notandi gæti þessi stilling ekki verið nauðsynleg"</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Til að nota þennan eiginleika skaltu slökkva á \'Morphe MicroG straumafalsanir\'</string>
   <string name="morphe_spoof_video_streams_ai_hint">Lagar myndbönd sem spilast ekki, halda áfram að hlaða eða búfra, eða sýna spilunarskilaboð eða \"efni er ekki aðgengilegt\"</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Ekki tókst að sækja biðlarastrauma</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,23 +188,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Skriptletar vefsíðu mistust: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google blokkerði vefviðmótsíðuna vegna óvenjulegs umferðarflóðs (google.com/sorry). Þetta er ekki bot-athugun YouTube. Notum annan viðmótseiningu</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Innskráning á \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' krefst sérstakrar innskráningar. Ýttu hér til að halda áfram</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Núna skráð inn á \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Til að nota þennan eiginleika skaltu breyta \'Sjálfgefnum biðlara\' í \'Android VR\'</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Stýrt af MicroG-RE
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Stýrt af MicroG
 
-Til að nota gamla skráningarferlið skaltu slökkva á 'Skrá inn í Google-forrit'"</string>
+Til að nota gamla innskráningarferlið, slökkviliðu \"Sกรáðu þig inn í Google-forrit\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Skráðu þig inn á \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Innskráning á \"Android VR\" getur lagað spilunarvandamál hjá sumum notendum
 
 Til að skrá þig inn ýttu á Halda áfram hér að neðan"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Skrá út</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Leiðbeiningar</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Virkjunar kóði: %s
 
 1. Ýttu á 'Opna vefsíðu' hér að neðan til að opna vefsíðuna 'Tengja tæki'
@@ -249,9 +258,12 @@ Til að skrá þig inn, Ýttu á halda áfram hér að neðan"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Felur fyrri og næstu hnappa í spilunartilkynningu, á læsiskjá og í heyrnartólstýringum</string>
   <string name="morphe_disable_notification_media_seekbar_title">Slökkva á framvindustiku</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Kemur í veg fyrir að hægt sé að draga framvindustikuna á læsiskjánum og tilkynningaspjaldinu</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Leita með fyrra og næsta hnöppum</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Gera hnappa í tilkynningum og á læsingarskjá spretta áfram og til baka í stað þess að skipta um lög</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Breytir stýringum fyrir margmiðlunartilkynningu, læsiskjá og heyrnartól þannig að þær leiti í myndbandinu í stað þess að skipta um myndbönd</string>
+  <string name="morphe_notification_media_prev_next_title">Hnappar fyrri &amp; næsta</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Láta hnappana í tilkynningunni og á læsiskjánum hoppa áfram og afturábak í stað þess að skipta um lög</string>
+  <string name="morphe_notification_media_prev_next_summary">Fyrir tilkynningu margmiðlunar, læsiskjá og stjórntæki heyrnartóla</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Skipta um myndskeið</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Spóla til baka og áfram</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Fela</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Skref til baka</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Sekúndur til að spóla til baka með fyrri hnappnum</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Skref áfram</string>
@@ -361,29 +373,18 @@ Athugaðu að einnig kunna að vera skráð ákveðin notendagögn, svo sem IP-t
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Fjarlægja viðvörunarglugga um efni</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Þetta fer ekki framhjá aldurstakmörkunum. Það samþykkir þær bara sjálfkrafa</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">PoToken-veita</string>
-  <string name="morphe_potoken_provider_screen_summary">Stilltu PoToken-veituna til að koma í veg fyrir spilunarvandamál</string>
-  <string name="morphe_external_potoken_provider_title">Ytri PoToken-veita</string>
-  <string name="morphe_external_potoken_provider_summary">"Lagfærir spilunarvandamál með því að nota ytri PoToken-myntara (tilraunakennt)
-
-Ef þú ert YouTube Premium notandi, gæti þessi stilling ekki verið nauðsynleg"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Lagfærir spilunarvandamál með því að nota ytri PoToken-myntara (tilraunakennt)
-
-Til að nota þennan eiginleika, slökktu á 'Falsun myndbandsstrauma'"</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Ef það virkar ekki, reyndu að þvinga MicroG til að loka</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Opnaðu PotHelper stillingar</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Þessi eiginleiki er í þróun og gæti ekki virkað
-
-Snertu hér til að sækja PotHelper"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper virkar ekki lengur</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Morphe MicroG straumafalsanir</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Óvirkt</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Morphe MicroG staðbundin herming (mælt með)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Morphe MicroG API herming</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">Uppfærðu MicroG. Uppsetta útgáfan styður ekki straumafalsanir</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Morphe MicroG straumafalsanir virka ekki</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"Táknið sem er innbyggt í þessa útgáfu af PotHelper virkar ekki lengur
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG gat ekki náð í það sem þarf til að spila myndbönd
 
-Kveiktu á 'Spoofa myndstrauma' til að laga spilun"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Kveikja á</string>
+Kveiktu á 'Falsa myndstrauma' til að laga spilun"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Kveikja á</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Breyta útgáfu forrits</string>
   <string name="morphe_spoof_app_version_ai_hint">Afturkalla eldri útlit og uppsetningu appsins</string>
@@ -504,6 +505,10 @@ Auðkenni myndbandsins sem þú horfir á er sent til Return YouTube Dislike API
   <string name="morphe_glass_category_title">Gler</string>
   <string name="morphe_cancel">Hætta við</string>
   <string name="morphe_comments_screen_summary">Veldu hvaða hlutar birtast í athugasemdahlutanum</string>
+  <string name="morphe_comment_translate_title">Þýða athugasemdir</string>
+  <string name="morphe_comment_translate_summary">Þýðir athugasemdir þegar þær birtast á skjánum</string>
+  <string name="morphe_comment_translate_style_title">Þýðingarstíll</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Upprunalegt (þýtt)</string>
   <string name="morphe_copy_code">Afrita kóða</string>
   <string name="morphe_corner_radius_title">Rásgeislun horns</string>
   <string name="morphe_do_not_show_again">Ekki sýna aftur</string>
@@ -544,7 +549,9 @@ Auðkenni myndbandsins sem þú horfir á er sent til Return YouTube Dislike API
   <string name="morphe_private_user_id_title">Persónulegt notendaauðkenni þitt</string>
   <string name="morphe_rename">Endurnefna</string>
   <string name="morphe_show_settings_button_title">Sýna Stillingar-hnappinn</string>
-  <string name="morphe_show_settings_button_type_title">Aðgerð stillingarhnapps</string>
+  <string name="morphe_settings_button_entry_off">Slökkt</string>
+  <string name="morphe_settings_button_entry_morphe">Ýtt er á til að opna stillingar Morphe, ýtt lengi opnar stillingar forritsins</string>
+  <string name="morphe_settings_button_entry_app">Ýtt er á til að opna stillingar forritsins, ýtt lengi opnar stillingar Morphe</string>
   <string name="morphe_show_video_effect_menu_title">Sýna valmynd fyrir myndbandaáhrif</string>
   <string name="morphe_submit">Senda</string>
   <string name="morphe_time_adjustment_step_title">Skref tímastillingar</string>

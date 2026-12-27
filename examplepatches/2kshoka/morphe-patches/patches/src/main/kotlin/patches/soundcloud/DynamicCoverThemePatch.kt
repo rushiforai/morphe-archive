@@ -149,11 +149,6 @@ private fun implementsOrExtends(
     return false
 }
 
-/**
- * Walks [startType] and all its superclasses / superinterfaces in BFS order.
- * Runs [preferred] across the whole hierarchy before falling back to [fallback],
- * so inherited methods like State.getValue() beat unrelated methods like MutableState.component1().
- */
 private fun BytecodePatchContext.findMethodInHierarchy(
     startType: String,
     inheritance: Map<String, Pair<String?, List<String>>>,
@@ -194,7 +189,6 @@ private fun BytecodePatchContext.wireComposeInteropStubs(
     managerClass: MutableClass,
     inheritance: Map<String, Pair<String?, List<String>>>,
 ) {
-    // 1) MutableState / State getValue & setValue (getValue is typically declared on superinterface State).
     if (mutableClassDefByOrNull(MUTABLE_STATE) == null) {
         throw PatchException("Compose class $MUTABLE_STATE not found.")
     }
@@ -273,7 +267,6 @@ private fun BytecodePatchContext.wireComposeInteropStubs(
         """,
     )
 
-    // 2) androidx.compose.ui.graphics.Color box-impl / unbox-impl (or direct J field fallback)
     val colorCls = mutableClassDefByOrNull(COMPOSE_COLOR)
         ?: throw PatchException("Compose class $COMPOSE_COLOR not found.")
     val boxMethod = colorCls.methods.firstOrNull {
@@ -332,7 +325,6 @@ private fun BytecodePatchContext.wireComposeInteropStubs(
         """,
     )
 
-    // 3) Reactive color state (prefer primitive MutableLongState on Compose 1.6+, fallback to MutableState<Long>).
     if (mutableClassDefByOrNull(MUTABLE_LONG_STATE) != null) {
         val getLong = findMethodInHierarchy(
             startType = MUTABLE_LONG_STATE,
@@ -389,8 +381,7 @@ private fun BytecodePatchContext.wireComposeInteropStubs(
             }
         }
 
-        val hasLongCreator = (longFactory != null || longCtorClass != null)
-        if (getLong != null && setLong != null && hasLongCreator) {
+        if (getLong != null && setLong != null && (longFactory != null || longCtorClass != null)) {
             val createBody = if (longFactory != null) {
                 val (owner, name) = longFactory!!
                 """
@@ -434,7 +425,6 @@ private fun BytecodePatchContext.wireComposeInteropStubs(
         }
     }
 
-    // Fallback: MutableState<Long> with SnapshotMutationPolicy
     var policyGetter: Pair<String, String>? = null
     var policyScore = -1
     var stateFactory: Pair<String, String>? = null
@@ -784,6 +774,103 @@ private fun BytecodePatchContext.hookSoundCloudThemeKt() {
     )
 }
 
+private fun BytecodePatchContext.hookSoundCloudToolbars() {
+    val toolbarClasses = listOf(
+        "Lcom/soundcloud/android/ui/components/toolbars/NavigationToolbar;",
+        "Lcom/soundcloud/android/ui/components/toolbars/CollapsingAppBar;",
+    )
+    for (clsType in toolbarClasses) {
+        val cls = mutableClassDefByOrNull(clsType) ?: continue
+        cls.methods.filter {
+            it.name == "<init>"
+                && !AccessFlags.STATIC.isSet(it.accessFlags)
+                && it.implementation != null
+        }.forEach { ctor ->
+            val retIndices = ctor.instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_VOID }
+                .map { it.index }
+                .sortedDescending()
+            for (retIdx in retIndices) {
+                ctor.replaceInstruction(
+                    retIdx,
+                    "invoke-static/range { p0 .. p0 }, $DYNAMIC_THEME_MANAGER->onToolbarCreated(Landroid/view/View;)V",
+                )
+                ctor.addInstructions(retIdx + 1, "return-void")
+            }
+        }
+    }
+}
+
+private fun BytecodePatchContext.hookDialogShow() {
+    val owners = setOf(
+        "Landroid/app/Dialog;",
+        "Lcom/google/android/material/bottomsheet/BottomSheetDialog;",
+    )
+    val replacementRef = ImmutableMethodReference(
+        DYNAMIC_THEME_MANAGER,
+        "onDialogShow",
+        listOf("Landroid/app/Dialog;"),
+        "V",
+    )
+
+    val targetTypes = ArrayList<String>()
+    classDefForEach { cls ->
+        val type = cls.type
+        if (type.startsWith("Lnl/johninnl/soundcloud/") || type.startsWith("Landroid/")) return@classDefForEach
+        val hit = cls.methods.any { m ->
+            m.implementation?.instructions?.any { insn ->
+                val op = insn.opcode
+                if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) return@any false
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
+                ref.definingClass in owners && ref.name == "show" && ref.returnType == "V" && ref.parameterTypes.isEmpty()
+            } == true
+        }
+        if (hit) targetTypes.add(type)
+    }
+
+    for (type in targetTypes) {
+        val mutableCls = mutableClassDefByOrNull(type) ?: continue
+        for (method in mutableCls.methods) {
+            if (method.implementation == null) continue
+            val insns = method.instructions.toList()
+            val replacements = ArrayList<Pair<Int, BuilderInstruction>>()
+            for ((idx, insn) in insns.withIndex()) {
+                val op = insn.opcode
+                if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) continue
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass !in owners || ref.name != "show" || ref.returnType != "V" || ref.parameterTypes.isNotEmpty()) {
+                    continue
+                }
+                val newInsn: BuilderInstruction = if (op == Opcode.INVOKE_VIRTUAL) {
+                    val five = insn as? FiveRegisterInstruction ?: continue
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_STATIC,
+                        five.registerCount,
+                        five.registerC,
+                        five.registerD,
+                        five.registerE,
+                        five.registerF,
+                        five.registerG,
+                        replacementRef,
+                    )
+                } else {
+                    val range = insn as? RegisterRangeInstruction ?: continue
+                    BuilderInstruction3rc(
+                        Opcode.INVOKE_STATIC_RANGE,
+                        range.startRegister,
+                        range.registerCount,
+                        replacementRef,
+                    )
+                }
+                replacements.add(idx to newInsn)
+            }
+            for ((idx, newInsn) in replacements) {
+                method.replaceInstruction(idx, newInsn)
+            }
+        }
+    }
+}
+
 private fun BytecodePatchContext.hookApplicationOnCreate(inheritance: Map<String, Pair<String?, List<String>>>) {
     val knownRoots = setOf(
         "Landroid/app/Application;",
@@ -840,7 +927,6 @@ private fun BytecodePatchContext.hookPaletteSdkCalls() {
         val type = cls.type
         if (type.startsWith("Lnl/johninnl/soundcloud/")) return@classDefForEach
         if (type.startsWith("Landroidx/")) return@classDefForEach
-        // Keep android/support/v4/media/ so MediaSessionCompat calls to MediaSession.setMetadata are hooked.
         if (type.startsWith("Landroid/") && !type.startsWith("Landroid/support/v4/media/")) return@classDefForEach
 
         var classNeedsPatch = false
@@ -870,7 +956,7 @@ private fun BytecodePatchContext.hookPaletteSdkCalls() {
     }
 
     var replacedCount = 0
-    for (type in targetClassTypes) {
+    for (type in targetTypesCopy(targetClassTypes)) {
         val mutableClass = mutableClassDefByOrNull(type) ?: continue
         for (method in mutableClass.methods) {
             if (method.implementation == null) continue
@@ -924,10 +1010,12 @@ private fun BytecodePatchContext.hookPaletteSdkCalls() {
     }
 }
 
+private fun targetTypesCopy(src: List<String>): List<String> = src
+
 @Suppress("unused")
 val dynamicCoverThemePatch = bytecodePatch(
     name = "Dynamic cover theme",
-    description = "Dynamically themes SoundCloud's Compose design system, bars, comments, scrims, and player gradient smoothly from the playing track's cover art.",
+    description = "Dynamically themes SoundCloud's Compose design system, tab headers, tablet RailTabBar, track menus, dividers, scrims, and window-space gradients smoothly from the playing track's cover art.",
     default = false,
 ) {
     compatibleWith(soundcloud)
@@ -997,6 +1085,8 @@ val dynamicCoverThemePatch = bytecodePatch(
         hookComposeColorResources()
         hookMaterialThemeColors()
         hookSoundCloudThemeKt()
+        hookSoundCloudToolbars()
+        hookDialogShow()
         hookPaletteSdkCalls()
         hookApplicationOnCreate(inheritance)
     }

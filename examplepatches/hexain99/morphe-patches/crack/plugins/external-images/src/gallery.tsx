@@ -19,7 +19,7 @@ import {
   showToast,
   useInsets,
 } from '../../lib/crack.ts';
-import { ButtonRow, Note } from '../../lib/kit.tsx';
+import { ButtonRow, IconAction, Note } from '../../lib/kit.tsx';
 import { h, native, useEffect, useMemo, useRef, useState } from '../../lib/react.ts';
 import type { Component, Node } from '../../lib/react.ts';
 import { useVisits } from '../../lib/screen.tsx';
@@ -551,7 +551,6 @@ export function GalleryScreen(props: {
   openImage(group: number, index: number): void;
   openSettings(): void;
 }) {
-  const { Button, IconButton, ThemedIcon } = crack();
   // Draws again when the editor above it closes, to show the setup and the switch it saved.
   useVisits(props.navigation);
   const gallery = galleryOf(props.store, props.room);
@@ -561,24 +560,19 @@ export function GalleryScreen(props: {
     .map((group, at) => ({ group, at, images: group.images.filter(isPresent) }))
     .filter(({ images }) => images.length);
   const count = covered.reduce((sum, { images }) => sum + images.length, 0);
-  const settings =
-    IconButton && ThemedIcon ? (
-      <IconButton
-        Icon={<ThemedIcon icon={SettingIcon} />}
-        variant="plain"
-        accessibilityLabel={SETTINGS}
-        onPress={() => props.openSettings()}
-      />
-    ) : (
-      <Button
-        label={SETTINGS}
-        variant="outline"
-        size="small"
-        onPress={() => props.openSettings()}
-      />
-    );
   return (
-    <Page title={props.title} navigation={props.navigation} right={settings}>
+    <Page
+      title={props.title}
+      navigation={props.navigation}
+      right={
+        <IconAction
+          icon={SettingIcon}
+          label={SETTINGS}
+          size="large"
+          onPress={() => props.openSettings()}
+        />
+      }
+    >
       {!gallery ? (
         <Message text="저장된 템플릿이 없습니다." />
       ) : gallery.groups.length === 1 ? (
@@ -839,7 +833,7 @@ export function ViewerScreen(props: {
   title: string;
   navigation: Navigation;
 }) {
-  const { Button, IconButton, ThemedIcon, Typo, View } = crack();
+  const { Typo, View } = crack();
   const Image = useCrackImage();
   const pager = useRef<NativeFlatList<GalleryImage> | null>(null);
   /** The image chosen, among all the group's, so that it stays when one before it turns out missing. */
@@ -927,18 +921,7 @@ export function ViewerScreen(props: {
         <Typo size="xs" fontColor="lineGray4" flex={1} numberOfLines={2}>
           {spoilers.hides(image.url) ? '채팅에 아직 나오지 않은 이미지입니다.' : image.url}
         </Typo>
-        {IconButton && ThemedIcon ? (
-          <IconButton
-            Icon={<ThemedIcon icon={CopyIcon} />}
-            iconColor="whiteAllMode"
-            variant="plain"
-            size="medium"
-            accessibilityLabel={COPY}
-            onPress={copyAddress}
-          />
-        ) : (
-          <Button label={COPY} variant="outline" size="small" onPress={copyAddress} />
-        )}
+        <IconAction icon={CopyIcon} label={COPY} iconColor="whiteAllMode" onPress={copyAddress} />
       </View>
       {images.length > 1 ? (
         <View pb={16}>

@@ -20,11 +20,18 @@ public final class MozkeyBridge {
     private static final String MOZC_JNI = "com.google.android.apps.inputmethod.libs.mozc.session.MozcJni";
     private static volatile boolean bound;
     private static volatile boolean zenzReady;
+    private static boolean simpleStarted;
+    private static volatile boolean combined;
 
     private MozkeyBridge() {}
 
     public static boolean isBound() {
         return bound;
+    }
+
+    /** In the simple mode: whether mozc.data's words go among Gboard's candidates. */
+    static boolean isCombined() {
+        return combined;
     }
 
     public static boolean isZenzReady() {
@@ -60,6 +67,15 @@ public final class MozkeyBridge {
     }
 
     private static void bindWithContext(Context context) throws Exception {
+        if (InputMode.simple()) {
+            if (simpleStarted) return;
+            simpleStarted = true;
+            startTrace(context);
+            trace("simple input mode: Gboard's own engine");
+            Settings.attach(context);  // the keyboard's own parts follow their settings
+            bindCombined(context);
+            return;
+        }
         File dir = DataAssets.dataDir(context);
         File data = DataAssets.resolveMozcData(context);
         if (data == null || !data.isFile()) {
@@ -70,8 +86,7 @@ public final class MozkeyBridge {
         File profile = new File(context.getFilesDir(), "mozkey_profile");
         if (!profile.isDirectory()) profile.mkdirs();
         linkGboardUserDictionary(context, profile);
-        traceEnabled = "dev.mozkey.pixelboard".equals(context.getPackageName());
-        if (traceEnabled) traceDir = context.getExternalFilesDir(null);
+        startTrace(context);
         Class<?> target = Class.forName(MOZC_JNI, false, MozkeyBridge.class.getClassLoader());
         bound = nativeBind(target, data.getAbsolutePath(), profile.getAbsolutePath());
         Log.i(TAG, "bound Mozkey engine: " + bound);
@@ -89,6 +104,25 @@ public final class MozkeyBridge {
             StockEngine.startForCandidates(context);
             StockEngine.probeIfAsked(context);
         }
+    }
+
+    /** The combined dictionary; Gboard's engine alone when it is off or there is no mozc.data. */
+    private static void bindCombined(Context context) throws Exception {
+        if (!Settings.bool(context, Settings.COMBINED, true)) return;
+        File data = DataAssets.resolveMozcData(context);
+        if (data == null || !data.isFile()) return;
+        loadMozkeyNativeLib(context, DataAssets.dataDir(context));
+        File profile = new File(context.getFilesDir(), "mozkey_profile");
+        if (!profile.isDirectory()) profile.mkdirs();
+        Class<?> target = Class.forName(MOZC_JNI, false, MozkeyBridge.class.getClassLoader());
+        combined = nativeBindCombined(target, StockEngine.class, data.getAbsolutePath(),
+            new File(profile, "combined_picks.tsv").getAbsolutePath());
+        trace("combined dictionary bound: " + combined);
+    }
+
+    private static void startTrace(Context context) {
+        traceEnabled = "dev.mozkey.pixelboard".equals(context.getPackageName());
+        if (traceEnabled) traceDir = context.getExternalFilesDir(null);
     }
 
     /**
@@ -755,6 +789,9 @@ public final class MozkeyBridge {
     private static native byte[] nativeReadingCosts(byte[] text);
 
     private static native byte[] nativeSelect(int index, byte[] value);
+
+    private static native boolean nativeBindCombined(Class<?> target, Class<?> stock, String dataPath,
+        String picksPath);
 
     private static native boolean nativeBind(Class<?> target, String dataPath, String profileDir);
 }

@@ -17,6 +17,7 @@ val stubJar = tasks.register<Jar>("soundCloudStubs") {
     destinationDirectory.set(layout.buildDirectory.dir("stubs"))
 }
 dependencies {
+    implementation("de.sciss:jump3r:1.0.5")
     compileOnly(files(stubJar))
     compileOnly("org.jetbrains.kotlin:kotlin-stdlib:2.2.10")
 }

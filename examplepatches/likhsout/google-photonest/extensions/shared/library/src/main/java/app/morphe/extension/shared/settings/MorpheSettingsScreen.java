@@ -34,6 +34,7 @@ import app.morphe.extension.gphotos.usbscanner.UsbScannerActivity;
 import app.morphe.extension.gphotos.usbscanner.UsbScannerConfig;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.diagnostics.DiagnosticsDialog;
+import app.morphe.extension.shared.patches.toolkit.AlbumToolkitShortcut;
 import app.morphe.extension.shared.patches.toolkit.DcimFlagResync;
 import app.morphe.extension.shared.patches.DeviceSpoofHelper;
 import app.morphe.extension.shared.patches.FloatingTabBarHelper;
@@ -444,6 +445,14 @@ public final class MorpheSettingsScreen {
                 addPrefRow(activity, g, d, theme, "quantum_gm_ic_space_dashboard_vd_theme_24", MaterialVectorDrawable.TYPE_TOOLKIT,
                         "Launch Google Photos Toolkit", "Batch creation downloader, deduplication, and media filtering", theme.primary,
                         () -> { if (isDialog && onBack != null) onBack.run(); NativeToolkitDialog.show(activity); });
+                addSwitchRow(activity, g, d, theme, "quantum_gm_ic_photo_album_vd_theme_24", MaterialVectorDrawable.TYPE_FOLDER,
+                        "Toolkit shortcut in albums", "ON — The top bar of an album has a Toolkit icon that opens that album in the Toolkit",
+                        "OFF — Album screens are unchanged",
+                        AlbumToolkitShortcut.isEnabled(activity), c -> {
+                            AlbumToolkitShortcut.setEnabled(activity, c);
+                            Toast.makeText(activity, c ? "Toolkit shortcut in albums: ON — reopen an album to see it"
+                                    : "Toolkit shortcut in albums: OFF", Toast.LENGTH_SHORT).show();
+                        });
                 addPrefRow(activity, g, d, theme, "quantum_gm_ic_delete_vd_theme_24", MaterialVectorDrawable.TYPE_DELETE,
                         "Storage & Cache Cleaner", "Purge thumbnail memory cache and transient download artifacts", theme.primary, () -> {
                             NativeToolkitDialog.clearCache();

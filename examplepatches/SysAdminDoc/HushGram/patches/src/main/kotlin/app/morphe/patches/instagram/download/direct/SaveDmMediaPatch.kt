@@ -7,10 +7,11 @@
  */
 package app.morphe.patches.instagram.download.direct
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.direct.keep.MEDIA_ITEM_KEY
 import app.morphe.patches.instagram.direct.keep.VISUAL_MEDIA_KEY
@@ -41,11 +42,12 @@ private const val OBJECT = "Ljava/lang/Object;"
 /**
  * Save in a chat photo or video's long-press menu, handing the save to Instagram's own
  * DirectThreadMediaSaver. Only a message holding a plain photo or video gets it, never one holding
- * visual media, the kind sent to be viewed once or replayed. Included in the default selection with
- * its switch off.
+ * visual media, the kind sent to be viewed once or replayed. The saver's entry asks the extension
+ * first, which saves a plain photo or video itself when a folder was picked for chat photos or chat
+ * videos (#1264). Included in the default selection with its switch off.
  */
 @Suppress("unused")
-val saveDmMediaPatch = bytecodePatch(
+val saveDmMediaPatch = patch(
     name = "Save chat photos and videos",
     description = "Adds Save to the menu you get when you hold a photo or video in a chat. One sent to be " +
         "viewed once or replayed never gets it. Starts off. Turn it on in HushGram settings > Downloads.",
@@ -57,7 +59,9 @@ val saveDmMediaPatch = bytecodePatch(
     execute {
         requireStatusMethod("dmMediaSave")
         val found = findDmMediaReads()
+        val saver = findDirectSaver(found.messageClass)
         hookDirectSaveMenu()
+        applyDirectSaver(saver)
         applyDmMediaReads(found)
         enableStatus("dmMediaSave")
     }
@@ -78,7 +82,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$DM_MEDIA_PATCH
  * anything. The visual media class is the one whose view mode Keep in chat's parser stores; the
  * message's visual media and item fields have to hold it.
  */
-internal fun BytecodePatchContext.findDmMediaReads(): DmMediaReads {
+internal fun findDmMediaReads(): DmMediaReads {
     stubs()
     val (messageClass, _) = findSaveFlag()
     val (mediaParse, viewModeStore) = findViewModeStore()
@@ -110,7 +114,7 @@ internal fun BytecodePatchContext.findDmMediaReads(): DmMediaReads {
     return DmMediaReads(messageClass, visualMediaClass, plainMedia, visual, item)
 }
 
-internal fun BytecodePatchContext.applyDmMediaReads(found: DmMediaReads) {
+internal fun applyDmMediaReads(found: DmMediaReads) {
     replace(
         "hasPlainMedia",
         listOf(OBJECT),
@@ -149,9 +153,25 @@ internal fun BytecodePatchContext.applyDmMediaReads(found: DmMediaReads) {
             return-object v0
         """,
     )
+    replace(
+        "plainMedia",
+        listOf(OBJECT),
+        OBJECT,
+        2,
+        """
+            const/4 v0, 0x0
+            if-eqz p0, :none
+            instance-of v1, p0, ${found.messageClass}
+            if-eqz v1, :none
+            check-cast p0, ${found.messageClass}
+            iget-object v0, p0, ${found.plainMedia}
+            :none
+            return-object v0
+        """,
+    )
 }
 
-private fun BytecodePatchContext.stubs() {
+private fun stubs() {
     val extension = classDefByOrNull(DM_MEDIA_SAVE) ?: refuse("the extension has no $DM_MEDIA_SAVE")
     if (extension.methods.none {
             "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == OFFER_DM_MEDIA &&
@@ -161,7 +181,7 @@ private fun BytecodePatchContext.stubs() {
     ) {
         refuse("the extension has no public static $OFFER_DM_MEDIA")
     }
-    for ((name, returns) in listOf("hasPlainMedia" to "Z", "visualMedia" to OBJECT)) {
+    for ((name, returns) in listOf("hasPlainMedia" to "Z", "visualMedia" to OBJECT, "plainMedia" to OBJECT)) {
         extension.methods.singleOrNull {
             it.name == name && it.parameterTypes.map(Any::toString) == listOf(OBJECT) &&
                 it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags)
@@ -169,7 +189,7 @@ private fun BytecodePatchContext.stubs() {
     }
 }
 
-private fun BytecodePatchContext.replace(
+private fun replace(
     name: String,
     parameters: List<String>,
     returnType: String,
@@ -190,7 +210,7 @@ private fun BytecodePatchContext.replace(
         stub.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers + 1, emptyList(), null, null),
     ).toMutable().apply {
-        addInstructionsWithLabels(0, body.trimIndent())
+        addInstructions(0, body.trimIndent())
     }
     owner.methods.remove(stub)
     owner.methods.add(replacement)

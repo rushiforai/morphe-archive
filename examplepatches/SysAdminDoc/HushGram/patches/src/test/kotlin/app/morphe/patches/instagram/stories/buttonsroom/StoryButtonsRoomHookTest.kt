@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.REEL_VIEWER_FRAGMENT
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
 import app.morphe.patches.instagram.stories.replybox.REPLY_BOX_RESUMED
+import app.morphe.patches.instagram.stories.replybox.REPLY_BOX_VIEW_CREATED
 import app.morphe.patches.instagram.stories.replybox.STORY_REPLY_BOX_READER
 import app.morphe.patches.instagram.stories.replybox.findStoryReplyBox
 import app.morphe.patches.instagram.stories.replybox.hookStoryReplyBox
@@ -40,7 +41,7 @@ class StoryButtonsRoomHookTest {
         val declared = ExtensionDex.classDef(STORY_BUTTONS_ROOM).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(BUTTONS_ROOM_RESUMED, CARD_DRAW_START, CARD_STRIP_DRAWN, CARD_DRAWN, HEADER_TOUCH)) {
+        for (hook in listOf(BUTTONS_ROOM_RESUMED, BUTTONS_ROOM_VIEW_CREATED, CARD_DRAW_START, CARD_STRIP_DRAWN, CARD_DRAWN, HEADER_TOUCH)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -69,8 +70,8 @@ class StoryButtonsRoomHookTest {
     fun itSharesTheResumeWithTheReplyBox() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle) + ExtensionDex.classDef(STORY_REPLY_BOX_READER))
-        context.hookStoryReplyBox(context.findStoryReplyBox())
-        context.hookStoryButtonsRoom(context.findStoryButtonsRoom())
+        hookStoryReplyBox(findStoryReplyBox())
+        hookStoryButtonsRoom(findStoryButtonsRoom())
         val hooked = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).resume().code()
         val calls = hooked.mapNotNull { it.method()?.toString() }
         assertEquals(1, calls.count { it == REPLY_BOX_RESUMED })
@@ -78,6 +79,20 @@ class StoryButtonsRoomHookTest {
         val first = hooked.indexOfFirst { it.method()?.toString() == BUTTONS_ROOM_RESUMED }
         assertTrue("right after the superclass's", hooked[first - 1].opcode == Opcode.INVOKE_SUPER || hooked[first - 1].opcode == Opcode.INVOKE_SUPER_RANGE)
         assertEquals("the reply box's call follows", REPLY_BOX_RESUMED, hooked[first + 1].method()?.toString())
+        assertEquals("onViewCreated: the reply box first, then this", listOf(REPLY_BOX_VIEW_CREATED, BUTTONS_ROOM_VIEW_CREATED),
+            context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).viewCreated().code().take(2).map { it.method()?.toString() })
+    }
+
+    /** Run before Hide the reply box, the onViewCreated calls still end up in the same order (#948, #1076). */
+    @Test
+    fun theViewCreatedOrderHoldsEitherWay() {
+        val bundle = Fixtures.files { it.extension == "apks" }.first()
+        val context = PatchContexts.of(classes(bundle) + ExtensionDex.classDef(STORY_REPLY_BOX_READER))
+        hookStoryButtonsRoom(findStoryButtonsRoom())
+        hookStoryReplyBox(findStoryReplyBox())
+        val created = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).viewCreated().code()
+        assertEquals(listOf(REPLY_BOX_VIEW_CREATED, BUTTONS_ROOM_VIEW_CREATED), created.take(2).map { it.method()?.toString() })
+        assertEquals(1, created.count { it.method()?.toString() == BUTTONS_ROOM_VIEW_CREATED })
     }
 
     /** A second run finds its own call and refuses instead of telling the extension twice. */
@@ -85,8 +100,8 @@ class StoryButtonsRoomHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        context.hookStoryButtonsRoom(context.findStoryButtonsRoom())
-        val failure = assertThrows(PatchException::class.java) { context.findStoryButtonsRoom() }
+        hookStoryButtonsRoom(findStoryButtonsRoom())
+        val failure = assertThrows(PatchException::class.java) { findStoryButtonsRoom() }
         assertTrue(failure.message, failure.message!!.contains("already calls $STORY_BUTTONS_ROOM"))
     }
 
@@ -95,10 +110,10 @@ class StoryButtonsRoomHookTest {
     fun theTouchGoesRightAfterTapToPlaysClock() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        val sites = context.findStoryButtonsRoom()
+        val sites = findStoryButtonsRoom()
         val touch = context.mutableClassDefBy(FRAGMENT_ACTIVITY).methods.single { it.name == "dispatchTouchEvent" }
         touch.addInstructions(0, "invoke-static/range { p0 .. p1 }, $TAP_CLOCK")
-        context.hookStoryButtonsRoom(sites)
+        hookStoryButtonsRoom(sites)
         val code = touch.code()
         assertEquals(TAP_CLOCK, code[0].method()?.toString())
         assertEquals(HEADER_TOUCH, code[1].method()?.toString())
@@ -118,7 +133,7 @@ class StoryButtonsRoomHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findStoryButtonsRoom() }
+            val failure = assertThrows(expected, PatchException::class.java) { findStoryButtonsRoom() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             if (classes.any { it.type == REEL_VIEWER_FRAGMENT }) {
                 val viewer = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods
@@ -130,7 +145,7 @@ class StoryButtonsRoomHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        context.hookStoryButtonsRoom(context.findStoryButtonsRoom())
+        hookStoryButtonsRoom(findStoryButtonsRoom())
 
         val stock = classes.single { it.type == REEL_VIEWER_FRAGMENT }.resume().code()
         val hooked = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).resume().code()
@@ -141,6 +156,13 @@ class StoryButtonsRoomHookTest {
         val before = hooked[at - 1]
         assertTrue("$label: the call sits right after the superclass's", before.opcode == Opcode.INVOKE_SUPER || before.opcode == Opcode.INVOKE_SUPER_RANGE)
         assertEquals("$label: the superclass call", "onResume", before.method()?.name)
+
+        // The viewer's first frames, drawn before it resumes, are kept too (#948, #1076).
+        val stockCreated = classes.single { it.type == REEL_VIEWER_FRAGMENT }.viewCreated().code()
+        val created = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).viewCreated().code()
+        assertEquals("$label: onViewCreated grows by the one call", stockCreated.size + 1, created.size)
+        assertEquals("$label: onViewCreated tells the extension first thing", BUTTONS_ROOM_VIEW_CREATED, created[0].method()?.toString())
+        assertEquals("$label: Instagram's own code follows as it was", stockCreated.map { it.opcode }, created.drop(1).map { it.opcode })
 
         val stub = context.mutableClassDefBy(STORY_BUTTONS_ROOM_READER).methods.single { it.name == "view" }.code()
         assertEquals("$label: the stub is filled", Opcode.CHECK_CAST, stub.first().opcode)
@@ -188,6 +210,11 @@ class StoryButtonsRoomHookTest {
 
     private fun ClassDef.touch(): Method =
         methods.single { it.name == "dispatchTouchEvent" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/MotionEvent;") }
+
+    private fun ClassDef.viewCreated(): Method = methods.single {
+        it.name == "onViewCreated" && it.returnType == "V" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", "Landroid/os/Bundle;")
+    }
 
     private fun ClassDef.resume(): Method =
         methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() && it.returnType == "V" }

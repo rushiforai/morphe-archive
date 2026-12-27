@@ -11,6 +11,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.os.Looper;
+import android.provider.MediaStore;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -19,12 +21,17 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.URLDecoder;
@@ -36,10 +43,14 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.PauseForTests;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
@@ -173,6 +184,7 @@ public class WebManifestTest {
     public void setUp() {
         context = RuntimeEnvironment.getApplication();
         LogBufferManager.clearLogBuffer();
+        HookStatus.clear();
         PauseForTests.resume();
         MediaSave.policyForTests = new MediaUrlPolicy(host -> new InetAddress[] { InetAddress.getByName("10.9.8.7") });
         av1Before = ReflectionHelpers.getStaticField(DashSave.class, "canWriteAv1");
@@ -192,6 +204,7 @@ public class WebManifestTest {
         Settings.ASK_FOR_VP9.resetToDefault();
         PauseForTests.resume();
         LogBufferManager.clearLogBuffer();
+        HookStatus.clear();
     }
 
     private String reelSave(PostDetails details) throws InterruptedException {
@@ -437,6 +450,42 @@ public class WebManifestTest {
         assertEquals(60, best.frameRate);
     }
 
+    /** Best, even above 1080p asks the website when the app's copy ends at 1080p, and only then (#1159). */
+    @Test
+    public void theWebsitesLargerPictureIsTakenWhenTheQualityAsksPast1080p() throws Exception {
+        String app = manifest(rated(VP9, 1080, 1920, 801_000, 60, "v1080", "fbcdn.net"),
+            sound("mp4a.40.2", 84_000, "lc", "fbcdn.net"));
+        String larger = manifest(rated(VP9, 1440, 2560, 4_100_000, 30, "w1440", "cdninstagram.com")
+            + rated(VP9, 2160, 3840, 9_000_000, 30, "w2160", "cdninstagram.com"),
+            sound("mp4a.40.5", 76_000, "he", "cdninstagram.com"));
+        Website site = new Website();
+        site.home.add(homePage(TOKEN));
+        site.query.add(answer(reel(larger)));
+        WebManifest web = new WebManifest(site, () -> 1_000L);
+
+        List<DashManifest.Track> tracks = WebManifest.withLarger("the video", DashManifest.parse(app), reelDetails(), web,
+            track -> track.shortSide() <= 1440);
+        assertEquals("the 2160p this phone can't play got in, or the 1440p didn't", 3, tracks.size());
+        DashManifest.Pick pick = DashManifest.pick(tracks, true, DownloadQuality.ABOVE_1080, false);
+        assertEquals(1440, pick.video.shortSide());
+        assertEquals("mp4a.40.2", pick.audio.codecs);
+
+        int asked = site.sent.size();
+        List<DashManifest.Track> small = DashManifest.parse(manifest(video(VP9, 720, 1280, 800_000, "v720", "fbcdn.net"), ""));
+        assertSame("a post that ends at 720p has no more to give", small,
+            WebManifest.withLarger("the video", small, reelDetails(), web, track -> true));
+        assertEquals(asked, site.sent.size());
+
+        // The best stays with what the app has, and asks nobody.
+        WebManifest.forTests = web;
+        Settings.DOWNLOAD_QUALITY.save(DownloadQuality.BEST);
+        reelSave(app, reelDetails());
+        assertEquals(asked, site.sent.size());
+        Settings.DOWNLOAD_QUALITY.save(DownloadQuality.ABOVE_1080);
+        String report = reelSave(app, reelDetails());
+        assertTrue(report, report.contains("the website has 2 picture(s) of the video above 1080p"));
+    }
+
     @Test
     public void aThirtyFpsReelIsSavedFromTheWebsitesSixtyFpsVp9() throws Exception {
         String app = manifest(rated(VP9, 1080, 1920, 801_000, 30, "v1080", "fbcdn.net"),
@@ -485,6 +534,43 @@ public class WebManifestTest {
         assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1_SAVED + " 1080x1920"));
     }
 
+    /**
+     * A photo or a video whose link has expired is looked up on the website once, and the fresh
+     * addresses are its own media's, less any that isn't Meta's (#1239).
+     */
+    @Test
+    public void anExpiredLinkGetsOneFreshLookUp() throws Exception {
+        long post = 3451234567890123456L;
+        PostDetails details = PostDetails.of(Long.toString(post), "someone", null).withPostId(Long.toString(post));
+        JSONObject media = reel(APP).put("pk", Long.toString(post))
+                .put("video_versions", new org.json.JSONArray()
+                        .put(new JSONObject().put("url", "https://scontent.cdninstagram.com/v/new.mp4").put("width", 720).put("height", 1280))
+                        .put(new JSONObject().put("url", "https://example.com/v/other.mp4")))
+                .put("image_versions2", new JSONObject().put("candidates", new org.json.JSONArray()
+                        .put(new JSONObject().put("url", "https://scontent.cdninstagram.com/v/new.jpg").put("width", 1080).put("height", 1350))));
+        int[] asked = new int[1];
+        WebManifest.forTests = new WebManifest((url, headers, form) -> {
+            asked[0]++;
+            return form == null ? homePage("token") : answerOf(media);
+        }, () -> 0L);
+        WebManifest.Fresh fresh = WebManifest.fresh(details);
+        assertEquals(APP, fresh.manifest);
+        assertEquals(1, fresh.videos.size());
+        assertEquals(720, fresh.videos.get(0).width);
+        assertEquals("https://scontent.cdninstagram.com/v/new.jpg", fresh.pictures.get(0).url);
+        assertEquals("the home page and the post, once each", 2, asked[0]);
+        assertNull("a story has no public post", WebManifest.fresh(PostDetails.of("3451234567890123456", "someone", null)));
+        assertEquals(2, asked[0]);
+    }
+
+    private static WebManifest.Reply answerOf(JSONObject media) {
+        try {
+            return answer(media);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
     @Test
     public void aStoryHasNoPostToAskAbout() throws Exception {
         Website site = new Website();
@@ -503,5 +589,99 @@ public class WebManifestTest {
         Settings.ASK_FOR_VP9.save(true);
         String report = reelSave(reelDetails());
         assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1_SAVED + " 1080x1920"));
+        assertTrue("a website out of reach isn't a moved id", HookStatus.missing(FamilyNames.VP9_VIDEO).isEmpty());
+    }
+
+    /**
+     * When Instagram rotates the website's query id, its answer comes back empty or as HTTP 400.
+     * Either is a miss in the report, the save keeps the app's own tracks and its toast says so.
+     * A post the website only won't show logged out is no miss and no toast.
+     */
+    @Test
+    public void anEmptyAnswerOrAnHttp400IsAMissAndTheAppsTracksAreKept() throws Exception {
+        List<DashManifest.Track> app = DashManifest.parse(APP);
+        WebManifest.Reply[] answers = {
+            new WebManifest.Reply(200, "text/javascript", "", null),
+            new WebManifest.Reply(400, "text/html", "", null),
+            new WebManifest.Reply(200, "text/javascript", "{\"data\":null,\"errors\":[{\"code\":1675030}]}", null),
+        };
+        String[] misses = {"an answer to the website's post query (it got an empty answer)",
+            "an answer to the website's post query (it got HTTP 400)",
+            "an answer to the website's post query (it got an answer with no post in it)"};
+        for (int i = 0; i < answers.length; i++) {
+            HookStatus.clear();
+            Website site = new Website();
+            site.home.add(homePage(TOKEN));
+            site.query.add(answers[i]);
+            assertSame(app, WebManifest.withVp9("the video", app, reelDetails(), new WebManifest(site, () -> 1_000L)));
+            assertEquals(Collections.singletonList(misses[i]), HookStatus.missing(FamilyNames.VP9_VIDEO));
+            assertTrue(misses[i], WebManifest.takeVp9Failure());
+            assertFalse("the word outlived the save that took it", WebManifest.takeVp9Failure());
+        }
+
+        HookStatus.clear();
+        Website gated = new Website();
+        gated.home.add(homePage(TOKEN));
+        gated.query.add(new WebManifest.Reply(200, "text/javascript", "{\"data\":{\"xig_polaris_media\":{}}}", null));
+        assertSame(app, WebManifest.withVp9("the video", app, reelDetails(), new WebManifest(gated, () -> 1_000L)));
+        assertTrue(HookStatus.missing(FamilyNames.VP9_VIDEO).isEmpty());
+        assertFalse("a gated post is no failure", WebManifest.takeVp9Failure());
+
+        HookStatus.clear();
+        Website site = new Website();
+        site.home.add(homePage(TOKEN));
+        site.query.add(new WebManifest.Reply(400, "text/html", "", null));
+        WebManifest.forTests = new WebManifest(site, () -> 1_000L);
+        Settings.ASK_FOR_VP9.save(true);
+        ShadowToast.reset();
+        String report = reelSave(reelDetails());
+        assertTrue(report, report.contains("asking the website for VP9 of the video failed (HTTP 400), so the save "
+            + "keeps the app's own tracks"));
+        assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1_SAVED + " 1080x1920"));
+        assertTrue("the miss isn't in the report", HookStatus.report().toString().contains("(it got HTTP 400)"));
+        HookStatus.clear();
+    }
+
+    /**
+     * A save the website failed ends with its own toast and then one saying the VP9 request failed
+     * and the app's copy was saved. A save the website answered says nothing of it. Android 9
+     * writes a save to a file path the test gallery doesn't stand in for, so this runs on 37 only.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void aSaveTheWebsiteFailedSaysItKeptTheAppsCopy() throws Exception {
+        SaveProgressTest.Gallery gallery = Robolectric.setupContentProvider(SaveProgressTest.Gallery.class,
+            MediaStore.AUTHORITY);
+        List<DashManifest.Track> app = DashManifest.parse(APP);
+        String said = "VP9 request failed. Saved the app's copy.";
+        long id = 1;
+        for (boolean fails : new boolean[] {true, false}) {
+            // Toasts still on screen from before leave no room in Android's queue.
+            ShadowLooper.idleMainLooper(10, TimeUnit.SECONDS);
+            Shadows.shadowOf(context.getContentResolver()).registerOutputStream(gallery.videoUri(id++),
+                new ByteArrayOutputStream());
+            Website site = new Website();
+            site.home.add(homePage(TOKEN));
+            site.query.add(fails ? new WebManifest.Reply(400, "text/html", "", null) : answer(reel(WEB)));
+            WebManifest web = new WebManifest(site, () -> 1_000L);
+            ShadowToast.reset();
+            Thread worker = MediaSave.start(context, true, reelDetails(), (writer, progress) -> {
+                WebManifest.withVp9("the video", app, reelDetails(), web);
+                try {
+                    writer.open("video/mp4").write(new byte[16]);
+                    writer.commit();
+                } catch (IOException e) {
+                    throw new AssertionError(e);
+                }
+                return Downloader.Result.ok("video/mp4");
+            });
+            worker.join(20_000);
+            assertFalse("the save never finished", worker.isAlive());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("no word the save went well", ShadowToast.showedToast("Saved to " + L10n.isolate("Movies/Instagram")));
+            assertEquals(fails ? "no word the VP9 request failed" : "a save the website answered said it failed",
+                fails, ShadowToast.showedToast(said));
+        }
+        HookStatus.clear();
     }
 }

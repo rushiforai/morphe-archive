@@ -15,6 +15,7 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 
+import com.zboard.extension.fix.ZBoardFixes;
 import com.zboard.extension.theme.ZBoardPrefs;
 
 import java.io.File;
@@ -66,6 +67,9 @@ public final class ZBoardWallpaperManager {
         }
 
         Bitmap decoded = decodeSampled(temp, MAX_IMPORT_DIM);
+        if (decoded != null) {
+            decoded = ZBoardFixes.orient(decoded, temp);
+        }
         temp.delete();
         if (decoded == null) return null;
 

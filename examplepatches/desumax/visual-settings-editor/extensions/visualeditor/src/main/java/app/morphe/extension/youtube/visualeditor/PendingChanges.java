@@ -16,6 +16,8 @@ import androidx.annotation.Nullable;
 import org.json.JSONObject;
 
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -113,6 +115,32 @@ final class PendingChanges {
     }
 
     /**
+     * {@link #beforeSave} and {@link #afterSave} for settings changed together, {setting: its value
+     * before}: call once they hold their new values. The list is stored once.
+     */
+    static synchronized void saved(Map<Setting<?>, String> before) {
+        JSONObject c = null;
+        boolean changed = false;
+        for (Map.Entry<Setting<?>, String> e : before.entrySet()) {
+            Setting<?> s = e.getKey();
+            if (!s.rebootApp) continue;
+            if (c == null) c = load();
+            String now = String.valueOf(s.get()), running = c.has(s.key) ? c.optString(s.key) : e.getValue();
+            if (running.equals(now)) {
+                changed |= c.remove(s.key) != null;
+            } else if (!c.has(s.key)) {
+                try {
+                    c.put(s.key, running);
+                    changed = true;
+                } catch (Exception ex) {
+                    Logger.printException(() -> "Visual editor: could not note a pending change", ex);
+                }
+            }
+        }
+        if (changed) store(c);
+    }
+
+    /**
      * The page's own list of changes waiting for a restart, {key: running value as JSON}. Adds the
      * ones not noted yet (a running value already noted is older, so it is kept).
      */
@@ -177,24 +205,19 @@ final class PendingChanges {
      * "Reset": puts every pending setting back to the value YouTube runs with, without asking (it
      * is the value already in use), and empties the list.
      *
-     * @return The keys that were put back.
+     * @return The settings that were put back.
      */
-    static synchronized Iterable<String> reset() {
+    static synchronized Iterable<Setting<?>> reset() {
         JSONObject c = load();
-        java.util.List<String> done = new java.util.ArrayList<>();
+        Map<Setting<?>, String> back = new LinkedHashMap<>();
         for (Iterator<String> it = c.keys(); it.hasNext(); ) {
             String key = it.next();
             Setting<?> s = SettingsBridge.setting(key);
-            if (s == null) continue;
-            try {
-                s.saveFromString(c.optString(key));
-                done.add(key);
-            } catch (RuntimeException | LinkageError ex) {
-                Logger.printException(() -> "Visual editor: could not reset " + key, ex);
-            }
+            if (s != null) back.put(s, c.optString(key));
         }
+        SettingsBridge.saveAll(back);
         store(new JSONObject());
-        return done;
+        return back.keySet();
     }
 
     /** Restarting applies everything: the list is done. */

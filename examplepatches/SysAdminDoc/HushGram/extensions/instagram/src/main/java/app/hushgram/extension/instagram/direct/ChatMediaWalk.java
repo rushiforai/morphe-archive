@@ -37,8 +37,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>A tap on a shared post goes to a different viewer, so {@link #tap} opens this viewer on the post
  * alone the way a tap on a photo does, and the walk goes on from there. A shared reel stays Instagram's
- * while Swipe through a chat's reels is on, and so does an album, which this viewer shows only the
- * cover of.
+ * while Swipe through a chat's reels is on. A page made of a current shared post's attachment has no
+ * media to say which post it is, so the post the attachment shares is kept by the page's image, which
+ * the viewer's copies of the page keep, and the tap finds its page by that post.
+ *
+ * <p>This viewer shows only an album's cover, so a current shared album gets a page for each of its
+ * photos instead, in its order, made of the attachments its own holds, one for each photo (#350). Its
+ * first photo's page is known by the album's post, so a tap on the album opens there. An album holding
+ * none with a picture keeps its cover, and its tap stays Instagram's.
  *
  * <p>Off, paused or on any failure, the viewer opens with what Instagram gave it and its pager goes on
  * paging sideways. No hook here throws.
@@ -62,6 +68,10 @@ public final class ChatMediaWalk {
     static final int VIDEO = 2;
     static final int ALBUM = 8;
 
+    /** The names of Instagram's product types of a reel and an album, an enum whose names survive its build. */
+    private static final String REEL = "CLIPS";
+    private static final String CAROUSEL = "FEED_CAROUSEL";
+
     /** How a walk reads a chat. {@link Live} asks the bodies the patch wrote. */
     interface Messages {
         @Nullable List<?> thread(Object key);
@@ -83,6 +93,24 @@ public final class ChatMediaWalk {
 
         /** Instagram's media type of the media on a page, 0 when it has none. */
         int type(Object page);
+
+        /** What the current kind of shared post holds in place of media, or null. */
+        @Nullable Object attachmentOf(Object message);
+
+        /** The id of the post [attachment] shares, or null where it shows none. */
+        @Nullable String sharedId(Object attachment);
+
+        /** The media type a tap tells the post [attachment] shares by: {@link #VIDEO} for a reel, {@link #ALBUM}, else 0. */
+        int sharedType(Object attachment);
+
+        /** The image a page holds, which the viewer's copies of the page keep, or null. */
+        @Nullable Object image(Object page);
+
+        /** The attachments a current shared album's [attachment] holds, one for each photo, or null. */
+        @Nullable List<?> children(Object attachment);
+
+        /** The viewer's page of [child], one of those, made of its own picture, or null. */
+        @Nullable Object childPage(Object message, Object child);
     }
 
     private static final class Live implements Messages {
@@ -166,6 +194,127 @@ public final class ChatMediaWalk {
         @Override public int type(Object page) {
             Object media = itemMedia(page);
             return media == null ? 0 : mediaType(media);
+        }
+
+        @Override @Nullable public Object attachmentOf(Object message) {
+            return attachment(message);
+        }
+
+        @Override @Nullable public String sharedId(Object attachment) {
+            long id = postId(attachment);
+            return id > 0L ? Long.toString(id) : null;
+        }
+
+        @Override public int sharedType(Object attachment) {
+            return mediaTypeOf(postType(attachment));
+        }
+
+        @Override @Nullable public Object image(Object page) {
+            return itemImage(page);
+        }
+
+        @Override @Nullable public List<?> children(Object attachment) {
+            List<?> entries = albumEntries(attachment);
+            if (entries == null) return null;
+            List<Object> children = new ArrayList<>(entries.size());
+            for (Object entry : entries) {
+                Object child = entry == null ? null : childAttachment(entry);
+                if (child != null) children.add(child);
+            }
+            return children;
+        }
+
+        @Override @Nullable public Object childPage(Object message, Object child) {
+            return attachmentItem(factory, message, child);
+        }
+    }
+
+    /** The media type a shared post's tap decides by for the product type an attachment names its post's. */
+    static int mediaTypeOf(@Nullable String product) {
+        if (REEL.equals(product)) return VIDEO;
+        if (CAROUSEL.equals(product)) return ALBUM;
+        return 0;
+    }
+
+    /** The post a page made of an attachment shows. */
+    private static final class Post {
+        final String id;
+        final int type;
+
+        Post(String id, int type) {
+            this.id = id;
+            this.type = type;
+        }
+    }
+
+    /**
+     * The posts of the pages made of attachments, each by its page's image. Such a page holds no media to
+     * say which post it is, and the viewer's copies of a page keep its image.
+     */
+    private static final Map<Object, Post> posts = new WeakHashMap<>();
+
+    /** A shared post's page, with the post a page made of its attachment shows kept by the page's image. */
+    @Nullable
+    private static Object sharedPage(Messages chat, Object message) {
+        Object page = chat.sharedPage(message);
+        if (page == null || chat.id(page) != null) return page;
+        Object attachment = chat.attachmentOf(message);
+        Object image = attachment == null ? null : chat.image(page);
+        String id = image == null ? null : chat.sharedId(attachment);
+        if (id != null) posts.put(image, new Post(id, chat.sharedType(attachment)));
+        else Logger.printDebug(() -> "Chat media walk: a shared post's page with no media and no post, attachment " + (attachment != null));
+        return page;
+    }
+
+    /** The post a page made of an attachment shows, or null. */
+    @Nullable
+    private static Post post(Messages chat, Object page) {
+        Object image = chat.image(page);
+        return image == null ? null : posts.get(image);
+    }
+
+    /** The id of the post on a page, or null. */
+    @Nullable
+    static String pageId(Messages chat, Object page) {
+        String id = chat.id(page);
+        if (id != null) return id;
+        Post post = post(chat, page);
+        return post == null ? null : post.id;
+    }
+
+    /** Instagram's media type of the post on a page, 0 when it says none. */
+    static int pageType(Messages chat, Object page) {
+        int type = chat.type(page);
+        if (type != 0) return type;
+        Post post = post(chat, page);
+        return post == null ? 0 : post.type;
+    }
+
+    /**
+     * The pages of a current shared album's photos in its order, one of each attachment its own holds
+     * that shows a post, or none. The first is known by [album], the album's own post, so a tap on the
+     * album finds it, and each other by its own. Never throws: an album that can't be read keeps its cover.
+     */
+    static List<Object> photos(Messages chat, Object message, @Nullable String album) {
+        try {
+            Object attachment = album == null || !XMA_SHARE.equals(chat.kind(message)) ? null : chat.attachmentOf(message);
+            List<?> children = attachment == null ? null : chat.children(attachment);
+            if (children == null || children.isEmpty()) return Collections.emptyList();
+            List<Object> pages = new ArrayList<>(children.size());
+            for (Object child : children) {
+                String id = child == null ? null : chat.sharedId(child);
+                Object page = id == null ? null : chat.childPage(message, child);
+                Object image = page == null ? null : chat.image(page);
+                if (image == null) continue;
+                posts.put(image, new Post(pages.isEmpty() ? album : id, 0));
+                pages.add(page);
+            }
+            int shown = pages.size();
+            Logger.printDebug(() -> "Chat media walk: a shared album holds " + children.size() + " attachments, " + shown + " with a picture");
+            return pages;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_MEDIA_WALK, "album", failure);
+            return Collections.emptyList();
         }
     }
 
@@ -267,8 +416,8 @@ public final class ChatMediaWalk {
         List<Object> pages = ready;
         ready = null;
         if (pages == null || start < 0 || start >= pages.size()) return null;
-        String id = chat.id(tapped);
-        if (id == null || !id.equals(chat.id(pages.get(start)))) return null;
+        String id = pageId(chat, tapped);
+        if (id == null || !id.equals(pageId(chat, pages.get(start)))) return null;
         pages.set(start, tapped);
         return pages;
     }
@@ -299,8 +448,12 @@ public final class ChatMediaWalk {
                 Logger.printDebug(() -> "Chat media walk: a tap on a " + kind + " message left alone");
                 return 0;
             }
-            Object page = chat.sharedPage(message);
-            int type = page == null ? 0 : chat.type(page);
+            Object post = sharedPage(chat, message);
+            int posted = post == null ? 0 : pageType(chat, post);
+            // An album opens on its first photo, and stays Instagram's where it shows none of them.
+            List<Object> photos = posted == ALBUM ? photos(chat, message, pageId(chat, post)) : Collections.emptyList();
+            Object page = photos.isEmpty() ? post : photos.get(0);
+            int type = photos.isEmpty() ? posted : 0;
             if (page == null || type == ALBUM || (type == VIDEO && Settings.SWIPE_CHAT_REELS.get())) {
                 Logger.printDebug(() -> "Chat media walk: a shared post's tap left alone, page " + (page != null) + ", type " + type);
                 return 0;
@@ -331,7 +484,7 @@ public final class ChatMediaWalk {
      */
     @Nullable
     static List<Object> pages(Messages chat, Object key, Object tapped) {
-        String tappedId = chat.id(tapped);
+        String tappedId = pageId(chat, tapped);
         List<?> thread = tappedId == null ? null : chat.thread(key);
         if (thread == null) {
             Logger.printDebug(() -> "Chat media walk: no walk, tapped page has an id " + (tappedId != null) + ", chat not read");
@@ -345,13 +498,13 @@ public final class ChatMediaWalk {
         List<Object> pages = new ArrayList<>(pictures.size());
         int slot = -1;
         for (Object message : pictures) {
-            Object page = page(chat, message);
-            if (page == null) continue;
-            if (slot < 0 && tappedId.equals(chat.id(page))) {
-                slot = pages.size();
-                page = tapped;
+            for (Object page : pages(chat, message)) {
+                if (slot < 0 && tappedId.equals(pageId(chat, page))) {
+                    slot = pages.size();
+                    page = tapped;
+                }
+                pages.add(page);
             }
-            pages.add(page);
         }
         int found = slot;
         Logger.printDebug(() -> "Chat media walk: " + thread.size() + " messages, " + kinds(chat, thread) + ", "
@@ -379,19 +532,28 @@ public final class ChatMediaWalk {
     }
 
     /**
-     * One message that can't be read loses its page, not the walk. Instagram's builder only finds a plain
-     * photo or video in one of the fields it can arrive in, so one it can't find goes the way a shared
-     * post does, which reads the media the message holds.
+     * A message's pages: its own, or a current shared album's photos. One message that can't be read
+     * loses its pages, not the walk. Instagram's builder only finds a plain photo or video in one of the
+     * fields it can arrive in, so one it can't find goes the way a shared post does, which reads the
+     * media the message holds.
      */
-    @Nullable
-    private static Object page(Messages chat, Object message) {
+    private static List<Object> pages(Messages chat, Object message) {
         try {
-            if (!PLAIN.equals(chat.kind(message))) return chat.sharedPage(message);
-            Object page = chat.plainPage(message);
-            return page != null ? page : chat.sharedPage(message);
+            Object page;
+            if (PLAIN.equals(chat.kind(message))) {
+                page = chat.plainPage(message);
+                if (page == null) page = sharedPage(chat, message);
+            } else {
+                page = sharedPage(chat, message);
+                if (page != null && pageType(chat, page) == ALBUM) {
+                    List<Object> photos = photos(chat, message, pageId(chat, page));
+                    if (!photos.isEmpty()) return photos;
+                }
+            }
+            return page == null ? Collections.emptyList() : Collections.singletonList(page);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.CHAT_MEDIA_WALK, "page", failure);
-            return null;
+            return Collections.emptyList();
         }
     }
 
@@ -519,6 +681,34 @@ public final class ChatMediaWalk {
      * of its attachment's own image, with no media, the way Instagram's pager of a chat's media makes one.
      */
     @Nullable public static Object attachmentItem(Object factory, Object message, Object attachment) {
+        return null;
+    }
+
+    /**
+     * Rewritten by the patch where it writes {@link #attachmentItem}: the id of the post an attachment
+     * shares, the one its page's image is made with, or 0 where the attachment shows no preview of it.
+     */
+    public static long postId(Object attachment) {
+        return 0L;
+    }
+
+    /** Rewritten by the patch there: the name of the product type of the post an attachment shares, or null. */
+    @Nullable public static String postType(Object attachment) {
+        return null;
+    }
+
+    /** Rewritten by the patch there: the image a page holds, or null. */
+    @Nullable public static Object itemImage(Object item) {
+        return null;
+    }
+
+    /** Rewritten by the patch there: the entries of the attachments a shared album's attachment holds, or null. */
+    @Nullable public static List<?> albumEntries(Object attachment) {
+        return null;
+    }
+
+    /** Rewritten by the patch there: the attachment one of those entries holds, or null. */
+    @Nullable public static Object childAttachment(Object entry) {
         return null;
     }
 

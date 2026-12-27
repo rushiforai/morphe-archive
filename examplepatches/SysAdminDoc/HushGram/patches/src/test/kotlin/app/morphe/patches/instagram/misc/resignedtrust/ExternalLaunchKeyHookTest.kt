@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.resignedtrust
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -98,18 +98,18 @@ class ExternalLaunchKeyHookTest {
         val steps = FixtureDex.classes(bundle, stepCalls.mapTo(HashSet()) { it.definingClass }).values
         val context = PatchContexts.of((loading + checks + steps).map { ImmutableClassDef.of(it) }.distinctBy { it.type })
 
-        val found = context.externalLaunchFilter()
+        val found = externalLaunchFilter()
         val filter = context.mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
         val what = "$label ${filter.definingClass}->${filter.name}"
         val stock = filter.code()
         val landings = filter.jumpTargets()
-        val answer = filter.sameKeyAnswer { context.comparesSigners(it) }
+        val answer = filter.sameKeyAnswer { comparesSigners(it) }
         val at = answer.call
 
         // The check it found compares signers through PackageManager, and the filter itself doesn't.
         val check = stock[at] as FiveRegisterInstruction
-        assertTrue("$what: the check compares signers", context.comparesSigners((check as ReferenceInstruction).reference as MethodReference))
-        assertFalse("$what: the filter isn't a check", context.comparesSigners(found))
+        assertTrue("$what: the check compares signers", comparesSigners((check as ReferenceInstruction).reference as MethodReference))
+        assertFalse("$what: the filter isn't a check", comparesSigners(found))
         assertEquals("$what: the Context is the check's", check.registerC, answer.context)
         assertEquals("$what: the answer is read right after", Opcode.MOVE_RESULT, stock[at + 1].opcode)
         assertEquals("$what: the answer's register", (stock[at + 1] as OneRegisterInstruction).registerA, answer.result)
@@ -162,7 +162,7 @@ class ExternalLaunchKeyHookTest {
             "Landroid/content/Intent;", AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body) }
+    ).apply { addInstructions(0, body) }
 
     /** 457's order: this app's uid in v1, the other app's in v0, the answer over v0. */
     private fun stockShape(call: String = "invoke-static { v12, v1, v0 }, $check", between: String = "", before: String = "") = """

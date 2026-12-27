@@ -32,25 +32,6 @@ internal object UseGradientLoadingScreenFingerprint : Fingerprint(
     )
 )
 
-internal object LithoImageColorFilterFingerprint : Fingerprint(
-    classFingerprint = Fingerprint(
-        name = "draw",
-        parameters = listOf("Landroid/graphics/Canvas;"),
-        returnType = "V",
-        filters = listOf(
-            methodCall(
-                smali = $$"Landroid/graphics/BitmapShader;-><init>(Landroid/graphics/Bitmap;Landroid/graphics/Shader$TileMode;Landroid/graphics/Shader$TileMode;)V"
-            ),
-            methodCall(
-                smali = "Landroid/graphics/Canvas;->drawRect(Landroid/graphics/RectF;Landroid/graphics/Paint;)V"
-            )
-        )
-    ),
-    name = "setColorFilter",
-    parameters = listOf("Landroid/graphics/ColorFilter;"),
-    returnType = "V"
-)
-
 /**
  * Rive startup animation, which is played instead of the Lottie animation.
  */
@@ -315,18 +296,6 @@ internal object SplashAnimationIsRiveIncludedFingerprint : Fingerprint(
     parameters = listOf()
 )
 
-internal object LottieLayerColorFingerprint : Fingerprint(
-    parameters = listOf(
-        "Landroid/graphics/Canvas;",
-        "Landroid/graphics/Matrix;",
-        "I"
-    ),
-    returnType = "V",
-    filters = listOf(
-        methodCall(smali = "Landroid/graphics/Paint;->setColor(I)V")
-    )
-)
-
 internal object CarbonColorThemeFeatureFlagFingerprint : Fingerprint(
     filters = listOf(
         literal(45760313)
@@ -535,6 +504,21 @@ internal object TabsBarTransparentTopBarFeatureFlagFingerprint : Fingerprint(
 )
 
 /**
+ * Gives the tabs bar of a page an opaque background color.
+ */
+internal object TabsBarBackgroundColorFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(definingClass = "Lcom/google/android/libraries/youtube/rendering/ui/tabs/DefaultTabsBar;"),
+        literal(0xFF000000.toInt()),
+        opcode(Opcode.OR_INT_2ADDR, location = MatchAfterWithin(5)),
+        methodCall(
+            smali = "Landroid/view/ViewGroup;->setBackgroundColor(I)V",
+            location = MatchAfterWithin(25)
+        )
+    )
+)
+
+/**
  * 21.41+ Makes the top bar and the tabs bar of a channel page transparent,
  * so the header of the channel page goes on below them.
  */
@@ -565,5 +549,17 @@ internal object ElementsLinearGradientConstructorFingerprint : Fingerprint(
         fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "[I"),
         fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "[F"),
         fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "Landroid/graphics/PointF;")
+    )
+)
+
+/**
+ * 20.51+ Inflates the Cast button of the player, and gives a white color filter to its icon.
+ */
+internal object PlayerCastButtonFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Lj$/util/Optional;",
+    filters = listOf(
+        checkCast("Landroidx/mediarouter/app/MediaRouteButton;"),
+        methodCall(smali = "Landroid/graphics/drawable/Drawable;->setColorFilter(ILandroid/graphics/PorterDuff\$Mode;)V")
     )
 )

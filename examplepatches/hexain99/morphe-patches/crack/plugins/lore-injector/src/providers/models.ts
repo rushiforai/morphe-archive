@@ -3,8 +3,8 @@
 // (ai/src/models.ts). The userscript's Vertex provider is left out; its Firebase mode is the ai
 // plugin's Firebase AI Logic here.
 import { aiHelpers, getAi } from '../../../ai/src/api.ts';
-import type { AiBudget, AiConnection } from '../../../ai/src/api.ts';
-import type { Option, OptionGroup } from '../../../lib/kit.tsx';
+import type { AiBudget, AiConnection, Provider } from '../../../ai/src/api.ts';
+import type { Option } from '../../../lib/kit.tsx';
 import type { Config, ThinkingFeature } from '../defaults.ts';
 import {
   configuredModel,
@@ -16,8 +16,6 @@ import {
   usesGeminiModels,
 } from './generate.ts';
 import type { ModelSetting } from './generate.ts';
-
-export type { Option, OptionGroup };
 
 export const CUSTOM_MODEL = '_custom';
 
@@ -91,19 +89,8 @@ export function reasoningChoice(config: Config, feature: ThinkingFeature): Reaso
   };
 }
 
-/** The API type whose model list a model is from, or '' for a name the user typed. Gemini's list ("key") is Firebase's too. */
-function listOf(
-  m: string,
-):
-  | 'key'
-  | 'deepseek'
-  | 'anthropic'
-  | 'openai-api'
-  | 'openrouter'
-  | 'openai'
-  | 'codex'
-  | 'antigravity'
-  | '' {
+/** The provider whose model list a model is from, or '' for a name the user typed. Gemini's list is Firebase's too. */
+function listOf(m: string): Provider | '' {
   if (m.startsWith('antigravity-')) {
     return 'antigravity';
   }
@@ -114,24 +101,24 @@ function listOf(
     return 'anthropic';
   }
   if (m.startsWith('gemini-')) {
-    return 'key';
+    return 'gemini';
   }
   if (m.startsWith('openrouter/')) {
     return 'openrouter';
   }
   const { providerModelIds } = aiHelpers();
-  for (const [apiType, provider] of [
-    ['openrouter', 'openrouter'],
-    ['codex', 'codex'],
-    ['openai-api', 'openai-api'],
-    ['openai', 'openai'],
-    ['key', 'gemini'],
-    ['deepseek', 'deepseek'],
-    ['anthropic', 'anthropic'],
-    ['antigravity', 'antigravity'],
+  for (const provider of [
+    'openrouter',
+    'codex',
+    'openai-api',
+    'openai',
+    'gemini',
+    'deepseek',
+    'anthropic',
+    'antigravity',
   ] as const) {
     if (providerModelIds(provider).includes(m)) {
-      return apiType;
+      return provider;
     }
   }
   return '';
@@ -160,7 +147,7 @@ function compatible(m: string, apiType: string): boolean {
       list === 'openrouter'
     );
   }
-  return list === '' || list === (usesGeminiModels(apiType) ? 'key' : apiType);
+  return list === '' || list === (usesGeminiModels(apiType) ? 'gemini' : apiType);
 }
 
 const RETIRED_MODELS: Partial<Record<string, string>> = {

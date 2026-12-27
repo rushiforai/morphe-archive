@@ -22,14 +22,7 @@ import {
 import { crack, findDesignSystem, showToast } from '../../lib/crack.ts';
 import { BusyPill, DetailsDialogContent } from '../../lib/kit.tsx';
 import type { Detail } from '../../lib/kit.tsx';
-import {
-  ErrorBoundary,
-  h,
-  isFunctionComponent,
-  useEffect,
-  useRef,
-  useState,
-} from '../../lib/react.ts';
+import { ErrorBoundary, h, wrapFunction, useEffect, useRef, useState } from '../../lib/react.ts';
 import { errorMessage } from '../../lib/util.ts';
 
 export interface ComposerUiDeps {
@@ -229,11 +222,7 @@ export function installComposerUi(deps: ComposerUiDeps): () => void {
     );
   }
 
-  const unwrapInput = palace.react.wrapComponent<unknown>('ChatInput', (Original) => {
-    if (!isFunctionComponent<ChatInputProps>(Original)) {
-      return Original;
-    }
-    const ChatInput = Original;
+  const unwrapInput = wrapFunction<ChatInputProps>('ChatInput', (ChatInput) => {
     type Edited = ReturnType<typeof useEditedMessage>;
     function ChatPluginChatInput(props: ChatInputProps & { edited: Edited }) {
       const { edited, ...inputProps } = props;
@@ -294,11 +283,7 @@ export function installComposerUi(deps: ComposerUiDeps): () => void {
     return Object.assign(GuardedChatInput, ChatInput);
   });
 
-  const unwrapButton = palace.react.wrapComponent<unknown>('InputActionButton', (Original) => {
-    if (!isFunctionComponent<SendButtonProps>(Original)) {
-      return Original;
-    }
-    const SendButton = Original;
+  const unwrapButton = wrapFunction<SendButtonProps>('InputActionButton', (SendButton) => {
     return function ChatPluginSendButton(props: SendButtonProps) {
       const chat = useChatOfSettingsScreen();
       const waiting = useRef(false);

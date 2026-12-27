@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.captions
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -29,11 +29,15 @@ internal const val EXPAND_CAPTIONS_STATUS = "expandCaptions"
  * the post's comment, the caption goes past the extension first, which takes its hashtags out on the
  * feeds or reels when their switch is on (#771, see [findCaptionText] and CaptionHashtags). Instagram
  * then makes what's left tappable as usual.
+ * Where both caption spans' taps land, the method picking between opening the caption on the post and
+ * the comments sheet asks the extension first, which picks the post for the feeds with Open captions
+ * on the post on (discussion #1168, see [findCaptionInPlace]); a build where it can't be found goes in
+ * without that switch.
  * The patch switches the status method on, and the settings screen then offers the switch. In the
  * default selection with its switch off.
  */
 @Suppress("unused")
-val expandCaptionsPatch = bytecodePatch(
+val expandCaptionsPatch = patch(
     name = "Expand captions",
     description = "Shows the whole caption on posts in your feed and on reels, or as many lines as you pick, " +
         "before \"more\", and can take the hashtags out of captions. Stories stay as they are. Starts off. " +
@@ -45,15 +49,21 @@ val expandCaptionsPatch = bytecodePatch(
 
     execute {
         requireStatusMethod(EXPAND_CAPTIONS_STATUS)
+        requireStatusMethod(CAPTION_IN_PLACE_STATUS)
         val reels = findReelCaptionLines()
         val opens = findReelCaptionOpens()
         val trim = findCaptionTrim()
         val text = findCaptionText(trim)
-        trim.write(this)
-        text.write(this)
-        reels.forEach { it.write(this) }
+        val inPlace = findCaptionInPlaceOrWarn()
+        trim.write()
+        text.write()
+        reels.forEach { it.write() }
         // After the line counts: their hook is found by the flag's read right before its branch.
-        opens.forEach { it.write(this) }
+        opens.forEach { it.write() }
+        inPlace?.let {
+            writeCaptionInPlace(it)
+            enableStatus(CAPTION_IN_PLACE_STATUS)
+        }
         enableStatus(EXPAND_CAPTIONS_STATUS)
     }
 }

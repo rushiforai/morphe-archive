@@ -30,7 +30,8 @@ read the one for your task before starting.
   extensions merged into the patched app. The build output is `patches/build/libs/patches-<version>.mpp`,
   which Morphe applies to a stock APK/APKM/XAPK and re-signs. It is not an app or a fork of the apps.
 - **GPLv3.** Ported code keeps its upstream attribution in the file header, [NOTICE](NOTICE) and
-  [docs/credits.md](docs/credits.md).
+  [docs/credits.md](docs/credits.md). Remove another author's file header only when none of their code is left in
+  that file. Keep them in `NOTICE` and the credits, and say there that the original port used their work.
 - **An AI-assisted experiment.** Treat claims in the repository as things to verify; see the
   [disclaimer](docs/disclaimer.md).
 
@@ -167,10 +168,18 @@ Use the headings that apply:
 - Name a patch after what it does (`No ads`, `Enable Premium`). Descriptions are third person, present tense
   and end with a period. Use `default = true` only when most users want the patch and it is safe to apply.
 - Put descriptor strings and version constants in the app's `shared/Constants.kt`.
+- **Write reusable, update-proof code.**
+  - Before writing a helper, look in `util/` and `shared/`. Put anything a second app could use there.
+  - Find classes, methods and fields by what survives an update (strings, framework calls, field types). Don't
+    hard-code obfuscated names, or the same patch can't cover a stable and a beta version.
+  - Keep code short, with clear names and the narrowest scope that works.
+- **Comment to teach, briefly.** Add a line or two where a reader new to Dalvik or the app would get stuck: why a
+  hook sits where it does, or what a register holds. Don't restate the code or write long paragraphs; longer
+  findings go in the app's handbook.
 - Keep patches small and let the extension hold the logic. Document the *why* in KDoc above non-obvious
   patches and fingerprints.
 - Fail with an actionable `PatchException` that names the class, method or resource and the likely fix.
-- Support one version per app, unless there is a concrete reason to keep the previous one
+- Always support the latest stable version of an app, plus the latest beta when it is newer than that stable
   ([policy](docs/porting.md#supporting-a-new-app-version)).
 - Never describe a patch as unlocking a server entitlement: every patch here changes the client only.
 - Keep the README a short landing page, and keep this file to rules that always apply: details go in `docs/`,

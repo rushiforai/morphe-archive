@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts are in values/. Without any zh-TW resource Android believes the app only speaks English,
+     and shows English to someone whose second language it is. -->
+<resources>
+    <string name="locale_marker" translatable="false">zh-TW</string>
+</resources>

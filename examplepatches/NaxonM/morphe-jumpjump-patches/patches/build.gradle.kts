@@ -15,7 +15,7 @@ group = "app.jumpjump"
 patches {
     about {
         name = "JumpJump VPN Patches"
-        description = "Privacy, ad-removal, unlimited session, custom DNS, Quick Settings tile, and UI cleanup patches for JumpJump VPN."
+        description = "Customize JumpJump VPN 3.6.5 with split routing, DNS, fewer ads, longer sessions and Quick Settings controls."
         source = "https://github.com/NaxonM/morphe-jumpjump-patches"
         author = "NaxonM"
         contact = "https://github.com/NaxonM/morphe-jumpjump-patches/issues"

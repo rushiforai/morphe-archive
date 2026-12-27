@@ -87,12 +87,12 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const w = ms => new Promise(res => setTimeout(res, ms)), out = {}, row = k => document.querySelector(`#list .row[data-row="${k}"]`);
         const go = async id => { setPicker(false); quickSection(id); await w(600); };
-        // Flying comments with Niconico comments off: one notice, no line or Take me on its locked rows
-        await go("danmaku"); setPref("morphe_niconico_comments", false); commit(); await w(300);
-        document.querySelector('[data-kidpeek="morphe_niconico_comments"], [data-row="morphe_niconico_comments"] .kidbtn')?.click(); await w(500);
-        const kin = document.querySelector('[data-kids-of="morphe_niconico_comments"] > .kin');
+        // Comments with Live chat translation off: one notice, no line or Take me on its locked rows
+        await go("comments"); setPref("morphe_live_chat_translate", false); commit(); await w(300);
+        document.querySelector('[data-kidpeek="morphe_live_chat_translate"], [data-row="morphe_live_chat_translate"] .kidbtn')?.click(); await w(500);
+        const kin = document.querySelector('[data-kids-of="morphe_live_chat_translate"] > .kin');
         out.note = kin ? kin.querySelectorAll(":scope > .kidnote").length : -1;
-        out.kidLines = kin ? [...kin.querySelectorAll(":scope > .row.dis")].filter(r => r.querySelector(".need3, .goto") && blockerOf(r.dataset.row) === "morphe_niconico_comments").length : -1; // (one locked by another setting keeps its own line)
+        out.kidLines = kin ? [...kin.querySelectorAll(":scope > .row.dis")].filter(r => r.querySelector(".need3, .goto") && blockerOf(r.dataset.row) === "morphe_live_chat_translate").length : -1; // (one locked by another setting keeps its own line)
         // a locked card elsewhere: its line under the title, its button says Take me
         await go("nav"); const g = row("morphe_ghost_play_toolbar_button");
         out.need = g ? !!g.querySelector(":scope > .txt > .need3") : null; out.goto = g ? g.querySelector(".goto")?.textContent.trim() : null;
@@ -129,7 +129,7 @@ module.exports = [
         out.litho = new Set(lt).size; out.lithoWrap = [...(row("morphe_debug_litho")?.querySelectorAll("button.opt") || [])].some(b => b.getClientRects().length && b.offsetHeight > 44);
         return out;
       });
-      ok(r.note === 1 && r.kidLines === 0, `Niconico comments off: one notice over its locked sub-settings, none of them repeats the line or Take me: ${r.note} ${r.kidLines}`);
+      ok(r.note === 1 && r.kidLines === 0, `Live chat translation off: one notice over its locked sub-settings, none of them repeats the line or Take me: ${r.note} ${r.kidLines}`);
       ok(r.need === true && r.goto === "Take me" && !r.change, `a locked card: its Needs line under the title, its button "Take me", no "Change it here": ${JSON.stringify([r.need, r.goto, r.change])}`);
       ok(r.even[0] === r.even[1], `the Toolbar box's toggles are one size: ${r.even}`);
       ok(r.middle && r.middle[0].startsWith("Middle button") && r.middle[1] === "Create|Notifications", `Swap Create with Notifications reads Middle button: Create | Notifications: ${JSON.stringify(r.middle)}`);
@@ -236,7 +236,7 @@ module.exports = [
     report: "Dec 11 17:09 (Max): \"the yellow/orange setting was changed to a different one and the previous fix where it should spawn in the background after the setting folds is broken again\". The one-per-group lock notice (Dec 11 UX review) was drawn at once when Niconico comments was turned off, over the sub-settings still folding; the line under the title faded with the wrong selector.",
     async run() {
       const { p, ctx, errors } = await open();
-      const k = "morphe_niconico_comments";
+      const k = "morphe_live_chat_translate";
       await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
       const r = await p.evaluate(async k => {
         const seen = []; document.querySelector(`#list [data-sw="${k}"]`).click();
@@ -259,7 +259,7 @@ module.exports = [
     report: "Dec 11 17:11 (Max): \"the lock fold animation speed does not match the speed when a sub setting is unlocked, it's slower\". After the locks shut, the list was drawn anew first and the sub-settings' fold waited for it: on a busy phone the fold ran in its last 2 or 3 frames. Measured at 4x CPU slow-down.",
     async run() {
       const { p, ctx, errors } = await open();
-      const k = "morphe_niconico_comments";
+      const k = "morphe_live_chat_translate";
       await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
       const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       const run = () => p.evaluate(async k => {

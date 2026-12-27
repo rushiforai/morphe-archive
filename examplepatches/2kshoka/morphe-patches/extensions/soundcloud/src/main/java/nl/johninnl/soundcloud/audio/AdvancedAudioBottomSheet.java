@@ -131,6 +131,8 @@ final class AdvancedAudioBottomSheet {
 
     // Tab 3 controls
     private SleekSliderView crossfadeSlider;
+    private SleekSliderView manualCrossfadeSlider;
+    private Switch seamlessTransitionSwitch;
     private Switch skipSilenceSwitch;
     private Switch loudnessSwitch;
     private SleekSliderView lufsSlider;
@@ -993,6 +995,26 @@ final class AdvancedAudioBottomSheet {
             applyEditingSettings(b.build(), false);
         });
         cfCard.addView(crossfadeSlider);
+        manualCrossfadeSlider = new SleekSliderView(activity, dark,
+                s("morphe_audio_manual_crossfade", "Manual Skip Crossfade"), 0f, 5f, 0.5f, 0f, false,
+                v -> v < 0.05f ? offLabel : String.format(Locale.ROOT, "%.1f s", v));
+        manualCrossfadeSlider.setListener(val -> {
+            if (syncingUi) return;
+            AudioSettingsSnapshot.Builder b = getEditingSettings().toBuilder();
+            b.manualCrossfadeSeconds = val;
+            applyEditingSettings(b.build(), false);
+        });
+        cfCard.addView(manualCrossfadeSlider, sliderLp(6));
+
+        seamlessTransitionSwitch = makeStyledSwitch();
+        cfCard.addView(makeSwitchRow(
+                s("morphe_audio_seamless_transition", "Seamless Transitioning Between Songs"),
+                s("morphe_audio_seamless_transition_sub", "Pre-buffers next track, removes gaps & matches loudness"),
+                seamlessTransitionSwitch, checked -> {
+                    AudioSettingsSnapshot.Builder b = getEditingSettings().toBuilder();
+                    b.seamlessTransitionEnabled = checked;
+                    applyEditingSettings(b.build(), false);
+                }));
         col.addView(cfCard, cardParams());
 
         LinearLayout silCard = makeCard();
@@ -1301,6 +1323,8 @@ abCard.addView(abLoopOnlyRow);
             updateRoomVisualizer(s);
 
             crossfadeSlider.setValue(s.crossfadeSeconds);
+            manualCrossfadeSlider.setValue(s.manualCrossfadeSeconds);
+            seamlessTransitionSwitch.setChecked(s.seamlessTransitionEnabled);
             skipSilenceSwitch.setChecked(s.skipSilenceEnabled);
             loudnessSwitch.setChecked(s.loudnessNormEnabled);
             lufsSlider.setValue(s.targetLufs);

@@ -185,6 +185,7 @@ call_captions_shown_title	Mostrar subtítulos en
 call_captions_shown_hint	Los subtítulos se traducen en el teléfono a este idioma. La lista es lo que informa tu teléfono, y la última fila abre los demás idiomas que conoce.
 call_captions_phone_language	Idioma del teléfono (%1$s)
 call_captions_detect	Detectar el idioma
+call_captions_detect_needs_two	Para que los subtítulos detecten el idioma que hablan, tu teléfono necesita dos de estos. Elige uno marcado para descargar y vuelve a abrir esta lista para encontrar Detectar el idioma.
 call_captions_untranslated_choice	Tal como se habla, sin traducción
 call_captions_loading	Revisando lo que tiene tu teléfono
 call_captions_download	%1$s (se descarga primero)
@@ -214,6 +215,8 @@ local_pin_kept	Fijado en este teléfono
 local_pin_removed	Ya no está fijado
 pinned_chats_by_activity	Ordenar los chats fijados por el último mensaje
 pinned_chats_by_activity_help	Ordena tus chats fijados por su último mensaje, primero los más recientes, tanto los que guarda Messenger como los fijados en este teléfono. Tus otros chats se quedan donde están. Esto funciona también con Fijar más chats apagado, y entonces ordena los que guarda Messenger.
+exact_time_full	Mostrar siempre la fecha y la hora
+exact_time_full_help	Cada chat de tu lista muestra la fecha, con el año, y la hora de su último mensaje, en el orden de fecha de tu teléfono, en vez de solo la hora para hoy y el día de la semana para esta semana. Ocupa más espacio, así que se ve menos del último mensaje.
 hidden_chats_hide	Ocultar de la lista de chats
 hidden_chats_show	Mostrar en la lista de chats
 hidden_chats_hidden	Se ocultó de tu lista de chats
@@ -600,6 +603,16 @@ tab_badges_keep_menu	Mantener el indicador de Menú
 tab_badges_keep_facebook	Mantener el indicador del botón de Facebook
 experimental	Experimental
 new_setting	Nuevo
+new_setting_mark	Marcar ajustes nuevos
+new_setting_mark_off	Desactivado
+new_setting_mark_visit	Hasta que salga de la página
+new_setting_mark_3d	3 días
+new_setting_mark_7d	7 días
+new_setting_mark_help_off	Los ajustes que añade una actualización no llevan punto.
+new_setting_mark_help_visit	Un punto marca cada ajuste que añade una actualización, hasta que salgas de la página donde está.
+new_setting_mark_help_days	Un punto marca cada ajuste que añade una actualización, durante %1$s desde la primera vez que abras su página.
+new_setting_mark_hint	Elige cuánto tiempo se queda el punto junto a cada ajuste que añade una actualización.
+new_setting_mark_picked	Ajustes nuevos: %1$s
 choice_on	Activado: %s
 choice_off	Desactivado: %s
 appearance	Apariencia

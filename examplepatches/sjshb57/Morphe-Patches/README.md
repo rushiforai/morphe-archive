@@ -15,7 +15,7 @@
 ## 补丁列表
 
 <!-- PATCHES_START -->
-> **[v1.15.0](https://github.com/sjshb57/Morphe-Patches/releases/tag/v1.15.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**181 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.16.0](https://github.com/sjshb57/Morphe-Patches/releases/tag/v1.16.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**182 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -29,7 +29,7 @@
 | 8 | [**vomic漫**](PATCHES.md#vomic漫-vomicv1) | 12 | `1.3.0` | [`vomic.v1`](https://play.google.com/store/apps/details?id=vomic.v1) |
 | 9 | [**小米音乐**](PATCHES.md#小米音乐-commiuiplayer) | 18 | `4.41.1.23-R` | [`com.miui.player`](https://play.google.com/store/apps/details?id=com.miui.player) |
 | 10 | [**微博国际版**](PATCHES.md#微博国际版-comweicointernational) | 25 | `7.0.0` | [`com.weico.international`](https://play.google.com/store/apps/details?id=com.weico.international) |
-| 11 | [**百度地图**](PATCHES.md#百度地图-combaidubaidumap) | 59 | `22.3.0` | [`com.baidu.BaiduMap`](https://play.google.com/store/apps/details?id=com.baidu.BaiduMap) |
+| 11 | [**百度地图**](PATCHES.md#百度地图-combaidubaidumap) | 60 | `22.4.0` | [`com.baidu.BaiduMap`](https://play.google.com/store/apps/details?id=com.baidu.BaiduMap) |
 <!-- PATCHES_END -->
 
 ## 本地构建

@@ -2,7 +2,7 @@
 // plugin keeps in memory, and a run as a timeline of what the model said and did.
 import { crack, crackIcon } from '../../lib/crack.ts';
 import type { Color } from '../../lib/crack.ts';
-import { ButtonRow, Note, Spinner } from '../../lib/kit.tsx';
+import { ButtonRow, Note, SectionTitle, Spinner } from '../../lib/kit.tsx';
 import { Fragment, h, useState } from '../../lib/react.ts';
 import type { Node } from '../../lib/react.ts';
 import { errorMessage } from '../../lib/util.ts';
@@ -45,11 +45,11 @@ function Mark(props: { status?: RunStatus }) {
       case 'running':
         return <Spinner />;
       case 'done':
-        return ThemedIcon ? <ThemedIcon icon={CheckIcon} color="green" size={16} /> : null;
+        return <ThemedIcon icon={CheckIcon} color="green" size={16} />;
       case 'failed':
-        return ThemedIcon ? <ThemedIcon icon={WarningIcon} color="destructive" size={16} /> : null;
+        return <ThemedIcon icon={WarningIcon} color="destructive" size={16} />;
       case 'cancelled':
-        return ThemedIcon ? <ThemedIcon icon={CancelIcon} color="lineGray2" size={16} /> : null;
+        return <ThemedIcon icon={CancelIcon} color="lineGray2" size={16} />;
       case undefined:
         return <View width={7} height={7} rounded={4} bg="lineGray2" />;
     }
@@ -157,18 +157,10 @@ export function RunsContent(props: {
 }
 
 function Heading(props: { text: string; children?: Node }) {
-  const { Typo, View } = crack();
+  const { View } = crack();
   return (
     <View row items="center" justify="between" ph={SIDE} pt={SIDE} pb={4}>
-      <Typo
-        accessibilityRole="header"
-        size="sm"
-        weight="semibold"
-        fontColor="lineGray2"
-        leading="none"
-      >
-        {props.text}
-      </Typo>
+      <SectionTitle text={props.text} />
       {props.children}
     </View>
   );
@@ -321,9 +313,7 @@ function Step(props: { step: Shown; last: boolean; open: boolean; toggle: () => 
         >
           {head}
           <View width={MARK} height={MARK_LINE} items="center" justify="center">
-            {ThemedIcon ? (
-              <ThemedIcon icon={open ? UpIcon : DownIcon} color="lineGray2" size={16} />
-            ) : null}
+            <ThemedIcon icon={open ? UpIcon : DownIcon} color="lineGray2" size={16} />
           </View>
         </Pressable>
       ) : (

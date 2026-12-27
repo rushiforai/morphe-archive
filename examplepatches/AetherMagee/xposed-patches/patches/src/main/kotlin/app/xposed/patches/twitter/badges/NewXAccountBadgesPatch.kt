@@ -272,12 +272,19 @@ val newXAccountBadgesPatch = bytecodePatch(
         val affiliateBadgeType = affiliateBadgeClass.type
         val affiliateBadgeUrlField = NewXAffiliateBadgeToStringFingerprint.originalMethod
             .fieldForToStringLabel(", badgeImageUrl=", Opcode.IGET_OBJECT)
-        val affiliateBadgeCtor = requireOne(
-            "Affiliate badge (String, String, *) constructor",
-            affiliateBadgeClass.methods.filter { m ->
-                m.name == "<init>" && m.parameterTypes.size == 3 &&
-                    m.parameterTypes[0].toString() == STRING &&
-                    m.parameterTypes[1].toString() == STRING
+        val clickUrlType = NewXAffiliateBadgeToStringFingerprint.originalMethod
+            .fieldForToStringLabel(", onClickOpenUrl=", Opcode.IGET_OBJECT).type
+        // 12.53 moves the nullable click URL first and adds a dark image URL.
+        // Use the same sentinel for both themes.
+        val (badgeCtorParams, badgeCtorArgs) = requireOne(
+            "Affiliate badge constructor",
+            affiliateBadgeClass.methods.filter { it.name == "<init>" }.mapNotNull { ctor ->
+                val params = ctor.parameterTypes.joinToString("")
+                when (params) {
+                    "$STRING$STRING$clickUrlType" -> params to "p0, p1, v1"
+                    "$clickUrlType$STRING$STRING$STRING" -> params to "v1, p0, p1, p1"
+                    else -> null
+                }
             },
         )
 
@@ -562,14 +569,13 @@ val newXAccountBadgesPatch = bytecodePatch(
                 return-object v0
             """,
         )
-        val badgeCtorThirdParam = affiliateBadgeCtor.parameterTypes[2].toString()
         composeBridge.replaceBridge(
             "newImageBadge",
             localRegisters = 2,
             smali = """
                 new-instance v0, $affiliateBadgeType
                 const/4 v1, 0x0
-                invoke-direct { v0, p0, p1, v1 }, $affiliateBadgeType-><init>($STRING$STRING$badgeCtorThirdParam)V
+                invoke-direct { v0, $badgeCtorArgs }, $affiliateBadgeType-><init>($badgeCtorParams)V
                 return-object v0
             """,
         )
@@ -713,11 +719,13 @@ val newXAccountBadgesPatch = bytecodePatch(
                 val params = m.parameterTypes.map { it.toString() }
                 m.implementation != null &&
                     m.returnType == "V" &&
-                    params.size == 6 &&
+                    !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    params.size in 6..7 &&
                     params[1] == "Z" &&
                     params[3] == MODIFIER &&
-                    params[4] == COMPOSER &&
-                    params[5] == "I"
+                    // 12.53 adds a boolean after the modifier, which stays at p4.
+                    (params.size == 6 || params[4] == "Z") &&
+                    params.takeLast(2) == listOf(COMPOSER, "I")
             },
         )
         timelineContentMethod.apply {

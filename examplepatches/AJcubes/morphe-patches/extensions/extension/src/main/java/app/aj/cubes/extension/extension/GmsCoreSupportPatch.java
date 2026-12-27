@@ -38,13 +38,13 @@ public class GmsCoreSupportPatch {
     }
 
     private static String getGmsCoreVendorGroupId() {
-        return "app.revanced"; // Patched at build time to return the user-selected vendor group.
+        return "app.morphe"; // Patched at build time to return the user-selected vendor group.
     }
 
     private static String getGmsCorePackageName() {
         String vendor = getGmsCoreVendorGroupId();
         if (vendor == null || vendor.isEmpty()) {
-            return "app.revanced.android.gms";
+            return "app.morphe.android.gms";
         }
         return vendor.endsWith(".android.gms") ? vendor : vendor + ".android.gms";
     }
@@ -53,7 +53,7 @@ public class GmsCoreSupportPatch {
         String vendor = getGmsCoreVendorGroupId();
         String group = (vendor != null && vendor.endsWith(".android.gms"))
                 ? vendor.substring(0, vendor.length() - ".android.gms".length())
-                : (vendor == null || vendor.isEmpty() ? "app.revanced" : vendor);
+                : (vendor == null || vendor.isEmpty() ? "app.morphe" : vendor);
         return Uri.parse("content://" + group + ".android.gsf.gservices/prefix");
     }
 
@@ -260,7 +260,7 @@ public class GmsCoreSupportPatch {
 
     private static String getGmsCoreDownloadUrl() {
         String vendorGroup = getGmsCoreVendorGroupId();
-        if ("app.revanced".equals(vendorGroup)) {
+        if ("app.morphe".equals(vendorGroup)) {
             return "https://morphe.software/microg";
         }
         return "https://github.com/MicroG/GmsCore/releases";

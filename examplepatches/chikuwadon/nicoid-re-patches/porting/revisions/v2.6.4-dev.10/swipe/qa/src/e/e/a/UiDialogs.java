@@ -1,0 +1,1 @@
+package e.e.a;public class UiDialogs{static int accent(android.content.Context c){return -1;}}

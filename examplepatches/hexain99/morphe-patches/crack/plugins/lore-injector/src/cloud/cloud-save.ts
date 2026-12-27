@@ -18,9 +18,6 @@ export type CloudMeta = Partial<BackupSummary> & {
   payloadFormat?: string;
 };
 
-/** The userscript and this plugin write it, so its fields are taken as written. */
-const isCloudMeta = (value: unknown): value is CloudMeta => isRecord(value);
-
 export interface CloudBackupItem {
   backupId: string;
   title?: string;
@@ -168,7 +165,6 @@ export function createCloudSave(
   store: Store,
   binary: Binary,
   fetch: typeof globalThis.fetch,
-  serverUrl = CLOUD_SAVE_URL,
 ): CloudSave {
   const crypto = createCloudCrypto(binary);
   const config = () => store.settings.config;
@@ -203,7 +199,7 @@ export function createCloudSave(
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
-    const { response, text } = await fetch(serverUrl + path, {
+    const { response, text } = await fetch(CLOUD_SAVE_URL + path, {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
@@ -258,7 +254,8 @@ export function createCloudSave(
             current.userId,
             current.password,
           );
-          meta = isCloudMeta(read) ? read : null;
+          // The userscript and this plugin write it, so its fields are taken as written.
+          meta = isRecord(read) ? read : null;
         }
       } catch {
         // Saved under another password, or damaged; the row still lists by title.

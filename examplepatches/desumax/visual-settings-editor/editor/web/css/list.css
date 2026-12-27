@@ -516,6 +516,12 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 #list .row.note .noteico { width: calc(16px * var(--tx, 1)); height: calc(16px * var(--tx, 1)); fill: currentColor; flex: none; margin-right: 6px; vertical-align: -3px; opacity: .85; }
 #list .row.note .linkbtn { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; min-height: 0; color: var(--m-primary); text-decoration: underline; text-underline-offset: 2px; }
 #list .row.note .linkbtn svg { display: none; }
+/* a tab's main switch (MAIN_SWITCH, list-layout.js): plain text with its toggle, no card, its description in full */
+#list .row.mainsw { background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+#list .row.mainsw::before, #list .row.mainsw::after { display: none; }
+#list .row.mainsw .ttl { font-size: calc(17px * var(--tx, 1)); font-weight: 500; }
+#list .row.mainsw .sum { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.row.asleep > .txt > :not(.need3), .row.asleep > .side > :not(.goto, .need3) { opacity: var(--disabled, .38); }
 /* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
    lists them with Morphe's drag handles (list-dialogs.js orderDialog) */
 /* (as wide as what it shows, not the card's width: the empty space looked awkward) */

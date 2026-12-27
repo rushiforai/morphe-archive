@@ -7,10 +7,11 @@ package app.morphe.patches.instagram.reels.tablayout
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.glass.APPLY_TAB_BAR_STYLE
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -51,6 +52,46 @@ class TabBarLayoutHookTest {
         assertTrue("$NEW_TAB_BAR is not in the extension: $declared", NEW_TAB_BAR.substringAfter("->") in declared)
         assertTrue("$QUICK_SEARCH_PAGES is not in the extension: $declared", QUICK_SEARCH_PAGES.substringAfter("->") in declared)
         assertTrue("$RELOAD_EMPTY_TAB is not in the extension: $declared", RELOAD_EMPTY_TAB.substringAfter("->") in declared)
+        assertTrue("$FLOATING_TAB_BAR is not in the extension: $declared", FLOATING_TAB_BAR.substringAfter("->") in declared)
+    }
+
+    /**
+     * #1134, on every declared build: one method picks the floating style of the tab bar in the main activity, and
+     * each of its returns hands its answer to the extension first, with any branch onto a return landing on the
+     * call and Instagram's own code otherwise left as it was.
+     */
+    @Test
+    fun eachBuildAsksBeforeTheFloatingTabBar() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+        assertEquals("every build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        for (bundle in bundles) {
+            val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
+            val loading = FixtureDex.classesLoading(bundle, APPLY_TAB_BAR_STYLE)
+            val switch = loading.flatMap { it.methods }.single { method -> method.code().any { it.referenceText() == APPLY_TAB_BAR_STYLE } }
+            val style = switch.parameterTypes.last().toString()
+            val (owner, name) = PatchContexts.of(loading + FixtureDex.classes(bundle, setOf(tabHost, style)).values).let { _ -> findFloatingGate() }
+            val sliced = FixtureDex.classes(bundle, setOf(tabHost, style, owner))
+            val shape = { method: Method -> method.name == name && method.parameterTypes.map(CharSequence::toString) == listOf(session) }
+            val stock = sliced.getValue(owner).methods.single(shape).code().filter { it.opcode != Opcode.NOP }
+            val context = PatchContexts.of(loading + sliced.values)
+            hookFloatingGate()
+            val code = context.mutableClassDefBy(owner).methods.single(shape).code().filter { it.opcode != Opcode.NOP }
+            val returns = code.indices.filter { code[it].opcode == Opcode.RETURN }
+            assertTrue("$label: $owner->$name returns", returns.isNotEmpty())
+            for (at in returns) {
+                val register = (code[at] as OneRegisterInstruction).registerA
+                assertEquals("$label: the hook before return $at", FLOATING_TAB_BAR, code[at - 2].referenceText())
+                assertEquals("$label: handed the answer", register, (code[at - 2] as RegisterRangeInstruction).startRegister)
+                assertEquals("$label: the hook's answer", Opcode.MOVE_RESULT, code[at - 1].opcode)
+                assertEquals("$label: into the returned register", register, (code[at - 1] as OneRegisterInstruction).registerA)
+            }
+            val hooks = returns.flatMap { listOf(it - 2, it - 1) }.toSet()
+            for (at in code.indices.filter { code[it] is OffsetInstruction }) {
+                assertTrue("$label: the branch at $at skips the hook", code.branchTarget(at) !in returns)
+            }
+            assertEquals("$label: the rest stays", stock.map { text(it) }, code.indices.filter { it !in hooks }.map { text(code[it]) })
+        }
     }
 
     /** A wrapper marked loaded or attached with no page asks the extension first thing in onResume, and on yes runs its own loader; the rest stays (#535). */
@@ -58,12 +99,12 @@ class TabBarLayoutHookTest {
     fun anEmptyLoadedTabBuildsItsPageAgain() {
         val context = PatchContexts.of(wrapperClasses())
         val stock = wrapperClasses().single { it.type == wrapperType }.methods.single { it.name == "onResume" }.code().map { text(it) }
-        val tab = context.findTabLoader()
+        val tab = findTabLoader()
         assertEquals("the state", "$wrapperType->A02:$stateType", tab.state.toString())
         assertEquals("loaded", "$stateType->A04:$stateType", tab.loaded.toString())
         assertEquals("attached", "$stateType->A02:$stateType", tab.attached.toString())
         assertEquals("the page finder", "$wrapperType->A03()$fragment", tab.page.toString())
-        context.hookEmptyTabReload()
+        hookEmptyTabReload()
         val resume = context.mutableClassDefBy(wrapperType).methods.single { it.name == "onResume" }
         assertReloads("stand-in", resume, tab, "invoke-direct")
         assertEquals("the rest stays", stock, resume.code().drop(CHECK).map { text(it) })
@@ -81,7 +122,7 @@ class TabBarLayoutHookTest {
             wrapperClasses(resumes = false) to "found 0",
         )
         for ((classes, message) in cases) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).hookEmptyTabReload() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> hookEmptyTabReload() } }
             assertTrue("${failure.message}", failure.message!!.contains("Tab bar layout: ") && failure.message!!.contains(message))
         }
     }
@@ -99,13 +140,13 @@ class TabBarLayoutHookTest {
         for (bundle in bundles) {
             val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
             val context = PatchContexts.of(FixtureDex.classesLoading(bundle, TAB_LOAD_MARK))
-            val tab = context.findTabLoader()
+            val tab = findTabLoader()
             val wrapper = context.mutableClassDefBy(tab.loader.definingClass)
             val save = wrapper.methods.single { it.name == "onSaveInstanceState" }
             assertTrue("$label: ${wrapper.type} saves no ${tab.state}", save.code().any { it.opcode == Opcode.IGET_OBJECT && it.referenceText() == tab.state.toString() })
             assertTrue("$label: attached ${tab.attached} is loaded ${tab.loaded}", tab.attached.toString() != tab.loaded.toString())
             val stock = wrapper.methods.single { it.name == "onResume" }.code().filter { it.opcode != Opcode.NOP }.map { text(it) }
-            context.hookEmptyTabReload()
+            hookEmptyTabReload()
             val resume = context.mutableClassDefBy(tab.loader.definingClass).methods.single { it.name == "onResume" }
             val call = if (AccessFlags.PRIVATE.isSet(tab.loader.accessFlags)) "invoke-direct" else "invoke-virtual"
             assertReloads(label, resume, tab, call)
@@ -148,7 +189,7 @@ class TabBarLayoutHookTest {
     @Test
     fun theClassicBarsPageCountIsHandedToTheExtension() {
         val context = PatchContexts.of(quickSearchClasses())
-        context.hookQuickSearchWait()
+        hookQuickSearchWait()
         val code = context.mutableClassDefBy(quickSearchType).methods.single { it.name == "invokeSuspend" }.code()
         assertEquals("what was added", quickSearchClasses().single().methods.single().code().size + 2, code.size)
         val call = code.indexOfFirst { it.referenceText() == QUICK_SEARCH_PAGES }
@@ -167,7 +208,7 @@ class TabBarLayoutHookTest {
             quickSearchClasses(pageCount = "getCount") to "found 0",
         )
         for ((classes, message) in cases) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).hookQuickSearchWait() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> hookQuickSearchWait() } }
             assertTrue("${failure.message}", failure.message!!.contains("Tab bar layout: ") && failure.message!!.contains(message))
         }
     }
@@ -188,11 +229,11 @@ class TabBarLayoutHookTest {
                 }
             }
             val context = PatchContexts.of(readers)
-            val site = context.findQuickSearchWait()
+            val site = findQuickSearchWait()
             val code = site.method.code()
             val list = ((code[site.index - 2] as ReferenceInstruction).reference as FieldReference).definingClass
             assertTrue("${bundle.name}: $tabHost hands out no $list (${site.method.definingClass})", list in hostReturns)
-            context.hookQuickSearchWait()
+            hookQuickSearchWait()
             val hooked = context.mutableClassDefBy(site.method.definingClass).methods.single {
                 it.name == site.method.name && it.parameterTypes.map(CharSequence::toString) == site.method.parameterTypes.map(CharSequence::toString)
             }.code()
@@ -205,7 +246,7 @@ class TabBarLayoutHookTest {
     @Test
     fun everyReturnOfTheGateIsAnswered() {
         val context = PatchContexts.of(classes())
-        context.hookTabBarGate()
+        hookTabBarGate()
         val gate = context.mutableClassDefBy(gateType).methods.single { it.name == "A05" }
         assertAnswered("stand-in", gate, 3)
         assertEquals("what else was added", gateCode().size + 6, gate.code().size)
@@ -223,7 +264,7 @@ class TabBarLayoutHookTest {
             classes(boolean = false) to "found 0",
         )
         for ((classes, message) in cases) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).hookTabBarGate() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> hookTabBarGate() } }
             assertTrue("${failure.message}", failure.message!!.contains("Tab bar layout: ") && failure.message!!.contains(message))
         }
     }
@@ -255,10 +296,10 @@ class TabBarLayoutHookTest {
             }
             assertTrue("${bundle.name}: classes loading $flagHex: ${holders.map { it.type }}", holders.isNotEmpty())
             val context = PatchContexts.of(holders)
-            val found = context.findTabBarGate()
+            val found = findTabBarGate()
             assertTrue("${bundle.name}: $tabHost never asks ${found.definingClass}->${found.name}", "${found.definingClass}->${found.name}" in hostCalls)
             val returns = found.code().count { it.opcode == Opcode.RETURN }
-            context.hookTabBarGate()
+            hookTabBarGate()
             val gate = context.mutableClassDefBy(found.definingClass).methods.single {
                 it.name == found.name && it.parameterTypes.map(CharSequence::toString) == listOf(session)
             }
@@ -395,7 +436,7 @@ class TabBarLayoutHookTest {
                 ImmutableMethodImplementation(registers + parameters.size, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 
@@ -478,7 +519,7 @@ class TabBarLayoutHookTest {
                 ImmutableMethodImplementation(registers + 1 + parameters.size, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 

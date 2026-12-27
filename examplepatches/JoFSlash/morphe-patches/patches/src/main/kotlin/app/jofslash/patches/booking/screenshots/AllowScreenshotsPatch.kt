@@ -2,6 +2,7 @@ package app.jofslash.patches.booking.screenshots
 
 import app.jofslash.patches.booking.shared.Constants.COMPATIBILITY_BOOKING
 import app.jofslash.patches.shared.methodOf
+import app.jofslash.patches.shared.methodOfOrMoved
 import app.jofslash.patches.shared.returnEarly
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -29,8 +30,9 @@ val allowScreenshotsPatch = bytecodePatch(
         methodOf(BASE_ACTIVITY_DELEGATE, "disableScreenshots").returnEarly()
 
         // The payment screens add or clear FLAG_SECURE depending on what the app tells the payment
-        // module (ALLOW_SCREENSHOTS, normally false). Always clear it.
-        methodOf(
+        // module (ALLOW_SCREENSHOTS, normally false). Always clear it. From 71.8.2 R8 merges the
+        // class into another one, so the method is then looked up by its name.
+        methodOfOrMoved(
             PAYMENT_SCREENSHOTS_UTILS,
             "allowScreenshotsBasedOnUiScreenshotsDependency",
             listOf("Landroid/view/Window;"),

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.sharelinks
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -14,7 +15,9 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.handleTargets
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.extension.writeTargetCoverage
@@ -23,6 +26,7 @@ import app.morphe.patches.instagram.misc.settings.sendToStandIn
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
@@ -35,6 +39,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Sanitize sharing links"
 
@@ -43,6 +48,16 @@ private const val CLEANER = "$EXTENSION_PACKAGE/misc/LinkCleaner;"
 internal const val SANITIZE = "$CLEANER->sanitizeShared(Ljava/lang/String;)Ljava/lang/String;"
 
 internal const val BROWSER_LINK = "$CLEANER->browserLink(Ljava/lang/String;)Ljava/lang/String;"
+
+/** What the hook in the ask for a post's link calls, with the post's id (#1178). */
+internal const val PERMALINK_ASKED = "$CLEANER->permalinkAsked(Ljava/lang/String;)V"
+
+/** The path of the ask for a post or reel's link, its id put in by String.format. */
+internal const val PERMALINK_PATH = "media/%s/permalink/"
+
+private const val REQUEST_TASK = "Lcom/instagram/common/api/base/HttpRequestTaskImpl;"
+private const val STRING = "Ljava/lang/String;"
+private const val OBJECT_ARRAY = "[Ljava/lang/Object;"
 
 /**
  * A framework call a link leaves Instagram through, and whether it's an instance call, whose
@@ -116,7 +131,7 @@ internal val SHARE_LINK_TARGETS = listOf(
 )
 
 @Suppress("unused")
-val sanitizeSharingLinksPatch = bytecodePatch(
+val sanitizeSharingLinksPatch = patch(
     name = "Sanitize sharing links",
     description = "Removes tracking tags from the links you copy or share, and opens bio links without " +
         "Instagram's click tracker. The link still opens the same post, reel, story or profile. On by default. " +
@@ -155,14 +170,82 @@ val sanitizeSharingLinksPatch = bytecodePatch(
  * shared strings for the type name in 450's x86 build (385611439), where the others load it
  * themselves (#95), so both are read through the pools.
  */
-internal fun BytecodePatchContext.cleanPermalink(): String? =
-    sanitizeParsedLink(parsersLoading(PERMALINK_TYPE, PERMALINK_FIELD), PERMALINK_TYPE)
+internal fun cleanPermalink(): String? {
+    val parsers = parsersLoading(PERMALINK_TYPE, PERMALINK_FIELD)
+    sanitizeParsedLink(parsers, PERMALINK_TYPE)?.let { return it }
+    rememberPermalinkAsks(parsers.single().definingClass)?.let { why ->
+        patchLog.warning("$PATCH: $why. Links Instagram gives as /share/ links keep their share id.")
+    }
+    return null
+}
+
+/**
+ * Hands the post's id to [PERMALINK_ASKED] where Instagram asks the server for a post or reel's link
+ * (#1178), so the parser's hook can turn a /share/ answer into the post's plain link: in the one
+ * static method answering a request task that loads [PERMALINK_PATH] and reads the instance of
+ * [parser]'s class, the only asker whose answers that parser reads, right before the id goes into
+ * the path's arguments. Answers null when done, or why not, before anything changes.
+ */
+internal fun rememberPermalinkAsks(parser: String): String? {
+    val askers = classesLoadingString(PERMALINK_PATH).flatMap { it.methods }.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == REQUEST_TASK && loadsString(method, PERMALINK_PATH) &&
+            method.implementation?.instructions?.any { instruction ->
+                instruction.opcode == Opcode.SGET_OBJECT &&
+                    ((instruction as ReferenceInstruction).reference as FieldReference).definingClass == parser
+            } == true
+    }
+    val found = askers.singleOrNull() ?: return "expected one ask for a post's link reading $parser, found ${askers.size}"
+    val asker = mutableClassDefBy(found.definingClass).methods.single {
+        it.name == found.name && it.returnType == found.returnType &&
+            it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString)
+    }
+    val (at, id) = permalinkIdAt(asker) ?: return "the ask for a post's link doesn't put a String id in its path's arguments"
+    asker.addInstructions(at, "invoke-static/range { v$id .. v$id }, $PERMALINK_ASKED")
+    return null
+}
+
+/**
+ * Where [asker] puts the post's id in the arguments of [PERMALINK_PATH]: the one-object array made
+ * right before the path is loaded, handed with the path to the call right after it, filled from a
+ * register a String call's answer was just moved into. Answers the array's index and the id's
+ * register, or null when the method isn't so or something jumps onto the array.
+ */
+private fun permalinkIdAt(asker: Method): Pair<Int, Int>? {
+    val code = asker.implementation?.instructions?.toList() ?: return null
+    val path = code.indices.singleOrNull { stringLoadedAt(code, it) == PERMALINK_PATH } ?: return null
+    val pathRegister = if (code[path].opcode == Opcode.INVOKE_STATIC) {
+        (code.getOrNull(path + 1) as? OneRegisterInstruction)?.takeIf { code[path + 1].opcode == Opcode.MOVE_RESULT_OBJECT }?.registerA
+    } else {
+        (code[path] as OneRegisterInstruction).registerA
+    } ?: return null
+    val format = (path + 1 until code.size).firstOrNull { (code[it] as? ReferenceInstruction)?.reference is MethodReference } ?: return null
+    val arguments = code[format].argumentRegisters()
+    val formatCall = (code[format] as ReferenceInstruction).reference as MethodReference
+    val types = formatCall.parameterTypes.map(Any::toString)
+    if (types.size < 2 || types.takeLast(2) != listOf(STRING, OBJECT_ARRAY) || arguments.size < 2) return null
+    val (pathArgument, array) = arguments.takeLast(2)
+    if (pathArgument != pathRegister) return null
+    val made = (path - 1 downTo 1).firstOrNull { at ->
+        code[at].opcode == Opcode.MOVE_RESULT_OBJECT && (code[at] as OneRegisterInstruction).registerA == array
+    } ?: return null
+    val fill = made - 1
+    val filled = code[fill]
+    if (filled.opcode != Opcode.FILLED_NEW_ARRAY && filled.opcode != Opcode.FILLED_NEW_ARRAY_RANGE) return null
+    if (((filled as ReferenceInstruction).reference as TypeReference).type != OBJECT_ARRAY) return null
+    val id = filled.argumentRegisters().singleOrNull() ?: return null
+    val written = (fill - 1 downTo 1).firstOrNull { at -> (code[at] as? OneRegisterInstruction)?.registerA == id && code[at].opcode.setsRegister() }
+        ?: return null
+    val call = (code[written - 1] as? ReferenceInstruction)?.reference as? MethodReference
+    if (code[written].opcode != Opcode.MOVE_RESULT_OBJECT || call?.returnType != STRING) return null
+    if (fill in asker.jumpTargets()) return null
+    return fill to id
+}
 
 /**
  * The unsafeParseFromJson methods answering an object that load [typeName] and each of [fields],
  * themselves or from a pool of shared strings, as mutable methods.
  */
-private fun BytecodePatchContext.parsersLoading(typeName: String, vararg fields: String): List<MutableMethod> =
+private fun parsersLoading(typeName: String, vararg fields: String): List<MutableMethod> =
     classesLoadingString(typeName).flatMap { it.methods }.filter { method ->
         method.name == "unsafeParseFromJson" && method.returnType == "Ljava/lang/Object;" &&
             loadsString(method, typeName) && fields.all { loadsString(method, it) }
@@ -178,7 +261,7 @@ private fun BytecodePatchContext.parsersLoading(typeName: String, vararg fields:
  * builds. The model is named by [typeName], loaded right before it's made, and the link is the first
  * String field stored after that. Answers null when done, or why not.
  */
-private fun BytecodePatchContext.sanitizeParsedLink(parsers: List<MutableMethod>, typeName: String): String? {
+private fun sanitizeParsedLink(parsers: List<MutableMethod>, typeName: String): String? {
     if (parsers.size != 1) return "expected one parser naming $typeName, found ${parsers.size}"
     val parser = parsers.single()
     val store = linkStore(parser, typeName)
@@ -202,7 +285,7 @@ private fun BytecodePatchContext.sanitizeParsedLink(parsers: List<MutableMethod>
  * before that call, so the hook sits on both. Everything is checked before anything changes.
  * Answers null when done, or why not.
  */
-internal fun BytecodePatchContext.cleanBrowserMenu(): String? {
+internal fun cleanBrowserMenu(): String? {
     val matches = BrowserMenuHandlerFingerprint.matchAllOrNull().orEmpty()
     if (matches.size != 1) return "expected one handler for the in-app browser's menu, found ${matches.size}"
     val handler = matches.single().method
@@ -247,7 +330,7 @@ private fun MutableMethod.browserLinkUse(failure: String, takes: (List<Instructi
  * Whether the call at [index] puts [register] in an intent's EXTRA_TEXT, its key loaded right
  * before, or, as 453 has it, asked of a string pool right before.
  */
-private fun BytecodePatchContext.putsSharedText(instructions: List<Instruction>, index: Int, register: Int): Boolean {
+private fun putsSharedText(instructions: List<Instruction>, index: Int, register: Int): Boolean {
     val call = instructions[index]
     val method = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     if (call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
@@ -289,7 +372,7 @@ private fun Instruction.argumentRegisters(): List<Int> = when (this) {
  * The index and source register of the first `iput-object` of a String after [typeName] is loaded,
  * by the parser itself or from a pool of shared strings.
  */
-internal fun BytecodePatchContext.linkStore(method: Method, typeName: String): Pair<Int, Int>? {
+internal fun linkStore(method: Method, typeName: String): Pair<Int, Int>? {
     val instructions = method.implementation?.instructions?.toList() ?: return null
     val load = instructions.indices.firstOrNull { stringLoadedAt(instructions, it) == typeName } ?: return null
     for (index in load + 1 until instructions.size) {
@@ -305,7 +388,7 @@ internal fun BytecodePatchContext.linkStore(method: Method, typeName: String): P
  * Sends each call to one of [exits] in Instagram's own code to its LinkCleaner stand-in, which
  * cleans the text and makes the real call. Answers how many calls it sent.
  */
-internal fun BytecodePatchContext.rerouteLinkExits(exits: List<LinkExit>): Int {
+internal fun rerouteLinkExits(exits: List<LinkExit>): Int {
     val owners = mutableListOf<String>()
     val calling = exits.flatMapTo(HashSet()) { exit -> classesCalling(exit.definingClass, exit.name).map { it.type } }
     classDefForEach { classDef ->

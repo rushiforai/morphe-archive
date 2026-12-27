@@ -2,9 +2,6 @@
 # Modules headers, laid out as <NitroModules/...>, and libNitroModules.so to link against. The app
 # carries the real library, so this one is built from the same version's sources only for the
 # linker and never packed.
-if(TARGET react-native-nitro-modules::NitroModules)
-  return()
-endif()
 
 if(NOT EXISTS "${NITRO_MODULES_DIR}/cpp")
   message(FATAL_ERROR "No Nitro Modules sources in ${NITRO_MODULES_DIR}; run npm ci in the extension's nitro directory")

@@ -1,0 +1,16 @@
+name: General question / setup help
+description: Ask a quick question about Bettercord settings, Morphe Manager, or compatibility.
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For quick community help, you can also post in [Discussions → Q&A](https://github.com/Kevz-ozz/Bettercord-Patches/discussions/categories/q-a).
+  - type: textarea
+    id: question
+    attributes:
+      label: What do you need help with?
+      description: Include your Bettercord/Discord version if relevant — no bug-report boilerplate required.
+    validations:
+      required: true

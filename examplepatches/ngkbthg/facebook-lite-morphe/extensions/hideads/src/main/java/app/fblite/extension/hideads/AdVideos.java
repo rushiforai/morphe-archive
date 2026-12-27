@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  * in a list that pages (Reels) the item counts as sponsored for {@link SponsoredReels}; in any other list (feed,
  * Marketplace) the card is hidden, the way sponsored feed posts are: flagged hidden and given height 0. The card is the
  * highest part of the item that is at most 65% of the item's width (one card of a grid), else the whole item.
- * Names are for 536.0.0.11.107.
+ * Names are for 544.0.0.11.106.
  */
 final class AdVideos {
     private static final String TAG = "ads";
@@ -349,10 +349,10 @@ final class AdVideos {
         videoClass = Class.forName("com.facebook.lite.widget.video.FbVideoView", false, loader);
         propsField = videoClass.getDeclaredField("A0F");
         propsField.setAccessible(true);
-        component = Class.forName("X.0hd", false, loader);
-        fWidth = component.getDeclaredField("A2A");
-        fHeight = component.getDeclaredField("A0j");
-        fHidden = component.getDeclaredField("A2e");
+        component = Class.forName("X.0hc", false, loader);
+        fWidth = component.getDeclaredField("A2C");
+        fHeight = component.getDeclaredField("A0k");
+        fHidden = component.getDeclaredField("A2g");
         fWidth.setAccessible(true);
         fHeight.setAccessible(true);
         fHidden.setAccessible(true);
@@ -362,7 +362,7 @@ final class AdVideos {
 
     private static List<?> listOf(View pager) throws Exception {
         Object layout = read(pager, "A05");
-        Object list = layout == null ? null : read(layout, "A0E");
+        Object list = layout == null ? null : read(layout, "A0D");
         return list instanceof List ? (List<?>) list : new ArrayList<Object>();
     }
 

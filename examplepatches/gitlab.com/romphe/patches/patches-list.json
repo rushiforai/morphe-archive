@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when a release is built. Manually editing this file can break your releases and break third party tools that use this file. Regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Dark mode",
@@ -535,6 +535,38 @@
       "options": []
     },
     {
+      "name": "Unlock Ultimate",
+      "description": "Use local Ultimate status and disable ads. Also enable the official Morphe Patches universal Spoof signature patch. Does not grant a purchase or server-side entitlement.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.apkmirror.helper.prod",
+          "name": "APKMirror Installer",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#F08A24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.2 (44-17ea75d)",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium",
       "description": "Use local Subscription Pro status. Does not grant server-side entitlements.",
       "default": true,
@@ -607,6 +639,18 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "4.22.2",
+              "versionCodes": {
+                "ARM64_V8A": 513,
+                "ARMEABI_V7A": 513,
+                "X86_64": 513,
+                "X86": 513
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

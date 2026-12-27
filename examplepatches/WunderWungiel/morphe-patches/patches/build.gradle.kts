@@ -1,19 +1,30 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.android.tools.r8.CompilationMode
+import com.android.tools.r8.D8
+import com.android.tools.r8.D8Command
+import com.android.tools.r8.OutputMode
+import com.android.tools.r8.utils.ArchiveResourceProvider
+import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
 
 plugins {
-    alias(libs.plugins.kotlin)
+    // Fails the build if the patches file uses JDK APIs that do not exist on Android.
+    alias(libs.plugins.animalsniffer)
 }
 
 group = "io.github.wunderwungiel.patches"
+base.archivesName = "morphe-patches"
 
-repositories {
-    mavenCentral()
-    google()
+patches {
+    about {
+        name = "Wunder's patches"
+        description = "Personal-use Morphe patches"
+        source = "git@github.com:WunderWungiel/morphe-patches.git"
+        author = "Wunder Wungiel"
+        contact = "na"
+        website = "https://github.com/WunderWungiel/morphe-patches"
+        license = "GPLv3"
+    }
 }
 
-// The official Desktop release supplies the patcher API and its dependencies.
-// compileOnly keeps these out of the bundle and avoids GitHub Packages credentials.
-val desktopJar = rootProject.layout.projectDirectory.file(".cache/morphe/morphe-desktop.jar")
 val d8 = configurations.create("d8")
 val androidApi = configurations.create("androidApi")
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
@@ -23,44 +34,39 @@ val niagaraRuntimeLibraries = configurations.create("niagaraRuntimeLibraries")
 val niagaraRuntimeJars = files(provider {
     niagaraRuntimeLibraries.map { aar -> zipTree(aar).matching { include("classes.jar") }.singleFile }
 })
-val androidJson = configurations.create("androidJson")
+// Compile-only: D8 leaves these annotations out of the extensions.
+val androidxAnnotation = configurations.create("androidxAnnotation")
 val cronetApi = configurations.create("cronetApi")
 // Compile-only: the app ships these classes itself.
 val cronetApiJar = files(provider { zipTree(cronetApi.singleFile).matching { include("classes.jar") }.singleFile })
 
 dependencies {
-    compileOnly(files(desktopJar))
-    testImplementation(files(desktopJar))
     testImplementation(kotlin("test-junit5"))
+    testImplementation(libs.arsclib)
     testImplementation(files(eduVulcanRuntimeLibraries))
     eduVulcanRuntimeLibraries("org.jsoup:jsoup:1.17.2") { isTransitive = false }
     eduVulcanRuntimeLibraries(libs.gson) { isTransitive = false }
     cronetApi("org.chromium.net:cronet-api:141.7340.3@aar") { isTransitive = false }
     testImplementation(cronetApiJar)
+    androidxAnnotation(libs.androidx.annotation) { isTransitive = false }
+    testImplementation(files(androidxAnnotation))
     for (module in listOf("api", "provider", "aidl", "shared")) {
         niagaraRuntimeLibraries("dev.rikka.shizuku:$module:13.1.5@aar") { isTransitive = false }
     }
-    // Android ships org.json itself; this old release has the same methods.
-    androidJson("org.json:json:20080701")
     testImplementation("org.json:json:20240303")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
     d8(libs.r8)
-    androidApi("com.google.android:android:4.1.1.4") { isTransitive = false }
+    // All of Android 11, which replaces an Android SDK. It also has hidden APIs, so check that an API is public.
+    androidApi("org.robolectric:android-all:11-robolectric-6757853") { isTransitive = false }
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
+    // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
+    signature(libs.android.api.signature) { artifact { type = "signature" } }
     stepsAppCloudy("com.github.skydoves:cloudy-native:0.7.1@aar") { isTransitive = false }
 }
 
-kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_11)
+// Lets D8 compile the patches without an Android SDK.
 kotlin.compilerOptions.freeCompilerArgs.addAll("-Xlambdas=class", "-Xstring-concat=inline")
-java.targetCompatibility = JavaVersion.VERSION_11
-
-tasks.compileKotlin {
-    dependsOn(":setupTools")
-    doFirst {
-        check(desktopJar.asFile.isFile) { "Run scripts/setup-tools.sh before building." }
-    }
-}
 
 tasks.test {
     useJUnitPlatform()
@@ -84,21 +90,12 @@ tasks.test {
         systemProperty("fruitninja.test.archive", fruitNinjaFixture.get())
         inputs.file(fruitNinjaFixture).withPropertyName("authorizedFruitNinjaArchive")
     }
-    val niagaraFixture = providers.environmentVariable("NIAGARA_TEST_ARCHIVE")
-    if (niagaraFixture.isPresent) {
-        systemProperty("niagara.test.archive", niagaraFixture.get())
-        inputs.file(niagaraFixture).withPropertyName("authorizedNiagaraArchive")
-    }
-    val mobiOfficeFixture = providers.environmentVariable("MOBIOFFICE_TEST_ARCHIVE")
-    if (mobiOfficeFixture.isPresent) {
-        systemProperty("mobioffice.test.archive", mobiOfficeFixture.get())
-        inputs.file(mobiOfficeFixture).withPropertyName("authorizedMobiOfficeArchive")
-    }
     testLogging { events("passed", "skipped", "failed") }
 }
 
-// App-side Java is compiled separately from the JVM/Manager patch implementation.
-fun registerRuntimePipeline(
+// Extensions are the Java code added to the apps. The Morphe plugin can only build them with an Android SDK,
+// so they have no build files of their own and are compiled here instead.
+fun registerExtension(
     name: String,
     minApi: Int,
     compileClasspath: FileCollection,
@@ -106,13 +103,14 @@ fun registerRuntimePipeline(
     val slug = name.lowercase()
     val taskPrefix = name.replaceFirstChar { it.lowercase() }
     val compile = tasks.register<JavaCompile>("compile${name}Runtime") {
-        source(fileTree("src/${slug}Runtime/java") { include("**/*.java") })
+        source(fileTree(rootProject.file("extensions/$slug/src/main/java")) { include("**/*.java") })
         classpath = compileClasspath
         destinationDirectory.set(layout.buildDirectory.dir("${slug}-runtime/classes"))
         options.release.set(8)
         options.encoding = "UTF-8"
     }
-    val runtimeJar = tasks.register<Jar>("${taskPrefix}RuntimeJar") {
+    // Not a Jar task, as the Morphe plugin sets up every Jar task as a patches file.
+    val runtimeJar = tasks.register<Zip>("${taskPrefix}RuntimeJar") {
         dependsOn(compile)
         from(compile.flatMap { it.destinationDirectory })
         destinationDirectory.set(layout.buildDirectory.dir("${slug}-runtime"))
@@ -136,25 +134,25 @@ fun registerRuntimePipeline(
     return output
 }
 
-val stepsAppRuntimeDex = registerRuntimePipeline("StepsApp", 32, files())
-val niagaraRuntimeDex = registerRuntimePipeline("Niagara", 26, androidApi + androidJson + niagaraRuntimeJars)
-tasks.named<Jar>("niagaraRuntimeJar") {
+val stepsAppRuntimeDex = registerExtension("StepsApp", 32, files())
+val niagaraRuntimeDex = registerExtension("Niagara", 26, androidApi + androidxAnnotation + niagaraRuntimeJars)
+tasks.named<Zip>("niagaraRuntimeJar") {
     // Filtering here rather than in from() lets Gradle notice when the filter changes.
     from(provider { niagaraRuntimeJars.map { jar -> zipTree(jar).matching { include("rikka/**", "moe/shizuku/**") } } })
 }
-val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 29, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
-tasks.named<Jar>("eduVulcanRuntimeJar") {
+val eduVulcanRuntimeDex = registerExtension("EduVulcan", 29, androidApi + androidxAnnotation + eduVulcanRuntimeLibraries + cronetApiJar)
+tasks.named<Zip>("eduVulcanRuntimeJar") {
     from(provider { eduVulcanRuntimeLibraries.map { zipTree(it) } }) {
         include("org/jsoup/**", "com/google/gson/**")
     }
 }
 sourceSets["test"].java.apply {
-    srcDir("src/eduvulcanRuntime/java")
-    srcDir("src/niagaraRuntime/java")
+    srcDir(rootProject.file("extensions/eduvulcan/src/main/java"))
+    srcDir(rootProject.file("extensions/niagara/src/main/java"))
     // These need a newer Android API than the test classpath offers.
     exclude("**/WebMessages.java", "**/AppAccounts.java", "**/AppDatabase.java", "**/AppMessages.java", "**/CredentialStore.java", "**/LoginDialog.java", "**/WidgetLifetime.java",
         "**/ClosingAnimation.java", "**/TouchOverlay.java", "**/TouchReleaseActivity.java", "**/OpenMeteo.java", "**/WeatherApp.java",
-        "**/CloseToIcon.java", "**/IconFinder.java", "**/ShellService.java",
+        "**/CloseToIcon.java", "**/IconFinder.java", "**/IconSearch.java", "**/ShellService.java",
         "**/ShizukuAccess.java", "**/TouchSetup.java")
 }
 tasks.compileTestJava { options.release.set(11) }
@@ -163,20 +161,20 @@ tasks.processResources {
     dependsOn("dexStepsAppRuntime")
     from(stepsAppRuntimeDex) {
         include("classes.dex")
-        into("extensions/stepsapp")
-        rename("classes.dex", "runtime.rve")
+        into("extensions")
+        rename("classes.dex", "stepsapp.mpe")
     }
     dependsOn("dexNiagaraRuntime")
     from(niagaraRuntimeDex) {
         include("classes.dex")
-        into("extensions/niagara")
-        rename("classes.dex", "runtime.rve")
+        into("extensions")
+        rename("classes.dex", "niagara.mpe")
     }
     dependsOn("dexEduVulcanRuntime")
     from(eduVulcanRuntimeDex) {
         include("classes.dex")
-        into("extensions/eduvulcan")
-        rename("classes.dex", "runtime.rve")
+        into("extensions")
+        rename("classes.dex", "eduvulcan.mpe")
     }
     from(provider { zipTree(stepsAppCloudy.singleFile) }) {
         include("jni/arm64-v8a/librenderscript-toolkit.so", "jni/armeabi-v7a/librenderscript-toolkit.so")
@@ -185,73 +183,83 @@ tasks.processResources {
     }
 }
 
-tasks.jar {
-    isPreserveFileTimestamps = false
-    isReproducibleFileOrder = true
-    manifest.attributes(
-        "Name" to "Wunder's patches",
-        "Description" to "Personal-use Morphe patches",
-        "Version" to project.version,
-        "Patcher-Version" to "2.0.1",
-        "Source" to providers.environmentVariable("GITHUB_REPOSITORY")
-            .map { "https://github.com/$it" }.getOrElse("local"),
-        "Author" to "Wunder Wungiel",
-        "License" to "GPL-3.0; see LICENSE",
-    )
-}
+tasks {
+    val patchesFile = jar.flatMap { it.archiveFile }
 
-val dexPatches = tasks.register<JavaExec>("dexPatches") {
-    dependsOn(tasks.jar)
-    classpath = d8
-    mainClass.set("com.android.tools.r8.D8")
-    val dexDirectory = layout.buildDirectory.dir("dex")
-    inputs.file(tasks.jar.flatMap { it.archiveFile })
-    outputs.dir(dexDirectory)
-    doFirst {
-        dexDirectory.get().asFile.mkdirs()
-        args = listOf(
-            "--release", "--min-api", "26",
-            "--lib", androidApi.singleFile.absolutePath,
-            "--classpath", desktopJar.asFile.absolutePath,
-            "--output", dexDirectory.get().asFile.absolutePath,
-            tasks.jar.get().archiveFile.get().asFile.absolutePath,
-        )
+    // Runs D8 on every class in the patches file (the patches and all bundled dependencies)
+    // but outputs class files instead of dex, so the check sees the code as it runs on Android,
+    // after D8 has replaced methods it backports such as List.of() and Optional.isEmpty().
+    val desugarPatchesClasses = register("desugarPatchesClasses") {
+        val classpath = sourceSets["main"].compileClasspath
+        val output = layout.buildDirectory.file("animalsniffer/patches-desugared.jar")
+
+        inputs.file(patchesFile)
+        inputs.files(classpath)
+        outputs.file(output)
+
+        doLast {
+            val patchesPath = patchesFile.get().asFile.toPath()
+            val outputPath = output.get().asFile.toPath()
+
+            D8.run(
+                D8Command.builder()
+                    .addProgramResourceProvider(ArchiveResourceProvider.fromArchive(patchesPath, true))
+                    .addClasspathFiles(classpath.files.filter { it.exists() }.map { it.toPath() })
+                    .setMode(CompilationMode.DEBUG)
+                    .setMinApiLevel(26)
+                    .setOutput(outputPath, OutputMode.ClassFile)
+                    .build()
+            )
+        }
     }
-}
 
-// JVM classes for Desktop and classes.dex for Android Manager, as in the official plugin.
-val buildAndroid = tasks.register<Zip>("buildAndroid") {
-    group = "build"
-    description = "Build a Morphe bundle for Desktop and Android Manager."
-    dependsOn(dexPatches)
-    from(tasks.jar.map { zipTree(it.archiveFile) })
-    from(layout.buildDirectory.dir("dex")) { include("classes*.dex") }
-    destinationDirectory.set(layout.buildDirectory.dir("libs"))
-    archiveFileName.set("morphe-patches-${project.version}.mpp")
-    isPreserveFileTimestamps = false
-    isReproducibleFileOrder = true
-}
-
-tasks.build { dependsOn(buildAndroid) }
-
-tasks.register<JavaExec>("generatePatchesList") {
-    group = "build"
-    description = "Generate Morphe's patches-list.json from the actual built bundle."
-    dependsOn(tasks.build)
-    classpath = sourceSets["main"].runtimeClasspath + files(desktopJar) + patchListGeneratorClasspath
-    mainClass.set("io.github.wunderwungiel.patches.util.PatchListGeneratorKt")
-    inputs.file(buildAndroid.flatMap { it.archiveFile })
-    outputs.file(rootProject.file("patches-list.json"))
-    doFirst {
-        args = listOf(buildAndroid.get().archiveFile.get().asFile.absolutePath,
-            rootProject.file("patches-list.json").absolutePath)
+    val extractPatchesClasses = register<Sync>("extractPatchesClasses") {
+        from(desugarPatchesClasses.map { zipTree(it.outputs.files.singleFile) }) {
+            include("**/*.class")
+        }
+        into(layout.buildDirectory.dir("animalsniffer/patches-classes"))
     }
-}
 
-// The template's Gradle release plugin requires this task. GitHub Releases are the only
-// publication destination: no Maven packages, original APKs or patched APKs are uploaded.
-tasks.register("publish") {
-    group = "publishing"
-    description = "Prepare the release bundle and patch catalog for GitHub Releases."
-    dependsOn("generatePatchesList")
+    val checkAndroidApi = register<AnimalSniffer>("checkAndroidApi") {
+        description = "Checks that the patches file only uses APIs available on Android."
+        group = "verification"
+
+        source(extractPatchesClasses)
+        classpath = sourceSets["main"].compileClasspath
+        animalsnifferSignatures = configurations["signature"]
+        animalsnifferClasspath = configurations["animalsniffer"]
+        // Only used to show source lines in the report.
+        sourcesDirs = sourceSets["main"].allSource.sourceDirectories
+        reports.text.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.text")
+        reports.csv.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.csv")
+    }
+
+    check {
+        dependsOn(checkAndroidApi)
+    }
+
+    // buildAndroid does not depend on check.
+    named("buildAndroid") {
+        dependsOn(checkAndroidApi)
+    }
+
+    build {
+        dependsOn("buildAndroid")
+    }
+
+    register<JavaExec>("generatePatchesList") {
+        group = "build"
+        description = "Generate patches-list.json from the built patches file."
+        dependsOn(build)
+        classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
+        mainClass.set("io.github.wunderwungiel.patches.util.PatchListGeneratorKt")
+        argumentProviders.add(CommandLineArgumentProvider {
+            listOf(patchesFile.get().asFile.absolutePath)
+        })
+    }
+
+    // Used by gradle-semantic-release-plugin. GitHub Releases are the only publication destination.
+    publish {
+        dependsOn("generatePatchesList")
+    }
 }

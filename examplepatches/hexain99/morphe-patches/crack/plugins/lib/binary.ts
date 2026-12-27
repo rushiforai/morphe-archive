@@ -71,33 +71,33 @@ export function fromBytes(bytes: Uint8Array): Base64 {
 }
 
 /** The plugins keep bytes as base64; the bridge takes ArrayBuffers. */
-export function nativeBinary(): Binary {
+export function nativeBinary(native = () => palace.native): Binary {
   const encode = (bytes: Promise<ArrayBuffer>) =>
-    bytes.then((buffer) => palace.native.base64Encode(buffer));
-  const decode = (bytes: Base64) => palace.native.base64Decode(bytes);
+    bytes.then((buffer) => native().base64Encode(buffer));
+  const decode = (bytes: Base64) => native().base64Decode(bytes);
   /** The array's own bytes, which may be part of a larger buffer. */
   const buffer = (bytes: Uint8Array) => new Uint8Array(bytes).buffer;
   return {
-    utf8Encode: (text) => encode(palace.native.utf8Encode(text)),
-    utf8Decode: async (bytes) => palace.native.utf8Decode(decode(bytes)),
-    randomBytes: (count) => encode(palace.native.randomBytes(count)),
-    sha256: async (bytes) => encode(palace.native.sha256(decode(bytes))),
-    sha256Sync: (bytes) => new Uint8Array(palace.native.sha256Sync(buffer(bytes))),
+    utf8Encode: (text) => encode(native().utf8Encode(text)),
+    utf8Decode: async (bytes) => native().utf8Decode(decode(bytes)),
+    randomBytes: (count) => encode(native().randomBytes(count)),
+    sha256: async (bytes) => encode(native().sha256(decode(bytes))),
+    sha256Sync: (bytes) => new Uint8Array(native().sha256Sync(buffer(bytes))),
     hmacSha256Sync: (key, data) =>
-      new Uint8Array(palace.native.hmacSha256Sync(buffer(key), buffer(data))),
+      new Uint8Array(native().hmacSha256Sync(buffer(key), buffer(data))),
     pbkdf2Sha256: async (password, salt, iterations, keyBytes) =>
-      encode(palace.native.pbkdf2Sha256(decode(password), decode(salt), iterations, keyBytes)),
+      encode(native().pbkdf2Sha256(decode(password), decode(salt), iterations, keyBytes)),
     aesGcmEncrypt: async (key, iv, data) =>
-      encode(palace.native.aesGcmEncrypt(decode(key), decode(iv), decode(data))),
+      encode(native().aesGcmEncrypt(decode(key), decode(iv), decode(data))),
     aesGcmDecrypt: async (key, iv, data) =>
-      encode(palace.native.aesGcmDecrypt(decode(key), decode(iv), decode(data))),
+      encode(native().aesGcmDecrypt(decode(key), decode(iv), decode(data))),
     scrypt: async (password, salt, n, r, p, keyBytes) =>
-      encode(palace.native.scrypt(decode(password), decode(salt), n, r, p, keyBytes)),
+      encode(native().scrypt(decode(password), decode(salt), n, r, p, keyBytes)),
     chaCha20Poly1305Encrypt: async (key, nonce, data) =>
-      encode(palace.native.chaCha20Poly1305Encrypt(decode(key), decode(nonce), decode(data))),
+      encode(native().chaCha20Poly1305Encrypt(decode(key), decode(nonce), decode(data))),
     chaCha20Poly1305Decrypt: async (key, nonce, data) =>
-      encode(palace.native.chaCha20Poly1305Decrypt(decode(key), decode(nonce), decode(data))),
-    gzip: async (bytes) => encode(palace.native.gzip(decode(bytes))),
-    gunzip: async (bytes) => encode(palace.native.gunzip(decode(bytes))),
+      encode(native().chaCha20Poly1305Decrypt(decode(key), decode(nonce), decode(data))),
+    gzip: async (bytes) => encode(native().gzip(decode(bytes))),
+    gunzip: async (bytes) => encode(native().gunzip(decode(bytes))),
   };
 }

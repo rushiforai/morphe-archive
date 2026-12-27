@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 4 patches. Supported Sofascore versions: 26.12.14.
+Version 1.18.0, 4 patches. Supported Sofascore versions: 26.12.14.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

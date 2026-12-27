@@ -8,7 +8,7 @@ Patches for the [Google Health](https://play.google.com/store/apps/details?id=co
 (formerly Fitbit), applied with [Morphe](https://morphe.software). A patched app signs in through MicroG-RE instead
 of Google Play services, and the patches can turn off things the app does that you didn't ask for.
 
-Works with Google Health <!-- VERSIONS_START -->5.14.health-mobile-1104154603-1032483574 and 5.13.health-mobile-1104148438-1023845615<!-- VERSIONS_END --> on
+Works with Google Health <!-- VERSIONS_START -->5.14.1.health-mobile-1104154608-1038138226, 5.14.health-mobile-1104154603-1032483574 and 5.13.health-mobile-1104148438-1023845615<!-- VERSIONS_END --> on
 Android 12L or newer. No root needed.
 
 - **Sign in without Google Play services:** the patched app signs in through MicroG-RE.
@@ -56,7 +56,7 @@ subscription.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 12 patches. Supported Google Health versions: 5.14.health-mobile-1104154603-1032483574, 5.13.health-mobile-1104148438-1023845615.
+Version 1.18.0, 12 patches. Supported Google Health versions: 5.14.1.health-mobile-1104154608-1038138226, 5.14.health-mobile-1104154603-1032483574, 5.13.health-mobile-1104148438-1023845615.
 
 <details>
 <summary><b>Privacy</b> (2)</summary>
@@ -103,6 +103,11 @@ The patched app signs in because MicroG-RE knows Google Health by the certificat
 If MicroG-RE or Google change that, signing in stops working for every patched app at once, and no patch
 here can fix it until MicroG-RE does. If it happens to you, please
 [open an issue](https://github.com/JoFSlash/morphe-patches/issues/new?template=bug_report.yml).
+
+**Which MicroG-RE do I need?**
+MicroG-RE 8.0 or newer (`app.morphe.android.gms`). It installs next to MicroG-RE 7.x and moves your accounts
+over. An app patched with patches 1.17.1 or older still uses 7.x (`app.revanced.android.gms`), so keep 7.x
+until you have patched it again.
 
 **"Sign in" opens MicroG-RE's Add account screen.**
 MicroG-RE has no Google account yet. Add yours there, then tap Sign in in Google Health again.

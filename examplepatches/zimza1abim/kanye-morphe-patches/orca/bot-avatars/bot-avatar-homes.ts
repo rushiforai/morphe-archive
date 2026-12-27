@@ -73,7 +73,7 @@ type Drawing = {
   rowFacts: typeof import('./host-bot-row-facts')
   mascots: typeof import('./mobile-bot-mascot-assets')
   outfits: typeof import('./mobile-bot-outfit-assets')
-  colors: typeof import('../../../src/shared/bots/bot-avatar-color')
+  colors: typeof import('../../../src/shared/bots/avatars/bot-avatar-color')
 }
 
 let drawing: Drawing | null = null
@@ -87,7 +87,7 @@ function drawingModules(): Drawing {
       rowFacts: require('./host-bot-row-facts') as Drawing['rowFacts'],
       mascots: require('./mobile-bot-mascot-assets') as Drawing['mascots'],
       outfits: require('./mobile-bot-outfit-assets') as Drawing['outfits'],
-      colors: require('../../../src/shared/bots/bot-avatar-color') as Drawing['colors']
+      colors: require('../../../src/shared/bots/avatars/bot-avatar-color') as Drawing['colors']
     }
     /* eslint-enable @typescript-eslint/no-require-imports */
   }

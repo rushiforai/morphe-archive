@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.reels.captionwords
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -56,7 +56,7 @@ class HideCaptionWordReelsHookTest {
     @Test
     fun theStubAndTheCaptionBridgesAreFilled() {
         val context = PatchContexts.of(standIns())
-        val writeCaption = context.findCaptionWordReels()
+        val writeCaption = findCaptionWordReels()
 
         context.fillReelsItemMediaForTest(writeCaption)
 
@@ -79,7 +79,7 @@ class HideCaptionWordReelsHookTest {
     @Test
     fun theAuthorBridgesAreFilledForTheListsNames() {
         val context = PatchContexts.of(standIns(author = true))
-        context.findCaptionWordReels()()
+        findCaptionWordReels()()
 
         assertEquals(
             listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->usr()$USER", "move-result-object", "return-object", "const/4", "return-object"),
@@ -95,7 +95,7 @@ class HideCaptionWordReelsHookTest {
     @Test
     fun withoutTheAuthorThePatchStillGoesIn() {
         val context = PatchContexts.of(standIns(author = false))
-        context.findCaptionWordReels()()
+        findCaptionWordReels()()
 
         assertEquals(listOf("const/4", "return-object"), context.body(INSTAGRAM_MEDIA, "owner"))
         assertEquals(listOf("const/4", "return-object"), context.body(INSTAGRAM_MEDIA, "username"))
@@ -106,8 +106,8 @@ class HideCaptionWordReelsHookTest {
     @Test
     fun captionBridgesWrittenFirstAreLeftAsTheyAre() {
         val context = PatchContexts.of(standIns())
-        val first = context.findCaptionWordReels()
-        val second = context.findCaptionWordReels()
+        val first = findCaptionWordReels()
+        val second = findCaptionWordReels()
         first()
         val written = listOf(context.body(INSTAGRAM_MEDIA, "caption"), context.body(INSTAGRAM_MEDIA, "captionText"))
         second()
@@ -129,7 +129,7 @@ class HideCaptionWordReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findCaptionWordReels() }
+            val failure = assertThrows(expected, PatchException::class.java) { findCaptionWordReels() }
             assertEquals(expected, "Hide reels by caption words: $expected", failure.message)
         }
     }
@@ -221,7 +221,7 @@ class HideCaptionWordReelsHookTest {
                         type, name, emptyList<ImmutableMethodParameter>(), returns, flags, null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body) },
+                ).apply { addInstructions(0, body) },
             )
     }
 }

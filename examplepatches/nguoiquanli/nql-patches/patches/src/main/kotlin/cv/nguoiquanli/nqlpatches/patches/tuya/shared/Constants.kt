@@ -43,4 +43,5 @@ object Constants {
         description = "Force dark on device control panels that have no dark mode. Applies when you open a panel, and only in dark mode.",
     )
     val HIDE_ADS = Feature("nql_hide_ads", "Hide ads", "Ads")
+    val AI_REMINDERS = Feature("nql_ai_reminders", "Hide AI reminders", "Ads", restart = false)
 }

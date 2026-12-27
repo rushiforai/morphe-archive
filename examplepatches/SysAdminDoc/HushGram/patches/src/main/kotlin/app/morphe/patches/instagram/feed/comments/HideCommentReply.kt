@@ -4,10 +4,10 @@
  */
 package app.morphe.patches.instagram.feed.comments
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.comment.FUNCTION
 import app.morphe.patches.instagram.misc.comment.arguments
@@ -39,6 +39,12 @@ internal const val COMMENT_REPLY_STATUS = "commentReply"
 
 /** Asked right before a comment's line draws Reply: true skips drawing it. */
 internal const val COMMENT_REPLY_HIDDEN = "$EXTENSION_PACKAGE/feed/CommentReply;->hidden()Z"
+
+/**
+ * Asked right before a comment's line calls the reply icon's composable, which shows how many
+ * replies the comment has: true skips drawing it. Keep the counts leaves it there (#1082).
+ */
+internal const val COMMENT_REPLY_ICON_HIDDEN = "$EXTENSION_PACKAGE/feed/CommentReply;->iconHidden()Z"
 
 /**
  * The Compose test tag on the Reply text button under a comment, loaded only by the composable
@@ -79,7 +85,7 @@ internal class CommentReplyPlan(
  * into one static call that answers a modifier, and the first call after it is the static,
  * void button call taking that modifier and an onClick lambda.
  */
-private fun BytecodePatchContext.replyButtonAt(method: Method): Int? {
+private fun replyButtonAt(method: Method): Int? {
     val code = method.code()
     return code.indices.filter { stringLoadedAt(code, it) == COMMENT_REPLY_TAG }
         .mapNotNull { replyButtonAfter(code, it) }.distinct().singleOrNull()
@@ -110,7 +116,7 @@ private fun replyButtonAfter(code: List<Instruction>, load: Int): Int? {
  * [COMMENT_THREADS_REPLY_TAG], the reply icon newer designs show there instead. Each call gets a
  * register its hook may borrow. Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentReply(): CommentReplyPlan = discovering(REPLY_PATCH) {
+internal fun findCommentReply(): CommentReplyPlan = discovering(REPLY_PATCH) {
     val (line, buttonAt) = classesLoadingString(COMMENT_REPLY_TAG).flatMap { it.methods }
         .filter { loadsString(it, COMMENT_REPLY_TAG) }
         .mapNotNull { method -> replyButtonAt(method)?.let { method to it } }
@@ -140,11 +146,11 @@ internal fun BytecodePatchContext.findCommentReply(): CommentReplyPlan = discove
     )
 }
 
-/** [findCommentReply], or null with a warning, so Hide comments goes in leaving that line's Reply alone. */
-internal fun BytecodePatchContext.findCommentReplyOrWarn(): CommentReplyPlan? = try {
+/** [findCommentReply], or null with a note, so Hide comments goes in leaving that line's Reply alone. */
+internal fun findCommentReplyOrWarn(): CommentReplyPlan? = try {
     findCommentReply()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the composable comment line alone.")
+    patchLog.info("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the composable comment line alone.")
     null
 }
 
@@ -171,7 +177,7 @@ internal class CommentRowReplyPlan(
  * a void instance call taking that component alone. The newer reply icon reaches the same call:
  * the first call to that method after [COMMENT_THREADS_REPLY_TAG] is that very instruction.
  */
-private fun BytecodePatchContext.replyAddAt(method: Method): Int? {
+private fun replyAddAt(method: Method): Int? {
     val code = method.code()
     fun tagAt(tag: String) = code.indices.singleOrNull { stringLoadedAt(code, it) == tag }
     val text = tagAt(COMMENT_REPLY_TAG) ?: return null
@@ -197,7 +203,7 @@ private fun BytecodePatchContext.replyAddAt(method: Method): Int? {
  * loading both reply tags whose Reply text button and reply icon go into one add, and a register
  * a check in front of that add may borrow. Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentRowReply(): CommentRowReplyPlan = discovering(REPLY_PATCH) {
+internal fun findCommentRowReply(): CommentRowReplyPlan = discovering(REPLY_PATCH) {
     val (row, addAt) = classesLoadingString(COMMENT_REPLY_TAG).flatMap { it.methods }
         .filter { loadsString(it, COMMENT_REPLY_TAG) && loadsString(it, COMMENT_THREADS_REPLY_TAG) }
         .mapNotNull { method -> replyAddAt(method)?.let { method to it } }
@@ -211,11 +217,11 @@ internal fun BytecodePatchContext.findCommentRowReply(): CommentRowReplyPlan = d
     )
 }
 
-/** [findCommentRowReply], or null with a warning, so Hide comments goes in leaving the row's Reply alone. */
-internal fun BytecodePatchContext.findCommentRowReplyOrWarn(): CommentRowReplyPlan? = try {
+/** [findCommentRowReply], or null with a note, so Hide comments goes in leaving the row's Reply alone. */
+internal fun findCommentRowReplyOrWarn(): CommentRowReplyPlan? = try {
     findCommentRowReply()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the comment row alone.")
+    patchLog.info("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the comment row alone.")
     null
 }
 
@@ -224,7 +230,7 @@ internal fun BytecodePatchContext.findCommentRowReplyOrWarn(): CommentRowReplyPl
  * text button's goto lands on the check too: on a yes the row goes on without Reply, and its share
  * button, like count and the rest are added as before.
  */
-internal fun BytecodePatchContext.hideCommentRowReply(plan: CommentRowReplyPlan) = discovering(REPLY_PATCH) {
+internal fun hideCommentRowReply(plan: CommentRowReplyPlan) = discovering(REPLY_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }
@@ -241,23 +247,32 @@ internal fun BytecodePatchContext.hideCommentRowReply(plan: CommentRowReplyPlan)
 }
 
 /**
- * Puts a [COMMENT_REPLY_HIDDEN] check in front of both calls, highest index first so the plan's
- * other index stays good: on a yes the line goes on past the call and doesn't draw Reply. Compose
+ * Puts a [COMMENT_REPLY_HIDDEN] check in front of the button's call and a [COMMENT_REPLY_ICON_HIDDEN]
+ * check in front of the icon's, highest index first so the plan's other index stays good: on a yes
+ * the line goes on past the call and doesn't draw Reply. Compose
  * then has one group fewer under the line, and the rest of the line, its like count and time
  * included, is drawn as before.
  */
-internal fun BytecodePatchContext.hideCommentReply(plan: CommentReplyPlan) = discovering(REPLY_PATCH) {
+internal fun hideCommentReply(plan: CommentReplyPlan) = discovering(REPLY_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }
-    listOf(Triple(plan.buttonAt, plan.button, plan.buttonFree), Triple(plan.iconAt, plan.icon, plan.iconFree))
-        .sortedByDescending { it.first }
-        .forEach { (at, call, free) ->
+    class Guard(val at: Int, val call: String, val free: Int, val hook: String)
+    listOf(
+        Guard(plan.buttonAt, plan.button, plan.buttonFree, COMMENT_REPLY_HIDDEN),
+        Guard(plan.iconAt, plan.icon, plan.iconFree, COMMENT_REPLY_ICON_HIDDEN),
+    )
+        .sortedByDescending { it.at }
+        .forEach { guard ->
+            val at = guard.at
+            val free = guard.free
+            val hook = guard.hook
+            val call = guard.call
             if (method.getInstruction(at).staticCall()?.text() != call) refuse("${method.text()} changed before Reply could be hooked")
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 at,
                 """
-                    invoke-static { }, $COMMENT_REPLY_HIDDEN
+                    invoke-static { }, $hook
                     move-result v$free
                     if-nez v$free, :skip
                 """,

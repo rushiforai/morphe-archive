@@ -43,7 +43,6 @@ function builtPlugins(): Plugin {
 export default defineConfig({
   plugins: [tempura.transform(), builtPlugins()],
   test: {
-    include: ['**/test/**/*.test.ts'],
     setupFiles: ['test/setup.ts'],
     unstubGlobals: true,
   },

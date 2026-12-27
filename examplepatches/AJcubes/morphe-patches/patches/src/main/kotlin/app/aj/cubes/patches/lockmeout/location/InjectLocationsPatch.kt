@@ -11,7 +11,7 @@ import app.aj.cubes.patches.shared.Constants.LOCKMEOUT_COMPATIBILITY
 @Suppress("unused")
 val injectLocationsPatch = bytecodePatch(
     name = "Inject Location Presets",
-    description = "Adds preset lat/lng/radius locations into saved location lists for repatch-based setup.",
+    description = "Adds preset lat/lng/radius locations into saved location lists for repatch-based setup  (always up to date with latest version!)",
     default = false,
 ) {
     compatibleWith(LOCKMEOUT_COMPATIBILITY)

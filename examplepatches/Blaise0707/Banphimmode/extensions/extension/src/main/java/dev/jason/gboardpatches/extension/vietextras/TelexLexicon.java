@@ -23,7 +23,11 @@ final class TelexLexicon {
     /** For a thread of its own. */
     static void tryLoad() {
         try {
-            load();
+            TelexDecoder loaded = load();
+            KeyboardHost.MAIN.post(TypingMemory::decoderReady);
+            // The first swipe should not have to wait until the phone has compiled the decoder.
+            Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
+            loaded.warmUp();
         } catch (Throwable t) {
             broken = true;
             KeyboardHost.MAIN.post(() -> Diagnostics.error("word list", t));

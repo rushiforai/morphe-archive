@@ -1,3 +1,14 @@
+## [0.7.6](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.5...v0.7.6) (2026-12-26)
+
+### 🔧 Improvements
+
+* speed up the browser icon-font check and share its font code
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.84
+
+
 ## [0.7.5](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.4...v0.7.5) (2026-12-25)
 
 ### 🚀 Updated App Support

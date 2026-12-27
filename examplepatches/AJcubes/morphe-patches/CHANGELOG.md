@@ -1,3 +1,61 @@
+## [2.0.0](https://github.com/AJcubes/morphe-patches/compare/v1.48.0...v2.0.0) (2026-12-26)
+
+### ⚠ BREAKING CHANGES
+
+* Default GmsCore vendor changed from app.revanced.android.gms to app.morphe.android.gms; requires matching MicroG/GmsCore package.
+
+### ✨ New Features
+
+* default GmsCore vendor to app.morphe.android.gms ([1aa9403](https://github.com/AJcubes/morphe-patches/commit/1aa940304bcf8c26270335a93973ea2635a65bd8))
+
+## [1.48.0](https://github.com/AJcubes/morphe-patches/compare/v1.47.0...v1.48.0) (2026-12-26)
+
+### ✨ New Features
+
+* make MacroDroid better (removed those two bad fingerprints) ([99d7fac](https://github.com/AJcubes/morphe-patches/commit/99d7face2734220c77c99f8595b6d836071c9890))
+
+## [1.47.0](https://github.com/AJcubes/morphe-patches/compare/v1.46.0...v1.47.0) (2026-12-26)
+
+### ✨ New Features
+
+* make MacroDroid better for 2 fingerprints (-1 +1) ([891a637](https://github.com/AJcubes/morphe-patches/commit/891a63724303806327e7ef8a622aded69793b1ea))
+
+## [1.46.0](https://github.com/AJcubes/morphe-patches/compare/v1.45.0...v1.46.0) (2026-12-26)
+
+### ✨ New Features
+
+* make MacroDroid better for 2 fingerprings; lessen logs ([151ae8c](https://github.com/AJcubes/morphe-patches/commit/151ae8cea79cd763913489af703d17691190f15e))
+
+## [1.45.0](https://github.com/AJcubes/morphe-patches/compare/v1.44.0...v1.45.0) (2026-12-26)
+
+### ✨ New Features
+
+* make MacroDroid resilient to upgrades (re-fix hopefully) ([cbac20f](https://github.com/AJcubes/morphe-patches/commit/cbac20f2b54f36d1a3622a64f26cd694b5e3f3b4))
+
+## [1.44.0](https://github.com/AJcubes/morphe-patches/compare/v1.43.0...v1.44.0) (2026-12-26)
+
+### ✨ New Features
+
+* make MacroDroid resilient to upgrades ([19cbdd5](https://github.com/AJcubes/morphe-patches/commit/19cbdd5ab09cde7501eed7fb62bef3259e997b1b))
+
+## [1.43.0](https://github.com/AJcubes/morphe-patches/compare/v1.42.0...v1.43.0) (2026-12-26)
+
+### ✨ New Features
+
+* MacroDroid 6.4.2 further tests ([74e81fd](https://github.com/AJcubes/morphe-patches/commit/74e81fde3a16dbc52d56bc26692b88c44b01a079))
+
+## [1.42.0](https://github.com/AJcubes/morphe-patches/compare/v1.41.0...v1.42.0) (2026-12-26)
+
+### ✨ New Features
+
+* MacroDroid 6.4.2 further tests ([115010c](https://github.com/AJcubes/morphe-patches/commit/115010c5c8571a52bcc41efd95bf91f51c68a4aa))
+
+## [1.41.0](https://github.com/AJcubes/morphe-patches/compare/v1.40.0...v1.41.0) (2026-12-26)
+
+### ✨ New Features
+
+* bypass tamper warning page hopefully ([9630db5](https://github.com/AJcubes/morphe-patches/commit/9630db5db669b809b0b0a54f0731c63e8192a7c2))
+
 ## [1.40.0](https://github.com/AJcubes/morphe-patches/compare/v1.39.0...v1.40.0) (2026-12-26)
 
 ### ✨ New Features

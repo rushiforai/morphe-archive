@@ -1,6 +1,6 @@
 // Finding what Crack's modules export, on top of palace.modules' finders, and watching the requests
 // they send.
-import { errorMessage, isRecord } from './util.ts';
+import { errorMessage, isFunction, isRecord } from './util.ts';
 
 /** What Crack exports under `name` from a module that has loaded, or undefined. `Value` is what Crack exports there. */
 export function crackExport<Value>(name: string): Value | undefined {
@@ -24,6 +24,24 @@ export function defines<Exports>(checks: Record<string, (value: unknown) => bool
       const value: unknown = Object.getOwnPropertyDescriptor(exports, name)?.value;
       return checks[name](value);
     });
+}
+
+/**
+ * Calls `hook` with the module that itself defines the function `name`, once that module has loaded.
+ * `onCleanup` gets what stops the wait, and the undo that `hook` returns.
+ */
+export function hookFunction<Exports>(
+  { onCleanup }: Pick<PalacePluginApi, 'onCleanup'>,
+  name: keyof Exports & string,
+  hook: (exports: Exports, id: number) => PalaceUndo,
+): void {
+  onCleanup(
+    palace.modules.getModules(
+      defines<Exports>({ [name]: isFunction }),
+      (exports, id) => onCleanup(hook(exports, id)),
+      { max: 1 },
+    ),
+  );
 }
 
 /** Crack's requests, by export name. */

@@ -1,0 +1,1 @@
+package e.e.a; public class ModernPlayback { public static volatile org.json.JSONObject latestWatch; public static volatile String domandCookie; public static int captures; private static void captureCookie(java.net.HttpURLConnection connection){captures++;domandCookie="fixture-captured";} }

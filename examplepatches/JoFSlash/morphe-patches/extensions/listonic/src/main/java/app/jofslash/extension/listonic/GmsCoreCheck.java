@@ -14,7 +14,7 @@ import android.widget.Toast;
  */
 @SuppressWarnings("unused")
 public final class GmsCoreCheck {
-    private static final String GMS_CORE_PACKAGE = "app.revanced.android.gms";
+    private static final String GMS_CORE_PACKAGE = "app.morphe.android.gms";
     private static final String PREFERENCES = "jofslash_gmscore";
     private static final String TOLD = "told_missing";
 
@@ -36,7 +36,7 @@ public final class GmsCoreCheck {
                 preferences.edit().putBoolean(TOLD, true).apply();
             }
             new Handler(Looper.getMainLooper()).postDelayed(() -> Toast.makeText(app,
-                    "Install MicroG-RE to sign in with Google and get notifications.",
+                    "Install MicroG-RE 8.0 or newer to sign in with Google and get notifications.",
                     Toast.LENGTH_LONG).show(), 3000);
         } catch (Throwable ignored) {
             // Never break the app start.

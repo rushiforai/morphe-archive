@@ -37,9 +37,6 @@ export function importScreen(packName = ''): Screen {
     }
 
     async function fromFile() {
-      if (!app.userFiles) {
-        return;
-      }
       setBusy(true);
       try {
         const file = await app.userFiles.openText();
@@ -62,17 +59,15 @@ export function importScreen(packName = ''): Screen {
             value={name}
             onChange={setName}
           />
-          {app.userFiles ? (
-            <ButtonRow>
-              <Button
-                variant="primary"
-                size="default"
-                label={busy ? '가져오는 중...' : '로어 JSON 파일 선택'}
-                disabled={busy}
-                onPress={() => void fromFile()}
-              />
-            </ButtonRow>
-          ) : null}
+          <ButtonRow>
+            <Button
+              variant="primary"
+              size="default"
+              label={busy ? '가져오는 중...' : '로어 JSON 파일 선택'}
+              disabled={busy}
+              onPress={() => void fromFile()}
+            />
+          </ButtonRow>
         </Section>
         <Section title="JSON 직접 입력">
           <Note text="로어 하나는 JSON 객체 하나, 여러 개는 배열로 입력합니다. 로어팩 이름을 비워 두면 '수동 추가' 팩에 저장합니다." />

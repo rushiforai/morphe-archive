@@ -34,19 +34,53 @@ public final class DirectBoardShortcut {
         return entry.name.isEmpty()||entry.name.equals(entry.url)?defaultName(entry.url):entry.name;
     }
 
-    private static volatile int[] textIds;
+    private static final android.util.SparseIntArray textSlots = new android.util.SparseIntArray();
+    private static final String[] labelNames = new String[COUNT];
+    private static final String[] labelValues = new String[COUNT];
+    private static volatile android.content.SharedPreferences labelPreferences;
+    private static volatile boolean hasTargets;
+    private static final android.content.SharedPreferences.OnSharedPreferenceChangeListener LABELS_CHANGED =
+            (prefs, key) -> {
+                if (key == null || key.startsWith(KEY)) updateTargets(prefs);
+            };
+    private static void updateTargets(android.content.SharedPreferences prefs) {
+        boolean found = false;
+        for (int i = 0; i < COUNT; i++) found |= !prefs.getString(key(i), "").isEmpty();
+        hasTargets = found;
+    }
     private static String label(Context context,int id) {
-        int[] ids=textIds;
-        if(ids==null){
-            ids=new int[COUNT];
-            for(int i=0;i<COUNT;i++)ids[i]=context.getResources().getIdentifier(resource(i),"string",context.getPackageName());
-            textIds=ids;
+        if (id == 0) return null;
+        if (labelPreferences == null) synchronized (DirectBoardShortcut.class) {
+            if (labelPreferences == null) {
+                android.content.SharedPreferences prefs = FeatureSwitches.prefs(context);
+                prefs.registerOnSharedPreferenceChangeListener(LABELS_CHANGED);
+                updateTargets(prefs);
+                labelPreferences = prefs;
+            }
         }
-        for(int i=0;i<COUNT;i++)if(id!=0&&ids[i]==id){
-            BoardUrlPicker.Entry entry=target(context,i);
-            return entry==null?null:displayName(entry);
+        if (!hasTargets) return null;
+        int slot;
+        synchronized (textSlots) {
+            slot = textSlots.get(id, -2);
+            if (slot == -2) {
+                slot = -1;
+                try {
+                    String name = context.getResources().getResourceEntryName(id);
+                    for (int i = 0; i < COUNT; i++) if (resource(i).equals(name)) { slot = i; break; }
+                } catch (android.content.res.Resources.NotFoundException ignored) { }
+                textSlots.put(id, slot);
+            }
         }
-        return null;
+        if (slot < 0) return null;
+        String saved = labelPreferences.getString(key(slot), "");
+        synchronized (labelNames) {
+            if (!saved.equals(labelValues[slot])) {
+                BoardUrlPicker.Entry entry = target(context, slot);
+                labelNames[slot] = entry == null ? null : displayName(entry);
+                labelValues[slot] = saved;
+            }
+            return labelNames[slot];
+        }
     }
     public static String toolbarText(Context context,int id) {
         String value=label(context,id);return value==null?context.getString(id):value;

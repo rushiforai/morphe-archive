@@ -1,0 +1,16 @@
+[
+  [
+    4677,
+    4677,
+    [
+      "    iget-object v7,p0,Le/e/a/FeedFollowChooser271;->statusMessage:Landroid/widget/TextView;\n",
+      "    if-eqz v0,:hide_status_glyph\n",
+      "    iget-boolean v9,p0,Le/e/a/FeedFollowChooser271;->loading:Z\n",
+      "    goto :status_glyph\n",
+      "    :hide_status_glyph\n",
+      "    const/4 v9,0x0\n",
+      "    :status_glyph\n",
+      "    invoke-static {v7,v9},Le/e/a/LoadingMotion314;->labelWhen(Landroid/widget/TextView;Z)V\n"
+    ]
+  ]
+]

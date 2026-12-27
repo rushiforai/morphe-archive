@@ -60,6 +60,10 @@ jobs:
       - name: Check source metadata and update tooling
         run: python3 -m unittest discover -s tests -p 'test_*.py'
 
+      # Dev leaves the last stable section out. Semantic release commits CHANGELOG.md with it back in.
+      - name: Restore the last stable notes
+        run: python3 tools/stable_changelog.py restore
+
       # Semantic release runs its own Gradle build command.
       # Only main generates a release as specified by .releaserc.
       - name: Release

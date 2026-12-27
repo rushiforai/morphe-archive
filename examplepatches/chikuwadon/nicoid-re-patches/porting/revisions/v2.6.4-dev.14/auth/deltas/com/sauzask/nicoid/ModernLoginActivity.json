@@ -1,0 +1,47 @@
+[
+  [
+    16,
+    16,
+    [
+      "\n",
+      ".field private loginEpoch314:J\n"
+    ]
+  ],
+  [
+    124,
+    142,
+    [
+      "    invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z\n",
+      "    move-result v3\n",
+      "    if-nez v3, :cond_99\n",
+      "    invoke-virtual {p0}, Landroid/app/Activity;->isDestroyed()Z\n",
+      "    move-result v3\n",
+      "    if-nez v3, :cond_99\n"
+    ]
+  ],
+  [
+    143,
+    144,
+    []
+  ],
+  [
+    145,
+    149,
+    [
+      "    iget-wide v3,p0,Lcom/sauzask/nicoid/ModernLoginActivity;->loginEpoch314:J\n",
+      "    invoke-static {p0,v2,v3,v4}, Le/e/a/SessionCookies194;->saveIfCurrent314(Landroid/content/Context;Ljava/lang/String;J)V\n",
+      "    invoke-static {}, Le/e/a/VideoDetails;->clearSessionDetails314()V\n",
+      "    invoke-static {}, Le/e/a/PageCache;->refresh()V\n"
+    ]
+  ],
+  [
+    487,
+    487,
+    [
+      "    invoke-static {p0}, Le/e/a/SessionCookies194;->generation314(Landroid/content/Context;)J\n",
+      "    move-result-wide v0\n",
+      "    iput-wide v0, p0, Lcom/sauzask/nicoid/ModernLoginActivity;->loginEpoch314:J\n",
+      "\n"
+    ]
+  ]
+]

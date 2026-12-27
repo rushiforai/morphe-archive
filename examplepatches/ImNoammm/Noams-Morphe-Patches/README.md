@@ -42,28 +42,30 @@ Right now it has patches for these apps:
   underneath. Most of it lives in the Mod settings row of the game's settings.
 - Gboard 18.5.4 (arm64, Android 12L and up; 18.8.4 as an experimental version): cut off from Google. It has no
   internet permission and never talks to Play services or other Google apps. It still types like the original: the
-  settings Google's servers send that one are built in. Its switches for sharing usage statistics with Google start
-  off, and it collects nothing for them. Voice typing runs on the phone with Whisper and the translate panel uses
-  on-device models and can detect the language you type in. If you'd rather, the mic can switch you over to Google's
-  offline voice typing (Speech Services by Google) or the FUTO Voice Input app, once you turn on their keyboard in
-  Android's settings. GIFs come back from sources you pick (GIPHY and KLIPY with your own free key, nekos.best,
-  Wikimedia Commons and Openverse) through a small helper app, the only part that goes online, and your own stickers
-  and GIFs can go next to them with no internet at all. The helper can also get a few things from Google, each off
-  until you turn it on: the dictionaries of every language but English, for word suggestions, autocorrect and emoji
-  search (Chinese, Japanese and Korean don't type properly without them), with a bigger one for American English and
-  the models of Smart Compose and Grammar check, which run on the phone; the handwriting models for writing with a
-  stylus in text fields; Emoji Kitchen; and Gboard's landscape and gradient themes. A switch keeps Gboard in incognito
-  mode everywhere, with its clipboard still working. The clipboard can also keep items longer than Gboard's 1 hour, up
-  to forever, show more than its 5 latest copies, put pinned items first and be cleared in one tap. The language key
-  can work right after typing, where Gboard ignores it for a moment, a swipe on the space bar can change the language
-  instead of moving the cursor, and each app can keep its own language. A calculator can answer a sum when you type =
-  after it. There are switches for a lot of small things too: quotes or brackets that go around the text you selected,
-  volume keys that move the cursor, toolbar buttons like copy, paste and incognito, a swipe down that closes the
-  keyboard, a black dark mode and a row of your favorite emojis in every app. Emojis newer than your phone come with
-  the keyboard, the original gets them from Play services. Everything the keyboard keeps can be backed up to one file
-  and restored. Right-to-left languages only change the letters on the keys. The space bar's row can be made shorter,
-  so the keyboard takes less of the screen. It installs next to the normal Gboard and its switches are under No-Google
-  in Gboard's settings.
+  settings Google's servers send that one are built in, so there's an Undo button after autocorrect and emojis that
+  fit the whole sentence. Its switches for sharing usage statistics with Google start off, and it collects nothing for
+  them. Voice typing runs on the phone with Whisper and the translate panel uses on-device models and can detect the
+  language you type in. If you'd rather, the mic can switch you over to Google's offline voice typing (Speech Services
+  by Google) or the FUTO Voice Input app, once you turn on their keyboard in Android's settings. GIFs come back from
+  sources you pick (GIPHY and KLIPY with your own free key, nekos.best, Wikimedia Commons and Openverse) through a
+  small helper app, the only part that goes online, and your own stickers and GIFs can go next to them with no
+  internet at all. The helper can also get a few things from Google, each off until you turn it on: the dictionaries
+  of every language but English, for word suggestions, autocorrect and emoji search (Chinese, Japanese and Korean
+  don't type properly without them), with a bigger one for American English and the models of Smart Compose, Grammar
+  check and those sentence emojis, which run on the phone; the handwriting models for writing with a stylus in text
+  fields; Emoji Kitchen with its page for mixing two emojis; and Gboard's landscape and gradient themes. A switch
+  keeps Gboard in incognito mode everywhere, with its clipboard still working. The clipboard can also keep items
+  longer than Gboard's 1 hour, up to forever, show more than its 5 latest copies, put pinned items first and be
+  cleared in one tap. The language key can work right after typing, where Gboard ignores it for a moment, a swipe on
+  the space bar can change the language instead of moving the cursor, and each app can keep its own language. A
+  calculator can answer a sum when you type = after it. There are switches for a lot of small things too: quotes or
+  brackets that go around the text you selected, volume keys that move the cursor, toolbar buttons like copy, paste
+  and incognito, a swipe down that closes the keyboard, a black dark mode and a row of your favorite emojis in every
+  app. Emojis newer than your phone come with the keyboard, the original gets them from Play services. The font on its
+  keys, Google Sans, comes with it too, and you can use a font file of your own instead. Everything the keyboard keeps
+  can be backed up to one file and restored. Right-to-left languages only change the letters on the keys. The space
+  bar's row can be made shorter, so the keyboard takes less of the screen. It installs next to the normal Gboard and
+  its switches are under No-Google in Gboard's settings, where a search finds any setting, Gboard's own too.
 - Geocaching 10.26.0: Premium-only features work on a Basic account, each as its own switch: map filters,
   statistics from your own finds, log templates, lists, experimental features and sorting your finds and hides,
   and the upgrade badges are gone. Caches the app locks behind Premium open too: they load from geocaching.com the
@@ -139,8 +141,8 @@ path in `ANDROID_NDK_HOME`). It downloads whisper.cpp, llama.cpp and slimt into 
 `patches/src/main/resources/nogoogle-helper/gif-helper.apk` before you build the bundle. Without them it still builds,
 but Offline voice typing, Offline translation and GIF providers can't be applied.
 
-The list of Emoji Kitchen mixes comes from `gboard/emojikitchen/make.py` and the font with the newest emojis from
-`gboard/emojifont/make.py`. Both say where they get it.
+The list of Emoji Kitchen mixes comes from `gboard/emojikitchen/make.py`, the font with the newest emojis from
+`gboard/emojifont/make.py` and the one for the keys from `gboard/keyfont/make.py`. They all say where they get it.
 
 ## Credits
 
@@ -154,6 +156,8 @@ The list of Emoji Kitchen mixes comes from `gboard/emojikitchen/make.py` and the
   Google, they aren't in this repo.
 - The pictures of the newest emojis are from Google's [Noto Emoji](https://github.com/googlefonts/noto-emoji) font
   ([OFL 1.1](gboard/emojifont/LICENSE.txt)).
+- The font on Gboard's keys is [Google Sans](https://github.com/googlefonts/googlesans)
+  ([OFL 1.1](gboard/keyfont/LICENSE.txt)).
 - Gboard's voice typing runs [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and its translation runs
   [llama.cpp](https://github.com/ggml-org/llama.cpp) (both MIT) and [slimt](https://github.com/DavidVentura/slimt)
   (GPL-2.0), the version David Ventura keeps up for

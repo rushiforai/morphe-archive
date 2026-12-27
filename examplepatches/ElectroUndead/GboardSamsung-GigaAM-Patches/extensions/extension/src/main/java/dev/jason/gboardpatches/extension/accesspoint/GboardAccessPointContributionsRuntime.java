@@ -99,6 +99,12 @@ public final class GboardAccessPointContributionsRuntime {
             logFailure("Second Toolbar catalog contribution failed", failure);
         }
         try {
+            result = GboardGigaAmAccessPointContribution.INSTANCE
+                    .extendOrderCatalog(context, result);
+        } catch (Throwable failure) {
+            logFailure("GigaAM catalog contribution failed", failure);
+        }
+        try {
             if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_DISABLE_GIFS_STICKERS)) {
                 result = GboardDisableGifsStickersRuntime.filterOrderCatalog(context, result);
             }
@@ -177,6 +183,11 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Second Toolbar controller contribution failed", failure);
+        }
+        try {
+            GboardGigaAmAccessPointContribution.INSTANCE.register(controller, context);
+        } catch (Throwable failure) {
+            logFailure("GigaAM controller contribution failed", failure);
         }
     }
 

@@ -54,7 +54,15 @@ const CAUSES =
   '"learn" and "learn_now" are what a model learned from the chat, "edit", "delete", and "restore" what the player did, "rewind" what was taken back because the chat was rewritten, "forget" what went with deleted messages, "pin" a collection of rules turned on, off, or to a new version, and "reset" the player clearing the memories.';
 
 function describeStep(item: LogItem, present: ReadonlySet<string>) {
-  const { cause, messages, summary, rewound, collections, changes } = item;
+  const { cause, messages, summary, rewound, collections, changes, list } = item;
+  const told = (each: LogItem['changes']) =>
+    each.slice(0, CHANGES).map(({ change, entry, before }) => ({
+      change,
+      ...(present.has(entry.nodeId) ? { id: entry.nodeId } : null),
+      title: entry.title,
+      body: entry.body,
+      ...(before && { before: before.body }),
+    }));
   return {
     ...recorded(item.at),
     cause,
@@ -67,13 +75,8 @@ function describeStep(item: LogItem, present: ReadonlySet<string>) {
         change: release === null ? 'off' : was === null ? 'on' : 'new version',
       })),
     }),
-    changes: changes.slice(0, CHANGES).map(({ change, entry, before }) => ({
-      change,
-      ...(present.has(entry.nodeId) ? { id: entry.nodeId } : null),
-      title: entry.title,
-      body: entry.body,
-      ...(before && { before: before.body }),
-    })),
+    changes: told(changes),
+    ...(list.length ? { list: told(list) } : null),
     ...(changes.length > CHANGES ? { omitted: changes.length - CHANGES } : null),
   };
 }
@@ -130,7 +133,7 @@ export function askingTools(deps: AskingDeps): Record<string, AgentTool> {
     },
   };
   const changes: AgentTool = {
-    description: `Gives how the stored facts changed, newest first, ${STEPS} changes a page: when each was recorded, its cause, the messages it is from, and what it added, changed, or removed. ${CAUSES} A promise that was kept or dropped shows as removed here, though it is still stored with its phase. An entry without an ID is no longer stored.`,
+    description: `Gives how the stored facts changed, newest first, ${STEPS} changes a page: when each was recorded, its cause, the messages it is from, and what it added, changed, or removed. ${CAUSES} A promise that was kept or dropped shows as removed here, though it is still stored with its phase. An entry without an ID is no longer stored. "list" is which facts it put on the list that goes to the story's writer with every message, or took off it.`,
     parameters: parametersOf(Page),
     async execute(input) {
       const page = pageOf(input);

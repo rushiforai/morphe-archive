@@ -1,0 +1,1 @@
+package android.widget;public class LinearLayout extends android.view.ViewGroup{public final android.view.ViewGroupOverlay overlay=new android.view.ViewGroupOverlay();public android.view.ViewGroupOverlay getOverlay(){return overlay;}public void offsetDescendantRectToMyCoords(android.view.View v,android.graphics.Rect r){r.left+=(int)v.x;r.right+=(int)v.x;}}

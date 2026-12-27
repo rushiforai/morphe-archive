@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.4** (`main`) · **22 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.8.2** (`main`) · **22 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,7 +20,7 @@
 | **Flag Snapshots &amp; Diff** | Save, diff with risk labels, import/export JSON, and roll back Phenotype flag experiments in one tap. Keeps up to 15 local snapshots. |
 | **Floating tab bar** | Enables Floating Menu Bar style switching (Stock / Compact / Minimal), adjustable both at patch time and inside Morphe Settings.<br><sub>Options: Default floating bar style</sub> |
 | **Full-Speed Background Network** | Keeps Google Photos at foreground-service priority with optional high-performance Wi-Fi and partial wake locks so uploads and downloads keep full throughput while unfocused. Supports a time-window scheduler, timed boost, and Wi-Fi/charging guards. Default OFF. |
-| **GmsCore support** | Enables GmsCore / MicroG support and renames package for non-root installs. Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services.<br><sub>Options: Package name, Custom package name</sub> |
+| **GmsCore support** | Enables GmsCore / MicroG support and renames package for non-root installs. Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services.<br><sub>Options: Package name, Custom package name, GmsCore / MicroG provider</sub> |
 | **Google Photos toolkit** | Enables the Native Media Toolkit, Safe Offload, Storage Cleaner, and resumable Batch Export Queue inside Morphe Settings. |
 | **Library Power** | Smart Views, date-drift audit and a versioned local library manifest export for the on-device photo library. |
 | **Morphe settings** | Adds the in-app Morphe Settings hub inside Google Photos Settings, including diagnostics, session logs, and shared settings screens for other Morphe patches. |

@@ -57,6 +57,7 @@ import {
 import type {
   CollectionFolder,
   InstalledAddon,
+  InstantPlayQualityKey,
   LibraryEntry,
   NuvioLayoutPrefs,
   PatchConfig,
@@ -221,6 +222,249 @@ function PosterImage({
   );
 }
 
+type SettingsPage = 'appearance' | 'home' | 'addons' | 'playback' | 'languages' | 'data';
+
+const SETTINGS_LANG_CODES = ['en', 'bn', 'hi', 'ar', 'tr', 'ur', 'ja', 'ko', 'es', 'fr'] as const;
+const SETTINGS_LANG_LABELS: Record<string, string> = {
+  '': 'Default',
+  off: 'Off',
+  en: 'English',
+  bn: 'Bengali',
+  hi: 'Hindi',
+  ar: 'Arabic',
+  tr: 'Turkish',
+  ur: 'Urdu',
+  ja: 'Japanese',
+  ko: 'Korean',
+  es: 'Spanish',
+  fr: 'French',
+};
+
+function getLanguageLabel(code?: string): string {
+  const normalized = code ?? '';
+  return SETTINGS_LANG_LABELS[normalized] ?? normalized;
+}
+
+function getThemeDisplayName(mode?: NuvioLayoutPrefs['themeMode']): string {
+  if (mode === 'dark') return 'Dark';
+  if (mode === 'amoled') return 'AMOLED';
+  if (mode === 'light') return 'Light';
+  if (mode === 'material') return 'Material';
+  return 'Auto';
+}
+
+function getStreamSortDisplayName(sort?: NuvioLayoutPrefs['streamSort']): string {
+  if (sort === 'size') return 'Smallest';
+  if (sort === 'addon') return 'Addon';
+  return 'Quality';
+}
+
+function SettingsSectionHeader({
+  title,
+  right,
+}: {
+  title: string;
+  right?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 pt-3.5 pb-1.5 px-1 first:pt-1">
+      <h3 className="text-[12.5px] font-bold tracking-[-0.015em] text-[var(--yt-text)]">{title}</h3>
+      {right}
+    </div>
+  );
+}
+
+function SettingsCard({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`m3-card rounded-[14px] border border-[var(--yt-border)] bg-[var(--yt-surface)] ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function SettingsToggleSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`m3-switch relative h-[24px] w-[42px] shrink-0 rounded-full transition-[background-color,transform] duration-150 active:scale-95 ${
+        checked ? 'bg-[var(--yt-accent)]' : 'bg-neutral-500/35'
+      }`}
+    >
+      <span
+        className={`m3-switch-thumb absolute top-[3px] left-[3px] h-[18px] w-[18px] rounded-full bg-white transition-transform duration-150 ${
+          checked ? 'm3-switch-thumb-on translate-x-[18px]' : 'translate-x-0'
+        }`}
+      />
+    </button>
+  );
+}
+
+function SettingsToggleRow({
+  title,
+  subtitle,
+  checked,
+  onChange,
+}: {
+  title: string;
+  subtitle: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div
+      onClick={() => onChange(!checked)}
+      className="flex items-center justify-between gap-3 py-2.5 px-1 cursor-pointer active:opacity-80 transition-opacity duration-150"
+    >
+      <div className="min-w-0">
+        <p className="text-[12.5px] font-semibold tracking-[-0.01em] text-[var(--yt-text)] leading-tight">
+          {title}
+        </p>
+        <p className="text-[10.5px] text-[var(--yt-muted)] leading-snug mt-0.5">{subtitle}</p>
+      </div>
+      <div onClick={(e) => e.stopPropagation()}>
+        <SettingsToggleSwitch checked={checked} onChange={onChange} label={title} />
+      </div>
+    </div>
+  );
+}
+
+function SettingsSegmentedRow<T extends string | number>({
+  options,
+  value,
+  onChange,
+  wrap = false,
+}: {
+  options: ReadonlyArray<{ id: T; label: string }>;
+  value: T;
+  onChange: (next: T) => void;
+  wrap?: boolean;
+}) {
+  return (
+    <div className={wrap ? 'flex flex-wrap gap-1.5' : 'flex gap-1.5'}>
+      {options.map((opt) => {
+        const active = value === opt.id;
+        return (
+          <button
+            key={String(opt.id)}
+            type="button"
+            onClick={() => onChange(opt.id)}
+            className={`m3-seg ${
+              wrap ? 'min-w-[68px] flex-1 basis-[calc(33%-4px)]' : 'flex-1'
+            } h-8 rounded-[8px] text-[11px] font-semibold px-2 whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
+              active
+                ? 'bg-[var(--yt-accent)] text-white'
+                : 'm3-seg-inactive bg-[var(--yt-bg)] text-[var(--yt-text)] border border-[var(--yt-border)] hover:bg-[var(--yt-surface-2)]'
+            }`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SettingsNavRow({
+  glyph,
+  title,
+  subtitle,
+  value,
+  isDark,
+  onClick,
+}: {
+  glyph: string;
+  title: string;
+  subtitle: string;
+  value?: string;
+  isDark: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full min-h-[54px] px-1 py-2.5 flex items-center gap-3 text-left transition-[transform,opacity] duration-150 active:scale-[0.99] active:opacity-80"
+    >
+      <div
+        className={`m3-nav-badge h-[34px] w-[34px] rounded-[10px] shrink-0 flex items-center justify-center font-bold text-[var(--yt-accent)] ${
+          glyph.length > 1 ? 'text-[10px]' : 'text-[14px]'
+        }`}
+        style={{
+          backgroundColor: isDark
+            ? 'color-mix(in srgb, var(--yt-accent) 14%, transparent)'
+            : 'color-mix(in srgb, var(--yt-accent) 9%, transparent)',
+        }}
+      >
+        {glyph}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-bold tracking-[-0.01em] text-[var(--yt-text)] leading-tight truncate">
+          {title}
+        </p>
+        <p className="text-[11px] text-[var(--yt-muted)] leading-snug truncate mt-0.5">{subtitle}</p>
+      </div>
+      {value && (
+        <span className="text-[11px] text-[var(--yt-muted)] shrink-0 max-w-[105px] truncate tabular-nums">
+          {value}
+        </span>
+      )}
+      <span className="text-[18px] leading-none text-[var(--yt-muted)]/80 shrink-0">›</span>
+    </button>
+  );
+}
+
+function SettingsActionRow({
+  title,
+  subtitle,
+  danger,
+  onClick,
+}: {
+  title: string;
+  subtitle: string;
+  danger?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full py-2.5 px-1 flex items-center justify-between gap-2 text-left active:opacity-75 transition-opacity"
+    >
+      <div className="min-w-0">
+        <p
+          className={`text-[12.5px] font-semibold leading-tight ${
+            danger ? 'text-[#FF4E45]' : 'text-[var(--yt-text)]'
+          }`}
+        >
+          {title}
+        </p>
+        <p className="text-[10.5px] text-[var(--yt-muted)] leading-snug mt-0.5">{subtitle}</p>
+      </div>
+      <span className="text-[16px] leading-none text-[var(--yt-muted)] shrink-0">›</span>
+    </button>
+  );
+}
+
 export function MobilePreview({
   addons,
   onAddonsChange,
@@ -284,7 +528,24 @@ export function MobilePreview({
   const [addonInstallError, setAddonInstallError] = useState<string | null>(null);
   const [copiedAddonUrl, setCopiedAddonUrl] = useState<string | null>(null);
   const [addonTestStatus, setAddonTestStatus] = useState<Record<string, { state: 'testing' | 'ok' | 'err'; message: string }>>({});
-  const [confirmAction, setConfirmAction] = useState<null | 'clear-cw' | 'clear-watched' | 'reset-settings'>(null);
+  const [confirmAction, setConfirmAction] = useState<null | 'clear-cw' | 'clear-watched' | 'reset-settings' | 'delete-row'>(null);
+  const [pendingDeleteRow, setPendingDeleteRow] = useState<{ key: string; title: string; isCollection?: boolean; collectionId?: string } | null>(null);
+
+  // Android-matched Settings navigation & subpage states
+  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
+  const [languagePicker, setLanguagePicker] = useState<null | 'audio' | 'sub'>(null);
+  const [homeRowOrder, setHomeRowOrder] = useState<string[]>([]);
+  const [hiddenHomeRows, setHiddenHomeRows] = useState<Record<string, boolean>>({});
+  const [removedHomeRows, setRemovedHomeRows] = useState<Record<string, boolean>>({});
+  const [editingRowKey, setEditingRowKey] = useState<string | null>(null);
+  const [rowPosDraft, setRowPosDraft] = useState('');
+  const [cacheClearedAt, setCacheClearedAt] = useState(0);
+  const [showCustomMaxSize, setShowCustomMaxSize] = useState(false);
+  const [customMaxSizeDraft, setCustomMaxSizeDraft] = useState('');
+  const [customMaxSizeError, setCustomMaxSizeError] = useState<string | null>(null);
+  const [addingInstantPlayAddon, setAddingInstantPlayAddon] = useState(false);
+  const importBackupInputRef = useRef<HTMLInputElement | null>(null);
+  const importCollectionsInputRef = useRef<HTMLInputElement | null>(null);
 
   // Details & Streams
   const [selectedPreview, setSelectedPreview] = useState<StremioMetaPreview | null>(null);
@@ -326,6 +587,11 @@ export function MobilePreview({
   const [addonSubtitles, setAddonSubtitles] = useState<StremioSubtitleTrack[]>([]);
   const [subtitlesLoading, setSubtitlesLoading] = useState(false);
   const [showPlayerDemo, setShowPlayerDemo] = useState(false);
+  const instantPlayReqRef = useRef(0);
+  const [instantPlayState, setInstantPlayState] = useState<{
+    item: StremioMetaPreview;
+    status: string;
+  } | null>(null);
 
   useEffect(() => {
     saveNuvioLayout(layoutPrefs);
@@ -667,6 +933,10 @@ export function MobilePreview({
   const openSearchTab = () => {
     setHostView('stremio');
     setStremioTab('search');
+    setSettingsPage(null);
+    setConfirmAction(null);
+    setPendingDeleteRow(null);
+    setLanguagePicker(null);
     setSelectedPreview(null);
     setStreamSheetTarget(null);
     window.setTimeout(() => searchInputRef.current?.focus(), 60);
@@ -758,7 +1028,253 @@ export function MobilePreview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery, stremioTab]);
 
-  const openDetails = async (item: StremioMetaPreview, autoStreams = false) => {
+  const qualityRankValue = (q: string) => {
+    const s = q.toLowerCase();
+    if (s.includes('2160') || s.includes('4k')) return 4;
+    if (s.includes('1080')) return 3;
+    if (s.includes('720')) return 2;
+    if (s.includes('480')) return 1;
+    return 0;
+  };
+
+  const INSTANT_PLAY_QUALITY_OPTIONS: ReadonlyArray<{ id: InstantPlayQualityKey; label: string }> = [
+    { id: '4k', label: '4K' },
+    { id: '1080p', label: '1080p' },
+    { id: '720p', label: '720p' },
+    { id: '480p', label: '480p/SD' },
+    { id: 'unknown', label: 'Unknown' },
+  ];
+
+  const instantPlayQualityBucket = (quality?: string): InstantPlayQualityKey => {
+    const q = (quality || '').trim().toLowerCase();
+    if (q.includes('4k') || q.includes('2160') || q.includes('uhd')) return '4k';
+    if (q.includes('1080') || q.includes('fhd')) return '1080p';
+    if (q.includes('720')) return '720p';
+    if (q.includes('480') || q.includes('sd') || q.includes('360') || q.includes('576')) return '480p';
+    return 'unknown';
+  };
+
+  const formatMaxSizeGb = (gb: number) => {
+    if (!Number.isFinite(gb) || gb <= 0) return 'Any';
+    return Number.isInteger(gb) ? String(gb) : String(Math.round(gb * 100) / 100);
+  };
+
+  const getPreferredAddonsList = (): string[] => {
+    if (Array.isArray(layoutPrefs.instantPlayAddons)) return layoutPrefs.instantPlayAddons;
+    const legacy = (layoutPrefs.instantPlayAddon ?? '').trim();
+    return legacy ? [legacy] : [];
+  };
+
+  const getApplicableQualitiesList = (): InstantPlayQualityKey[] => {
+    if (Array.isArray(layoutPrefs.instantPlayQualities)) return layoutPrefs.instantPlayQualities;
+    if (layoutPrefs.instantPlayMinQuality === '4k') return ['4k'];
+    if (layoutPrefs.instantPlayMinQuality === '1080p') return ['4k', '1080p'];
+    if (layoutPrefs.instantPlayMinQuality === '720p') return ['4k', '1080p', '720p'];
+    return [];
+  };
+
+  const instantPlayAddonPriority = (addonName: string, prefList: string[]) => {
+    if (prefList.length === 0) return 0;
+    const target = addonName.trim().toLowerCase();
+    const idx = prefList.findIndex((p) => p.trim().toLowerCase() === target);
+    return idx >= 0 ? idx : Number.MAX_SAFE_INTEGER;
+  };
+
+  const shouldInstantPlay = (type: string, fromContinueWatching: boolean) => {
+    if (!layoutPrefs.instantPlayEnabled) return false;
+    const scope = layoutPrefs.instantPlayScope ?? 'continue';
+    if (scope === 'all') return true;
+    if (scope === 'movies') return fromContinueWatching || type !== 'series';
+    return fromContinueWatching;
+  };
+
+  const matchesInstantPlay = (stream: ResolvedHttpStream) => {
+    const allowedQuals = getApplicableQualitiesList();
+    if (allowedQuals.length > 0 && !allowedQuals.includes(instantPlayQualityBucket(stream.quality))) {
+      return false;
+    }
+    const maxGb = layoutPrefs.instantPlayMaxSizeGb ?? 0;
+    const sizeBytes = stream.sizeBytes ?? stream.raw.behaviorHints?.videoSize ?? 0;
+    if (maxGb > 0 && sizeBytes > 0 && sizeBytes > maxGb * 1024 * 1024 * 1024) {
+      return false;
+    }
+    return true;
+  };
+
+  const describeInstantPlayRules = () => {
+    const parts: string[] = [];
+    const allowedQuals = getApplicableQualitiesList();
+    if (allowedQuals.length > 0) {
+      parts.push(
+        allowedQuals
+          .map((q) => (q === '4k' ? '4K' : q === '480p' ? '480p/SD' : q === 'unknown' ? 'Unknown' : q))
+          .join(', ')
+      );
+    }
+    const maxGb = layoutPrefs.instantPlayMaxSizeGb ?? 0;
+    if (maxGb > 0) parts.push(`≤ ${formatMaxSizeGb(maxGb)} GB`);
+    const prefAddons = getPreferredAddonsList();
+    if (prefAddons.length > 0) parts.push(prefAddons.join(' → '));
+    if (layoutPrefs.instantPlayWifiOnly) parts.push('Wi-Fi');
+    return parts.length > 0 ? parts.join(' · ') : 'Best available stream';
+  };
+
+  const sortStreamList = (list: ResolvedHttpStream[]) => {
+    const copy = [...list];
+    if (layoutPrefs.streamSort === 'addon') return copy;
+    if (layoutPrefs.streamSort === 'size') {
+      return copy.sort(
+        (a, b) =>
+          (a.sizeBytes ?? a.raw.behaviorHints?.videoSize ?? Number.MAX_SAFE_INTEGER) -
+          (b.sizeBytes ?? b.raw.behaviorHints?.videoSize ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+    return copy.sort((a, b) => qualityRankValue(b.quality) - qualityRankValue(a.quality));
+  };
+
+  const sortInstantPlayStreams = (list: ResolvedHttpStream[]) => {
+    const prefAddons = getPreferredAddonsList();
+    const copy = [...list];
+    copy.sort((a, b) => {
+      const pa = instantPlayAddonPriority(a.addonName, prefAddons);
+      const pb = instantPlayAddonPriority(b.addonName, prefAddons);
+      if (pa !== pb) return pa - pb;
+      if (layoutPrefs.streamSort === 'size') {
+        return (
+          (a.sizeBytes ?? a.raw.behaviorHints?.videoSize ?? Number.MAX_SAFE_INTEGER) -
+          (b.sizeBytes ?? b.raw.behaviorHints?.videoSize ?? Number.MAX_SAFE_INTEGER)
+        );
+      }
+      if (layoutPrefs.streamSort === 'addon') {
+        return a.addonName.toLowerCase().localeCompare(b.addonName.toLowerCase());
+      }
+      return qualityRankValue(b.quality) - qualityRankValue(a.quality);
+    });
+    return copy;
+  };
+
+  const isPreviewOnUnmetered = () => {
+    const nav = navigator as Navigator & {
+      connection?: { type?: string; saveData?: boolean };
+    };
+    const conn = nav.connection;
+    if (!conn) return true;
+    if (conn.saveData) return false;
+    if (conn.type === 'cellular') return false;
+    return true;
+  };
+
+  const cancelInstantPlay = () => {
+    instantPlayReqRef.current += 1;
+    setInstantPlayState(null);
+  };
+
+  const runInstantPlay = async (
+    item: StremioMetaPreview,
+    resumeVideoId?: string,
+    resumeLabel?: string
+  ) => {
+    const reqId = ++instantPlayReqRef.current;
+    setInstantPlayState({ item, status: `Finding stream · ${describeInstantPlayRules()}` });
+
+    let videoId = resumeVideoId || '';
+    let subtitleLabel = resumeLabel;
+    let season: number | undefined;
+    let episode: number | undefined;
+    let loadedMeta: StremioMetaDetail | null = null;
+
+    if (item.type === 'series' && !videoId) {
+      setInstantPlayState({ item, status: 'Picking next episode…' });
+      const { meta } = await fetchMetaFromAddons(addons, item.type, item.id);
+      if (reqId !== instantPlayReqRef.current) return;
+      loadedMeta = meta;
+      const eps = [...(meta?.videos ?? [])].sort((a, b) => {
+        const sa = a.season ?? 1;
+        const sb = b.season ?? 1;
+        if (sa !== sb) return sa - sb;
+        return (a.episode ?? a.number ?? 0) - (b.episode ?? b.number ?? 0);
+      });
+      if (eps.length === 0) {
+        setInstantPlayState(null);
+        showNotice('No episodes found — opening Details');
+        openDetails(item, false, { skipInstantPlay: true });
+        return;
+      }
+      const nextEp =
+        eps.find((e) => (e.season ?? 1) > 0 && !watchedIds[e.id]) ??
+        eps.find((e) => !watchedIds[e.id]) ??
+        eps[0];
+      videoId = nextEp.id;
+      season = nextEp.season ?? 1;
+      episode = nextEp.episode ?? nextEp.number ?? 1;
+      subtitleLabel = `S${season}E${episode} · ${nextEp.title || nextEp.name || `Episode ${episode}`}`;
+    } else if (!videoId) {
+      videoId = item.id;
+    }
+
+    setInstantPlayState({
+      item,
+      status: `${subtitleLabel ? `${subtitleLabel} · ` : ''}Searching addons…`,
+    });
+
+    const result = await fetchStreamsFromAddons(addons, item.type, videoId);
+    if (reqId !== instantPlayReqRef.current) return;
+
+    const matching = sortInstantPlayStreams(result.streams.filter(matchesInstantPlay));
+    if (matching.length === 0) {
+      setInstantPlayState(null);
+      showNotice(
+        result.streams.length > 0
+          ? 'No stream matched your Instant Play rules — opening Details'
+          : 'No direct streams found — opening Details'
+      );
+      openDetails(item, true, { skipInstantPlay: true });
+      return;
+    }
+
+    const winner = matching[0];
+    setInstantPlayState(null);
+    setSelectedPreview(item);
+    if (loadedMeta) setMetaDetail(loadedMeta);
+    setStreams(result.streams);
+    const saved = progressList.find((p) => p.videoId === videoId);
+    setActivePlayback({
+      stream: winner,
+      videoId,
+      title: item.name,
+      subtitleLabel: subtitleLabel && subtitleLabel !== item.name ? subtitleLabel : undefined,
+      season,
+      episode,
+      initialPos: saved?.positionSec ?? 0,
+    });
+    const subReqId = ++subtitlesRequestIdRef.current;
+    setSubtitlesLoading(true);
+    setAddonSubtitles([]);
+    const subs = await fetchSubtitlesFromAddons(addons, item.type, videoId);
+    if (subReqId !== subtitlesRequestIdRef.current) return;
+    setAddonSubtitles(subs.tracks);
+    setSubtitlesLoading(false);
+  };
+
+  const openDetails = async (
+    item: StremioMetaPreview,
+    autoStreams = false,
+    opts?: {
+      fromContinueWatching?: boolean;
+      resumeVideoId?: string;
+      resumeLabel?: string;
+      skipInstantPlay?: boolean;
+    }
+  ) => {
+    if (!opts?.skipInstantPlay && shouldInstantPlay(item.type, Boolean(opts?.fromContinueWatching))) {
+      if (layoutPrefs.instantPlayWifiOnly && !isPreviewOnUnmetered()) {
+        showNotice('Mobile data detected — opening Details (Wi-Fi only)');
+      } else {
+        await runInstantPlay(item, opts?.resumeVideoId, opts?.resumeLabel);
+        return;
+      }
+    }
+
     const requestId = ++detailsRequestIdRef.current;
     streamsRequestIdRef.current += 1;
     subtitlesRequestIdRef.current += 1;
@@ -894,6 +1410,93 @@ export function MobilePreview({
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     showNotice('Backup downloaded');
+  };
+
+  const handleImportBackupFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        if (parsed.layoutPrefs && typeof parsed.layoutPrefs === 'object') {
+          setLayoutPrefs((prev) => {
+            const incoming = parsed.layoutPrefs as Partial<NuvioLayoutPrefs>;
+            const nextQuals = Array.isArray(incoming.instantPlayQualities)
+              ? incoming.instantPlayQualities
+              : incoming.instantPlayMinQuality === '4k'
+              ? ['4k' as InstantPlayQualityKey]
+              : incoming.instantPlayMinQuality === '1080p'
+              ? (['4k', '1080p'] as InstantPlayQualityKey[])
+              : incoming.instantPlayMinQuality === '720p'
+              ? (['4k', '1080p', '720p'] as InstantPlayQualityKey[])
+              : prev.instantPlayQualities ?? [];
+            const nextAddons = Array.isArray(incoming.instantPlayAddons)
+              ? incoming.instantPlayAddons
+              : typeof incoming.instantPlayAddon === 'string' && incoming.instantPlayAddon.trim()
+              ? [incoming.instantPlayAddon.trim()]
+              : prev.instantPlayAddons ?? [];
+            return {
+              ...prev,
+              ...incoming,
+              instantPlayQualities: nextQuals,
+              instantPlayAddons: nextAddons,
+            };
+          });
+        }
+        if (Array.isArray(parsed.addons)) onAddonsChange(parsed.addons);
+        if (Array.isArray(parsed.library)) onLibraryChange(parsed.library);
+        if (Array.isArray(parsed.collections)) onCollectionsChange(parsed.collections);
+        if (Array.isArray(parsed.progressList)) onProgressChange(parsed.progressList);
+        if (parsed.watchedIds && typeof parsed.watchedIds === 'object') {
+          onWatchedChange(parsed.watchedIds);
+        }
+        showNotice('Backup restored');
+      } catch {
+        showNotice('Invalid backup JSON file');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleImportCollectionsFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '[]'));
+        const list = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed.collections)
+          ? parsed.collections
+          : [];
+        if (list.length === 0) {
+          showNotice('No collections found in file');
+          return;
+        }
+        const imported: CollectionFolder[] = list
+          .filter((c: { name?: string }) => c && typeof c.name === 'string')
+          .map((c: Partial<CollectionFolder>, idx: number) => ({
+            id: c.id || `imp_${Date.now()}_${idx}`,
+            name: c.name!.trim(),
+            items: Array.isArray(c.items) ? c.items : [],
+            createdAt: typeof c.createdAt === 'number' ? c.createdAt : Date.now(),
+            showOnHome: c.showOnHome ?? true,
+          }));
+        if (imported.length === 0) {
+          showNotice('No valid collections found');
+          return;
+        }
+        onCollectionsChange([...imported, ...collections]);
+        showNotice(`Imported ${imported.length} collection${imported.length === 1 ? '' : 's'}`);
+      } catch {
+        showNotice('Could not read collections file');
+      }
+    };
+    reader.readAsText(file);
   };
 
   const removeProgressEntry = (videoId: string) => {
@@ -1103,9 +1706,141 @@ export function MobilePreview({
     !selectedPreview &&
     (Boolean(activeHero) || addons.length === 0);
 
+  const effectiveTheme =
+    layoutPrefs.themeMode === 'dark'
+      ? 'dark'
+      : layoutPrefs.themeMode === 'light'
+      ? 'light'
+      : layoutPrefs.themeMode === 'amoled'
+      ? 'amoled'
+      : layoutPrefs.themeMode === 'material'
+      ? 'material'
+      : layoutPrefs.hostTheme || 'youtube';
+
+  const isMaterial = effectiveTheme === 'material';
+  const isDarkPreview =
+    effectiveTheme === 'material'
+      ? typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+      : effectiveTheme !== 'light' &&
+        !(
+          effectiveTheme === 'youtube' &&
+          typeof document !== 'undefined' &&
+          !document.documentElement.classList.contains('dark')
+        );
+
+  const settingsHeaderTitle = (page: SettingsPage | null): string => {
+    switch (page) {
+      case 'appearance':
+        return 'Appearance';
+      case 'home':
+        return 'Home & Layout';
+      case 'addons':
+        return 'Addons & Sources';
+      case 'playback':
+        return 'Playback & Player';
+      case 'languages':
+        return 'Audio & Subtitles';
+      case 'data':
+        return 'Data & Storage';
+      default:
+        return 'Settings';
+    }
+  };
+
+  const editableHomeRows = useMemo(() => {
+    const base: Array<{
+      key: string;
+      title: string;
+      subtitle: string;
+      isContinue?: boolean;
+      isCollection?: boolean;
+      collectionId?: string;
+    }> = [
+      {
+        key: '__continue__',
+        title: 'Continue Watching',
+        subtitle: `Built-in · ${progressList.length} in progress`,
+        isContinue: true,
+      },
+    ];
+    for (const col of collections) {
+      if (col.showOnHome !== false && !removedHomeRows[`col:${col.id}`]) {
+        base.push({
+          key: `col:${col.id}`,
+          title: col.name,
+          subtitle: `Collection · ${col.items.length} title${col.items.length === 1 ? '' : 's'}`,
+          isCollection: true,
+          collectionId: col.id,
+        });
+      }
+    }
+    for (const addon of enabledAddons) {
+      for (const cat of addon.manifest.catalogs ?? []) {
+        const key = `${addon.manifest.id}:${cat.type}:${cat.id}`;
+        if (!removedHomeRows[key]) {
+          base.push({
+            key,
+            title: cat.name || cat.id,
+            subtitle: `${addon.manifest.name} · ${cat.type === 'series' ? 'Series' : 'Movies'}`,
+          });
+        }
+      }
+    }
+    if (homeRowOrder.length === 0) return base;
+    const rank = new Map(homeRowOrder.map((k, idx) => [k, idx]));
+    return [...base].sort((a, b) => {
+      const ra = rank.has(a.key) ? rank.get(a.key)! : 9999;
+      const rb = rank.has(b.key) ? rank.get(b.key)! : 9999;
+      return ra - rb;
+    });
+  }, [progressList.length, collections, enabledAddons, removedHomeRows, homeRowOrder]);
+
+  const moveHomeRow = (fromIdx: number, toIdx: number) => {
+    const keys = editableHomeRows.map((r) => r.key);
+    if (fromIdx < 0 || fromIdx >= keys.length) return;
+    const clampedTo = Math.max(0, Math.min(keys.length - 1, toIdx));
+    if (fromIdx === clampedTo) return;
+    const [moved] = keys.splice(fromIdx, 1);
+    keys.splice(clampedTo, 0, moved);
+    setHomeRowOrder(keys);
+  };
+
+  const cacheStats = useMemo(() => {
+    void cacheClearedAt;
+    let totalBytes = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        const v = localStorage.getItem(k) || '';
+        if (k.includes('tubestream') || k.includes('nuvio') || k.includes('catalog')) {
+          totalBytes += (k.length + v.length) * 2;
+        }
+      }
+    } catch {
+      // Ignore storage access errors in private mode.
+    }
+    const mb = totalBytes / (1024 * 1024);
+    const catalogCount = catalogRows.length;
+    const posterCount = catalogRows.reduce((acc, r) => acc + r.items.length, 0);
+    return {
+      summary: mb < 0.05 ? `${Math.max(1, Math.round(totalBytes / 1024))} KB` : `${mb.toFixed(1)} MB`,
+      posters: `${posterCount} cached posters in session`,
+      catalogs: `${catalogCount} catalog${catalogCount === 1 ? '' : 's'} · ${Math.max(1, Math.round(totalBytes / 1024))} KB stored`,
+    };
+  }, [catalogRows, cacheClearedAt]);
+
+  const openSettingsPage = (page: SettingsPage | null) => {
+    setSettingsPage(page);
+    setConfirmAction(null);
+    setPendingDeleteRow(null);
+    setEditingRowKey(null);
+    setLanguagePicker(null);
+    if (bodyScrollRef.current) bodyScrollRef.current.scrollTop = 0;
+  };
+
   return (
     <div
-      data-yt-theme={layoutPrefs.hostTheme || 'youtube'}
+      data-yt-theme={effectiveTheme}
       className="relative mx-auto w-full max-w-[390px] rounded-[36px] border-[8px] border-neutral-900 dark:border-[#242424] bg-[var(--yt-bg)] text-[var(--yt-text)] shadow-2xl overflow-hidden flex flex-col h-[780px] transition-colors"
     >
       {/* Android 12 Status Bar */}
@@ -1163,7 +1898,7 @@ export function MobilePreview({
               <button
                 onClick={openSearchTab}
                 aria-label="Search"
-                className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-[var(--yt-surface)] transition-colors"
+                className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-[var(--yt-surface)] transition-[background-color,transform] duration-150 active:scale-95"
               >
                 <Search className="h-4.5 w-4.5" />
               </button>
@@ -1171,9 +1906,9 @@ export function MobilePreview({
           </div>
         ) : (
           <div
-            className={`h-12 px-3 flex items-center justify-between gap-2 shrink-0 z-30 ${
+            className={`h-12 px-2.5 flex items-center justify-between gap-2 shrink-0 z-30 ${
               isNuvioFullHero
-                ? 'absolute top-7 inset-x-0 bg-gradient-to-b from-black/55 to-transparent text-white'
+                ? 'absolute top-7 inset-x-0 bg-gradient-to-b from-black/62 via-black/28 to-transparent text-white'
                 : 'border-b border-[var(--yt-border)] bg-[var(--yt-bg)]'
             }`}
           >
@@ -1189,16 +1924,21 @@ export function MobilePreview({
                     setSearchSubmitted(false);
                     setSearchResults([]);
                     setSearchErrors([]);
+                  } else if (stremioTab === 'settings' && settingsPage) {
+                    openSettingsPage(null);
                   } else {
                     setHostView('youtube-home');
                   }
                 }}
                 aria-label={
-                  selectedPreview || (stremioTab === 'library' && activeCollection) || (stremioTab === 'search' && searchSubmitted)
+                  selectedPreview ||
+                  (stremioTab === 'library' && activeCollection) ||
+                  (stremioTab === 'search' && searchSubmitted) ||
+                  (stremioTab === 'settings' && settingsPage)
                     ? 'Back'
                     : 'Back to YouTube'
                 }
-                className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors shrink-0 ${
+                className={`h-9 w-9 rounded-full flex items-center justify-center transition-[background-color,transform] duration-150 active:scale-95 shrink-0 ${
                   isNuvioFullHero
                     ? 'hover:bg-white/15'
                     : 'hover:bg-neutral-100 dark:hover:bg-white/10'
@@ -1206,7 +1946,7 @@ export function MobilePreview({
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
-              <span className="font-display text-[15px] font-bold tracking-tight truncate">
+              <span className="font-display text-[15px] font-bold tracking-[-0.02em] truncate">
                 {selectedPreview
                   ? selectedPreview.name
                   : stremioTab === 'home'
@@ -1217,7 +1957,7 @@ export function MobilePreview({
                   ? activeCollection
                     ? activeCollection.name
                     : 'Library'
-                  : 'Settings'}
+                  : settingsHeaderTitle(settingsPage)}
               </span>
             </div>
           </div>
@@ -1270,7 +2010,7 @@ export function MobilePreview({
                     setHostView('stremio');
                     setStremioTab('home');
                   }}
-                  className="h-9 px-3.5 rounded-lg bg-[var(--yt-accent)] hover:bg-[#E0002D] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                  className="h-9 px-3.5 rounded-lg bg-[var(--yt-accent)] hover:opacity-90 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-[background-color,opacity]"
                 >
                   Open TubeStream Home
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -1329,20 +2069,26 @@ export function MobilePreview({
           {/* NUVIOMOBILE-ENHANCED HOME / STREMIO SECTION */}
           {hostView === 'stremio' && !selectedPreview && (
             <div className="pb-4">
-              {/* HOME TAB — compact, minimal streaming homepage */}
+              {/* HOME TAB — Cinema Contrast streaming homepage */}
               {stremioTab === 'home' && (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   {/* COMPACT HERO */}
                   {activeHero && (
-                    <div className="relative h-[304px] w-full overflow-hidden bg-[var(--yt-bg)]">
+                    <div className="relative h-[312px] w-full overflow-hidden bg-[var(--yt-bg)]">
                       <PosterImage
                         src={activeHero.background || activeHero.poster}
                         alt={activeHero.name}
-                        className="w-full h-full object-center transition-transform duration-700"
+                        className="w-full h-full object-center"
                       />
 
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/35" />
-                      <div className="absolute bottom-0 inset-x-0 h-5 bg-gradient-to-t from-[var(--yt-bg)] to-transparent pointer-events-none" />
+                      {/* Measured multi-stop linear scrim (zero blur cost) */}
+                      <div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{
+                          background:
+                            'linear-gradient(to top, var(--yt-bg) 0%, rgba(10,10,12,0.86) 24%, rgba(10,10,12,0.44) 52%, rgba(10,10,12,0.16) 78%, rgba(10,10,12,0.36) 100%)',
+                        }}
+                      />
 
                       <div className="absolute bottom-0 inset-x-0 px-4 pb-3.5 space-y-1.5 z-20 text-white">
                         {activeHero.logo ? (
@@ -1350,31 +2096,31 @@ export function MobilePreview({
                             src={activeHero.logo}
                             alt={activeHero.name}
                             referrerPolicy="no-referrer"
-                            className="max-h-9 max-w-[180px] object-contain object-left"
+                            className="max-h-10 max-w-[186px] object-contain object-left"
                           />
                         ) : (
-                          <h2 className="font-display text-[22px] font-bold leading-tight tracking-tight truncate">
+                          <h2 className="font-display text-[23px] font-bold leading-[1.12] tracking-[-0.025em] truncate">
                             {activeHero.name}
                           </h2>
                         )}
 
-                        <p className="text-[11px] text-white/75 tabular-nums truncate">
+                        <p className="text-[11.5px] font-medium text-white/78 tabular-nums truncate">
                           {[
                             activeHero.type === 'series' ? 'Series' : 'Movie',
                             extractYear(activeHero.releaseInfo, activeHero.year),
-                            activeHero.imdbRating ? String(activeHero.imdbRating) : '',
+                            activeHero.imdbRating ? `IMDb ${activeHero.imdbRating}` : '',
                           ]
                             .filter(Boolean)
                             .join(' · ')}
                         </p>
 
-                        <div className="flex items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center justify-between gap-2 pt-1.5">
                           <div className="flex items-center gap-2">
                             {addons.length === 0 ? (
                               <button
                                 onClick={() => installAddon(PUBLIC_SUGGESTED_ADDONS[0].url)}
                                 disabled={installingAddon}
-                                className="h-8 px-3.5 rounded-lg bg-white text-[#0F0F0F] hover:bg-white/90 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-opacity disabled:opacity-70 whitespace-nowrap"
+                                className="m3-pill h-9 px-4 rounded-[8px] bg-white text-[#0F0F12] hover:bg-white/92 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 active:scale-[0.96] disabled:opacity-70 whitespace-nowrap"
                               >
                                 {installingAddon ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1386,7 +2132,7 @@ export function MobilePreview({
                             ) : (
                               <button
                                 onClick={() => openDetails(activeHero, true)}
-                                className="h-8 px-4 rounded-lg bg-white text-[#0F0F0F] hover:bg-white/90 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-opacity whitespace-nowrap"
+                                className="m3-pill h-9 px-4.5 rounded-[8px] bg-white text-[#0F0F12] hover:bg-white/92 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 active:scale-[0.96] whitespace-nowrap"
                               >
                                 <Play className="h-3 w-3 fill-current" />
                                 Watch
@@ -1404,10 +2150,10 @@ export function MobilePreview({
                                   ? 'Remove from library'
                                   : 'Save to library'
                               }
-                              className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+                              className={`m3-pill h-9 w-9 rounded-[8px] flex items-center justify-center transition-[background-color,transform] duration-150 active:scale-[0.95] shrink-0 ${
                                 addons.length > 0 && isHeroSaved
                                   ? 'bg-[var(--yt-accent)] text-white'
-                                  : 'bg-white/15 hover:bg-white/25 text-white'
+                                  : 'bg-white/16 hover:bg-white/24 text-white border border-white/15'
                               }`}
                             >
                               {addons.length === 0 ? (
@@ -1419,14 +2165,14 @@ export function MobilePreview({
                           </div>
 
                           {heroItems.length > 1 && (
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5">
                               {heroItems.map((slide, idx) => (
                                 <button
                                   key={`${slide.type}:${slide.id}`}
                                   onClick={() => setHeroIndex(idx)}
                                   aria-label={`Slide ${idx + 1}`}
-                                  className={`h-1 rounded-full transition-all ${
-                                    idx === heroIndex ? 'w-3.5 bg-white' : 'w-1 bg-white/35'
+                                  className={`h-1 rounded-full transition-[width,background-color] duration-150 ${
+                                    idx === heroIndex ? 'w-4 bg-white' : 'w-1.5 bg-white/35'
                                   }`}
                                 />
                               ))}
@@ -1459,9 +2205,9 @@ export function MobilePreview({
 
                   {/* Minimal Preview Rows (when no addons are connected yet) */}
                   {addons.length === 0 && (
-                    <div className="space-y-4">
+                    <div className="space-y-5">
                       <div className="space-y-2">
-                        <h3 className="px-3.5 text-[13px] font-semibold tracking-tight">
+                        <h3 className="px-3.5 text-[13.5px] font-bold tracking-[-0.015em]">
                           Trending today
                         </h3>
                         <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-3.5 snap-x snap-mandatory">
@@ -1469,13 +2215,13 @@ export function MobilePreview({
                             <button
                               key={`tr-${item.id}`}
                               onClick={() => installAddon(PUBLIC_SUGGESTED_ADDONS[0].url)}
-                              className={`${posterCardWidth} shrink-0 text-left space-y-1 group snap-start`}
+                              className={`${posterCardWidth} shrink-0 text-left space-y-1.5 group snap-start active:scale-[0.97] transition-transform duration-150`}
                             >
-                              <div className="aspect-[2/3] rounded-lg overflow-hidden bg-[var(--yt-surface)]">
+                              <div className="m3-poster aspect-[2/3] rounded-[10px] overflow-hidden bg-[var(--yt-surface)]">
                                 <PosterImage
                                   src={item.poster}
                                   alt={item.name}
-                                  className="w-full h-full group-hover:scale-[1.03] transition-transform duration-200"
+                                  className="w-full h-full group-hover:scale-[1.03] transition-transform duration-150"
                                 />
                               </div>
                               {(layoutPrefs.showPosterTitles ?? true) && (
@@ -1487,7 +2233,7 @@ export function MobilePreview({
                       </div>
 
                       <div className="space-y-2">
-                        <h3 className="px-3.5 text-[13px] font-semibold tracking-tight">
+                        <h3 className="px-3.5 text-[13.5px] font-bold tracking-[-0.015em]">
                           Popular series
                         </h3>
                         <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-3.5 snap-x snap-mandatory">
@@ -1500,13 +2246,13 @@ export function MobilePreview({
                             <button
                               key={`ser-${item.id}`}
                               onClick={() => installAddon(PUBLIC_SUGGESTED_ADDONS[0].url)}
-                              className={`${posterCardWidth} shrink-0 text-left space-y-1 group snap-start`}
+                              className={`${posterCardWidth} shrink-0 text-left space-y-1.5 group snap-start active:scale-[0.97] transition-transform duration-150`}
                             >
-                              <div className="aspect-[2/3] rounded-lg overflow-hidden bg-[var(--yt-surface)]">
+                              <div className="m3-poster aspect-[2/3] rounded-[10px] overflow-hidden bg-[var(--yt-surface)]">
                                 <PosterImage
                                   src={item.poster}
                                   alt={item.name}
-                                  className="w-full h-full group-hover:scale-[1.03] transition-transform duration-200"
+                                  className="w-full h-full group-hover:scale-[1.03] transition-transform duration-150"
                                 />
                               </div>
                               {(layoutPrefs.showPosterTitles ?? true) && (
@@ -1544,19 +2290,19 @@ export function MobilePreview({
                       : row.items;
                     return (
                       <div key={row.key} className="space-y-2">
-                        <h3 className="px-3.5 text-[13px] font-semibold tracking-tight truncate">
+                        <h3 className="px-3.5 text-[13.5px] font-bold tracking-[-0.015em] truncate">
                           {row.title}
                         </h3>
 
                         {row.error ? (
-                          <div className="mx-3.5 p-2.5 rounded-lg bg-[var(--yt-surface)] text-[11px] text-[#FF4E45] flex items-center justify-between gap-2">
+                          <div className="mx-3.5 p-2.5 rounded-[10px] bg-[var(--yt-surface)] text-[11px] text-[#FF4E45] flex items-center justify-between gap-2">
                             <span className="flex items-start gap-2 min-w-0">
                               <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                               <span className="truncate">{row.error}</span>
                             </span>
                             <button
                               onClick={() => retryCatalogRow(row.key)}
-                              className="px-2 py-1 rounded bg-[var(--yt-surface-2)] text-[var(--yt-text)] font-medium shrink-0 hover:bg-white/15"
+                              className="px-2.5 py-1 rounded-[8px] bg-[var(--yt-surface-2)] text-[var(--yt-text)] font-medium shrink-0 hover:bg-white/15 active:scale-95 transition-transform duration-150"
                             >
                               Retry
                             </button>
@@ -1567,13 +2313,13 @@ export function MobilePreview({
                               <button
                                 key={`${item.type}:${item.id}`}
                                 onClick={() => openDetails(item)}
-                                className="text-left space-y-1 group"
+                                className="text-left space-y-1.5 group active:scale-[0.97] transition-transform duration-150"
                               >
-                                <div className="aspect-[2/3] rounded-lg overflow-hidden bg-[var(--yt-surface)]">
+                                <div className="m3-poster aspect-[2/3] rounded-[10px] overflow-hidden bg-[var(--yt-surface)]">
                                   <PosterImage
                                     src={item.poster}
                                     alt={item.name}
-                                    className="w-full h-full group-hover:scale-[1.03] transition-transform duration-200"
+                                    className="w-full h-full group-hover:scale-[1.03] transition-transform duration-150"
                                   />
                                 </div>
                                 {(layoutPrefs.showPosterTitles ?? true) && (
@@ -1588,13 +2334,13 @@ export function MobilePreview({
                               <button
                                 key={`${item.type}:${item.id}`}
                                 onClick={() => openDetails(item)}
-                                className={`${posterCardWidth} shrink-0 text-left space-y-1 group snap-start`}
+                                className={`${posterCardWidth} shrink-0 text-left space-y-1.5 group snap-start active:scale-[0.97] transition-transform duration-150`}
                               >
-                                <div className="aspect-[2/3] rounded-lg overflow-hidden bg-[var(--yt-surface)]">
+                                <div className="m3-poster aspect-[2/3] rounded-[10px] overflow-hidden bg-[var(--yt-surface)]">
                                   <PosterImage
                                     src={item.poster}
                                     alt={item.name}
-                                    className="w-full h-full group-hover:scale-[1.03] transition-transform duration-200"
+                                    className="w-full h-full group-hover:scale-[1.03] transition-transform duration-150"
                                   />
                                 </div>
                                 {(layoutPrefs.showPosterTitles ?? true) && (
@@ -1613,7 +2359,7 @@ export function MobilePreview({
                     .filter((c) => c.showOnHome && c.items.length > 0)
                     .map((col) => (
                       <div key={`home-col-${col.id}`} className="space-y-2">
-                        <h3 className="px-3.5 text-[13px] font-semibold tracking-tight truncate">
+                        <h3 className="px-3.5 text-[13.5px] font-bold tracking-[-0.015em] truncate">
                           {col.name}
                         </h3>
                         <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-3.5 snap-x snap-mandatory">
@@ -1630,13 +2376,13 @@ export function MobilePreview({
                                   imdbRating: item.imdbRating,
                                 })
                               }
-                              className="w-[98px] shrink-0 text-left space-y-1 group snap-start"
+                              className="w-[98px] shrink-0 text-left space-y-1.5 group snap-start active:scale-[0.97] transition-transform duration-150"
                             >
-                              <div className="aspect-[2/3] rounded-lg overflow-hidden bg-[var(--yt-surface)]">
+                              <div className="m3-poster aspect-[2/3] rounded-[10px] overflow-hidden bg-[var(--yt-surface)]">
                                 <PosterImage
                                   src={item.poster}
                                   alt={item.name}
-                                  className="w-full h-full group-hover:scale-[1.03] transition-transform duration-200"
+                                  className="w-full h-full group-hover:scale-[1.03] transition-transform duration-150"
                                 />
                               </div>
                               {(layoutPrefs.showPosterTitles ?? true) && (
@@ -1693,7 +2439,7 @@ export function MobilePreview({
                     <button
                       type="submit"
                       disabled={searchLoading}
-                      className="h-9 px-3 rounded-lg bg-[var(--yt-accent)] hover:bg-[#E0002D] text-white text-xs font-medium shrink-0 disabled:opacity-60"
+                      className="h-9 px-3 rounded-lg bg-[var(--yt-accent)] hover:opacity-90 text-white text-xs font-medium shrink-0 disabled:opacity-60"
                     >
                       {searchLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Go'}
                     </button>
@@ -1925,7 +2671,7 @@ export function MobilePreview({
                         <button
                           onClick={() => installAddon(PUBLIC_SUGGESTED_ADDONS[0].url)}
                           disabled={installingAddon}
-                          className="w-full h-9 rounded-lg bg-[var(--yt-accent)] hover:bg-[#E0002D] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          className="w-full h-9 rounded-lg bg-[var(--yt-accent)] hover:opacity-90 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
                         >
                           {installingAddon ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2092,7 +2838,7 @@ export function MobilePreview({
                     {/* Top Row: Continue watching (live progress, or layout preview before addons connect) */}
                     {(progressList.length > 0 || addons.length === 0) && (
                       <div className="space-y-2">
-                        <h3 className="px-3.5 text-[13px] font-semibold tracking-tight">
+                        <h3 className="px-3.5 text-[13.5px] font-bold tracking-[-0.015em]">
                           Continue watching
                         </h3>
                         <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-3.5 snap-x snap-mandatory">
@@ -2105,26 +2851,34 @@ export function MobilePreview({
                                 return (
                                   <div
                                     key={entry.videoId}
-                                    className="relative w-[152px] shrink-0 space-y-1 group snap-start"
+                                    className="relative w-[154px] shrink-0 space-y-1.5 group snap-start"
                                   >
                                     <button
                                       onClick={() =>
-                                        openDetails({
-                                          id: entry.metaId,
-                                          type: entry.type,
-                                          name: entry.name,
-                                          poster: entry.poster,
-                                        })
+                                        openDetails(
+                                          {
+                                            id: entry.metaId,
+                                            type: entry.type,
+                                            name: entry.name,
+                                            poster: entry.poster,
+                                          },
+                                          false,
+                                          {
+                                            fromContinueWatching: true,
+                                            resumeVideoId: entry.videoId,
+                                            resumeLabel: entry.episodeLabel,
+                                          }
+                                        )
                                       }
-                                      className="w-full text-left space-y-1"
+                                      className="w-full text-left space-y-1.5 active:scale-[0.97] transition-transform duration-150"
                                     >
-                                      <div className="relative aspect-video rounded-lg overflow-hidden bg-neutral-900">
+                                      <div className="m3-poster relative aspect-video rounded-[10px] overflow-hidden bg-[var(--yt-surface)]">
                                         <PosterImage
                                           src={entry.poster}
                                           alt={entry.name}
-                                          className="w-full h-full object-center group-hover:scale-[1.03] transition-transform duration-200"
+                                          className="w-full h-full object-center group-hover:scale-[1.03] transition-transform duration-150"
                                         />
-                                        <div className="absolute bottom-0 inset-x-0 h-[2px] bg-white/25">
+                                        <div className="absolute bottom-0 inset-x-0 h-[2.5px] bg-white/22">
                                           <div className="h-full bg-[var(--yt-accent)]" style={{ width: `${pct}%` }} />
                                         </div>
                                       </div>
@@ -2133,7 +2887,7 @@ export function MobilePreview({
                                     <button
                                       onClick={() => removeProgressEntry(entry.videoId)}
                                       aria-label={`Remove ${entry.name} from Continue Watching`}
-                                      className="absolute top-1 right-1 h-5 w-5 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-[var(--yt-accent)] transition-colors"
+                                      className="absolute top-1 right-1 h-5.5 w-5.5 rounded-full bg-black/72 text-white flex items-center justify-center hover:bg-[var(--yt-accent)] transition-[background-color,transform] duration-150 active:scale-90"
                                     >
                                       <X className="h-3 w-3" />
                                     </button>
@@ -2144,15 +2898,15 @@ export function MobilePreview({
                                 <button
                                   key={`cw-${item.id}`}
                                   onClick={() => installAddon(PUBLIC_SUGGESTED_ADDONS[0].url)}
-                                  className="w-[152px] shrink-0 text-left space-y-1 group snap-start"
+                                  className="w-[154px] shrink-0 text-left space-y-1.5 group snap-start active:scale-[0.97] transition-transform duration-150"
                                 >
-                                  <div className="relative aspect-video rounded-lg overflow-hidden bg-neutral-900">
+                                  <div className="m3-poster relative aspect-video rounded-[10px] overflow-hidden bg-[var(--yt-surface)]">
                                     <PosterImage
                                       src={item.background || item.poster}
                                       alt={item.name}
-                                      className="w-full h-full object-center group-hover:scale-[1.03] transition-transform duration-200"
+                                      className="w-full h-full object-center group-hover:scale-[1.03] transition-transform duration-150"
                                     />
-                                    <div className="absolute bottom-0 inset-x-0 h-[2px] bg-white/25">
+                                    <div className="absolute bottom-0 inset-x-0 h-[2.5px] bg-white/22">
                                       <div
                                         className="h-full bg-[var(--yt-accent)]"
                                         style={{ width: `${item.progressPct ?? 45}%` }}
@@ -2222,7 +2976,7 @@ export function MobilePreview({
                               {dl.status !== 'completed' && (
                                 <div className="h-1.5 rounded-full bg-[var(--yt-border)] overflow-hidden">
                                   <div
-                                    className="h-full bg-[var(--yt-accent)] transition-all"
+                                    className="h-full bg-[var(--yt-accent)] transition-[width] duration-150"
                                     style={{ width: `${Math.max(4, dl.pct)}%` }}
                                   />
                                 </div>
@@ -2448,491 +3202,1331 @@ export function MobilePreview({
                 )
               )}
 
-              {/* SETTINGS TAB (Appearance, Home layout, Playback & Subtitles, Addons, Data) */}
+              {/* SETTINGS TAB — Android-matched Overview + 6 sub-pages */}
               {stremioTab === 'settings' && (
-                <div className="p-3.5 space-y-4">
-                  {/* Appearance */}
-                  <div className="space-y-2.5">
-                    <h3 className="text-[12.5px] font-semibold tracking-tight">Appearance</h3>
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] text-[var(--yt-muted)]">
-                        YouTube theme (Morphe sync)
-                      </p>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {(
-                          [
-                            { id: 'youtube', label: 'YouTube' },
-                            { id: 'amoled', label: 'AMOLED' },
-                            { id: 'material-you', label: 'Material' },
-                            { id: 'catppuccin', label: 'Mocha' },
-                          ] as const
-                        ).map((preset) => (
-                          <button
-                            key={preset.id}
-                            onClick={() => setLayoutPrefs((p) => ({ ...p, hostTheme: preset.id }))}
-                            className={`h-8 rounded-lg text-[11px] font-medium transition-colors ${
-                              (layoutPrefs.hostTheme || 'youtube') === preset.id
-                                ? 'bg-[var(--yt-accent)] text-white'
-                                : 'bg-[var(--yt-surface)] text-[var(--yt-text)]'
-                            }`}
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                <div className="p-3.5 pb-6 space-y-2.5">
+                  <input
+                    ref={importBackupInputRef}
+                    type="file"
+                    accept="application/json"
+                    className="hidden"
+                    onChange={handleImportBackupFile}
+                  />
+                  <input
+                    ref={importCollectionsInputRef}
+                    type="file"
+                    accept="application/json"
+                    className="hidden"
+                    onChange={handleImportCollectionsFile}
+                  />
 
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs">Poster size</span>
-                      <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--yt-surface)]">
-                        {(
-                          [
-                            { id: 'compact', label: 'Compact' },
-                            { id: 'normal', label: 'Normal' },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.id}
-                            onClick={() => setLayoutPrefs((p) => ({ ...p, posterSize: opt.id }))}
-                            className={`h-6.5 px-2.5 rounded-md text-[11px] font-medium transition-colors ${
-                              (layoutPrefs.posterSize || 'normal') === opt.id
-                                ? 'bg-[var(--yt-accent)] text-white'
-                                : 'text-[var(--yt-muted)]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
+                  {settingsNotice && (
+                    <div className="px-3 py-2 rounded-[10px] border border-[var(--yt-accent)]/35 bg-[var(--yt-accent)]/10 text-[11px] font-semibold text-[var(--yt-accent)]">
+                      {settingsNotice}
                     </div>
+                  )}
 
-                    <div className="space-y-2 pt-0.5 text-xs">
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Show poster titles</span>
-                        <input
-                          type="checkbox"
-                          checked={layoutPrefs.showPosterTitles ?? true}
-                          onChange={(e) =>
-                            setLayoutPrefs((p) => ({ ...p, showPosterTitles: e.target.checked }))
-                          }
-                          className="accent-[var(--yt-accent)] h-4 w-4"
-                        />
-                      </label>
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Show poster year</span>
-                        <input
-                          type="checkbox"
-                          checked={layoutPrefs.showPosterYear ?? true}
-                          onChange={(e) =>
-                            setLayoutPrefs((p) => ({ ...p, showPosterYear: e.target.checked }))
-                          }
-                          className="accent-[var(--yt-accent)] h-4 w-4"
-                        />
-                      </label>
-                    </div>
-                  </div>
+                  {/* ROOT OVERVIEW */}
+                  {settingsPage === null && (() => {
+                    const catalogRowsOnly = editableHomeRows.filter((r) => !r.isContinue);
+                    const visibleCatalogCount = catalogRowsOnly.filter(
+                      (r) => !hiddenHomeRows[r.key]
+                    ).length;
+                    const totalCatalogCount = catalogRowsOnly.length;
 
-                  {/* Home & Layout */}
-                  <div className="space-y-2.5 pt-3 border-t border-[var(--yt-border)]">
-                    <h3 className="text-[12.5px] font-semibold tracking-tight">Home & Layout</h3>
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] text-[var(--yt-muted)]">Shelf rows per catalog</p>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {([1, 2, 3, 4] as const).map((n) => (
-                          <button
-                            key={n}
-                            onClick={() => setLayoutPrefs((p) => ({ ...p, shelfRows: n }))}
-                            className={`h-8 rounded-lg text-[11px] font-medium tabular-nums transition-colors ${
-                              layoutPrefs.shelfRows === n
-                                ? 'bg-[var(--yt-accent)] text-white'
-                                : 'bg-[var(--yt-surface)] text-[var(--yt-text)]'
-                            }`}
-                          >
-                            {n} row{n === 1 ? '' : 's'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="space-y-2 pt-0.5 text-xs">
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Auto-rotate hero</span>
-                        <input
-                          type="checkbox"
-                          checked={layoutPrefs.autoRotateHero ?? true}
-                          onChange={(e) =>
-                            setLayoutPrefs((p) => ({ ...p, autoRotateHero: e.target.checked }))
-                          }
-                          className="accent-[var(--yt-accent)] h-4 w-4"
-                        />
-                      </label>
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Hide watched titles</span>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(layoutPrefs.hideWatched)}
-                          onChange={(e) =>
-                            setLayoutPrefs((p) => ({ ...p, hideWatched: e.target.checked }))
-                          }
-                          className="accent-[var(--yt-accent)] h-4 w-4"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Playback */}
-                  <div className="space-y-2.5 pt-3 border-t border-[var(--yt-border)]">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-[12.5px] font-semibold tracking-tight">Playback</h3>
-                      <button
-                        onClick={() => setShowPlayerDemo(true)}
-                        className="h-7 px-2.5 rounded-lg bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] border border-[var(--yt-border)] text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors"
-                      >
-                        <Play className="h-3 w-3 fill-current" />
-                        Preview ExoPlayer
-                      </button>
-                    </div>
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] text-[var(--yt-muted)]">Stream sorting</p>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(
-                          [
-                            { id: 'quality', label: 'Quality' },
-                            { id: 'size', label: 'Smallest' },
-                            { id: 'addon', label: 'Addon order' },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.id}
-                            onClick={() => setLayoutPrefs((p) => ({ ...p, streamSort: opt.id }))}
-                            className={`h-7.5 rounded-lg text-[10.5px] font-medium transition-colors ${
-                              (layoutPrefs.streamSort || 'quality') === opt.id
-                                ? 'bg-[var(--yt-accent)] text-white'
-                                : 'bg-[var(--yt-surface)] text-[var(--yt-text)]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] text-[var(--yt-muted)]">Double-tap seek</p>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {([5, 10, 15, 30] as const).map((sec) => (
-                          <button
-                            key={sec}
-                            onClick={() => setLayoutPrefs((p) => ({ ...p, doubleTapSeekSec: sec }))}
-                            className={`h-7 rounded-lg text-[10.5px] font-medium tabular-nums transition-colors ${
-                              (layoutPrefs.doubleTapSeekSec || 10) === sec
-                                ? 'bg-[var(--yt-accent)] text-white'
-                                : 'bg-[var(--yt-surface)] text-[var(--yt-text)]'
-                            }`}
-                          >
-                            {sec}s
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 text-xs">
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Auto-play next episode</span>
-                        <input
-                          type="checkbox"
-                          checked={layoutPrefs.autoplayNext ?? true}
-                          onChange={(e) =>
-                            setLayoutPrefs((p) => ({ ...p, autoplayNext: e.target.checked }))
-                          }
-                          className="accent-[var(--yt-accent)] h-4 w-4"
-                        />
-                      </label>
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Remember watch progress</span>
-                        <input
-                          type="checkbox"
-                          checked={layoutPrefs.rememberProgress ?? true}
-                          onChange={(e) =>
-                            setLayoutPrefs((p) => ({ ...p, rememberProgress: e.target.checked }))
-                          }
-                          className="accent-[var(--yt-accent)] h-4 w-4"
-                        />
-                      </label>
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Auto-open external player on error</span>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(layoutPrefs.autoExternalOnError)}
-                          onChange={(e) =>
-                            setLayoutPrefs((p) => ({ ...p, autoExternalOnError: e.target.checked }))
-                          }
-                          className="accent-[var(--yt-accent)] h-4 w-4"
-                        />
-                      </label>
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Wi-Fi only downloads</span>
-                        <input
-                          type="checkbox"
-                          checked={layoutPrefs.wifiOnlyDownloads ?? true}
-                          onChange={(e) =>
-                            setLayoutPrefs((p) => ({ ...p, wifiOnlyDownloads: e.target.checked }))
-                          }
-                          className="accent-[var(--yt-accent)] h-4 w-4"
-                        />
-                      </label>
-                    </div>
-                    <p className="text-[10.5px] text-[var(--yt-muted)]">
-                      Subtitles (size & sync), playback speed, screen lock, and swipe controls live inside the player overlay.
-                    </p>
-                  </div>
-
-                  {/* Addons */}
-                  <div className="space-y-2.5 pt-3 border-t border-[var(--yt-border)]">
-                    <h3 className="text-[12.5px] font-semibold tracking-tight">Addons & Sources</h3>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        installAddon(manifestInput);
-                      }}
-                      className="flex gap-2"
-                    >
-                      <input
-                        type="url"
-                        value={manifestInput}
-                        onChange={(e) => setManifestInput(e.target.value)}
-                        placeholder="https://.../manifest.json"
-                        className="flex-1 h-9 px-3 rounded-lg bg-[var(--yt-surface)] text-xs outline-none focus:ring-1 focus:ring-[var(--yt-accent)] font-mono"
-                      />
-                      <button
-                        type="submit"
-                        disabled={installingAddon || !manifestInput.trim()}
-                        className="h-9 px-3 rounded-lg bg-[var(--yt-accent)] hover:bg-[#E0002D] text-white text-xs font-medium shrink-0 disabled:opacity-50"
-                      >
-                        {installingAddon ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Add'}
-                      </button>
-                    </form>
-                    <p className="text-[11px] text-[var(--yt-muted)] leading-relaxed">
-                      Manifest links stay saved locally on your device. Cinemeta comes pre-installed once and can be removed anytime.
-                    </p>
-                    {addonInstallError && (
-                      <div className="p-2.5 rounded-lg bg-[var(--yt-accent)]/10 text-[#FF4E45] text-[11px] flex items-start gap-2">
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                        <span className="flex-1">{addonInstallError}</span>
-                        <button
-                          type="button"
-                          onClick={() => setAddonInstallError(null)}
-                          aria-label="Dismiss error"
-                          className="text-[#FF4E45] hover:opacity-80 shrink-0"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Installed List with enable/disable, reorder, and connection test */}
-                  <div className="space-y-2">
-                    <p className="text-[11px] font-medium text-[var(--yt-muted)]">
-                      Installed ({addons.length})
-                    </p>
-                    {addons.length === 0 && (
-                      <p className="text-xs text-[var(--yt-muted)] py-2">
-                        No addons installed yet.
-                      </p>
-                    )}
-                    {addons.map((addon, idx) => {
-                      const isEnabled = addon.enabled !== false;
-                      const isCopied = copiedAddonUrl === addon.manifestUrl;
-                      const testInfo = addonTestStatus[addon.manifestUrl];
-                      const resNames = (addon.manifest.resources ?? [])
-                        .map((r) => (typeof r === 'string' ? r : r.name))
-                        .slice(0, 4)
-                        .join(' · ');
-                      return (
+                    return (
+                      <>
+                        {/* Top gradient overview metrics card */}
                         <div
-                          key={addon.manifestUrl}
-                          className={`p-3 rounded-lg border border-[var(--yt-border)] space-y-2 ${
-                            isEnabled ? '' : 'opacity-60'
-                          }`}
+                          className="m3-overview rounded-[14px] border border-[var(--yt-border)] px-2.5 py-3.5 flex items-center"
+                          style={{
+                            background: isDarkPreview
+                              ? 'linear-gradient(90deg, #211216 0%, var(--yt-surface) 100%)'
+                              : 'linear-gradient(90deg, #FFF2F4 0%, var(--yt-surface) 100%)',
+                          }}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold truncate">
-                                {addon.manifest.name}{' '}
-                                <span className="font-normal text-[var(--yt-muted)]">
-                                  v{addon.manifest.version}
-                                </span>
-                              </p>
-                              <p className="text-[10px] text-[var(--yt-muted)] truncate">
-                                {resNames || 'catalog'}
-                                {!isEnabled ? ' · Disabled' : ''}
-                              </p>
-                            </div>
-                            <input
-                              type="checkbox"
-                              checked={isEnabled}
-                              aria-label={`Enable ${addon.manifest.name}`}
-                              onChange={() => toggleAddonEnabled(addon.manifestUrl)}
-                              className="accent-[var(--yt-accent)] h-4 w-4 shrink-0 mt-0.5 cursor-pointer"
-                            />
+                          <div className="flex-1 flex flex-col items-center justify-center">
+                            <span className="text-[16px] font-bold leading-none tabular-nums">
+                              {enabledAddons.length}
+                            </span>
+                            <span className="text-[11px] text-[var(--yt-muted)] mt-1 leading-none">
+                              Addons
+                            </span>
                           </div>
-                          <div className="flex items-center justify-between gap-1 pt-0.5">
-                            <div className="flex items-center gap-1">
+                          <div className="w-px h-7 bg-[var(--yt-border)]" />
+                          <div className="flex-1 flex flex-col items-center justify-center">
+                            <span className="text-[16px] font-bold leading-none tabular-nums">
+                              {library.length}
+                            </span>
+                            <span className="text-[11px] text-[var(--yt-muted)] mt-1 leading-none">
+                              Saved
+                            </span>
+                          </div>
+                          <div className="w-px h-7 bg-[var(--yt-border)]" />
+                          <div className="flex-1 flex flex-col items-center justify-center">
+                            <span className="text-[16px] font-bold leading-none tabular-nums">
+                              {cacheStats.summary}
+                            </span>
+                            <span className="text-[11px] text-[var(--yt-muted)] mt-1 leading-none">
+                              Cache
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Group 1: General */}
+                        <SettingsSectionHeader title="General" />
+                        <SettingsCard className="px-3 py-1">
+                          <SettingsNavRow
+                            glyph="◐"
+                            title="Appearance"
+                            subtitle="Theme and poster density"
+                            value={`${getThemeDisplayName(layoutPrefs.themeMode)} · ${
+                              layoutPrefs.posterSize === 'compact' ? 'Compact' : 'Standard'
+                            }`}
+                            isDark={isDarkPreview}
+                            onClick={() => openSettingsPage('appearance')}
+                          />
+                          <div className="h-px ml-[47px] bg-[var(--yt-border)]" />
+                          <SettingsNavRow
+                            glyph="⌂"
+                            title="Home & Layout"
+                            subtitle="Shelf rows, hero and catalog visibility"
+                            value={`${layoutPrefs.shelfRows} ${
+                              layoutPrefs.shelfRows === 1 ? 'row' : 'rows'
+                            }${
+                              totalCatalogCount > 0
+                                ? ` · ${visibleCatalogCount}/${totalCatalogCount}`
+                                : ''
+                            }`}
+                            isDark={isDarkPreview}
+                            onClick={() => openSettingsPage('home')}
+                          />
+                          <div className="h-px ml-[47px] bg-[var(--yt-border)]" />
+                          <SettingsNavRow
+                            glyph="⊞"
+                            title="Addons & Sources"
+                            subtitle="Install, reorder and test manifest links"
+                            value={`${enabledAddons.length} active`}
+                            isDark={isDarkPreview}
+                            onClick={() => openSettingsPage('addons')}
+                          />
+                        </SettingsCard>
+
+                        {/* Group 2: Playback */}
+                        <SettingsSectionHeader title="Playback" />
+                        <SettingsCard className="px-3 py-1">
+                          <SettingsNavRow
+                            glyph="▶"
+                            title="Playback & Player"
+                            subtitle="Instant play, stream sorting, seek step and buffering"
+                            value={`${layoutPrefs.instantPlayEnabled ? 'Instant · ' : ''}${getStreamSortDisplayName(
+                              layoutPrefs.streamSort
+                            )} · ${layoutPrefs.doubleTapSeekSec || 10}s`}
+                            isDark={isDarkPreview}
+                            onClick={() => openSettingsPage('playback')}
+                          />
+                          <div className="h-px ml-[47px] bg-[var(--yt-border)]" />
+                          <SettingsNavRow
+                            glyph="CC"
+                            title="Audio & Subtitles"
+                            subtitle="Languages, text size, color and preview"
+                            value={getLanguageLabel(layoutPrefs.subLang)}
+                            isDark={isDarkPreview}
+                            onClick={() => openSettingsPage('languages')}
+                          />
+                        </SettingsCard>
+
+                        {/* Group 3: Storage & Info */}
+                        <SettingsSectionHeader title="Storage & Info" />
+                        <SettingsCard className="px-3 py-1">
+                          <SettingsNavRow
+                            glyph="⛁"
+                            title="Data & Storage"
+                            subtitle="Backup, restore, cache cleanup and reset"
+                            value={cacheStats.summary}
+                            isDark={isDarkPreview}
+                            onClick={() => openSettingsPage('data')}
+                          />
+                        </SettingsCard>
+
+                        <p className="text-center text-[11px] text-[var(--yt-muted)] pt-3 pb-1">
+                          TubeStream for YouTube · Target YT 21.35.448
+                        </p>
+                      </>
+                    );
+                  })()}
+
+                  {/* SUB-PAGE 1: APPEARANCE */}
+                  {settingsPage === 'appearance' && (
+                    <>
+                      <SettingsSectionHeader title="Theme & Display" />
+                      <SettingsCard className="p-3 space-y-2.5">
+                        <div className="space-y-1.5">
+                          <p className="text-[13px] font-bold">Theme</p>
+                          <SettingsSegmentedRow
+                            wrap
+                            options={[
+                              { id: 'auto', label: 'Auto' },
+                              { id: 'dark', label: 'Dark' },
+                              { id: 'amoled', label: 'AMOLED' },
+                              { id: 'light', label: 'Light' },
+                              { id: 'material', label: 'Material' },
+                            ] as const}
+                            value={layoutPrefs.themeMode ?? 'auto'}
+                            onChange={(val) =>
+                              setLayoutPrefs((p) => ({
+                                ...p,
+                                themeMode: val,
+                                ...(val === 'amoled'
+                                  ? { hostTheme: 'amoled' }
+                                  : val === 'auto'
+                                  ? {}
+                                  : { hostTheme: 'youtube' }),
+                              }))
+                            }
+                          />
+                          <p className="text-[11px] text-[var(--yt-muted)] leading-snug pt-0.5">
+                            {layoutPrefs.themeMode === 'material'
+                              ? 'Material 3 cool tonal surfaces with Apple blue accent (follows Dark/Light mode).'
+                              : `Auto follows YouTube's active theme (currently detected: ${
+                                  isDarkPreview ? 'Dark' : 'Light'
+                                }).`}
+                          </p>
+                        </div>
+
+                        <div className="h-px bg-[var(--yt-border)]" />
+
+                        <div className="space-y-1.5">
+                          <p className="text-[13px] font-bold">Poster size</p>
+                          <SettingsSegmentedRow
+                            options={[
+                              { id: 'normal', label: 'Standard' },
+                              { id: 'compact', label: 'Compact' },
+                            ] as const}
+                            value={layoutPrefs.posterSize || 'normal'}
+                            onChange={(val) => setLayoutPrefs((p) => ({ ...p, posterSize: val }))}
+                          />
+                          <p className="text-[11px] text-[var(--yt-muted)] leading-snug pt-0.5">
+                            Compact fits more posters per shelf on smaller screens.
+                          </p>
+                        </div>
+
+                        <div className="h-px bg-[var(--yt-border)]" />
+
+                        <div>
+                          <SettingsToggleRow
+                            title="Show poster titles"
+                            subtitle="Display title text under each poster"
+                            checked={layoutPrefs.showPosterTitles ?? true}
+                            onChange={(v) =>
+                              setLayoutPrefs((p) => ({ ...p, showPosterTitles: v }))
+                            }
+                          />
+                          <div className="h-px bg-[var(--yt-border)]" />
+                          <SettingsToggleRow
+                            title="Show poster year"
+                            subtitle="Display release year under each poster"
+                            checked={layoutPrefs.showPosterYear ?? true}
+                            onChange={(v) =>
+                              setLayoutPrefs((p) => ({ ...p, showPosterYear: v }))
+                            }
+                          />
+                        </div>
+                      </SettingsCard>
+                    </>
+                  )}
+
+                  {/* SUB-PAGE 2: HOME & LAYOUT */}
+                  {settingsPage === 'home' && (
+                    <>
+                      <SettingsSectionHeader title="Layout" />
+                      <SettingsCard className="p-3 space-y-2.5">
+                        <div className="space-y-1.5">
+                          <p className="text-[13px] font-bold">Shelf rows per catalog</p>
+                          <SettingsSegmentedRow
+                            options={[
+                              { id: 1, label: '1' },
+                              { id: 2, label: '2' },
+                              { id: 3, label: '3' },
+                              { id: 4, label: '4' },
+                            ] as const}
+                            value={layoutPrefs.shelfRows}
+                            onChange={(val) => setLayoutPrefs((p) => ({ ...p, shelfRows: val }))}
+                          />
+                        </div>
+
+                        <div>
+                          <SettingsToggleRow
+                            title="Hide watched titles"
+                            subtitle="Skip completed items on Home"
+                            checked={Boolean(layoutPrefs.hideWatched)}
+                            onChange={(v) => setLayoutPrefs((p) => ({ ...p, hideWatched: v }))}
+                          />
+                          <div className="h-px bg-[var(--yt-border)]" />
+                          <SettingsToggleRow
+                            title="Auto-rotate hero"
+                            subtitle="Cycle featured titles automatically on Home"
+                            checked={layoutPrefs.autoRotateHero ?? true}
+                            onChange={(v) => setLayoutPrefs((p) => ({ ...p, autoRotateHero: v }))}
+                          />
+                        </div>
+
+                        <div className="h-px bg-[var(--yt-border)]" />
+
+                        <div className="space-y-1.5">
+                          <p className="text-[13px] font-bold">Inside collections</p>
+                          <SettingsSegmentedRow
+                            options={[
+                              { id: 'auto', label: 'Auto' },
+                              { id: 'tabs', label: 'Tabs' },
+                              { id: 'rows', label: 'Rows' },
+                            ] as const}
+                            value={layoutPrefs.folderView ?? 'auto'}
+                            onChange={(val) => setLayoutPrefs((p) => ({ ...p, folderView: val }))}
+                          />
+                          <p className="text-[11px] text-[var(--yt-muted)] leading-snug pt-0.5">
+                            Auto uses the view saved in each collection.
+                          </p>
+                        </div>
+                      </SettingsCard>
+
+                      <SettingsSectionHeader
+                        title={`Rows on Home (${editableHomeRows.length})`}
+                        right={
+                          editableHomeRows.length > 0 ? (
+                            <div className="flex items-center gap-2 text-[11px] font-semibold">
                               <button
-                                onClick={() => moveAddon(idx, -1)}
-                                disabled={idx === 0}
-                                aria-label="Move addon up"
-                                className="h-6.5 w-6.5 rounded bg-[var(--yt-surface)] flex items-center justify-center disabled:opacity-30 hover:bg-[var(--yt-surface-2)]"
+                                type="button"
+                                onClick={() => setHiddenHomeRows({})}
+                                className="text-[var(--yt-accent)] hover:opacity-80"
                               >
-                                <ArrowUp className="h-3 w-3" />
+                                Show all
                               </button>
-                              <button
-                                onClick={() => moveAddon(idx, 1)}
-                                disabled={idx === addons.length - 1}
-                                aria-label="Move addon down"
-                                className="h-6.5 w-6.5 rounded bg-[var(--yt-surface)] flex items-center justify-center disabled:opacity-30 hover:bg-[var(--yt-surface-2)]"
-                              >
-                                <ArrowDown className="h-3 w-3" />
-                              </button>
-                              <button
-                                onClick={() => handleTestAddon(addon)}
-                                disabled={testInfo?.state === 'testing'}
-                                className="h-6.5 px-2 rounded bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-[10px] font-medium inline-flex items-center gap-1"
-                              >
-                                <Activity className="h-3 w-3" />
-                                Test
-                              </button>
-                            </div>
-                            <div className="flex items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => {
-                                  navigator.clipboard?.writeText(addon.manifestUrl).catch(() => {});
-                                  setCopiedAddonUrl(addon.manifestUrl);
-                                  window.setTimeout(() => {
-                                    setCopiedAddonUrl((cur) => (cur === addon.manifestUrl ? null : cur));
-                                  }, 1600);
+                                  const next: Record<string, boolean> = {};
+                                  for (const r of editableHomeRows) next[r.key] = true;
+                                  setHiddenHomeRows(next);
                                 }}
-                                aria-label={`Copy manifest URL for ${addon.manifest.name}`}
-                                className="h-6.5 px-2 rounded flex items-center justify-center gap-1 hover:bg-neutral-100 dark:hover:bg-white/10 text-neutral-500 text-[10px] font-medium"
+                                className="text-[var(--yt-muted)] hover:opacity-80"
                               >
-                                {isCopied ? (
-                                  <>
-                                    <Check className="h-3 w-3 text-emerald-400" />
-                                    <span className="text-emerald-400">Copied</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="h-3 w-3" />
-                                    <span>Copy</span>
-                                  </>
-                                )}
-                              </button>
-                              <button
-                                onClick={() => removeAddon(addon.manifestUrl)}
-                                aria-label={`Remove ${addon.manifest.name}`}
-                                className="h-6.5 w-6.5 rounded flex items-center justify-center hover:bg-[var(--yt-accent)]/15 text-[#FF4E45]"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                Hide all
                               </button>
                             </div>
-                          </div>
-                          {testInfo && (
-                            <p
-                              className={`text-[10px] font-medium ${
-                                testInfo.state === 'ok'
-                                  ? 'text-emerald-400'
-                                  : testInfo.state === 'err'
-                                  ? 'text-[#FF4E45]'
-                                  : 'text-[var(--yt-muted)]'
-                              }`}
-                            >
-                              {testInfo.message}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Data & Storage with confirmation guard */}
-                  <div className="space-y-2 pt-3 border-t border-[var(--yt-border)]">
-                    <h3 className="text-[12.5px] font-semibold tracking-tight">Data & Storage</h3>
-                    {settingsNotice && (
-                      <p className="text-[11px] font-medium text-[var(--yt-accent)]">
-                        {settingsNotice}
+                          ) : undefined
+                        }
+                      />
+                      <p className="text-[11px] text-[var(--yt-muted)] -mt-1.5 px-0.5">
+                        Use arrows to move a row, or tap its number to type a new position.
                       </p>
-                    )}
-                    <button
-                      onClick={exportBackupJson}
-                      className="w-full h-8.5 px-3 rounded-lg bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-xs font-medium flex items-center justify-between transition-colors"
-                    >
-                      <span>Export backup (JSON)</span>
-                      <Download className="h-3.5 w-3.5 text-[var(--yt-muted)]" />
-                    </button>
-                    <button
-                      onClick={() => setConfirmAction('clear-cw')}
-                      className="w-full h-8.5 px-3 rounded-lg bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-xs font-medium flex items-center justify-between transition-colors"
-                    >
-                      <span>Clear continue watching</span>
-                      <span className="text-[10.5px] text-[var(--yt-muted)] tabular-nums">
-                        {progressList.length}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => setConfirmAction('clear-watched')}
-                      className="w-full h-8.5 px-3 rounded-lg bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-xs font-medium flex items-center justify-between transition-colors"
-                    >
-                      <span>Clear watched history</span>
-                      <span className="text-[10.5px] text-[var(--yt-muted)] tabular-nums">
-                        {Object.values(watchedIds).filter(Boolean).length}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => setConfirmAction('reset-settings')}
-                      className="w-full h-8.5 px-3 rounded-lg bg-[var(--yt-surface)] hover:bg-[var(--yt-accent)]/15 text-xs font-medium text-[#FF4E45] text-left transition-colors"
-                    >
-                      Reset settings to defaults
-                    </button>
 
-                    {confirmAction && (
-                      <div className="p-3 rounded-lg border border-[#FF4E45]/40 bg-[#FF4E45]/10 space-y-2">
-                        <p className="text-[11px] font-medium">
-                          {confirmAction === 'clear-cw'
-                            ? 'Clear all continue watching entries?'
-                            : confirmAction === 'clear-watched'
-                            ? 'Clear your entire watched history?'
-                            : 'Reset all layout & playback settings to defaults?'}
-                        </p>
-                        <div className="flex items-center gap-2">
+                      <SettingsCard className="px-1.5 py-1">
+                        {editableHomeRows.length === 0 ? (
+                          <p className="p-2.5 text-[12px] text-[var(--yt-muted)]">
+                            No rows yet. Add an addon in Addons &amp; Sources first.
+                          </p>
+                        ) : (
+                          editableHomeRows.map((row, idx) => {
+                            const visible = !hiddenHomeRows[row.key];
+                            const isEditing = editingRowKey === row.key;
+                            return (
+                              <div key={row.key}>
+                                {idx > 0 && <div className="h-px bg-[var(--yt-border)] mx-2" />}
+                                <div className="min-h-[52px] px-1 py-1.5 flex items-center gap-1.5">
+                                  <div className="flex flex-col shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => moveHomeRow(idx, idx - 1)}
+                                      disabled={idx === 0}
+                                      aria-label={`Move ${row.title} up`}
+                                      className="h-4.5 w-5 flex items-center justify-center text-[var(--yt-muted)] disabled:opacity-25 hover:text-[var(--yt-text)]"
+                                    >
+                                      <ChevronUp className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => moveHomeRow(idx, idx + 1)}
+                                      disabled={idx === editableHomeRows.length - 1}
+                                      aria-label={`Move ${row.title} down`}
+                                      className="h-4.5 w-5 flex items-center justify-center text-[var(--yt-muted)] disabled:opacity-25 hover:text-[var(--yt-text)]"
+                                    >
+                                      <ChevronDown className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+
+                                  {isEditing ? (
+                                    <form
+                                      onSubmit={(e) => {
+                                        e.preventDefault();
+                                        const parsed = Number.parseInt(rowPosDraft, 10);
+                                        if (!Number.isNaN(parsed)) {
+                                          moveHomeRow(idx, parsed - 1);
+                                        }
+                                        setEditingRowKey(null);
+                                      }}
+                                    >
+                                      <input
+                                        autoFocus
+                                        type="number"
+                                        min={1}
+                                        max={editableHomeRows.length}
+                                        value={rowPosDraft}
+                                        onChange={(e) => setRowPosDraft(e.target.value)}
+                                        onBlur={() => setEditingRowKey(null)}
+                                        className="h-7 w-8 rounded-md border border-[var(--yt-accent)] bg-[var(--yt-bg)] text-center text-[11.5px] font-bold tabular-nums outline-none"
+                                      />
+                                    </form>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingRowKey(row.key);
+                                        setRowPosDraft(String(idx + 1));
+                                      }}
+                                      title="Tap to type new position"
+                                      className="h-7 w-7 rounded-md border border-[var(--yt-border)] bg-[var(--yt-bg)] text-[11.5px] font-bold tabular-nums shrink-0"
+                                    >
+                                      {idx + 1}
+                                    </button>
+                                  )}
+
+                                  <div className="min-w-0 flex-1 pl-1">
+                                    <p className="text-[12px] font-semibold truncate leading-tight">
+                                      {row.title}
+                                    </p>
+                                    <p className="text-[10px] text-[var(--yt-muted)] truncate mt-0.5">
+                                      {row.subtitle}
+                                    </p>
+                                  </div>
+
+                                  <SettingsToggleSwitch
+                                    checked={visible}
+                                    onChange={(next) =>
+                                      setHiddenHomeRows((prev) => ({
+                                        ...prev,
+                                        [row.key]: !next,
+                                      }))
+                                    }
+                                    label={`Show ${row.title}`}
+                                  />
+
+                                  {!row.isContinue && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPendingDeleteRow({
+                                          key: row.key,
+                                          title: row.title,
+                                          isCollection: row.isCollection,
+                                          collectionId: row.collectionId,
+                                        });
+                                        setConfirmAction('delete-row');
+                                      }}
+                                      aria-label={`Delete ${row.title}`}
+                                      className="h-7 w-6 rounded flex items-center justify-center text-[var(--yt-muted)] hover:text-[#FF4E45] shrink-0"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </SettingsCard>
+
+                      <div className="flex gap-2 pt-1.5">
+                        <button
+                          type="button"
+                          onClick={() => importCollectionsInputRef.current?.click()}
+                          className="flex-1 h-9 rounded-[10px] bg-[var(--yt-accent)] hover:opacity-90 text-white text-[12px] font-semibold transition-[background-color,opacity]"
+                        >
+                          + Import collections
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCatalogRefreshNonce((n) => n + 1);
+                            showNotice('Refreshing home shelves…');
+                          }}
+                          className="flex-1 h-9 rounded-[10px] border border-[var(--yt-border)] bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-[12px] font-semibold transition-colors"
+                        >
+                          ↻ Refresh
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {/* SUB-PAGE 3: ADDONS & SOURCES */}
+                  {settingsPage === 'addons' && (
+                    <>
+                      <SettingsSectionHeader title="Addons & Sources" />
+                      <SettingsCard className="p-3 space-y-2.5">
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            installAddon(manifestInput);
+                          }}
+                          className="space-y-2"
+                        >
+                          <input
+                            type="url"
+                            value={manifestInput}
+                            onChange={(e) => setManifestInput(e.target.value)}
+                            placeholder="https://.../manifest.json"
+                            disabled={installingAddon}
+                            className="w-full h-9 px-3 rounded-[10px] border border-[var(--yt-border)] bg-[var(--yt-bg)] text-[12.5px] outline-none focus:border-[var(--yt-accent)] font-mono disabled:opacity-60"
+                          />
                           <button
-                            onClick={() => {
-                              if (confirmAction === 'clear-cw') {
-                                onProgressChange([]);
-                                showNotice('Continue watching cleared');
-                              } else if (confirmAction === 'clear-watched') {
-                                onWatchedChange({});
-                                showNotice('Watched history cleared');
-                              } else {
-                                setLayoutPrefs(DEFAULT_NUVIO_LAYOUT);
-                                showNotice('Settings reset to defaults');
-                              }
-                              setConfirmAction(null);
-                            }}
-                            className="h-7 px-3 rounded-md bg-[#FF0033] text-white text-[11px] font-semibold"
+                            type="submit"
+                            disabled={installingAddon}
+                            className="w-full h-10 rounded-[10px] bg-[var(--yt-accent)] hover:opacity-90 text-white text-[12.5px] font-semibold flex items-center justify-center gap-2 disabled:opacity-70 transition-[background-color,opacity]"
                           >
-                            Confirm
+                            {installingAddon ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                Checking manifest...
+                              </>
+                            ) : (
+                              'Install addon'
+                            )}
+                          </button>
+                        </form>
+
+                        {addonInstallError && (
+                          <div className="p-2.5 rounded-[10px] border border-[#F87171]/45 bg-[#F87171]/15 text-[#FCA5A5] text-[11px] flex items-start gap-2">
+                            <span className="flex-1">{addonInstallError}</span>
+                            <button
+                              type="button"
+                              onClick={() => setAddonInstallError(null)}
+                              aria-label="Dismiss error"
+                              className="text-[14px] leading-none shrink-0"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        )}
+
+                        <p className="text-[11px] text-[var(--yt-muted)] leading-snug">
+                          Manifest links stay stored privately on your device inside encrypted app storage.
+                        </p>
+                      </SettingsCard>
+
+                      <SettingsSectionHeader title={`Installed (${addons.length})`} />
+                      {addons.length === 0 ? (
+                        <SettingsCard className="p-3">
+                          <p className="text-[12px] text-[var(--yt-muted)]">No addons installed yet.</p>
+                        </SettingsCard>
+                      ) : (
+                        <div className="space-y-2">
+                          {addons.map((addon, idx) => {
+                            const isEnabled = addon.enabled !== false;
+                            const isCopied = copiedAddonUrl === addon.manifestUrl;
+                            const testInfo = addonTestStatus[addon.manifestUrl];
+                            const resNames = (addon.manifest.resources ?? [])
+                              .map((r) => (typeof r === 'string' ? r : r.name))
+                              .slice(0, 4)
+                              .join(' · ');
+                            return (
+                              <SettingsCard
+                                key={addon.manifestUrl}
+                                className={`p-3 space-y-2 ${isEnabled ? '' : 'opacity-65'}`}
+                              >
+                                <div className="flex items-start justify-between gap-2.5">
+                                  <div className="min-w-0">
+                                    <p className="text-[12.5px] font-bold truncate">
+                                      {addon.manifest.name}{' '}
+                                      {!isEnabled && (
+                                        <span className="font-normal text-[var(--yt-muted)]">
+                                          (paused)
+                                        </span>
+                                      )}
+                                    </p>
+                                    <p className="text-[10.5px] text-[var(--yt-muted)] truncate mt-0.5">
+                                      v{addon.manifest.version} · {resNames || 'catalog'}
+                                    </p>
+                                  </div>
+                                  <SettingsToggleSwitch
+                                    checked={isEnabled}
+                                    onChange={() => toggleAddonEnabled(addon.manifestUrl)}
+                                    label={`Enable ${addon.manifest.name}`}
+                                  />
+                                </div>
+
+                                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => moveAddon(idx, -1)}
+                                    disabled={idx === 0}
+                                    aria-label="Move addon up"
+                                    className="h-7 px-2 rounded-md border border-[var(--yt-border)] bg-[var(--yt-bg)] text-[11px] font-semibold disabled:opacity-30 shrink-0"
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => moveAddon(idx, 1)}
+                                    disabled={idx === addons.length - 1}
+                                    aria-label="Move addon down"
+                                    className="h-7 px-2 rounded-md border border-[var(--yt-border)] bg-[var(--yt-bg)] text-[11px] font-semibold disabled:opacity-30 shrink-0"
+                                  >
+                                    ↓
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleTestAddon(addon)}
+                                    disabled={testInfo?.state === 'testing'}
+                                    className="h-7 px-2.5 rounded-md border border-[var(--yt-border)] bg-[var(--yt-bg)] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
+                                  >
+                                    <Activity className="h-3 w-3" />
+                                    Test
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard?.writeText(addon.manifestUrl).catch(() => {});
+                                      setCopiedAddonUrl(addon.manifestUrl);
+                                      window.setTimeout(() => {
+                                        setCopiedAddonUrl((cur) =>
+                                          cur === addon.manifestUrl ? null : cur
+                                        );
+                                      }, 1600);
+                                    }}
+                                    className="h-7 px-2.5 rounded-md border border-[var(--yt-border)] bg-[var(--yt-bg)] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
+                                  >
+                                    {isCopied ? (
+                                      <>
+                                        <Check className="h-3 w-3 text-emerald-400" />
+                                        <span className="text-emerald-400">Copied</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="h-3 w-3" />
+                                        Copy
+                                      </>
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeAddon(addon.manifestUrl)}
+                                    className="h-7 px-2.5 rounded-md border border-[#FF4E45]/35 bg-[#FF4E45]/10 text-[#FF4E45] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                    Remove
+                                  </button>
+                                </div>
+
+                                {testInfo && (
+                                  <p
+                                    className={`text-[10.5px] font-medium ${
+                                      testInfo.state === 'ok'
+                                        ? 'text-emerald-400'
+                                        : testInfo.state === 'err'
+                                        ? 'text-[#FF4E45]'
+                                        : 'text-[var(--yt-muted)]'
+                                    }`}
+                                  >
+                                    {testInfo.message}
+                                  </p>
+                                )}
+                              </SettingsCard>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {/* SUB-PAGE 4: PLAYBACK & PLAYER */}
+                  {settingsPage === 'playback' && (
+                    <>
+                      <SettingsSectionHeader
+                        title="Streams & Controls"
+                        right={
+                          <button
+                            type="button"
+                            onClick={() => setShowPlayerDemo(true)}
+                            className="h-7 px-2.5 rounded-[8px] border border-[var(--yt-border)] bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-[10.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                          >
+                            <Play className="h-2.5 w-2.5 fill-current" />
+                            Preview ExoPlayer
+                          </button>
+                        }
+                      />
+                      <SettingsCard className="p-3 space-y-2.5">
+                        <div className="space-y-1.5">
+                          <p className="text-[13px] font-bold">Stream sorting</p>
+                          <SettingsSegmentedRow
+                            options={[
+                              { id: 'quality', label: 'Quality' },
+                              { id: 'size', label: 'Smallest' },
+                              { id: 'addon', label: 'Addon' },
+                            ] as const}
+                            value={layoutPrefs.streamSort || 'quality'}
+                            onChange={(val) => setLayoutPrefs((p) => ({ ...p, streamSort: val }))}
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <p className="text-[13px] font-bold">Double-tap seek step</p>
+                          <SettingsSegmentedRow
+                            options={[
+                              { id: 5, label: '5s' },
+                              { id: 10, label: '10s' },
+                              { id: 15, label: '15s' },
+                              { id: 30, label: '30s' },
+                            ] as const}
+                            value={layoutPrefs.doubleTapSeekSec || 10}
+                            onChange={(val) =>
+                              setLayoutPrefs((p) => ({ ...p, doubleTapSeekSec: val }))
+                            }
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <p className="text-[13px] font-bold">Buffer preset</p>
+                          <SettingsSegmentedRow
+                            options={[
+                              { id: 0, label: 'Less data' },
+                              { id: 1, label: 'Balanced' },
+                              { id: 2, label: 'Fewer pauses' },
+                            ] as const}
+                            value={layoutPrefs.bufferMode ?? 1}
+                            onChange={(val) => setLayoutPrefs((p) => ({ ...p, bufferMode: val }))}
+                          />
+                          <p className="text-[11px] text-[var(--yt-muted)] leading-snug pt-0.5">
+                            Less data saves mobile data. Fewer pauses buffers further ahead for smoother playback. Applies to the next video.
+                          </p>
+                        </div>
+                      </SettingsCard>
+
+                      <SettingsSectionHeader title="Behavior" />
+                      <SettingsCard className="px-3 py-1">
+                        <SettingsToggleRow
+                          title="Auto-play next episode"
+                          subtitle="Show countdown banner before episode ends"
+                          checked={layoutPrefs.autoplayNext ?? true}
+                          onChange={(v) => setLayoutPrefs((p) => ({ ...p, autoplayNext: v }))}
+                        />
+                        <div className="h-px bg-[var(--yt-border)]" />
+                        <SettingsToggleRow
+                          title="Remember watch progress"
+                          subtitle="Sync Continue Watching resume times"
+                          checked={layoutPrefs.rememberProgress ?? true}
+                          onChange={(v) => setLayoutPrefs((p) => ({ ...p, rememberProgress: v }))}
+                        />
+                        <div className="h-px bg-[var(--yt-border)]" />
+                        <SettingsToggleRow
+                          title="Skip intro & outro button"
+                          subtitle="Asks IntroDB or AniSkip for times, sending the title's ID"
+                          checked={layoutPrefs.skipIntro ?? true}
+                          onChange={(v) => setLayoutPrefs((p) => ({ ...p, skipIntro: v }))}
+                        />
+                        <div className="h-px bg-[var(--yt-border)]" />
+                        <SettingsToggleRow
+                          title="Auto-open external player on error"
+                          subtitle="Launch VLC / MX / mpv if ExoPlayer fails"
+                          checked={Boolean(layoutPrefs.autoExternalOnError)}
+                          onChange={(v) =>
+                            setLayoutPrefs((p) => ({ ...p, autoExternalOnError: v }))
+                          }
+                        />
+                        <div className="h-px bg-[var(--yt-border)]" />
+                        <SettingsToggleRow
+                          title="Wi-Fi only downloads"
+                          subtitle="Wait for Wi-Fi before downloading direct streams"
+                          checked={layoutPrefs.wifiOnlyDownloads ?? true}
+                          onChange={(v) => setLayoutPrefs((p) => ({ ...p, wifiOnlyDownloads: v }))}
+                        />
+                      </SettingsCard>
+
+                      <SettingsSectionHeader title="Instant Play (Skip Details)" />
+                      <SettingsCard className="p-3 space-y-2.5">
+                        <SettingsToggleRow
+                          title="Tap to play instantly"
+                          subtitle="Skip details & source list and launch the first matching stream"
+                          checked={Boolean(layoutPrefs.instantPlayEnabled)}
+                          onChange={(v) =>
+                            setLayoutPrefs((p) => ({ ...p, instantPlayEnabled: v }))
+                          }
+                        />
+
+                        <div className="h-px bg-[var(--yt-border)]" />
+
+                        <div className="space-y-1.5">
+                          <p className="text-[13px] font-bold">When to apply</p>
+                          <SettingsSegmentedRow
+                            options={[
+                              { id: 'continue', label: 'Continue' },
+                              { id: 'movies', label: 'Movies + CW' },
+                              { id: 'all', label: 'Everything' },
+                            ] as const}
+                            value={layoutPrefs.instantPlayScope ?? 'continue'}
+                            onChange={(val) =>
+                              setLayoutPrefs((p) => ({ ...p, instantPlayScope: val }))
+                            }
+                          />
+                        </div>
+
+                        {(() => {
+                          const selectedQuals = getApplicableQualitiesList();
+                          const curMaxGb = layoutPrefs.instantPlayMaxSizeGb ?? 0;
+                          const isPresetSize =
+                            curMaxGb === 0 || curMaxGb === 2 || curMaxGb === 5 || curMaxGb === 15;
+                          const activeSizeKey = isPresetSize ? String(curMaxGb) : 'custom';
+                          const prefAddons = getPreferredAddonsList();
+                          const prefLower = new Set(prefAddons.map((a) => a.trim().toLowerCase()));
+                          const availableStreamAddons = enabledAddons
+                            .filter(
+                              (a) =>
+                                addonSupportsResource(a.manifest, 'stream', 'movie') ||
+                                addonSupportsResource(a.manifest, 'stream', 'series')
+                            )
+                            .map((a) => a.manifest.name.trim())
+                            .filter((name, idx, arr) => name && !prefLower.has(name.toLowerCase()) && arr.indexOf(name) === idx);
+
+                          const applyCustomSize = () => {
+                            const parsed = Number.parseFloat(customMaxSizeDraft.trim().replace(',', '.'));
+                            if (!Number.isFinite(parsed) || parsed <= 0) {
+                              setCustomMaxSizeError('Enter a value greater than 0 GB (e.g. 1.5).');
+                              return;
+                            }
+                            const rounded = Math.round(Math.min(200, parsed) * 100) / 100;
+                            setCustomMaxSizeError(null);
+                            setLayoutPrefs((p) => ({ ...p, instantPlayMaxSizeGb: rounded }));
+                            if (rounded === 2 || rounded === 5 || rounded === 15) {
+                              setShowCustomMaxSize(false);
+                            }
+                          };
+
+                          return (
+                            <>
+                              <div className="space-y-1.5">
+                                <p className="text-[13px] font-bold">Applicable qualities</p>
+                                <div className="flex gap-1">
+                                  {INSTANT_PLAY_QUALITY_OPTIONS.map((opt) => {
+                                    const active = selectedQuals.includes(opt.id);
+                                    return (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() => {
+                                          const nextSet = new Set<InstantPlayQualityKey>(selectedQuals);
+                                          if (nextSet.has(opt.id)) nextSet.delete(opt.id);
+                                          else nextSet.add(opt.id);
+                                          const ordered = INSTANT_PLAY_QUALITY_OPTIONS.map((o) => o.id).filter((k) =>
+                                            nextSet.has(k)
+                                          );
+                                          setLayoutPrefs((p) => ({ ...p, instantPlayQualities: ordered }));
+                                        }}
+                                        className={`flex-1 h-8 rounded-[8px] text-[10px] font-semibold transition-colors px-0.5 whitespace-nowrap ${
+                                          active
+                                            ? 'bg-[var(--yt-accent)] text-white'
+                                            : 'bg-[var(--yt-bg)] text-[var(--yt-text)] border border-[var(--yt-border)] hover:bg-[var(--yt-surface-2)]'
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                <p className="text-[10.5px] text-[var(--yt-muted)]">
+                                  Tap one or more qualities. All off = any quality.
+                                </p>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <p className="text-[13px] font-bold">Max file size</p>
+                                <div className="flex gap-1">
+                                  {(
+                                    [
+                                      { id: '0', label: 'Any', val: 0 },
+                                      { id: '2', label: '≤ 2 GB', val: 2 },
+                                      { id: '5', label: '≤ 5 GB', val: 5 },
+                                      { id: '15', label: '≤ 15 GB', val: 15 },
+                                      { id: 'custom', label: 'Custom', val: -1 },
+                                    ] as const
+                                  ).map((opt) => {
+                                    const active =
+                                      opt.id === 'custom'
+                                        ? activeSizeKey === 'custom' || showCustomMaxSize
+                                        : !showCustomMaxSize && activeSizeKey === opt.id;
+                                    return (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => {
+                                          if (opt.id === 'custom') {
+                                            setShowCustomMaxSize(true);
+                                            setCustomMaxSizeError(null);
+                                            setCustomMaxSizeDraft(curMaxGb > 0 ? formatMaxSizeGb(curMaxGb) : '');
+                                          } else {
+                                            setShowCustomMaxSize(false);
+                                            setCustomMaxSizeError(null);
+                                            setLayoutPrefs((p) => ({ ...p, instantPlayMaxSizeGb: opt.val }));
+                                          }
+                                        }}
+                                        className={`flex-1 h-8 rounded-[8px] text-[10px] font-semibold transition-colors px-0.5 whitespace-nowrap ${
+                                          active
+                                            ? 'bg-[var(--yt-accent)] text-white'
+                                            : 'bg-[var(--yt-bg)] text-[var(--yt-text)] border border-[var(--yt-border)] hover:bg-[var(--yt-surface-2)]'
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                {(showCustomMaxSize || !isPresetSize) && (
+                                  <div className="space-y-1 pt-0.5">
+                                    <div className="flex items-center gap-1.5">
+                                      <input
+                                        type="number"
+                                        inputMode="decimal"
+                                        step="0.1"
+                                        min="0.1"
+                                        max="200"
+                                        value={showCustomMaxSize ? customMaxSizeDraft : formatMaxSizeGb(curMaxGb)}
+                                        onFocus={() => {
+                                          if (!showCustomMaxSize) {
+                                            setShowCustomMaxSize(true);
+                                            setCustomMaxSizeDraft(curMaxGb > 0 ? formatMaxSizeGb(curMaxGb) : '');
+                                          }
+                                        }}
+                                        onChange={(e) => {
+                                          setCustomMaxSizeDraft(e.target.value);
+                                          setCustomMaxSizeError(null);
+                                        }}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            applyCustomSize();
+                                          }
+                                        }}
+                                        placeholder="e.g. 1.5"
+                                        className="flex-1 h-8 rounded-[8px] border border-[var(--yt-border)] bg-[var(--yt-bg)] px-2.5 text-[11.5px] tabular-nums outline-none focus:border-[var(--yt-accent)]"
+                                      />
+                                      <span className="text-[11px] font-semibold text-[var(--yt-muted)]">GB</span>
+                                      <button
+                                        type="button"
+                                        onClick={applyCustomSize}
+                                        className="h-8 px-2.5 rounded-[8px] bg-[var(--yt-accent)] text-white text-[11px] font-semibold"
+                                      >
+                                        Set
+                                      </button>
+                                    </div>
+                                    {customMaxSizeError ? (
+                                      <p className="text-[10.5px] text-[#FF4E45]">{customMaxSizeError}</p>
+                                    ) : (
+                                      !isPresetSize && (
+                                        <p className="text-[10.5px] font-semibold text-[var(--yt-accent)]">
+                                          Custom limit: ≤ {formatMaxSizeGb(curMaxGb)} GB
+                                        </p>
+                                      )
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="h-px bg-[var(--yt-border)]" />
+
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="text-[13px] font-bold leading-tight">Preferred addons</p>
+                                    <p className="text-[10.5px] text-[var(--yt-muted)] leading-snug mt-0.5">
+                                      Prioritized in order; falls back to others
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    disabled={availableStreamAddons.length === 0}
+                                    onClick={() => setAddingInstantPlayAddon((v) => !v)}
+                                    className="h-7.5 px-2.5 rounded-[8px] border border-[var(--yt-border)] bg-[var(--yt-bg)] hover:bg-[var(--yt-surface-2)] text-[10.5px] font-semibold whitespace-nowrap disabled:opacity-40"
+                                  >
+                                    {addingInstantPlayAddon ? 'Close' : '+ Add addon'}
+                                  </button>
+                                </div>
+
+                                {addingInstantPlayAddon && availableStreamAddons.length > 0 && (
+                                  <div className="rounded-[8px] border border-[var(--yt-border)] bg-[var(--yt-bg)] divide-y divide-[var(--yt-border)] overflow-hidden">
+                                    {availableStreamAddons.map((name) => (
+                                      <button
+                                        key={name}
+                                        type="button"
+                                        onClick={() => {
+                                          const next = [...prefAddons, name];
+                                          setLayoutPrefs((p) => ({
+                                            ...p,
+                                            instantPlayAddons: next,
+                                            instantPlayAddon: next[0] ?? '',
+                                          }));
+                                          if (availableStreamAddons.length === 1) {
+                                            setAddingInstantPlayAddon(false);
+                                          }
+                                        }}
+                                        className="w-full px-2.5 py-2 text-left text-[11.5px] font-medium hover:bg-[var(--yt-surface-2)] flex items-center justify-between"
+                                      >
+                                        <span className="truncate">{name}</span>
+                                        <span className="text-[var(--yt-accent)] text-[12px] font-bold">+</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {prefAddons.length === 0 ? (
+                                  <p className="text-[10.5px] text-[var(--yt-muted)]">
+                                    Any enabled addon (uses Stream sorting).
+                                  </p>
+                                ) : (
+                                  <div className="space-y-1.5">
+                                    {prefAddons.map((name, idx) => (
+                                      <div
+                                        key={`${name}:${idx}`}
+                                        className="flex items-center gap-2 rounded-[8px] border border-[var(--yt-border)] bg-[var(--yt-bg)] px-2 py-1.5"
+                                      >
+                                        <span className="h-5 w-5 rounded-[6px] bg-[var(--yt-accent)] text-white text-[10.5px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+                                          {idx + 1}
+                                        </span>
+                                        <span className="flex-1 min-w-0 truncate text-[11.5px] font-semibold">
+                                          {name}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          disabled={idx === 0}
+                                          aria-label={`Move ${name} up`}
+                                          onClick={() => {
+                                            if (idx === 0) return;
+                                            const next = [...prefAddons];
+                                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                            setLayoutPrefs((p) => ({
+                                              ...p,
+                                              instantPlayAddons: next,
+                                              instantPlayAddon: next[0] ?? '',
+                                            }));
+                                          }}
+                                          className="h-6 w-6 rounded flex items-center justify-center text-[var(--yt-muted)] hover:text-[var(--yt-text)] disabled:opacity-25"
+                                        >
+                                          <ChevronUp className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={idx === prefAddons.length - 1}
+                                          aria-label={`Move ${name} down`}
+                                          onClick={() => {
+                                            if (idx === prefAddons.length - 1) return;
+                                            const next = [...prefAddons];
+                                            [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                            setLayoutPrefs((p) => ({
+                                              ...p,
+                                              instantPlayAddons: next,
+                                              instantPlayAddon: next[0] ?? '',
+                                            }));
+                                          }}
+                                          className="h-6 w-6 rounded flex items-center justify-center text-[var(--yt-muted)] hover:text-[var(--yt-text)] disabled:opacity-25"
+                                        >
+                                          <ChevronDown className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          aria-label={`Remove ${name}`}
+                                          onClick={() => {
+                                            const next = prefAddons.filter((_, i) => i !== idx);
+                                            setLayoutPrefs((p) => ({
+                                              ...p,
+                                              instantPlayAddons: next,
+                                              instantPlayAddon: next[0] ?? '',
+                                            }));
+                                          }}
+                                          className="h-6 w-6 rounded flex items-center justify-center text-[#FF4E45] hover:bg-[#FF4E45]/10"
+                                        >
+                                          <X className="h-3.5 w-3.5" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="h-px bg-[var(--yt-border)]" />
+
+                              <SettingsToggleRow
+                                title="Wi-Fi only"
+                                subtitle="On mobile data, open Details so you can pick a stream size"
+                                checked={Boolean(layoutPrefs.instantPlayWifiOnly)}
+                                onChange={(v) =>
+                                  setLayoutPrefs((p) => ({ ...p, instantPlayWifiOnly: v }))
+                                }
+                              />
+
+                              <p className="text-[10.5px] text-[var(--yt-muted)] leading-snug">
+                                If no stream meets your quality and size rules, or if Wi-Fi only blocks it, the details page opens automatically. Listed addons run strictly in priority order before falling back to others; ties use your Stream sorting preference.
+                              </p>
+                            </>
+                          );
+                        })()}
+                      </SettingsCard>
+                    </>
+                  )}
+
+                  {/* SUB-PAGE 5: AUDIO & SUBTITLES */}
+                  {settingsPage === 'languages' && (() => {
+                    const sizeIdx = Math.max(0, Math.min(3, layoutPrefs.subSizeIdx ?? 1));
+                    const colorIdx = Math.max(0, Math.min(2, layoutPrefs.subColorIdx ?? 0));
+                    const boldSub = layoutPrefs.subBold ?? false;
+                    const bgSub = layoutPrefs.subBackground ?? true;
+                    const fontSizePx = [12, 15, 19, 22][sizeIdx];
+                    const fontColor = ['#FFFFFF', '#FFE066', '#66E5FF'][colorIdx];
+
+                    return (
+                      <>
+                        <SettingsSectionHeader title="Preferred languages" />
+                        <SettingsCard className="px-3 py-1">
+                          <SettingsNavRow
+                            glyph="♪"
+                            title="Audio language"
+                            subtitle="Default track when multiple languages exist"
+                            value={getLanguageLabel(layoutPrefs.audioLang)}
+                            isDark={isDarkPreview}
+                            onClick={() => setLanguagePicker('audio')}
+                          />
+                          <div className="h-px bg-[var(--yt-border)]" />
+                          <SettingsNavRow
+                            glyph="CC"
+                            title="Subtitle language"
+                            subtitle="Auto-selected track & addon subtitle order"
+                            value={getLanguageLabel(layoutPrefs.subLang)}
+                            isDark={isDarkPreview}
+                            onClick={() => setLanguagePicker('sub')}
+                          />
+                        </SettingsCard>
+
+                        <SettingsSectionHeader title="Subtitle style & preview" />
+                        <SettingsCard className="p-3 space-y-2.5">
+                          <div className="rounded-[10px] border border-[var(--yt-border)] bg-[#111318] px-3 py-4 flex items-center justify-center min-h-[68px]">
+                            <span
+                              className="text-center leading-tight px-2.5 py-1 rounded-[6px]"
+                              style={{
+                                fontSize: `${fontSizePx}px`,
+                                color: fontColor,
+                                fontWeight: boldSub ? 700 : 400,
+                                backgroundColor: bgSub ? 'rgba(0,0,0,0.75)' : 'transparent',
+                              }}
+                            >
+                              Sample subtitle line
+                            </span>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <p className="text-[13px] font-bold">Size</p>
+                            <SettingsSegmentedRow
+                              options={[
+                                { id: 0, label: 'Small' },
+                                { id: 1, label: 'Normal' },
+                                { id: 2, label: 'Large' },
+                                { id: 3, label: 'XL' },
+                              ] as const}
+                              value={sizeIdx as 0 | 1 | 2 | 3}
+                              onChange={(val) =>
+                                setLayoutPrefs((p) => ({ ...p, subSizeIdx: val }))
+                              }
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <p className="text-[13px] font-bold">Color</p>
+                            <SettingsSegmentedRow
+                              options={[
+                                { id: 0, label: 'White' },
+                                { id: 1, label: 'Yellow' },
+                                { id: 2, label: 'Cyan' },
+                              ] as const}
+                              value={colorIdx as 0 | 1 | 2}
+                              onChange={(val) =>
+                                setLayoutPrefs((p) => ({ ...p, subColorIdx: val }))
+                              }
+                            />
+                          </div>
+
+                          <div>
+                            <SettingsToggleRow
+                              title="Bold text"
+                              subtitle="Heavier subtitle font"
+                              checked={boldSub}
+                              onChange={(v) => setLayoutPrefs((p) => ({ ...p, subBold: v }))}
+                            />
+                            <div className="h-px bg-[var(--yt-border)]" />
+                            <SettingsToggleRow
+                              title="Background box"
+                              subtitle="Dark translucent backdrop behind text"
+                              checked={bgSub}
+                              onChange={(v) =>
+                                setLayoutPrefs((p) => ({ ...p, subBackground: v }))
+                              }
+                            />
+                          </div>
+                        </SettingsCard>
+                      </>
+                    );
+                  })()}
+
+                  {/* SUB-PAGE 6: DATA & STORAGE */}
+                  {settingsPage === 'data' && (
+                    <>
+                      <SettingsSectionHeader title="Cache usage" />
+                      <SettingsCard className="p-3 space-y-2">
+                        <div className="flex items-center justify-between text-[12px]">
+                          <span className="font-semibold">Posters cache</span>
+                          <span className="text-[var(--yt-muted)] text-[11px] tabular-nums">
+                            {cacheStats.posters}
+                          </span>
+                        </div>
+                        <div className="h-px bg-[var(--yt-border)]" />
+                        <div className="flex items-center justify-between text-[12px]">
+                          <span className="font-semibold">Catalog &amp; metadata cache</span>
+                          <span className="text-[var(--yt-muted)] text-[11px] tabular-nums">
+                            {cacheStats.catalogs}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try {
+                              const keysToRemove: string[] = [];
+                              for (let i = 0; i < localStorage.length; i++) {
+                                const k = localStorage.key(i) || '';
+                                if (k.includes('catalog_cache')) keysToRemove.push(k);
+                              }
+                              for (const k of keysToRemove) localStorage.removeItem(k);
+                            } catch {
+                              // Ignore storage restrictions.
+                            }
+                            setCacheClearedAt(Date.now());
+                            setCatalogRefreshNonce((n) => n + 1);
+                            showNotice('Image & catalog cache cleared');
+                          }}
+                          className="w-full h-9.5 rounded-[10px] border border-[var(--yt-border)] bg-[var(--yt-bg)] hover:bg-[var(--yt-surface-2)] text-[12px] font-semibold transition-colors mt-1"
+                        >
+                          Clear image &amp; catalog cache
+                        </button>
+                      </SettingsCard>
+
+                      <SettingsSectionHeader title="Backup & Restore" />
+                      <SettingsCard className="p-3 space-y-2.5">
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={exportBackupJson}
+                            className="flex-1 h-10 rounded-[10px] bg-[var(--yt-accent)] hover:opacity-90 text-white text-[12px] font-semibold transition-[background-color,opacity]"
+                          >
+                            Export backup
                           </button>
                           <button
-                            onClick={() => setConfirmAction(null)}
-                            className="h-7 px-3 rounded-md bg-[var(--yt-surface)] text-[11px] font-medium"
+                            type="button"
+                            onClick={() => importBackupInputRef.current?.click()}
+                            className="flex-1 h-10 rounded-[10px] border border-[var(--yt-border)] bg-[var(--yt-bg)] hover:bg-[var(--yt-surface-2)] text-[12px] font-semibold transition-colors"
                           >
-                            Cancel
+                            Import backup
                           </button>
                         </div>
+                        <p className="text-[11px] text-[var(--yt-muted)] leading-snug">
+                          Saves addons, library, Home row layout, progress &amp; settings (including theme) via Android&apos;s built-in file picker.
+                        </p>
+                      </SettingsCard>
+
+                      <SettingsSectionHeader title="Cleanup" />
+                      <SettingsCard className="px-3 py-1">
+                        <SettingsActionRow
+                          title="Clear continue watching"
+                          subtitle="Removes saved resume timestamps"
+                          onClick={() => setConfirmAction('clear-cw')}
+                        />
+                        <div className="h-px bg-[var(--yt-border)]" />
+                        <SettingsActionRow
+                          title="Clear watched history"
+                          subtitle={`Watched items: ${
+                            Object.values(watchedIds).filter(Boolean).length
+                          }`}
+                          onClick={() => setConfirmAction('clear-watched')}
+                        />
+                        <div className="h-px bg-[var(--yt-border)]" />
+                        <SettingsActionRow
+                          title="Reset settings to defaults"
+                          subtitle="Keeps addons & saved library intact"
+                          danger
+                          onClick={() => setConfirmAction('reset-settings')}
+                        />
+                      </SettingsCard>
+                    </>
+                  )}
+
+                  {/* Inline Confirmation dialog */}
+                  {confirmAction && (
+                    <div
+                      className="p-3 rounded-[12px] border border-[#FF4E45]/45 bg-[#FF4E45]/10 space-y-2 mt-2"
+                    >
+                      <p className="text-[11.5px] font-semibold leading-snug">
+                        {confirmAction === 'clear-cw'
+                          ? 'Clear all continue watching entries?'
+                          : confirmAction === 'clear-watched'
+                          ? 'Clear your entire watched history?'
+                          : confirmAction === 'delete-row'
+                          ? `Delete “${pendingDeleteRow?.title ?? 'row'}”?`
+                          : 'Reset all layout & playback settings to defaults?'}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirmAction === 'clear-cw') {
+                              onProgressChange([]);
+                              showNotice('Continue watching cleared');
+                            } else if (confirmAction === 'clear-watched') {
+                              onWatchedChange({});
+                              showNotice('Watched history cleared');
+                            } else if (confirmAction === 'delete-row' && pendingDeleteRow) {
+                              if (pendingDeleteRow.isCollection && pendingDeleteRow.collectionId) {
+                                onCollectionsChange(
+                                  collections.map((c) =>
+                                    c.id === pendingDeleteRow.collectionId
+                                      ? { ...c, showOnHome: false }
+                                      : c
+                                  )
+                                );
+                              } else {
+                                setRemovedHomeRows((prev) => ({
+                                  ...prev,
+                                  [pendingDeleteRow.key]: true,
+                                }));
+                              }
+                              showNotice(`Removed ${pendingDeleteRow.title}`);
+                            } else {
+                              setLayoutPrefs(DEFAULT_NUVIO_LAYOUT);
+                              showNotice('Settings reset to defaults');
+                            }
+                            setConfirmAction(null);
+                            setPendingDeleteRow(null);
+                          }}
+                          className="h-7.5 px-3 rounded-[8px] bg-[var(--yt-accent)] text-white text-[11px] font-semibold"
+                        >
+                          {confirmAction === 'delete-row' ? 'Delete' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmAction(null);
+                            setPendingDeleteRow(null);
+                          }}
+                          className="h-7.5 px-3 rounded-[8px] border border-[var(--yt-border)] bg-[var(--yt-surface)] text-[11px] font-semibold"
+                        >
+                          Cancel
+                        </button>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2941,13 +4535,15 @@ export function MobilePreview({
           {/* DETAILS VIEW */}
           {hostView === 'stremio' && selectedPreview && activeMeta && (
             <div className="p-3.5 space-y-4">
-              <div className="flex gap-3">
-                <div className="w-[100px] aspect-[2/3] rounded-xl overflow-hidden shrink-0">
+              <div className="flex gap-3.5">
+                <div className="w-[102px] aspect-[2/3] rounded-[12px] overflow-hidden bg-[var(--yt-surface)] shrink-0">
                   <PosterImage src={activeMeta.poster} alt={activeMeta.name} className="w-full h-full" />
                 </div>
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <h2 className="text-[15px] font-bold leading-snug">{activeMeta.name}</h2>
-                  <p className="text-[11px] text-[var(--yt-muted)] tabular-nums">
+                <div className="min-w-0 flex-1 space-y-1.5 pt-0.5">
+                  <h2 className="font-display text-[16px] font-bold leading-snug tracking-[-0.02em]">
+                    {activeMeta.name}
+                  </h2>
+                  <p className="text-[11.5px] text-[var(--yt-muted)] tabular-nums">
                     {[
                       activeMeta.type === 'series' ? 'Series' : 'Movie',
                       extractYear(activeMeta.releaseInfo, activeMeta.year),
@@ -2961,13 +4557,13 @@ export function MobilePreview({
                       {activeMeta.genres.slice(0, 3).join(' · ')}
                     </p>
                   )}
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex items-center gap-2 pt-1.5">
                     <button
                       onClick={() => toggleSaved(activeMeta)}
-                      className={`h-8 px-2.5 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors ${
+                      className={`m3-pill h-9 px-3 rounded-[8px] text-[11.5px] font-medium flex items-center gap-1.5 transition-[background-color,color,transform] duration-150 active:scale-[0.96] ${
                         isSaved
-                          ? 'bg-neutral-900 text-white dark:bg-white dark:text-[#0F0F0F]'
-                          : 'bg-[var(--yt-surface)] text-[var(--yt-text)]'
+                          ? 'bg-neutral-900 text-white dark:bg-white dark:text-[#0F0F12]'
+                          : 'bg-[var(--yt-surface)] text-[var(--yt-text)] hover:bg-[var(--yt-surface-2)]'
                       }`}
                     >
                       <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
@@ -2979,18 +4575,18 @@ export function MobilePreview({
                         setShowCollectionSheet(true);
                       }}
                       aria-label="Add to collection"
-                      className="h-8 w-8 rounded-lg bg-[var(--yt-surface)] text-[var(--yt-text)] flex items-center justify-center hover:bg-neutral-200 dark:hover:bg-[#2C2C2C] transition-colors shrink-0"
+                      className="m3-pill h-9 w-9 rounded-[8px] bg-[var(--yt-surface)] text-[var(--yt-text)] flex items-center justify-center hover:bg-[var(--yt-surface-2)] transition-[background-color,transform] duration-150 active:scale-[0.95] shrink-0"
                     >
                       <FolderPlus className="h-3.5 w-3.5" />
                     </button>
                     {activeMeta.type === 'movie' && (
                       <button
                         onClick={() => toggleWatched(activeMeta.id)}
-                        className="h-8 px-2.5 rounded-lg bg-[var(--yt-surface)] text-[11px] font-medium flex items-center gap-1"
+                        className="m3-pill h-9 px-3 rounded-[8px] bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-[11.5px] font-medium flex items-center gap-1.5 transition-[background-color,transform] duration-150 active:scale-[0.96]"
                       >
                         <Check
                           className={`h-3.5 w-3.5 ${
-                            watchedIds[activeMeta.id] ? 'text-[var(--yt-accent)]' : 'opacity-40'
+                            watchedIds[activeMeta.id] ? 'text-[var(--yt-accent)]' : 'opacity-45'
                           }`}
                         />
                         {watchedIds[activeMeta.id] ? 'Watched' : 'Mark'}
@@ -3001,8 +4597,8 @@ export function MobilePreview({
               </div>
 
               {metaLoading && (
-                <div className="flex items-center gap-2 text-xs text-neutral-500">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <div className="flex items-center gap-2 text-xs text-[var(--yt-muted)]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--yt-accent)]" />
                   <span>Loading full details...</span>
                 </div>
               )}
@@ -3012,14 +4608,14 @@ export function MobilePreview({
               )}
 
               {activeMeta.description && (
-                <p className="text-xs text-[var(--yt-text)] leading-relaxed">
+                <p className="text-[12.5px] text-[var(--yt-text)]/92 leading-relaxed">
                   {activeMeta.description}
                 </p>
               )}
 
               {activeMeta.cast && activeMeta.cast.length > 0 && (
                 <p className="text-[11px] text-[var(--yt-muted)] leading-relaxed">
-                  <span className="font-medium text-[var(--yt-text)]">Cast: </span>
+                  <span className="font-semibold text-[var(--yt-text)]">Cast · </span>
                   {activeMeta.cast.slice(0, 5).join(', ')}
                 </p>
               )}
@@ -3027,9 +4623,9 @@ export function MobilePreview({
               {activeMeta.type === 'movie' && (
                 <button
                   onClick={() => openStreamPicker(activeMeta.id, activeMeta.name)}
-                  className="w-full h-10 rounded-xl bg-[var(--yt-accent)] hover:bg-[#E0002D] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  className="m3-pill w-full h-11 rounded-[10px] bg-[var(--yt-accent)] hover:opacity-90 text-white text-[13px] font-semibold flex items-center justify-center gap-2 transition-[background-color,opacity,transform] duration-150 active:scale-[0.98]"
                 >
-                  <Play className="h-3.5 w-3.5 fill-white" />
+                  <Play className="h-4 w-4 fill-white" />
                   Find HTTP streams
                 </button>
               )}
@@ -3042,10 +4638,10 @@ export function MobilePreview({
                         <button
                           key={s}
                           onClick={() => setSelectedSeason(s)}
-                          className={`h-7 px-3 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${
+                          className={`m3-pill h-8 px-3 rounded-[8px] text-[11px] font-semibold whitespace-nowrap shrink-0 transition-[background-color,color,transform] duration-150 active:scale-[0.96] ${
                             selectedSeason === s
-                              ? 'bg-neutral-900 text-white dark:bg-white dark:text-[#0F0F0F]'
-                              : 'bg-[var(--yt-surface)] text-[var(--yt-muted)]'
+                              ? 'bg-neutral-900 text-white dark:bg-white dark:text-[#0F0F12]'
+                              : 'bg-[var(--yt-surface)] text-[var(--yt-muted)] hover:bg-[var(--yt-surface-2)]'
                           }`}
                         >
                           {s === 0 ? 'Specials' : `Season ${s}`}
@@ -3055,22 +4651,22 @@ export function MobilePreview({
                     {seasonEpisodes.length > 0 && (
                       <button
                         onClick={() => markSeasonWatched(seasonEpisodes)}
-                        className="h-7 px-2 rounded-lg bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-[10px] font-medium inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+                        className="h-8 px-2.5 rounded-[8px] bg-[var(--yt-surface)] hover:bg-[var(--yt-surface-2)] text-[10.5px] font-medium inline-flex items-center gap-1 shrink-0 whitespace-nowrap transition-[background-color,transform] duration-150 active:scale-[0.96]"
                         title="Toggle all episodes in this season watched"
                       >
-                        <CheckCheck className="h-3 w-3 text-[var(--yt-accent)]" />
+                        <CheckCheck className="h-3.5 w-3.5 text-[var(--yt-accent)]" />
                         {seasonEpisodes.every((ep) => watchedIds[ep.id]) ? 'Unmark all' : 'Mark season'}
                       </button>
                     )}
                   </div>
-                  <div className="divide-y divide-neutral-200 dark:divide-white/10">
+                  <div className="divide-y divide-[var(--yt-border)]">
                     {seasonEpisodes.map((ep) => {
                       const epNum = ep.episode ?? ep.number ?? 0;
                       const epTitle = ep.title || ep.name || `Episode ${epNum}`;
                       const isWatched = Boolean(watchedIds[ep.id]);
                       const prog = progressList.find((p) => p.videoId === ep.id);
                       return (
-                        <div key={ep.id} className="py-2.5 flex items-center justify-between gap-2">
+                        <div key={ep.id} className="min-h-[48px] py-2 flex items-center justify-between gap-2">
                           <button
                             onClick={() =>
                               openStreamPicker(
@@ -3080,13 +4676,16 @@ export function MobilePreview({
                                 epNum
                               )
                             }
-                            className="flex-1 min-w-0 text-left space-y-0.5"
+                            className="flex-1 min-w-0 py-1 text-left space-y-0.5 active:opacity-75 transition-opacity duration-150"
                           >
-                            <p className="text-xs font-medium truncate">
-                              {epNum}. {epTitle}
+                            <p className="text-[12.5px] font-medium truncate">
+                              <span className="text-[var(--yt-muted)] tabular-nums mr-1.5">
+                                {epNum}.
+                              </span>
+                              {epTitle}
                             </p>
                             {prog && (
-                              <p className="text-[10px] text-[var(--yt-accent)] tabular-nums">
+                              <p className="text-[10.5px] text-[var(--yt-accent)] tabular-nums">
                                 Resume at {formatTimeSec(prog.positionSec)}
                               </p>
                             )}
@@ -3094,10 +4693,10 @@ export function MobilePreview({
                           <button
                             onClick={() => toggleWatched(ep.id)}
                             aria-label="Toggle episode watched"
-                            className={`h-7 w-7 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+                            className={`h-8 w-8 rounded-[8px] flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 active:scale-90 ${
                               isWatched
-                                ? 'bg-[var(--yt-accent)]/15 text-[var(--yt-accent)]'
-                                : 'bg-[var(--yt-surface)] text-neutral-400'
+                                ? 'bg-[var(--yt-accent)]/14 text-[var(--yt-accent)]'
+                                : 'bg-[var(--yt-surface)] text-[var(--yt-muted)] hover:bg-[var(--yt-surface-2)]'
                             }`}
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -3194,11 +4793,11 @@ export function MobilePreview({
 
         {/* Stream Picker Bottom Sheet */}
         {streamSheetTarget && (
-          <div className="absolute inset-0 z-40 flex flex-col justify-end bg-black/55">
-            <div className="max-h-[72%] rounded-t-2xl bg-[var(--yt-surface)] text-[var(--yt-text)] border-t border-[var(--yt-border)] flex flex-col animate-sheet-up">
+          <div className="absolute inset-0 z-40 flex flex-col justify-end bg-black/58">
+            <div className="m3-sheet max-h-[72%] rounded-t-[16px] bg-[var(--yt-surface)] text-[var(--yt-text)] border-t border-[var(--yt-border)] flex flex-col animate-sheet-up">
               <div className="px-4 py-3 border-b border-[var(--yt-border)] flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold truncate">Select HTTP stream</p>
+                  <p className="text-[13px] font-bold tracking-[-0.01em] truncate">Select HTTP stream</p>
                   <p className="text-[11px] text-[var(--yt-muted)] truncate">
                     {streamSheetTarget.label}
                   </p>
@@ -3206,22 +4805,22 @@ export function MobilePreview({
                 <button
                   onClick={() => setStreamSheetTarget(null)}
                   aria-label="Close streams"
-                  className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-white/10"
+                  className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-[var(--yt-surface-2)] active:scale-95 transition-[background-color,transform] duration-150"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="p-3 overflow-y-auto thin-scrollbar space-y-2">
+              <div className="px-3.5 py-2 overflow-y-auto thin-scrollbar">
                 {streamsLoading && (
-                  <div className="py-6 flex items-center justify-center gap-2 text-xs text-neutral-500">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                  <div className="py-6 flex items-center justify-center gap-2 text-xs text-[var(--yt-muted)]">
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--yt-accent)]" />
                     <span>Querying addons for direct HTTP streams...</span>
                   </div>
                 )}
 
                 {!streamsLoading && !hasStreamAddon && (
-                  <div className="p-3 rounded-lg bg-[var(--yt-surface-2)] text-xs space-y-1.5">
-                    <p className="font-medium">No stream addon installed yet</p>
+                  <div className="my-2 p-3 rounded-[10px] bg-[var(--yt-surface-2)] text-xs space-y-1.5">
+                    <p className="font-semibold">No stream addon installed yet</p>
                     <p className="text-[11px] text-[var(--yt-muted)] leading-relaxed">
                       Cinemeta provides catalogs and metadata only. Install your own Stremio HTTP or debrid addon manifest URL in the Addons tab to list playable direct links.
                     </p>
@@ -3229,7 +4828,7 @@ export function MobilePreview({
                 )}
 
                 {!streamsLoading && streamErrors.map((err, i) => (
-                  <p key={i} className="text-[11px] text-[#FF4E45] flex items-start gap-1.5">
+                  <p key={i} className="py-1 text-[11px] text-[#FF4E45] flex items-start gap-1.5">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                     <span>
                       {err.addonName}: {err.message}
@@ -3256,7 +4855,7 @@ export function MobilePreview({
                 )}
 
                 {!streamsLoading && (skippedTorrents > 0 || skippedExternal > 0) && streams.length > 0 && (
-                  <p className="text-[10px] text-[var(--yt-muted)] tabular-nums px-1">
+                  <p className="py-1.5 text-[10.5px] text-[var(--yt-muted)] tabular-nums">
                     Showing direct HTTP/debrid only ·{' '}
                     {[
                       skippedTorrents > 0 ? `${skippedTorrents} P2P` : '',
@@ -3269,12 +4868,12 @@ export function MobilePreview({
                 )}
 
                 {!streamsLoading && streamFilterOptions.length > 1 && (
-                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-2">
                     {streamFilterOptions.map((opt) => (
                       <button
                         key={opt.id}
                         onClick={() => setStreamFilter(opt.id)}
-                        className={`px-2.5 h-6.5 rounded-md text-[10.5px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                        className={`m3-pill px-2.5 h-7 rounded-[8px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition-[background-color,color,transform] duration-150 active:scale-[0.96] ${
                           streamFilter === opt.id
                             ? 'bg-[var(--yt-accent)] text-white'
                             : 'bg-[var(--yt-surface-2)] text-[var(--yt-text)]'
@@ -3287,65 +4886,68 @@ export function MobilePreview({
                 )}
 
                 {streamActionNotice && (
-                  <p className="text-[11px] text-emerald-400 px-1">{streamActionNotice}</p>
+                  <p className="py-1 text-[11px] text-emerald-400">{streamActionNotice}</p>
                 )}
 
-                {sortedStreams.map((st, idx) => (
-                  <button
-                    key={`${st.addonId}:${idx}`}
-                    onClick={() => {
-                      if (streamLongPressedRef.current) {
-                        streamLongPressedRef.current = false;
-                        return;
-                      }
-                      startPlayback(st);
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setStreamActionTarget(st);
-                    }}
-                    onPointerDown={() => {
-                      streamLongPressedRef.current = false;
-                      if (streamLongPressRef.current) window.clearTimeout(streamLongPressRef.current);
-                      streamLongPressRef.current = window.setTimeout(() => {
-                        streamLongPressedRef.current = true;
-                        setStreamActionTarget(st);
-                      }, 500);
-                    }}
-                    onPointerUp={() => {
-                      if (streamLongPressRef.current) window.clearTimeout(streamLongPressRef.current);
-                    }}
-                    onPointerCancel={() => {
-                      if (streamLongPressRef.current) window.clearTimeout(streamLongPressRef.current);
-                    }}
-                    onPointerLeave={() => {
-                      if (streamLongPressRef.current) window.clearTimeout(streamLongPressRef.current);
-                    }}
-                    className="w-full p-3 rounded-lg border border-[var(--yt-border)] hover:bg-[var(--yt-surface-2)] text-left space-y-1.5 transition-colors select-none"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-semibold text-[var(--yt-accent)]">{st.quality}</span>
-                        {st.tags &&
-                          st.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-semibold tracking-wide text-[var(--yt-text)]"
-                            >
-                              {tag}
+                <div className="divide-y divide-[var(--yt-border)]">
+                  {sortedStreams.map((st, idx) => {
+                    const metaLine = [
+                      st.sizeLabel || '',
+                      ...(st.tags || []),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+                    return (
+                      <button
+                        key={`${st.addonId}:${idx}`}
+                        onClick={() => {
+                          if (streamLongPressedRef.current) {
+                            streamLongPressedRef.current = false;
+                            return;
+                          }
+                          startPlayback(st);
+                        }}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          setStreamActionTarget(st);
+                        }}
+                        onPointerDown={() => {
+                          streamLongPressedRef.current = false;
+                          if (streamLongPressRef.current) window.clearTimeout(streamLongPressRef.current);
+                          streamLongPressRef.current = window.setTimeout(() => {
+                            streamLongPressedRef.current = true;
+                            setStreamActionTarget(st);
+                          }, 500);
+                        }}
+                        onPointerUp={() => {
+                          if (streamLongPressRef.current) window.clearTimeout(streamLongPressRef.current);
+                        }}
+                        onPointerCancel={() => {
+                          if (streamLongPressRef.current) window.clearTimeout(streamLongPressRef.current);
+                        }}
+                        onPointerLeave={() => {
+                          if (streamLongPressRef.current) window.clearTimeout(streamLongPressRef.current);
+                        }}
+                        className="w-full py-3 px-1.5 -mx-1.5 rounded-[8px] hover:bg-[var(--yt-surface-2)]/70 active:bg-[var(--yt-surface-2)] text-left space-y-1 transition-[background-color,transform] duration-150 active:scale-[0.99] select-none"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-[12.5px] font-bold text-[var(--yt-text)] truncate">
+                            <span className="text-[var(--yt-accent)] mr-1.5 tabular-nums">{st.quality}</span>
+                            {st.addonName}
+                          </span>
+                          {metaLine && (
+                            <span className="text-[10.5px] text-[var(--yt-muted)] tabular-nums whitespace-nowrap shrink-0">
+                              {metaLine}
                             </span>
-                          ))}
-                      </div>
-                      <span className="text-[var(--yt-muted)] truncate tabular-nums shrink-0">
-                        {st.addonName}
-                        {st.sizeLabel ? ` · ${st.sizeLabel}` : ''}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--yt-text)] line-clamp-2 leading-snug">
-                      {st.title}
-                    </p>
-                  </button>
-                ))}
+                          )}
+                        </div>
+                        <p className="text-[11.5px] text-[var(--yt-muted)] line-clamp-2 leading-snug">
+                          {st.title}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
             {streamActionTarget && (
@@ -3429,6 +5031,37 @@ export function MobilePreview({
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Instant Play Resolving Overlay */}
+        {instantPlayState && (
+          <div className="absolute inset-0 z-50 bg-black/78 flex items-center justify-center p-5">
+            <div className="m3-card w-full max-w-[290px] rounded-[16px] bg-[var(--yt-surface)] border border-[var(--yt-border)] p-4 flex flex-col items-center text-center gap-2.5">
+              <Loader2 className="h-7 w-7 animate-spin text-[var(--yt-accent)]" />
+              <p className="text-[13px] font-bold tracking-[-0.01em] truncate w-full">
+                Instant Play · {instantPlayState.item.name}
+              </p>
+              <p className="text-[11px] text-[var(--yt-muted)]">{instantPlayState.status}</p>
+              <div className="flex items-center gap-2 pt-1 w-full">
+                <button
+                  onClick={() => {
+                    const target = instantPlayState.item;
+                    cancelInstantPlay();
+                    openDetails(target, false, { skipInstantPlay: true });
+                  }}
+                  className="m3-pill flex-1 h-9 rounded-[8px] bg-[var(--yt-surface-2)] text-[11px] font-semibold hover:bg-white/15 active:scale-[0.97] transition-[background-color,transform] duration-150"
+                >
+                  Open details
+                </button>
+                <button
+                  onClick={cancelInstantPlay}
+                  className="m3-pill flex-1 h-9 rounded-[8px] border border-[var(--yt-border)] text-[11px] font-medium text-[var(--yt-muted)] hover:bg-[var(--yt-surface-2)] active:scale-[0.97] transition-[background-color,transform] duration-150"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -3534,7 +5167,11 @@ export function MobilePreview({
         ) : (
           <nav
             aria-label="TubeStream navigation"
-            className="h-12 border-t border-[var(--yt-border)] bg-[var(--yt-bg)] px-1 flex items-center justify-around shrink-0"
+            className={`${
+              isMaterial
+                ? 'h-16 bg-[var(--yt-surface)] px-2'
+                : 'h-12 border-t border-[var(--yt-border)] bg-[var(--yt-bg)] px-1'
+            } flex items-center justify-around shrink-0`}
           >
             {(
               [
@@ -3555,17 +5192,45 @@ export function MobilePreview({
                       return;
                     }
                     setStremioTab(tab.id);
+                    setSettingsPage(null);
+                    setConfirmAction(null);
+                    setPendingDeleteRow(null);
+                    setLanguagePicker(null);
                     setActiveCollectionId(null);
                     setSelectedPreview(null);
                     setStreamSheetTarget(null);
                   }}
-                  className={`flex flex-col items-center justify-center gap-0.5 min-w-[52px] h-full text-[9.5px] font-medium transition-colors ${
+                  className={`relative flex flex-col items-center justify-center ${
+                    isMaterial ? 'gap-1 min-w-[64px]' : 'gap-0.5 min-w-[54px]'
+                  } h-full text-[9.5px] transition-[color,transform] duration-150 active:scale-95 ${
                     active
-                      ? 'text-[var(--yt-accent)]'
-                      : 'text-[var(--yt-muted)] hover:text-[var(--yt-text)]'
+                      ? isMaterial
+                        ? 'text-[var(--yt-text)] font-semibold'
+                        : 'text-[var(--yt-accent)] font-semibold'
+                      : 'text-[var(--yt-muted)] font-medium hover:text-[var(--yt-text)]'
                   }`}
                 >
-                  <Icon className="h-[17px] w-[17px]" strokeWidth={active ? 2.25 : 1.75} />
+                  {!isMaterial && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-0 h-[2px] rounded-full bg-[var(--yt-accent)] transition-[width,opacity] duration-150 ${
+                        active ? 'w-5 opacity-100' : 'w-0 opacity-0'
+                      }`}
+                    />
+                  )}
+                  <span
+                    className={
+                      isMaterial
+                        ? `h-7 w-14 rounded-full flex items-center justify-center transition-[background-color,color] duration-150 ${
+                            active
+                              ? 'bg-[var(--yt-accent-container)] text-[var(--yt-on-accent-container)]'
+                              : 'text-[var(--yt-muted)]'
+                          }`
+                        : 'flex items-center justify-center'
+                    }
+                  >
+                    <Icon className="h-[17px] w-[17px]" strokeWidth={active ? 2.4 : 1.75} />
+                  </span>
                   <span className="leading-none whitespace-nowrap">{tab.label}</span>
                 </button>
               );
@@ -3578,6 +5243,65 @@ export function MobilePreview({
       <div className="h-4 bg-[var(--yt-bg)] flex items-center justify-center shrink-0">
         <div className="h-1 w-24 rounded-full bg-neutral-400/50" />
       </div>
+
+      {/* Language Picker overlay scoped inside the phone preview */}
+      {languagePicker && (
+        <div
+          className="absolute inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
+          onClick={() => setLanguagePicker(null)}
+        >
+          <div
+            className="w-full max-w-[290px] max-h-[420px] rounded-[16px] border border-[var(--yt-border)] bg-[var(--yt-surface)] text-[var(--yt-text)] overflow-hidden flex flex-col shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-[var(--yt-border)] flex items-center justify-between">
+              <h4 className="text-[14px] font-bold">
+                {languagePicker === 'sub' ? 'Subtitle language' : 'Audio language'}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setLanguagePicker(null)}
+                aria-label="Close language picker"
+                className="text-[var(--yt-muted)] text-[18px] leading-none"
+              >
+                ×
+              </button>
+            </div>
+            <div className="overflow-y-auto py-1 thin-scrollbar">
+              {(languagePicker === 'sub'
+                ? ['', 'off', ...SETTINGS_LANG_CODES]
+                : ['', ...SETTINGS_LANG_CODES]
+              ).map((code) => {
+                const current =
+                  languagePicker === 'sub'
+                    ? layoutPrefs.subLang ?? ''
+                    : layoutPrefs.audioLang ?? '';
+                const selected = current === code;
+                return (
+                  <button
+                    key={code || 'default'}
+                    type="button"
+                    onClick={() => {
+                      if (languagePicker === 'sub') {
+                        setLayoutPrefs((p) => ({ ...p, subLang: code }));
+                      } else {
+                        setLayoutPrefs((p) => ({ ...p, audioLang: code }));
+                      }
+                      setLanguagePicker(null);
+                    }}
+                    className={`w-full px-4 py-2.5 text-left text-[13px] flex items-center justify-between hover:bg-[var(--yt-surface-2)] ${
+                      selected ? 'text-[var(--yt-accent)] font-semibold' : ''
+                    }`}
+                  >
+                    <span>{getLanguageLabel(code)}</span>
+                    {selected && <Check className="h-4 w-4 text-[var(--yt-accent)]" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       <NuvioPlayerPreviewModal
         open={showPlayerDemo}

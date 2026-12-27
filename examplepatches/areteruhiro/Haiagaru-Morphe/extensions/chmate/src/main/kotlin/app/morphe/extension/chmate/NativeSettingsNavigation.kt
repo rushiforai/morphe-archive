@@ -13,7 +13,8 @@ import java.lang.reflect.Proxy
 internal object NativeSettingsNavigation {
     fun gestures(host: Activity, surface: View, back: () -> Unit,
         top: () -> Unit = { edge(surface, false) }, bottom: () -> Unit = { edge(surface, true) },
-        longPress: ((MotionEvent) -> Boolean)? = null, handleDetailBack: Boolean = false): () -> Unit {
+        longPress: ((MotionEvent) -> Boolean)? = null, handleDetailBack: Boolean = false,
+        searchTouch: ((MotionEvent) -> Boolean)? = null): () -> Unit {
         val window = host.window
         val original = window.callback ?: return {}
         val gestures = HaiagaruSettingsGestures(host, surface, back, top, bottom)
@@ -34,7 +35,7 @@ internal object NativeSettingsNavigation {
                     // 242 lays the preference surface behind the title bar. A drag
                     // inside its EditText must not become a ChMate Back gesture.
                     if (event.actionMasked == MotionEvent.ACTION_DOWN)
-                        editingSearch = NativeSettingsSearchBar.contains(host, event)
+                        editingSearch = NativeSettingsSearchBar.contains(host, event) || searchTouch?.invoke(event) == true
                     if (editingSearch) return@newProxyInstance original.dispatchTouchEvent(event)
                     val intercepted = gestures.isIntercepted
                     if (gestures.dispatch(event)) {

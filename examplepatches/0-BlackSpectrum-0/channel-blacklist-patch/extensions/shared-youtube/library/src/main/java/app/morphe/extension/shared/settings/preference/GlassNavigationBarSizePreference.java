@@ -11,7 +11,6 @@ import static app.morphe.extension.shared.StringRef.str;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Picture;
 import android.graphics.Rect;
@@ -167,6 +166,13 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
     }
 
     /**
+     * @return If the rim of the glass is a thin line of one color, in place of the rim lit from outside.
+     */
+    protected boolean isUniformRim() {
+        return false;
+    }
+
+    /**
      * @return If the glass is tinted white with the dark theme.
      */
     protected boolean isLightTint() {
@@ -226,7 +232,8 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
         ViewGroup layout = (ViewGroup) view;
         PreviewView preview = (PreviewView) layout.getChildAt(0);
         TextView shownButtons = (TextView) layout.getChildAt(1);
-        preview.setStyle(getOpacityScale(values), isLightTint(), getRimScale(values), getTintColor(), isIndicatorShown());
+        preview.setStyle(getOpacityScale(values), isLightTint(), getRimScale(values), isUniformRim(),
+                getTintColor(), isIndicatorShown());
 
         shownButtons.setText(str(getButtonsShownKey(), preview.getButtonsLayout()[0], preview.labels.size()));
     }
@@ -288,9 +295,10 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
             glass = new GlassCapsuleDrawable(this, this, 1);
         }
 
-        void setStyle(float opacityScale, boolean lightTint, float rimScale, @ColorInt int tintColor,
-                      boolean indicatorShown) {
+        void setStyle(float opacityScale, boolean lightTint, float rimScale, boolean uniformRim,
+                      @ColorInt int tintColor, boolean indicatorShown) {
             glass.setStyle(opacityScale, lightTint, rimScale);
+            glass.setUniformRim(uniformRim);
             glass.setTintColor(tintColor);
             this.indicatorShown = indicatorShown;
             invalidate();
@@ -349,18 +357,7 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
             // The screen, scaled to the width of the preview.
             final int screenWidth = getResources().getDisplayMetrics().widthPixels;
             final float scale = width / screenWidth;
-            rect.set(0, 0, width, height);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(dark ? Color.rgb(24, 24, 24) : Color.rgb(236, 236, 236));
-            canvas.drawRoundRect(rect, corner, corner, paint);
-
-            // Content behind the bar, so the translucency of the glass shows.
-            paint.setColor(dark ? Color.rgb(70, 90, 130) : Color.rgb(150, 180, 230));
-            rect.set(width * 0.06f, height * 0.12f, width * 0.55f, height * 0.95f);
-            canvas.drawRoundRect(rect, corner, corner, paint);
-            paint.setColor(dark ? Color.rgb(130, 70, 70) : Color.rgb(240, 170, 160));
-            rect.set(width * 0.6f, height * 0.12f, width * 0.94f, height * 0.95f);
-            canvas.drawRoundRect(rect, corner, corner, paint);
+            drawPreviewScreen(canvas, paint, rect, width, height, 0.95f);
 
             // The layout of the navigation bar.
             final int buttons = Math.max(1, labels.size());
@@ -368,7 +365,7 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
                     ? GlassNavigationBarLayout.lastContentHeight
                     : ICON_SIZE + (showLabels ? Dim.dp4 + Math.round(labelPaint.getTextSize() * 1.25f) : 0);
             final int baseHeight = GlassNavigationBarLayout.lastBaseHeight > 0 ? GlassNavigationBarLayout.lastBaseHeight : Dim.dp48;
-            final int[] layout = getButtonsLayout();
+            int[] layout = getButtonsLayout();
             final int shownButtons = layout[0];
             final float buttonWidth = layout[1] * scale;
             final float capsuleHeight = GlassNavigationBarLayout.getCapsuleHeight(baseHeight, contentHeight, values[0]) * scale;

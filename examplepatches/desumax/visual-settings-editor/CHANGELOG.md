@@ -1,3 +1,25 @@
+## [0.1.50](https://github.com/desumax/visual-settings-editor/compare/v0.1.49...v0.1.50) (2026-12-26)
+
+### 🔧 Improvements
+
+* a page still being drawn scrolls smoothly at once, and a tap on it answers sooner ([25c6e71](https://github.com/desumax/visual-settings-editor/commit/25c6e713a538a6b61364e5569a8adcbc65136236))
+* a preview that was closed no longer keeps the phone drawing (the progress line for up to 11 s, Gradient loading screen and three more without end) ([6650af9](https://github.com/desumax/visual-settings-editor/commit/6650af94648b573c199c45b57c79c906254b14d2))
+* resetting, undoing or importing many settings at once no longer freezes the editor ([b192505](https://github.com/desumax/visual-settings-editor/commit/b192505fe3034e5b17716805b9532630d840bb31))
+
+### 🐛 Bug Fixes
+
+* a flick goes as far as the finger was fast, however busy the page is ([2622d0d](https://github.com/desumax/visual-settings-editor/commit/2622d0df47b6b74aa3ebcb8b8547b646ec6a191b))
+
+## [0.1.49](https://github.com/desumax/visual-settings-editor/compare/v0.1.48...v0.1.49) (2026-12-26)
+
+### ✨ New Features
+
+* tabs with one main switch start with it, and their settings stay grey until it is on ([4a45c57](https://github.com/desumax/visual-settings-editor/commit/4a45c57955ababa5f0eeed84a76e1114a46cfa8b))
+
+### 🐛 Bug Fixes
+
+* Morphe's own settings list: the title Visual settings editor sits centered beside its switch ([ab95263](https://github.com/desumax/visual-settings-editor/commit/ab95263c5d20258d7a737d9c21aea4ce800bc477))
+
 ## [0.1.48](https://github.com/desumax/visual-settings-editor/compare/v0.1.47...v0.1.48) (2026-12-25)
 
 ### ✨ New Features

@@ -21,11 +21,32 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 
 private const val COMPATIBLE_PACKAGE = "com.google.android.apps.labs.whisk"
 
 private const val SURVEY_ACTIVITY =
     "Lcom/google/android/libraries/surveys/internal/view/SurveyActivity;"
+
+
+private fun MutableMethod.clearTryBlocks() {
+    val impl = this.implementation ?: return
+    try {
+        var cls: Class<*>? = impl::class.java
+        while (cls != null) {
+            try {
+                val f = cls.getDeclaredField("tryBlocks")
+                f.isAccessible = true
+                (f.get(impl) as? MutableList<*>)?.clear()
+                return
+            } catch (nsf: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+    } catch (e: Exception) {
+        // best effort
+    }
+}
 
 @Suppress("unused")
 val removeSurveys: Patch = bytecodePatch(
@@ -53,6 +74,7 @@ val removeSurveys: Patch = bytecodePatch(
 
         val total = onCreate.instructions.size
         onCreate.removeInstructions(0, total)
+        onCreate.clearTryBlocks()
         // Use invoke-virtual/range because .locals may be high (p0 > v15).
         onCreate.addInstruction(0, "invoke-virtual/range {p0 .. p0}, Landroid/app/Activity;->finish()V")
         onCreate.addInstruction(1, "return-void")

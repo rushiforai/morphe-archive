@@ -21,7 +21,7 @@ Custom [Morphe](https://morphe.software) patches for unlocking features in Andro
 ### 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.0](https://github.com/darkbyteprojects/darkbyte-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.8.0](https://github.com/darkbyteprojects/darkbyte-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -30,6 +30,7 @@ Custom [Morphe](https://morphe.software) patches for unlocking features in Andro
 | 3 | [**Divya Bhaskar**](PATCHES.md#divya-bhaskar-comaktadivyabhaskaractivity) | 4 | `17.4.0` | [`com.ak.ta.divya.bhaskar.activity`](https://play.google.com/store/apps/details?id=com.ak.ta.divya.bhaskar.activity) |
 | 4 | [**HabitKit**](PATCHES.md#habitkit-comroehlhabitkit) | 2 | `1.19.5` | [`com.roehl.habitkit`](https://play.google.com/store/apps/details?id=com.roehl.habitkit) |
 | 5 | [**Hindu Calendar**](PATCHES.md#hindu-calendar-comalokmandavganehinducalendar) | 1 | `9.4.0` | [`com.alokmandavgane.hinducalendar`](https://play.google.com/store/apps/details?id=com.alokmandavgane.hinducalendar) |
+| 6 | [**Samsung Capture**](PATCHES.md#samsung-capture-comsamsungandroidappsmartcapture) | 4 | `6.2.12`, `6.2.44.29` | [`com.samsung.android.app.smartcapture`](https://play.google.com/store/apps/details?id=com.samsung.android.app.smartcapture) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

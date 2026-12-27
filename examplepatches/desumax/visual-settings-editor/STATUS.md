@@ -2,6 +2,52 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Four speed fixes (branch `claude/speed-fixes-dec26`, Dec 26, on 0.1.49)
+- **Request (Max):** "Perform those analysis then, parallelize work", then "Yes fix the flick." The other three were built on the coordinator's word, before Max asked to merge.
+- **Built:** L-34 with L-40 (a screen still being drawn: `list.js`, `list-render.js`), L-38 (many settings saved with one write: `app-post.js`, `SettingsBridge`, `PendingChanges`,
+  `WebEditorDialog`), L-35 (previews that never stopped: `section-order.js`), L-33 (even flicks: `interactions.js`). Figures in OPTIMIZATION_LEDGER.md.
+- **Checked:** animation check, 0 failures at both sizes. Regression checks: three fail, and fail the same way on 0.1.49 on this PC: `dec23-a-tap-paints-each-part-once`,
+  `round-7-5-pills-read-well`, and `dec11-1711-relock-folds` (now and then: 6 of 8 on either). `scroll-less-sensitive` and `fling-never-jumps-to-the-top` (`checks/01.js`) now
+  give their finger's own times: on this PC it rested 45 ms before it lifted, which the even flick rightly takes as standing still (over 40 ms, as Android does).
+  Look and motion against 0.1.49: no visible difference but the length of a flick.
+- **Not checked:** a phone; TalkBack; the Java side of L-38 has no check of its own (tried on the emulator with Morphe 2.7.0-dev.6 only).
+- **Next action:** Max, Dec 26: "Merge everything, make new test release" (the release thread does both).
+
+## Performance analysis of 0.1.49 (branch `claude/perf-analysis-dec26`, Dec 26)
+- **Request (Max):** measure scrolling, playing previews, saving, and the slow taps. Analysis only: no product file is changed.
+- **Done:** four areas, each measured and then measured again by a second, independent pass; L-33 to L-43 and a new priorities table in OPTIMIZATION_LEDGER.md.
+- **Outcome:** at full PC speed the editor is fast. Worth building: L-34 with L-40 (a screen still being drawn), L-38 (many settings at once), L-35 (previews that never stop).
+- **Not covered:** any phone. The prototypes in `docs/prototypes/dec26` did not go through the regression checks.
+- **Next action:** L-36, L-37, L-39, L-41 and L-42 stay open; the rest is built (section above).
+
+## Emulator test: a change made in the editor is saved (branch `claude/emulator-save-test`, Dec 26, on 0.1.49)
+- **Request (Max):** an automatic test that changes a setting inside YouTube and checks that it is saved.
+- **Built:** `editor/tools/device/saved.js` (what it does and how to run it: the README beside it). `connect.js`: `open.js`'s way into the editor's page, now shared.
+- **Checked on MorpheVE36** (YouTube 21.44.528, Morphe patches 2.7.0-dev.6): passes on 0.1.49 (three runs), also with the editor switched off at the start.
+  Fails on 0.1.48 (the row's title 11.4 dp low) and on 0.1.38 (no entry, the bug of Dec 16, with the two logged errors).
+- **Limit:** Morphe patches 2.8.0 do not apply to YouTube 21.44.528 any more ("Spoof video streams" finds no match), the only YouTube file at hand. So the test
+  has not run on the newest Morphe; that needs a newer YouTube file. Run by hand, before a release.
+
+## Tabs with one main switch (branch `claude/main-switch-designs`, Dec 26, on 0.1.48)
+- **Request (Max):** the main toggle on top without a card, like the info notes; its settings below as normal ones, greyed until it is on. Of three designs Max
+  picked the first, with the controls left out or greyed, "whatever offers best performance".
+- **Built:** `MAIN_SWITCH` in `list-layout.js` names the tabs: Flying comments, Discord, Snackbar, SponsorBlock, Ghost mode. `mainPlan` and `markUnder` in
+  `list-render.js` list and grey them; a press on a grey control is stopped in `press.js`. The controls stay, greyed: the faster of the two (L-32).
+- **Unchanged:** Explore menu and Enhanced Ambient mode keep their sub-settings (borderline, not asked). `PARENT_OF` still names the main switch, so locks, search and the
+  previews work as before.
+- **Checked on the PC:** all five tabs off and on (new check in `tools/regress/checks/30.js`), in the Morphe, Glass and light YouTube designs; the regression checks. Nine or so checks
+  that used these tabs as their example of sub-settings now use Translate live chat, or expect the new layout. Animation check: 0 failures at both sizes.
+  Two checks fail here with and without this change: `dec23-a-tap-paints-each-part-once`, and `round-7-5-pills-read-well` (now and then).
+- **Not checked:** on a phone.
+- **Next action:** Max tries it in a test release.
+
+## The entry's title in Morphe's own settings list (branch `claude/center-entry-title`, Dec 26, on 0.1.48)
+- **Request (Max):** "Why is the text of the visual settings here not centered?"
+- **Cause:** the entry copies the row layout of the first entry below it. Since Morphe groups its list, that is the section header Content, whose
+  title has 24dp above and 6dp below (YouTube 21.44, `preference_group_title`), so the title sat 9dp lower than the switch.
+- **Fix:** `EntrySwitch.onCreateView` gives the title the same room above and below; the row's height, font and left edge stay.
+- **Seen on the emulator** (Dec 26): the title 2.3 dp off the switch's middle, 11.4 before. Regression check: `editor/tools/device/saved.js`. Not seen on a phone.
+
 ## Live preview and the navigation settings, and Morphe's Liquid glass pop-up (branch `claude/preview-pass-dec25`, Dec 25, on 0.1.47)
 - **Request (Max):** a pass over how the live preview behaves with the navigation settings and their combinations, and what to do with the
   new pop-up of the official patches (override, merge, investigate).

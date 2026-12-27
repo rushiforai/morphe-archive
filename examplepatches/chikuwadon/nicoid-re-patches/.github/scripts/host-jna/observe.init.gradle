@@ -1,0 +1,64 @@
+// Observe only configurations that the existing dependency graph job actually resolves.
+import org.gradle.api.artifacts.Configuration
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+String label(Object value) {
+    // Logical Gradle identifiers only (never filesystem paths, credentials or URLs).
+    def s = String.valueOf(value)
+    return s ==~ /[A-Za-z0-9_:.@-]{1,120}/ ? s : 'other'
+}
+void observeConfigurations(configs, String owner, Set seen, Object handler=null) {
+    configs.configureEach { Configuration cfg ->
+        cfg.incoming.afterResolve { incoming ->
+            if (handler!=null && cfg.name=='classpath') seen.add(handler)
+            def selected = incoming.resolutionResult.allComponents.collect { it.id }.findAll {
+                it instanceof ModuleComponentIdentifier && it.group == 'net.java.dev.jna' &&
+                    it.module in ['jna','jna-platform']
+            }.collect { "${label(it.module)}=${label(it.version)}" }.unique().sort()
+            if (selected) println("JNA_RESOLVED ${owner}/${label(cfg.name)} ${selected.join(' ')}")
+        }
+    }
+}
+String origin(Class type) {
+    def version=type.package?.implementationVersion?.tokenize(' ')?.first()
+    def basename=type.protectionDomain?.codeSource?.location?.path?.tokenize('/')?.last()
+    if (!(basename ==~ /jna(-platform)?-[0-9][A-Za-z0-9.\-]*[.]jar/)) basename='non-jar-or-transformed'
+    return "${label(version ?: 'unspecified')}:${basename}"
+}
+void inspectLoader(ClassLoader loader, String owner) {
+    ['com.android.tools.analytics.CommonMetricsDataKt','com.android.utils.ComputerArchUtilsKt'].each { agp ->
+        String consumer = agp.tokenize('.').last()
+        try {
+            Class parent=Class.forName(agp,false,loader)
+            def result=['com.sun.jna.Native','com.sun.jna.platform.win32.Kernel32'].collect { type ->
+                try { origin(Class.forName(type,false,parent.classLoader)) }
+                catch (ClassNotFoundException|LinkageError ignored) { 'unavailable' }
+            }
+            println("JNA_LOADER ${owner}/${consumer} core=${result[0]} platform=${result[1]}")
+        } catch (ClassNotFoundException|LinkageError ignored) {
+            println("JNA_LOADER ${owner}/${consumer} unavailable")
+        }
+    }
+}
+def seen=Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap()))
+gradle.beforeSettings { settings ->
+    observeConfigurations(settings.buildscript.configurations, "settings:${label(settings.rootProject.name)}", seen, settings.buildscript)
+}
+gradle.settingsEvaluated { settings ->
+    def owner="settings:${label(settings.rootProject.name)}"
+    def plugin=settings.plugins.findPlugin('software.morphe.patches')
+    if(plugin!=null) inspectLoader(plugin.class.classLoader, owner+':morphe')
+    if(seen.contains(settings.buildscript)) inspectLoader(settings.buildscript.classLoader, owner+':script')
+}
+gradle.beforeProject { project ->
+    def owner="project:${label(project.rootProject.name)}:${label(project.path)}"
+    observeConfigurations(project.buildscript.configurations, owner+':script', seen, project.buildscript)
+    observeConfigurations(project.configurations, owner+':config', seen)
+    project.afterEvaluate {
+        if(seen.contains(project.buildscript)) inspectLoader(project.buildscript.classLoader, owner+':script')
+        ['software.morphe.patches','com.android.application','com.android.library'].each { id ->
+            def plugin=project.plugins.findPlugin(id)
+            if(plugin!=null) inspectLoader(plugin.class.classLoader, owner+':'+label(id))
+        }
+    }
+}

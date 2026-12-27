@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.stories.time
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -64,7 +65,7 @@ private const val STRING = "Ljava/lang/String;"
  * date is the user's pick. The choice lives wholly in the extension, which gets the posted time either way.
  */
 @Suppress("unused")
-val showStoryTimePatch = bytecodePatch(
+val showStoryTimePatch = patch(
     name = "Show a story's exact time",
     description = "Shows the date and time a story was posted, like Oct 2, 3:45 PM, instead of how long ago. A " +
         "choice under the switch can show the time left instead. Starts off. Turn it on in HushGram settings > " +
@@ -76,9 +77,13 @@ val showStoryTimePatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storyTime")
+        requireStatusMethod(ABOVE_NAME_STATUS)
         val sites = findStoryTime()
-        showStoryTime(sites)
+        // Time above the name (#1052, StoryTimeAboveName.kt), which a build can go without.
+        val above = findAboveName()
+        showStoryTime(sites, above)
         enableStatus("storyTime")
+        if (above != null) enableStatus(ABOVE_NAME_STATUS)
     }
 }
 
@@ -112,7 +117,7 @@ internal class StoryTimeSites(
  * method that also asks the story item for its label, the header's builder. Fails before anything
  * changes when any of it isn't there exactly once, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryTime(): StoryTimeSites {
+internal fun findStoryTime(): StoryTimeSites {
     val label = uniqueMethod(PATCH, "story item's time label taking a Context", StoryTimeLabelFingerprint)
     val where = "$STORY_ITEM->${label.name}"
     val code = label.instructions()
@@ -160,13 +165,14 @@ internal fun BytecodePatchContext.findStoryTime(): StoryTimeSites {
 /**
  * Puts a call to [TIME_LABEL] in front of the conversion, handed the posted time: a label it
  * answers is returned there and then, and null goes on to the conversion and Instagram's own
- * formatting. Then the header's flag read is answered through [RELATIVE_HEADER].
+ * formatting. Then the header's flag read is answered through [RELATIVE_HEADER], and with [above]
+ * the Compose row's through [COMPOSE_ROW], in one pass, and the time binder asks [PLACE_TIME].
  */
-internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites) {
+internal fun showStoryTime(sites: StoryTimeSites, above: AboveNameSites? = null) {
     val label = mutableClassDefBy(STORY_ITEM).methods.single {
         it.name == sites.name && it.returnType == STRING && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
     }
-    label.addInstructionsWithLabels(
+    label.addInstructions(
         sites.conversion,
         """
             invoke-static/range { v${sites.seconds} .. v${sites.seconds + 1} }, $TIME_LABEL
@@ -176,7 +182,8 @@ internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites) {
         """,
         ExternalLabel("instagram_label", label.getInstruction(sites.conversion)),
     )
-    answerFlagLoads(listOf(sites.header to RELATIVE_HEADER))
+    answerFlagLoads(listOfNotNull(sites.header to RELATIVE_HEADER, above?.let { it.flag to COMPOSE_ROW }))
+    above?.let { placeTimeAboveName(it) }
 }
 
 private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()

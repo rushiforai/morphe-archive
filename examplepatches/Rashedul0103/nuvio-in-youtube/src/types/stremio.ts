@@ -172,21 +172,47 @@ export type HostYouTubeTheme = 'youtube' | 'amoled' | 'material-you' | 'catppucc
 export type StreamSortOrder = 'quality' | 'size' | 'addon';
 export type LibrarySortOrder = 'recent' | 'title' | 'year';
 
+export type InstantPlayScope = 'continue' | 'movies' | 'all';
+export type InstantPlayMinQuality = 'any' | '720p' | '1080p' | '4k';
+export type InstantPlayQualityKey = '4k' | '1080p' | '720p' | '480p' | 'unknown';
+export type InstantPlayMaxSizeGb = number;
+export type FolderViewMode = 'auto' | 'tabs' | 'rows';
+export type BufferMode = 0 | 1 | 2;
+export type AppThemeMode = 'auto' | 'dark' | 'amoled' | 'light' | 'material';
+
 export interface NuvioLayoutPrefs {
   shelfRows: 1 | 2 | 3 | 4;
   autoRotateHero: boolean;
   hostTheme: HostYouTubeTheme;
+  themeMode?: AppThemeMode;
   posterSize: 'compact' | 'normal';
   hideWatched: boolean;
   autoplayNext: boolean;
   rememberProgress: boolean;
+  skipIntro?: boolean;
   streamSort: StreamSortOrder;
   librarySort: LibrarySortOrder;
   doubleTapSeekSec: 5 | 10 | 15 | 30;
+  bufferMode?: BufferMode;
+  folderView?: FolderViewMode;
   autoExternalOnError: boolean;
   wifiOnlyDownloads?: boolean;
   showPosterTitles?: boolean;
   showPosterYear?: boolean;
+  audioLang?: string;
+  subLang?: string;
+  subSizeIdx?: 0 | 1 | 2 | 3;
+  subColorIdx?: 0 | 1 | 2;
+  subBold?: boolean;
+  subBackground?: boolean;
+  instantPlayEnabled?: boolean;
+  instantPlayScope?: InstantPlayScope;
+  instantPlayMinQuality?: InstantPlayMinQuality;
+  instantPlayQualities?: InstantPlayQualityKey[];
+  instantPlayMaxSizeGb?: InstantPlayMaxSizeGb;
+  instantPlayAddon?: string;
+  instantPlayAddons?: string[];
+  instantPlayWifiOnly?: boolean;
 }
 
 export interface PatchConfig {

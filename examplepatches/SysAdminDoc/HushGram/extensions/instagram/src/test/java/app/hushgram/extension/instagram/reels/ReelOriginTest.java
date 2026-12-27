@@ -21,10 +21,12 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
@@ -243,6 +245,7 @@ public class ReelOriginTest {
     @After
     public void restore() {
         ReelOrigin.forget();
+        ReelOrigin.theirLabelIdForTests(null);
         TABS.clear();
         for (ActivityController<Activity> controller : controllers) controller.pause().stop().destroy();
         Settings.FIND_REEL_ORIGIN.resetToDefault();
@@ -350,6 +353,90 @@ public class ReelOriginTest {
         assertEquals("gone with the tile", 0, outlines(tile));
         idleSeconds(ReelOrigin.OUTLINE_MS / 1000 + 1);
         assertEquals(0, outlines(tile));
+    }
+
+    /**
+     * 460 labels the reel last played Just watched itself, with a TextView beside the tile's thumbnail
+     * at its middle left. On such a tile the mark keeps its dim layer and accent edge and leaves the
+     * words to Instagram, so the two labels don't print over each other, and a date jump's day moves
+     * above Instagram's label. Once Instagram's label goes, the words come back.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void instagramsOwnJustWatchedLabelKeepsTheWords() {
+        int id = View.generateViewId();
+        ReelOrigin.theirLabelIdForTests(id);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        controllers.add(controller);
+        profile = controller.get();
+        FrameLayout cell = new FrameLayout(profile);
+        View thumbnail = new View(profile);
+        thumbnail.setTransitionName(REEL);
+        cell.addView(thumbnail, new FrameLayout.LayoutParams(356, 633));
+        TextView theirs = new TextView(profile);
+        theirs.setId(id);
+        theirs.setText("Just watched");
+        FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(248, 49, Gravity.START | Gravity.CENTER_VERTICAL);
+        place.leftMargin = 54;
+        cell.addView(theirs, place);
+        FrameLayout root = new FrameLayout(profile);
+        root.addView(cell, new FrameLayout.LayoutParams(356, 633));
+        profile.setContentView(root);
+        layout();
+
+        ReelOrigin.show(thumbnail);
+        ReelOrigin.Mark mark = mark(thumbnail);
+        assertSame("Instagram's label beside the thumbnail is found", theirs, mark.theirs);
+        assertTrue(mark.theirsShown);
+        assertEquals(new Rect(54, 292, 302, 341), mark.theirArea());
+        Bitmap pixels = drawOnWhite(thumbnail, mark);
+        try {
+            int corner = pixels.getPixel(1, 1);
+            assertTrue("the accent edge stays: " + Integer.toHexString(corner), Color.blue(corner) > Color.red(corner) + 60);
+            int dimmed = pixels.getPixel(thumbnail.getWidth() / 2, thumbnail.getHeight() / 2);
+            assertTrue("the dim stays: " + Integer.toHexString(dimmed), Color.red(dimmed) < 170 && Color.red(dimmed) > 100);
+            assertTrue("no words of ours over Instagram's", brightest(pixels, 10, thumbnail.getHeight() - 10) < 200);
+        } finally {
+            pixels.recycle();
+        }
+
+        theirs.setVisibility(View.GONE);
+        layout();
+        assertTrue(mark.onPreDraw());
+        assertFalse("its going is noticed before the next frame", mark.theirsShown);
+        pixels = drawOnWhite(thumbnail, mark);
+        try {
+            assertTrue("Instagram's label gone, ours shows", brightest(pixels, 296, 336) > 230);
+        } finally {
+            pixels.recycle();
+        }
+
+        theirs.setVisibility(View.VISIBLE);
+        layout();
+        mark.remove();
+        ReelOrigin.show(thumbnail, "3 December 2026");
+        ReelOrigin.Mark day = mark(thumbnail);
+        pixels = drawOnWhite(thumbnail, day);
+        try {
+            assertTrue("the day keeps clear of Instagram's label", brightest(pixels, 292, 341) < 200);
+            assertTrue("and shows above it", brightest(pixels, 10, 292) > 230);
+        } finally {
+            pixels.recycle();
+        }
+
+        ReelOrigin.theirLabelIdForTests(0);
+        day.remove();
+        ReelOrigin.show(thumbnail);
+        assertNull("a build without the label", mark(thumbnail).theirs);
+    }
+
+    /** The brightest red inside the edge of [pixels], in rows [from] to [to]. */
+    private static int brightest(Bitmap pixels, int from, int to) {
+        int brightest = 0;
+        for (int y = from; y < to; y++) {
+            for (int x = 10; x < pixels.getWidth() - 10; x++) brightest = Math.max(brightest, Color.red(pixels.getPixel(x, y)));
+        }
+        return brightest;
     }
 
     /** The mark on [tile]'s overlay. */
@@ -762,6 +849,42 @@ public class ReelOriginTest {
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(ReelOrigin.FOUND + " 1"));
         assertFalse(report, report.contains(ReelOrigin.PASSED));
+    }
+
+    /**
+     * On a grid whose owner moved reels around, a reel newer than one above it shows, so a later
+     * screen of older reels doesn't end the search: the reel sits below them (#1130).
+     */
+    @Test
+    public void aGridMovedAroundIsSearchedPastAStretchOfOlderReels() {
+        List<String> reels = reels(3, 9000);
+        reels.add("700_" + AUTHOR);
+        reels.addAll(reels(2, 8997));
+        reels.addAll(reels(9, 3000));
+        reels.add(REEL);
+        reels.addAll(reels(6, 2990));
+        ReelOrigin.opening(new Reel(REEL), ON);
+        openProfile(reels, null);
+        ReelOrigin.reelsTabResumed(new Tab(profile, grid, AUTHOR), ON);
+        idleSeconds(10);
+        assertEquals(HookStatus.report().toString(), List.of(REEL), shown);
+        assertNull(ShadowToast.getTextOfLatestToast());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelOrigin.FOUND + " 1"));
+        assertFalse(report, report.contains(ReelOrigin.PASSED));
+        assertFalse("pinned reels at the top are no sign",
+                ReelOrigin.outOfOrder(row("1000", "9000", "8999", "8998"), ReelOrigin.PINNED_MAX));
+    }
+
+    /** A row of tiles named by [numbers], in that order. */
+    private LinearLayout row(String... numbers) {
+        LinearLayout row = new LinearLayout(profile);
+        for (String number : numbers) {
+            View tile = new View(profile);
+            tile.setTransitionName(number + "_" + AUTHOR);
+            row.addView(tile);
+        }
+        return row;
     }
 
     /**

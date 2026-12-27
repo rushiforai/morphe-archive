@@ -112,7 +112,9 @@ import app.hushgram.extension.shared.settings.preference.LogBufferManager;
  * With the float switch on, the content container also runs to the bottom of the screen and the glass shows
  * what's behind it (#262), so nothing of Instagram's own colour is left round the pill. Reels are the one
  * screen left out: the Reels viewer stops at the top of the pill's slot, at one size whether the pill
- * shows, slides away or Instagram hides its bar (#221, #280), and the glass never draws it (#222).
+ * shows, slides away or Instagram hides its bar (#221, #280), and the glass never draws it (#222). From Android 17 a
+ * reel or any other video left on a SurfaceView for its HDR is blurred under a floating pill in that view itself
+ * ({@link SurfaceBlur}, #1209), and the glass copies no frames of it while it is.
  *
  * <p>Instagram sets the bar's colour, padding and visibility from time to time, so a draw listener
  * puts the pieces back whenever one is changed. A failure there is reported and the bar carries on. A
@@ -215,23 +217,62 @@ public final class GlassTabBar {
      */
     static int screensAboveTheBar(ViewGroup content, int pager, int barHeight, int wanted,
             Map<View, Integer> reels) {
+        return screensAboveTheBar(content, pager, barHeight, 0, wanted, reels);
+    }
+
+    /** The most of a navigation bar it can't see that Instagram counts in its bar's height: its cap on the system's height. */
+    static final int UNSEEN_NAV_DP = 24;
+
+    /**
+     * How much shorter than Instagram's bar its swipe pager's margin can be while the window shows [shownNav] of
+     * a navigation bar at its foot (-1 where it can't say). The pager counts the bar as the window shows it, so
+     * none while Full screen Reels hides it, but the bar's own height counts the system's height for it then, up
+     * to {@link #UNSEEN_NAV_DP} (#1255, #989, #843). 0 while the window shows a bar or can't say.
+     */
+    static int unseenNavRoom(int shownNav, float density) {
+        return shownNav == 0 ? Math.round(UNSEEN_NAV_DP * density) : 0;
+    }
+
+    /** The navigation bar [view]'s window shows at its foot, 0 for none, or -1 where the window can't say. */
+    @SuppressWarnings("deprecation")
+    static int shownNavBar(View view) {
+        WindowInsets insets = view.getRootWindowInsets();
+        if (insets == null) return -1;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+        return insets.getSystemWindowInsetBottom();
+    }
+
+    /**
+     * {@link #screensAboveTheBar(ViewGroup, int, int, int, Map)}, with the pager's margin also Instagram's when it falls
+     * short of [barHeight] by no more than [unseen] ({@link #unseenNavRoom}).
+     */
+    static int screensAboveTheBar(ViewGroup content, int pager, int barHeight, int unseen, int wanted,
+            Map<View, Integer> reels) {
         int changed = 0;
-        for (int i = 0; i < content.getChildCount(); i++) changed += aboveTheBar(content.getChildAt(i), barHeight, wanted, reels);
+        for (int i = 0; i < content.getChildCount(); i++) {
+            changed += aboveTheBar(content.getChildAt(i), barHeight, barHeight, wanted, reels);
+        }
         if (pager == 0 || !(content.getParent() instanceof ViewGroup)) return changed;
         ViewGroup holder = (ViewGroup) content.getParent();
+        int low = barHeight - Math.max(0, unseen);
         for (int i = 0; i < holder.getChildCount(); i++) {
             View sibling = holder.getChildAt(i);
-            if (sibling.getId() == pager) changed += aboveTheBar(sibling, barHeight, wanted, reels);
+            if (sibling.getId() == pager) changed += aboveTheBar(sibling, low, barHeight, wanted, reels);
         }
         return changed;
     }
 
-    private static int aboveTheBar(View screen, int barHeight, int wanted, Map<View, Integer> reels) {
+    /**
+     * Gives [screen] [wanted] for a bottom margin of Instagram's: from [low] up to [barHeight]. A margin already
+     * [wanted], or one the Reels viewers were given ([reels]), stays.
+     */
+    private static int aboveTheBar(View screen, int low, int barHeight, int wanted, Map<View, Integer> reels) {
         if (!(screen.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return 0;
         ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) screen.getLayoutParams();
-        if (margins.bottomMargin != barHeight) return 0;
+        int margin = margins.bottomMargin;
+        if (margin == wanted || margin > barHeight || margin < Math.max(1, low)) return 0;
         Integer given = reels.get(screen);
-        if (given != null && given == barHeight) return 0;
+        if (given != null && given == margin) return 0;
         margins.bottomMargin = wanted;
         screen.setLayoutParams(margins);
         return 1;
@@ -915,6 +956,12 @@ public final class GlassTabBar {
         return drawLeavingOutSurfaces(canvas, view, paths, java.util.Collections.emptySet(), null, depth);
     }
 
+    /** {@link #drawLeavingOutSurfaces}, leaving out the views in [skipped] too, for the glass outside this package. */
+    @Nullable
+    public static Throwable drawLeavingOut(Canvas canvas, View view, java.util.Set<View> paths, java.util.Set<View> skipped) {
+        return drawLeavingOutSurfaces(canvas, view, paths, skipped, 0);
+    }
+
     /** {@link #drawLeavingOutSurfaces}, leaving out the views in [skipped] too ({@link #leaveOut}). */
     @Nullable
     static Throwable drawLeavingOutSurfaces(Canvas canvas, View view, java.util.Set<View> paths,
@@ -1113,9 +1160,41 @@ public final class GlassTabBar {
         ViewGroup container = (ViewGroup) screen.getParent();
         for (int i = container.indexOfChild(screen) + 1, n = container.getChildCount(); i < n; i++) {
             View later = container.getChildAt(i);
-            if (later.getVisibility() == View.VISIBLE && later.getHeight() > 0) return later;
+            if (covers(later, screen)) return later;
         }
         return null;
+    }
+
+    /**
+     * Whether [later], after [screen] in its container, is a screen over it: shown, at least half of [screen]'s
+     * size each way, not slid off it, and drawing something. A clear or empty view, or a strip, left after a story
+     * viewer kept the bar up over its reply box and Like button (#1236).
+     */
+    static boolean covers(View later, View screen) {
+        if (later.getVisibility() != View.VISIBLE || later.getAlpha() <= 0f) return false;
+        int width = later.getWidth();
+        int height = later.getHeight();
+        if (height <= 0 || width * 2 < screen.getWidth() || height * 2 < screen.getHeight()) return false;
+        if (Math.abs(later.getTranslationX()) >= width || Math.abs(later.getTranslationY()) >= height) return false;
+        return drawsSomething(later, COVER_DEPTH);
+    }
+
+    /** How deep {@link #drawsSomething} looks for a view that draws before it takes a branch as drawing. */
+    private static final int COVER_DEPTH = 4;
+
+    /** Whether [view] draws anything: a background, a view of its own kind, or a child that draws, [depth] levels down. */
+    private static boolean drawsSomething(View view, int depth) {
+        if (view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f || view.getWidth() <= 0 || view.getHeight() <= 0) {
+            return false;
+        }
+        if (view.getBackground() != null) return true;
+        if (!(view instanceof ViewGroup)) return view.getClass() != View.class;
+        if (depth <= 0) return true;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0, n = group.getChildCount(); i < n; i++) {
+            if (drawsSomething(group.getChildAt(i), depth - 1)) return true;
+        }
+        return false;
     }
 
     /** The story viewer under [root] that {@link #onTop shows on top}, or null. */
@@ -1318,6 +1397,16 @@ public final class GlassTabBar {
     static final String COUNT_VIDEO_LEFT_OUT = "Video kept out of the blur";
     /** Counted the first time a frame of a video in a SurfaceView under the bar is copied into the blur, each time one comes under it (#144). */
     static final String COUNT_VIDEO_COPIED = "Video frame copied into the blur";
+    /**
+     * Counted each time a reel on a SurfaceView comes under the pill, with none there before, and is blurred in its own
+     * view, from Android 17 ({@link SurfaceBlur}, #1209).
+     */
+    static final String COUNT_REEL_SURFACE_BLURRED = "Reel blurred in its own view";
+    /**
+     * Counted each time a video on a SurfaceView outside the Reels viewers, a feed post's, comes under the pill, with
+     * none there before, and is blurred in its own view, from Android 17 ({@link SurfaceBlur}, #1209).
+     */
+    static final String COUNT_VIDEO_SURFACE_BLURRED = "Video blurred in its own view";
     /** Counted each time the blur fails {@link #BLUR_TRIES} recordings in a row and rests on the plain tint. */
     static final String COUNT_BLUR_RESTED = "Blur rested after failing";
     /** Counted each time a tab's own background, Instagram's selected tab capsule, is taken off under the pill. */
@@ -1368,14 +1457,6 @@ public final class GlassTabBar {
      * the navigation bar's height when its insets listener runs. Main thread.
      */
     private static WeakReference<Activity> front = new WeakReference<>(null);
-    /**
-     * The navigation bar's height Instagram would have padded its screens by when it was last answered
-     * 0 for a floating pill, or the height of the bar HushGram's full screen hides under one (#285), or 0
-     * when it was given through. The pill makes this much room of its own
-     * under itself, and keeps it while a bottom sheet over it has the height given through, so it stays
-     * where it was as the sheet slides away. Main thread, as Instagram's insets listener is.
-     */
-    private static int navTaken;
 
     static final String TAG = "HushGlass";
     private static final boolean DIAGNOSE = false;
@@ -1529,20 +1610,14 @@ public final class GlassTabBar {
     public static int navBarHeight(int height, int hidden) {
         Glass glass = height <= 0 && hidden <= 0 ? null : floatingGlassInFront();
         if (glass == null) {
-            navTaken = 0;
-            sheetRoom = 0;
-            navGiven = Math.max(0, height);
+            TabBarGeometry.navGivenThrough(height);
             return height;
         }
         if (height <= 0) {
-            navTaken = hidden;
-            sheetRoom = 0;
-            navGiven = 0;
+            TabBarGeometry.navHidden(hidden);
             return height;
         }
-        navTaken = height;
-        sheetRoom = height;
-        navGiven = 0;
+        TabBarGeometry.navTakenByThePill(height, false);
         HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_NAV_BEHIND);
         return 0;
     }
@@ -1557,9 +1632,7 @@ public final class GlassTabBar {
      */
     public static void navBarHeightTaken(int height, boolean hidden) {
         if (height <= 0) return;
-        navTaken = height;
-        sheetRoom = hidden ? 0 : height;
-        navGiven = 0;
+        TabBarGeometry.navTakenByThePill(height, hidden);
     }
 
     /**
@@ -1573,13 +1646,10 @@ public final class GlassTabBar {
     public static int navBarHeightOverTheKeyboard(int height) {
         Glass glass = height <= 0 ? null : floatingGlassInFront();
         if (glass == null || !glass.underASheet()) {
-            sheetRoom = 0;
-            navGiven = Math.max(0, height);
+            TabBarGeometry.navGivenOverTheKeyboard(height);
             return height;
         }
-        navTaken = height;
-        sheetRoom = height;
-        navGiven = 0;
+        TabBarGeometry.navTakenOverTheKeyboard(height);
         HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_NAV_BEHIND);
         return 0;
     }
@@ -1589,24 +1659,12 @@ public final class GlassTabBar {
      * reads once as it's made (#646). The camera opens in the main window over Home, so a layout made
      * while the floating pill was still in front read the 0 Instagram was answered, and the gallery
      * button and the mode picker sat under the navigation bar. The camera never shows the pill, so it
-     * gets the height the pill took ({@link #sheetRoom}). Any other height goes through as it came.
+     * gets the height the pill took ({@link TabBarGeometry#sheetRoom}). Any other height goes through as it came.
      */
     public static int cameraNavBarHeight(int kept) {
-        return kept <= 0 && sheetRoom > 0 ? sheetRoom : kept;
+        int took = TabBarGeometry.sheetRoom(true);
+        return kept <= 0 && took > 0 ? took : kept;
     }
-
-    /**
-     * The room Instagram's bottom sheets keep under themselves for the navigation bar: the height
-     * Instagram was last answered 0 for, or 0 when it was given the height and keeps its screens,
-     * sheets included, above the bar itself. Main thread.
-     */
-    private static int sheetRoom;
-    /**
-     * The navigation bar's height Instagram was last given through and pads its screens by itself, or
-     * 0 when it was answered 0. With the keyboard up both this and {@link #navTaken} hold the height.
-     * Main thread.
-     */
-    private static int navGiven;
 
     /**
      * Called by FullScreenBars once Instagram's screens have been told new bar heights, which moves the
@@ -1699,18 +1757,26 @@ public final class GlassTabBar {
      * go on. An account with Instagram's floating bar gets a solid one on Reels from 459, and every screen a
      * bottom margin as tall as that bar, which leaves a black band under the reel. With Run Reels behind the tab
      * bar or a Reels auto-hide on, the glass off and the layout left to Instagram, the bar keeps floating and
-     * {@link PlainReelRoom} keeps the reel's controls clear of it (#1187). [asked] is Instagram's yes or no as
-     * an int, non-zero being yes.
+     * {@link PlainReelRoom} keeps the reel's controls clear of it (#1187). A floating glass pill running Reels
+     * behind itself keeps it floating the same way, as it did before 459 (#1063). [asked] is Instagram's yes or
+     * no as an int, non-zero being yes.
      */
     public static boolean solidBarForReels(int asked) {
         try {
-            if (asked == 0 || !PlainReelRoom.wantsBehind()) return asked != 0;
+            if (asked == 0 || !(PlainReelRoom.wantsBehind() || glassRunsReelsBehind())) return asked != 0;
             HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_PLAIN_FLOATS);
             return false;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "solid bar for Reels", failure);
             return asked != 0;
         }
+    }
+
+    /** Whether the glass pill floats and runs Reels on behind itself, by the switches (#1063). */
+    private static boolean glassRunsReelsBehind() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.GLASS_TAB_BAR.get()
+                && Settings.GLASS_TAB_BAR_FLOAT.get()
+                && reelsRunBehind(Settings.GLASS_TAB_BAR_REELS_BEHIND.get(), Settings.GLASS_TAB_BAR_REELS_HIDE.get());
     }
 
     /** Whether any tab bar wears the glass now, whose icons {@link TabIcons} keeps inside its capsule (#987). Main thread only. */
@@ -1723,6 +1789,17 @@ public final class GlassTabBar {
         WeakReference<Glass> held = bar == null ? null : applied.get(bar);
         Glass glass = held == null ? null : held.get();
         return glass == null ? 0 : glass.iconRoom();
+    }
+
+    /**
+     * The color the glass draws [bar]'s tab icons in now ({@link Glass#iconColorNow()}, #875), which {@link TabNames}
+     * writes the names in too (#1038), or 0 when the icons keep Instagram's colors or the bar wears no glass. Main
+     * thread only.
+     */
+    static int iconColor(@Nullable View bar) {
+        WeakReference<Glass> held = bar == null ? null : applied.get(bar);
+        Glass glass = held == null ? null : held.get();
+        return glass == null ? 0 : glass.iconColorNow();
     }
 
     /** Paints a strip of the bar, or says false so the bar's own colour goes there. */
@@ -1747,9 +1824,9 @@ public final class GlassTabBar {
      */
     static volatile BarPainter glow = AmbientLight::drawUnderPill;
 
-    /** The room a floating pill makes under itself for the navigation bar: the height Instagram was answered 0 for. */
+    /** The room a floating pill makes under itself for the navigation bar ({@link TabBarGeometry#navRoom}). */
     static int navRoom(boolean floating) {
-        return floating ? navTaken : 0;
+        return TabBarGeometry.navRoom(floating);
     }
 
     /**
@@ -1757,7 +1834,7 @@ public final class GlassTabBar {
      * its lift included, is [slot] tall: the viewer stops where the slot starts, so the reel sits where
      * it did before it ran on behind the pill, and its seek bar stays clear of the pill and the gesture
      * handle (#221, #280). Past the slot it adds the navigation bar's height Instagram was answered 0
-     * for, less any it was given through since and pads its screens by itself ({@link #navGiven}), so the
+     * for, less any it was given through since and pads its screens by itself ({@link TabBarGeometry#navGiven}), so the
      * viewer's bottom edge, and its size, stay put whichever answer Instagram last had: with the keyboard
      * up, under a sheet, or with its bar hidden for a paused reel (#222).
      */
@@ -1767,12 +1844,12 @@ public final class GlassTabBar {
 
     /** The navigation bar's height Instagram was answered 0 for and doesn't pad its screens by itself. */
     static int navUnpadded() {
-        return Math.max(0, navTaken - navGiven);
+        return TabBarGeometry.navUnpadded();
     }
 
-    /** {@link #sheetRoom} for a pill that floats, 0 for one that doesn't. */
+    /** {@link TabBarGeometry#sheetRoom} for a pill that floats, 0 for one that doesn't. */
     static int sheetRoom(boolean floating) {
-        return floating ? sheetRoom : 0;
+        return TabBarGeometry.sheetRoom(floating);
     }
 
     /** The activity in front, or null: where FullScreenBars looks for the keyboard (#209). */
@@ -1793,9 +1870,7 @@ public final class GlassTabBar {
     static void resetForTests() {
         ID_NAMES.clear();
         front = new WeakReference<>(null);
-        navTaken = 0;
-        sheetRoom = 0;
-        navGiven = 0;
+        TabBarGeometry.resetInsetsForTests();
         for (WeakReference<Glass> held : new java.util.ArrayList<>(applied.values())) {
             Glass glass = held.get();
             if (glass != null) glass.pill.cancelCatchUp();
@@ -1804,6 +1879,11 @@ public final class GlassTabBar {
 
     static void diagnose(String what, @Nullable Throwable failure) {
         if (DIAGNOSE) Log.w(TAG, what, failure);
+    }
+
+    /** The night bits of [view]'s theme, {@link Configuration#UI_MODE_NIGHT_YES} for Dark mode. */
+    static int nightOf(View view) {
+        return view.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
     }
 
     /** Whether a colour is dark enough that a lighter tint reads against it. */
@@ -1876,8 +1956,8 @@ public final class GlassTabBar {
      * The color the pill's glass is made from under [tint] (#875), over a bar whose own color is [base]: the bar's
      * own for Instagram's, white for light, the iPhone's dark grey for dark, black for AMOLED black, and the phone's
      * Material You accent for the wallpaper's, a deep tone of it over a dark bar and a pale one over a light bar
-     * (Android 12 and newer, where older phones keep the bar's). Custom is [custom] as typed, or the bar's own
-     * while nothing that's a color is.
+     * ({@link MaterialYou#glass}: Android 12 and newer, where older phones keep the bar's). Custom is [custom] as
+     * typed, or the bar's own while nothing that's a color is.
      */
     public static int glassColor(Context context, int base, @Nullable GlassTint tint, @Nullable String custom) {
         if (tint == null) return base;
@@ -1889,8 +1969,8 @@ public final class GlassTabBar {
             case AMOLED:
                 return Color.BLACK;
             case WALLPAPER:
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return base;
-                return context.getColor(isDark(base) ? android.R.color.system_accent1_700 : android.R.color.system_accent1_200) | 0xff000000;
+                int system = MaterialYou.glass(Build.VERSION.SDK_INT, isDark(base));
+                return system == 0 ? base : context.getColor(system) | 0xff000000;
             case CUSTOM:
                 String color = CustomAccent.normalize(custom);
                 return color == null ? base : Integer.parseInt(color.substring(1), 16) | 0xff000000;
@@ -1996,9 +2076,22 @@ public final class GlassTabBar {
         return (dark ? MATERIAL_DARK : MATERIAL_LIGHT).clone();
     }
 
-    /** The selected tab's capsule: a quarter of white on dark glass, a sixth of grey on light. */
+    /**
+     * The selected tab's capsule: a quarter of white on dark glass, a sixth of grey on light. With Dark grey
+     * highlight on it's dark grey, nearly solid on dark glass and a light wash of it on light (#1257).
+     */
     static int highlight(int base) {
+        if (darkBubble()) return isDark(base) ? DARK_BUBBLE : LIGHT_GLASS_DARK_BUBBLE;
         return isDark(base) ? 0x40ffffff : 0x2a787880;
+    }
+
+    /** The dark grey highlight on dark glass, and on light glass (#1257). */
+    static final int DARK_BUBBLE = 0xcc3a3a3c;
+    static final int LIGHT_GLASS_DARK_BUBBLE = 0x4d3a3a3c;
+
+    /** Whether Dark grey highlight is on (#1257). */
+    private static boolean darkBubble() {
+        return Utils.settingsReady() && Settings.GLASS_TAB_BAR_DARK_BUBBLE.isAvailable() && Settings.GLASS_TAB_BAR_DARK_BUBBLE.get();
     }
 
     static int edge(int base) {
@@ -2221,6 +2314,20 @@ public final class GlassTabBar {
             most = Math.min(most, (width - 2f * inner - tabs * (circle + gap) + 2f * (tabs - 1) * instagramPad) / 2f);
         }
         return Math.max(0, Math.min(outer, (int) Math.floor(most)));
+    }
+
+    /**
+     * The room left of the pill and right of it (#1133), from [outer], the room Side margin gives each side, for a
+     * screen [widthPx] wide. In the middle both sides get [outer]. Against a side the pill keeps 5% of the width, at
+     * least 16dp, from that edge, never more than [outer], and the other side takes the rest, so the pill keeps its
+     * width and only moves over. Left and right are the screen's.
+     */
+    static int[] pillSides(int widthPx, float density, int outer, @Nullable GlassPillSide side) {
+        if (side == null || side == GlassPillSide.MIDDLE) return new int[] {outer, outer};
+        int edge = Math.max(Math.round(MIN_SIDE_DP * density), Math.round(widthPx * SIDE_SHARE));
+        int near = Math.max(0, Math.min(edge, outer));
+        int far = 2 * outer - near;
+        return side == GlassPillSide.LEFT ? new int[] {near, far} : new int[] {far, near};
     }
 
     /**
@@ -2543,10 +2650,10 @@ public final class GlassTabBar {
         /** How much higher the pill sits, in pixels, by the lift chosen. */
         private final int lift;
         /**
-         * The room under the pill, as of the last frame: the lift, plus the navigation bar's height while
-         * Instagram is answered 0 for it, so the pill stays above the gesture handle (#144).
+         * Which of Instagram's bars this is, its heights, and the room above, under and below the pill, worked out
+         * once per layout pass in {@link #keep} (#1024).
          */
-        private int room;
+        private final TabBarGeometry geometry;
         /**
          * Whether Instagram was last asked for its insets with this pill floating and shown in front, or
          * null when it's to be asked again. Instagram only reads the navigation bar's height when the
@@ -2590,6 +2697,10 @@ public final class GlassTabBar {
         private final boolean floating;
         private final PillDrawable pill = new PillDrawable();
         private int base;
+        /** The night bits of the bar's theme as of the last frame, to tell a live Dark mode switch. */
+        private int nightSeen;
+        /** Whether Instagram's Dark mode switched under this bar since the glass went on, so its icon colors may be the old theme's. */
+        private boolean themeSwitched;
         /**
          * The tab icons recolored for the tint (#875), each with the layer type it had and the color it was given,
          * so it gets its own look back once the tint is Instagram's again, HushGram is paused or the bar goes.
@@ -2602,18 +2713,14 @@ public final class GlassTabBar {
         private int lastLeft = -1, lastRight = -1, lastTop = -1, lastBottom = -1;
         /** The part of Instagram's side padding the tabs keep ({@link #keptSidePadding}), as of the last frame. */
         private int keptLeft, keptRight;
-        /** Instagram's room above and under its tabs, which the pill leaves out, as of the last frame. */
-        private int emptyAbove, emptyUnder;
         /** Where {@link #keptSidePadding} reads the bar's place in its window. */
         private final int[] barAt = new int[2];
         /** How far each side of the pill is kept clear, as of the last layout. */
         private int outer;
+        /** The room left of the pill and right of it, [outer] each in the middle, as Pill position has it (#1133). */
+        private int outerLeft, outerRight;
         /** The bottom margin Instagram gave the content, as first seen, to tell its changes from ours. */
         private int contentMargin = -1;
-        /** The height Instagram gave the bar, before this changed it: what it sizes the screens above it by. */
-        private int originalBarHeight = -1;
-        /** The height this last gave the bar, to tell Instagram's changes from ours, or -1 before the first. */
-        private int lastBarHeight = -1;
         /** The tab that was selected as of the last frame, to notice a change the bar's own drawing can't see. */
         @Nullable private WeakReference<View> lastSelected;
         /** The line above the bar and the screens' container, found once: looking them up costs a walk of the whole screen. */
@@ -2636,6 +2743,18 @@ public final class GlassTabBar {
         private int reelsSlot;
         /** Every Reels viewer the last look met. */
         private final java.util.Set<View> viewers = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+        /**
+         * From Android 17, the blur the pill gives the reels and other videos playing on a SurfaceView under it, in their
+         * own view (#1209).
+         */
+        private final SurfaceBlur reelBlur = new SurfaceBlur();
+        /** The SurfaceViews the last recording left out, gathered each frame for {@link #reelBlur}, and the reels among them. */
+        private final java.util.ArrayList<android.view.SurfaceView> videoSurfaces = new java.util.ArrayList<>();
+        private final java.util.ArrayList<android.view.SurfaceView> reelSurfaces = new java.util.ArrayList<>();
+        /** Whether a reel on a SurfaceView has come under the pill and been blurred since none last was, for the report. */
+        private boolean reelBlurCounted;
+        /** The same for a video on a SurfaceView outside the Reels viewers. */
+        private boolean videoBlurCounted;
         /**
          * The layout params of the reel videos and covers moved up for a reel behind the pill (#450), each
          * with the margin it had before. A video and its cover share one (#763).
@@ -2669,7 +2788,7 @@ public final class GlassTabBar {
         /** How far the liquid bar has shrunk to its compact row: 0 is the whole bar, 1 the tab you're on and Search. */
         private float compact;
         @Nullable private ValueAnimator compacting;
-        /** Whether the standard pill shrinks as a list scrolls down (#638): the look off and the switch on as the bar was built. */
+        /** Whether the whole pill scales down as a list scrolls down (#638), the liquid one too (#1228): the switch on as the bar was built. */
         private final boolean scales;
         /** The standard pill's shrink as a list scrolls down (#638), on its way to {@link #SHRUNK_SCALE} or back. */
         @Nullable private ValueAnimator scaling;
@@ -2721,7 +2840,7 @@ public final class GlassTabBar {
             this.height = Settings.GLASS_TAB_BAR_HEIGHT.get();
             this.corners = Settings.GLASS_TAB_BAR_CORNERS.get();
             this.lift = liftPx(Settings.GLASS_TAB_BAR_LIFT.get(), floating, density);
-            this.room = lift;
+            this.geometry = new TabBarGeometry(height, lift, dp(FIT_GAP_DP), density);
             this.liquid = Settings.GLASS_TAB_BAR_LIQUID.get();
             this.searchInPill = liquid && Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.get();
             this.holdLens = liquid && Settings.GLASS_TAB_BAR_HOLD_LENS.get();
@@ -2729,9 +2848,11 @@ public final class GlassTabBar {
             boolean hideOnScroll = Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.get();
             // The liquid look shrinks the bar as a list scrolls down, unless a scroll is to take it away altogether
             // or the pill is to keep its full size (#256). Without the look, the pill only shrinks when asked to (#638).
-            boolean shrinkOnScroll = !hideOnScroll && (liquid
-                    ? !Settings.GLASS_TAB_BAR_KEEP_SIZE.get() : Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL.get());
-            this.scales = !liquid && shrinkOnScroll;
+            // Asked to under the look too, the whole liquid pill scales down with every tab kept, in place of the
+            // compact row (#1228).
+            boolean scaleWanted = Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL.get();
+            boolean shrinkOnScroll = !hideOnScroll && (scaleWanted || (liquid && !Settings.GLASS_TAB_BAR_KEEP_SIZE.get()));
+            this.scales = shrinkOnScroll && scaleWanted;
             GlassReelsHide hideOnReels = Settings.GLASS_TAB_BAR_REELS_HIDE.get();
             long reelsMillis = hideOnReels == null ? 0L : hideOnReels.millis;
             this.scrollHide = hideOnScroll || shrinkOnScroll || reelsMillis > 0
@@ -2739,6 +2860,7 @@ public final class GlassTabBar {
                             shrinkOnScroll ? this : null) : null;
             this.slide = new GlassTabSlide(bar, this, () -> !HushgramPause.isPaused(), Settings.GLASS_TAB_BAR_SLIDE.get());
             this.base = baseColor(bar.getBackground());
+            this.nightSeen = nightOf(bar);
             this.originalLeft = bar.getPaddingLeft();
             this.originalRight = bar.getPaddingRight();
             this.originalTop = bar.getPaddingTop();
@@ -2796,7 +2918,7 @@ public final class GlassTabBar {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tappable = insets.getTappableElementInsets().bottom;
             }
             String kind = insets == null ? "unknown" : navKind(nav, tappable, known);
-            return sizeText(bounds, originalBarHeight, bar.getHeight(), room, nav, kind, density,
+            return sizeText(bounds, geometry.instagramHeight(), bar.getHeight(), geometry.room(), nav, kind, density,
                     bar.getResources().getConfiguration().fontScale);
         }
 
@@ -2810,7 +2932,13 @@ public final class GlassTabBar {
             lines.add("glass: liquid " + (liquid ? (liquidNow() ? "on" : "on, paused") : "off") + ", Search apart "
                     + (apart ? "yes" : "no") + (searchInPill ? " (kept in the pill)" : "") + ", compact "
                     + ScreenReport.number(compact) + ", side margin " + outer + " px (asked " + outerAsked + "), room under "
-                    + room + ", density " + ScreenReport.number(density));
+                    + geometry.room() + ", density " + ScreenReport.number(density));
+            // Which height was picked and what it came to, so a report of a pill at the wrong height says why (#1062).
+            // And which of Instagram's bars it was taken for, so a pill laid out for the other one shows (#1024).
+            lines.add("height: " + height + ", Instagram's " + (geometry.kind() == TabBarGeometry.Kind.NEWER ? "newer" : "older")
+                    + " bar " + geometry.instagramHeight() + " px of which navigation bar " + geometry.navCounted()
+                    + " px, given " + geometry.givenHeight() + " px");
+            lines.add(TabBarGeometry.insetsLine());
             RectF bounds = new RectF();
             if (pill.pillBounds(bounds)) {
                 lines.add("pill: " + rectText(bounds) + (liquid ? ", tabs' pill " + rectText(holder) + ", Search's circle "
@@ -2904,10 +3032,10 @@ public final class GlassTabBar {
          * {@link #COMPACT_MS} unless [now] or the phone's animations are off. It won't shrink while paused, with no
          * tab marked selected or with Search selected in its own circle, which leaves no tab to shrink to. Search
          * kept in the pill (#875) shrinks like any other tab. Without the look it scales the standard pill instead,
-         * and only when that was asked for (#638).
+         * and only when that was asked for (#638). Asked for under the look, it scales the liquid pill too (#1228).
          */
         @Override public boolean shrink(boolean on, boolean now) {
-            if (!liquid) return scale(on, now);
+            if (!liquid || scales) return scale(on, now);
             if (on) {
                 if (!liquidNow()) return false;
                 View selected = selectedTab();
@@ -3378,15 +3506,15 @@ public final class GlassTabBar {
 
         /** How far a compact pill is drawn in from the top and bottom, beyond the gap. */
         private int pillInset() {
-            return pillInsetPx(height, bar.getHeight() - room - emptyAbove - emptyUnder, gap(), density);
+            return pillInsetPx(height, geometry.tabsSpace(bar.getHeight()), gap(), density);
         }
 
         /**
-         * How much of [space], the height Instagram lays its tabs out in, no tab takes: what's left over the tallest
-         * tab of a set height, margins included. 0 when a tab fills the bar, as they did before Instagram's newer bar,
-         * or none has a height yet.
+         * The tallest of the bar's tabs of a set height, margins included, for the room Instagram's newer bar keeps
+         * above them ({@link TabBarGeometry#roomAboveTabs}). 0 when a tab fills the bar, as they did before Instagram's
+         * newer bar, or none has a height yet.
          */
-        private int roomAboveTabs(int space) {
+        private int tallestTab() {
             int tallest = 0;
             for (int i = 0; i < bar.getChildCount(); i++) {
                 View tab = bar.getChildAt(i);
@@ -3400,7 +3528,7 @@ public final class GlassTabBar {
                 }
                 tallest = Math.max(tallest, tall);
             }
-            return tallest > 0 && tallest < space ? space - tallest : 0;
+            return tallest;
         }
 
         /**
@@ -3444,20 +3572,19 @@ public final class GlassTabBar {
         /** The colour Instagram gave the bar, or white or black by the theme when it wasn't a plain one. */
         private int baseColor(@Nullable Drawable background) {
             if (background instanceof ColorDrawable) return ((ColorDrawable) background).getColor() | 0xff000000;
-            int night = bar.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            return night == Configuration.UI_MODE_NIGHT_YES ? Color.BLACK : Color.WHITE;
+            return nightOf(bar) == Configuration.UI_MODE_NIGHT_YES ? Color.BLACK : Color.WHITE;
         }
 
         /**
          * The color the tab icons need on the glass now (#875): Instagram colors them for its bar, so where the tint
          * makes the glass the other shade, light glass on a dark bar or dark on a light one, they turn Instagram's
-         * near black or white to stay readable. 0 leaves Instagram's colors, as with the Material look, which draws
-         * in the bar's own shade.
+         * near black or white to stay readable, and so they do after a live Dark mode switch. 0 leaves Instagram's
+         * colors, as with the Material look, which draws in the bar's own shade.
          */
         private int iconColorNow() {
             if (material && !liquidNow()) return 0;
             boolean dark = isDark(pill.glassNow());
-            if (dark == isDark(base)) return 0;
+            if (dark == isDark(base) && (!themeSwitched || HushgramPause.isPaused())) return 0;
             return AccentTheme.glassTabIcons(dark ? Color.WHITE : ICON_ON_LIGHT);
         }
 
@@ -3502,7 +3629,7 @@ public final class GlassTabBar {
             tabsOf(bar, null, tucked, counted);
             int tabs = counted.size();
             counted.clear();
-            float tall = (bar.getHeight() - room - emptyUnder - gap() - pillInset()) - (emptyAbove + gap() + pillInset());
+            float tall = geometry.pillBottom(bar.getHeight(), pillInset()) - geometry.pillTop(pillInset());
             boolean apart = liquidNow() && !searchInPill && searchTab() != null && tall > 0f;
             float instagrams = (keptLeft + keptRight) / 2f;
             return roomyOuterPx(width, asked, tabs, apart ? tall : 0f, dp(SEARCH_GAP_DP), dp(INNER_DP),
@@ -3515,6 +3642,16 @@ public final class GlassTabBar {
         /** Puts back what Instagram changed since the last frame. */
         private void keep() {
             Drawable background = bar.getBackground();
+            int night = nightOf(bar);
+            if (night != nightSeen) {
+                // Instagram's Dark mode switched on the living screen, under a pill that hides the bar's own
+                // color: the pill is made from the new theme's, and the icons drawn in the shade that reads on
+                // it, since Instagram's may still be the old theme's until a restart.
+                nightSeen = night;
+                themeSwitched = true;
+                if (background == pill) base = baseColor(null);
+                bar.invalidate();
+            }
             if (background != pill && background != null) {
                 base = baseColor(background);
                 bar.setBackground(pill);
@@ -3546,48 +3683,33 @@ public final class GlassTabBar {
                 originalTop = bar.getPaddingTop();
                 originalBottom = bar.getPaddingBottom();
             }
-            // Instagram's newer bar pads itself for the navigation bar straight from the window's insets,
-            // while its height follows the 0 it was answered for a floating pill. Padding that already covers
-            // the navigation bar holds the room the pill keeps for it, so that room counts once: added on top,
-            // the tabs got a sliver at the top of the bar and their icons sat above the pill, cut off.
-            int nav = navRoom(floating);
-            int ownNav = nav > 0 && originalBottom >= nav ? nav : 0;
-            room = lift + nav;
-            // Height: a change nobody here made is Instagram's too. Its newer bar grows by the navigation bar once it
-            // knows its height, and the first height seen, from before, left the tabs no room over it without a
-            // floating pill.
+            // Which bar this is, its heights and the room round the pill, from what Instagram gave it (#1024).
             ViewGroup.LayoutParams params = bar.getLayoutParams();
-            if (params != null && params.height > 0 && params.height != lastBarHeight) originalBarHeight = params.height;
-            // Instagram's newer bar is taller than its tabs and keeps them at its bottom, with a little padding under
-            // them, all room for its own pill. Left in ours, that room made the pill taller than the tabs and put their
-            // icons below its middle, so the pill wraps the tabs instead, as it did on the bar before. The gaps above
-            // and under the pill come out of that room, so the tabs still fill the pill.
-            emptyUnder = Math.max(0, originalBottom - ownNav);
-            emptyAbove = Math.max(0, originalTop) + roomAboveTabs(originalBarHeight - originalTop - emptyUnder - 2 * gap());
+            geometry.measure(navRoom(floating), TabBarGeometry.navGiven(), params == null ? 0 : params.height, originalTop,
+                    originalBottom, tallestTab());
             keptLeft = keptSidePadding(originalLeft, true);
             keptRight = keptSidePadding(originalRight, false);
             outerAsked = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
             outer = roomyOuter(width, outerAsked);
+            int[] sides = pillSides(width, density, outer, Settings.GLASS_TAB_BAR_PILL_SIDE.get());
+            outerLeft = sides[0];
+            outerRight = sides[1];
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
             // the room asked for under a floating pill.
-            // Instagram's newer bar counts the navigation bar's height it was given in its own (#997). A Tall
-            // pill's extra goes on the rest, so the cap doesn't eat it, and the pill keeps its height whichever
-            // answer Instagram had last: given the real height on Reels, it came back to Home thinner (#1062).
-            int counted = navGiven > 0 && originalBottom >= navGiven && originalBarHeight > navGiven ? navGiven : 0;
             if (params != null && params.height > 0) {
-                int wanted = barHeightPx(height, originalBarHeight - counted, density) + counted + room;
+                int wanted = geometry.wantedHeight();
                 if (params.height != wanted) {
                     params.height = wanted;
                     bar.setLayoutParams(params);
                 }
-                lastBarHeight = wanted;
+                geometry.gave(wanted);
             }
 
-            int left = keptLeft + outer + dp(INNER_DP);
-            int right = keptRight + outer + dp(INNER_DP);
-            int above = emptyAbove + gap();
-            int under = emptyUnder + gap() + room;
+            int left = keptLeft + outerLeft + dp(INNER_DP);
+            int right = keptRight + outerRight + dp(INNER_DP);
+            int above = geometry.paddingAbove();
+            int under = geometry.paddingUnder();
             if (left != bar.getPaddingLeft() || right != bar.getPaddingRight()
                     || above != bar.getPaddingTop() || under != bar.getPaddingBottom()) {
                 bar.setPadding(left, above, right, under);
@@ -3681,11 +3803,9 @@ public final class GlassTabBar {
          * neither leaves a band while the pill is away nor moves as it slides ({@link #reelsRunBehind}).
          */
         private void keepReelsAboveTheSlot(View holder, long now) {
-            if (originalBarHeight <= 0) return;
+            if (geometry.instagramHeight() <= 0) return;
             boolean keep = reelsKeepTheSlot(bar, id(holder.getContext(), REELS_TAB));
-            // The room Instagram's newer bar keeps above its tabs stays out of the pill, so the reel stops at the
-            // pill's top there too, not at the bar's: that room was a band of black over the pill (#1019).
-            int slot = reelsMargin(barHeightPx(height, originalBarHeight, density) + lift - emptyAbove);
+            int slot = reelsMargin(geometry.reelsSlot());
             boolean behind = reelsRunBehind(Settings.GLASS_TAB_BAR_REELS_BEHIND.get(),
                     Settings.GLASS_TAB_BAR_REELS_HIDE.get());
             int wanted = reelsViewerMargin(keep, behind, slot);
@@ -3759,13 +3879,21 @@ public final class GlassTabBar {
          * bottom of every other screen would run in under it. Any child of the content with exactly that
          * margin gets the pill's height instead, and none at all while the content runs behind the bar. A
          * margin of anything else, such as 0 while Instagram hides its bar, is left alone. Where the tabs
-         * swipe sideways, Home's pager is the content's sibling, beside the bar, and gets the same.
+         * swipe sideways, Home's pager is the content's sibling, beside the bar, and gets the same. On Reels with
+         * the navigation bar hidden (Full screen Reels), Instagram's solid bar counts up to 24 dp of the bar it
+         * can't see in its height while the pager counts none, so the pager's margin falls that much short and was
+         * left: a black band under the reel (#1255, #989, #843). There the pager's margin counts as Instagram's
+         * down to that much short.
          */
         private void keepScreensAboveTheBar(ViewGroup content, @Nullable ViewGroup.LayoutParams params) {
-            if (originalBarHeight <= 0 || params == null || params.height <= 0) return;
+            int instagrams = geometry.instagramHeight();
+            if (instagrams <= 0 || params == null || params.height <= 0) return;
             int wanted = floating ? 0 : params.height;
-            if (wanted == originalBarHeight) return;
-            int moved = screensAboveTheBar(content, id(content.getContext(), SWIPE_PAGER), originalBarHeight, wanted, lifted);
+            if (wanted == instagrams) return;
+            // On Reels, Instagram's solid bar counts a navigation bar the window hides; its pager doesn't (#1255).
+            int unseen = onReelsTab() ? unseenNavRoom(shownNavBar(bar), density) : 0;
+            int moved = screensAboveTheBar(content, id(content.getContext(), SWIPE_PAGER), instagrams, unseen,
+                    wanted, lifted);
             if (moved > 0) screensMoved = true;
             movedForReels("put the screens above the bar", moved, wanted);
         }
@@ -3821,6 +3949,7 @@ public final class GlassTabBar {
                 Trace.endSection();
             }
             recordUnder();
+            keepReelBlur();
             if (!layOutAgain) return true;
             if (now - heldBackAt < HOLD_BACK_MS) return true;
             heldBackAt = now;
@@ -3851,6 +3980,60 @@ public final class GlassTabBar {
         }
 
         /**
+         * From Android 17, blurs each reel or other video playing on a SurfaceView under the pill in that view itself, in
+         * the shapes the pill was last drawn in, and takes the blur off one the pill has left ({@link SurfaceBlur}, #1209).
+         * The recording copies no frames of a video blurred this way ({@link PillDrawable#frameOf}). Only a floating pill
+         * lies over a video: a docked bar's glass shows the strip above it, upside down. Where the screen won't blur now,
+         * the pill takes its frosted tint over a reel ({@link #frostedOverReel}), and a feed video goes back to the copies
+         * of its frames the glass draws in its place (#144).
+         */
+        private void keepReelBlur() {
+            if (!SurfaceBlur.available()) return;
+            try {
+                videoSurfaces.clear();
+                reelSurfaces.clear();
+                if (blurWanted && floating && !material && bar.isShown() && !HushgramPause.isPaused() && !besideTheWindow(bar)
+                        && (scrollHide == null || !scrollHide.isOffScreen())) {
+                    pill.videoSurfaces(videoSurfaces, reelSurfaces);
+                }
+                boolean[] blurs = {true};
+                if (videoSurfaces.isEmpty()) {
+                    reelBlur.clear();
+                } else {
+                    float blur = GlassBlur.radiusPx(Settings.GLASS_TAB_BAR_BLUR_RADIUS.get(), density);
+                    reelBlur.keep(bar, videoSurfaces, pill.drawnShapes, pill.drawnCount, blur,
+                            () -> blurs[0] = SurfaceBlur.screenBlurs.test(bar));
+                }
+                boolean reelUnder = false;
+                boolean reelBlurred = false;
+                for (android.view.SurfaceView reel : reelSurfaces) {
+                    reelUnder |= reelBlur.lies(reel);
+                    reelBlurred |= reelBlur.blurs(reel);
+                }
+                boolean unblurred = reelUnder && !blurs[0];
+                if (unblurred != pill.reelUnblurred) {
+                    pill.reelUnblurred = unblurred;
+                    bar.invalidate();
+                }
+                if (reelBlurred && !reelBlurCounted) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_REEL_SURFACE_BLURRED);
+                reelBlurCounted = reelBlurred;
+                boolean videoBlurred = false;
+                for (android.view.SurfaceView video : videoSurfaces) {
+                    if (!reelSurfaces.contains(video) && reelBlur.blurs(video)) videoBlurred = true;
+                }
+                if (videoBlurred && !videoBlurCounted) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_VIDEO_SURFACE_BLURRED);
+                videoBlurCounted = videoBlurred;
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "reel blur", failure);
+                diagnose("reel blur failed", failure);
+            } finally {
+                // Only for this frame: held on to, a reel swiped past would stay in memory until the next (#1065).
+                videoSurfaces.clear();
+                reelSurfaces.clear();
+            }
+        }
+
+        /**
          * A blur recording that threw: reported, tried again shortly, and after {@link #BLUR_TRIES} in a row
          * left to rest on the plain tint for {@link #BLUR_REST_MS}. Before, one failure turned the blur off for
          * as long as the bar lived, and the pill sat on the dark tint from then on (#262).
@@ -3862,6 +4045,12 @@ public final class GlassTabBar {
             pill.retrySoon();
         }
 
+        /** Whether Instagram marks the Reels tab selected. */
+        private boolean onReelsTab() {
+            View selected = selectedTab();
+            return selected != null && selected.getId() == id(bar.getContext(), REELS_TAB);
+        }
+
         /** The tab Instagram marks selected, or null. */
         @Nullable
         private View selectedTab() {
@@ -3870,6 +4059,31 @@ public final class GlassTabBar {
                 if (child.getVisibility() == View.VISIBLE && child.isSelected()) return child;
             }
             return null;
+        }
+
+
+        /**
+         * Whether the pill takes the firmer frosted tint it has with the blur off, over a reel its blur can't show
+         * (#1209): below Android 17 over Reels while Keep HDR on reels under glass is on ({@link #overHdrReel}), and from
+         * 17 over a reel on a SurfaceView while the screen won't blur ({@link #keepReelBlur}).
+         */
+        boolean frostedOverReel() {
+            return pill.reelUnblurred || overHdrReel();
+        }
+
+        /**
+         * Whether the pill sits over Reels while Keep HDR on reels under glass is on, below Android 17 (#1209): the
+         * Reels tab picked, or a Reels viewer shown over the bar's screen. The reel plays on Instagram's own view
+         * there, which the blur can't read. From 17 the pill blurs that view itself ({@link SurfaceBlur}).
+         */
+        boolean overHdrReel() {
+            if (SurfaceBlur.available() || !Settings.GLASS_KEEP_REEL_HDR.get() || HushgramPause.isPaused()) return false;
+            View selected = selectedTab();
+            if (selected != null && selected.getId() == id(bar.getContext(), REELS_TAB)) return true;
+            for (View viewer : viewers) {
+                if (viewer != null && viewer.isShown()) return true;
+            }
+            return false;
         }
 
         @Override public void onViewAttachedToWindow(@NonNull View view) {
@@ -3885,6 +4099,9 @@ public final class GlassTabBar {
             // A catch-up waiting in the queue would hold this bar after it's gone; the next frame
             // after it comes back arranges another.
             pill.cancelCatchUp();
+            // Gone, the pill no longer lies over a reel, which would keep its blur.
+            reelBlur.clear();
+            pill.reelUnblurred = false;
             lookForALateBar();
         }
 
@@ -3907,6 +4124,7 @@ public final class GlassTabBar {
             putIconsBack();
             sheetFoot.hide();
             pillRoom.release();
+            reelBlur.clear();
             pill.discard();
         }
 
@@ -3923,6 +4141,14 @@ public final class GlassTabBar {
             private final Path shapes = new Path();
             /** The pill's bounds as of the last recording, kept apart from what the drawing is using. */
             private final RectF area = new RectF();
+            /**
+             * The shapes the glass was last drawn in, in the bar's coordinates, {@link SurfaceBlur#SHAPE} numbers each:
+             * the pill, and Search's circle beside the liquid one. None for the Material look, which has no glass.
+             */
+            final float[] drawnShapes = new float[2 * SurfaceBlur.SHAPE];
+            int drawnCount;
+            /** Whether a reel on a SurfaceView lies under the pill while the screen won't blur it (#1209). */
+            boolean reelUnblurred;
             /** Where the last recording took the glass's backdrop from ({@link #backdropSource}). */
             private final Matrix source = new Matrix();
             @Nullable private RenderNode node;
@@ -4014,16 +4240,41 @@ public final class GlassTabBar {
 
             /** Puts the pill's bounds in [into], in the bar's coordinates, and says whether it has any. */
             private boolean pillBounds(RectF into) {
-                float left = outer;
-                float top = emptyAbove + gap() + pillInset();
-                float right = bar.getWidth() - outer;
-                float bottomEdge = bar.getHeight() - room - emptyUnder - gap() - pillInset();
+                float left = outerLeft;
+                float top = geometry.pillTop(pillInset());
+                float right = bar.getWidth() - outerRight;
+                float bottomEdge = geometry.pillBottom(bar.getHeight(), pillInset());
                 if (right - left <= 0 || bottomEdge - top <= 0) return false;
                 into.set(left, top, right, bottomEdge);
                 return true;
             }
 
+            /** Adds [shape], its corners [radius] round, to the shapes the glass is drawn in this frame. */
+            private void drawnIn(RectF shape, float radius) {
+                if (drawnCount * SurfaceBlur.SHAPE >= drawnShapes.length) return;
+                int at = drawnCount++ * SurfaceBlur.SHAPE;
+                drawnShapes[at] = shape.left;
+                drawnShapes[at + 1] = shape.top;
+                drawnShapes[at + 2] = shape.right;
+                drawnShapes[at + 3] = shape.bottom;
+                drawnShapes[at + 4] = radius;
+            }
+
+            /**
+             * Puts in [into] each SurfaceView the last recording left out, the videos under the bar, and in [reels] those
+             * of them in a Reels viewer (#222).
+             */
+            void videoSurfaces(java.util.List<android.view.SurfaceView> into, java.util.List<android.view.SurfaceView> reels) {
+                if (!recorded) return;
+                for (View view : leftOut) {
+                    if (!(view instanceof android.view.SurfaceView)) continue;
+                    into.add((android.view.SurfaceView) view);
+                    if (insideSkipped(view)) reels.add((android.view.SurfaceView) view);
+                }
+            }
+
             private void drawPill(@NonNull Canvas canvas) {
+                drawnCount = 0;
                 if (!pillBounds(rect)) return;
                 glassDrawn = glassNow();
                 amoledDrawn = glassTint == GlassTint.AMOLED;
@@ -4036,11 +4287,12 @@ public final class GlassTabBar {
                     return;
                 }
                 float radius = cornerPx(corners, false, rect.height(), density);
+                drawnIn(rect, radius);
                 boolean dark = isDark(glassDrawn);
                 underlay(canvas);
                 // Light glass has nothing under it to stand out against, so it gets a soft shadow.
                 if (!dark) shadow(canvas, rect, radius);
-                boolean blurred = blurWanted && !tries.resting(SystemClock.uptimeMillis()) && drawBackdrop(canvas);
+                boolean blurred = blurWanted && !frostedOverReel() && !tries.resting(SystemClock.uptimeMillis()) && drawBackdrop(canvas);
                 // The standard pill's rim bends too, round its own corners (#391). Paused, it's the plain pill.
                 if (blurred && refract && !HushgramPause.isPaused()) paintRim(canvas, rect, radius);
                 fill.setColor(glassFill(glassDrawn, amoledDrawn, blurred, opacityScale()));
@@ -4081,8 +4333,10 @@ public final class GlassTabBar {
                 shapes.rewind();
                 shapes.addRoundRect(shrunk, round, round, Path.Direction.CW);
                 if (apart) shapes.addOval(circle, Path.Direction.CW);
+                drawnIn(shrunk, round);
+                if (apart) drawnIn(circle, circle.height() / 2f);
                 boolean blurred = false;
-                if (blurWanted && !tries.resting(SystemClock.uptimeMillis())) {
+                if (blurWanted && !frostedOverReel() && !tries.resting(SystemClock.uptimeMillis())) {
                     int saved = canvas.save();
                     canvas.clipPath(shapes);
                     blurred = drawBackdrop(canvas);
@@ -4493,13 +4747,14 @@ public final class GlassTabBar {
 
             /**
              * Asks for a fresh copy of each SurfaceView's frame in [parent] that crosses the strip the glass shows,
-             * from [top] and [tall] high, leaving out those inside a Reels viewer the glass doesn't draw (#222).
+             * from [top] and [tall] high, leaving out those inside a Reels viewer the glass doesn't draw (#222) and those
+             * blurred in their own view from Android 17 ({@link #frameOf}, #1209).
              */
             private void askFrames(ViewGroup parent, float top, float tall) {
                 long now = SystemClock.uptimeMillis();
                 Rect place = new Rect();
                 for (View view : leftOut) {
-                    if (!(view instanceof android.view.SurfaceView) || insideSkipped(view)) continue;
+                    if (!(view instanceof android.view.SurfaceView) || insideSkipped(view) || reelBlur.blurs(view)) continue;
                     place.set(0, 0, view.getWidth(), view.getHeight());
                     try {
                         parent.offsetDescendantRectToMyCoords(view, place);
@@ -4509,6 +4764,15 @@ public final class GlassTabBar {
                     if (place.bottom <= top || place.top >= top + tall) continue;
                     frames.ask((android.view.SurfaceView) view, now, frameLanded);
                 }
+            }
+
+            /**
+             * The copy of [view]'s frame to draw in its place ({@link SurfaceFrames}), or null to leave it clear: always for
+             * a video blurred in its own view from Android 17, which shows through there live (#1209).
+             */
+            @Nullable
+            android.graphics.Bitmap frameOf(View view) {
+                return reelBlur.blurs(view) ? null : frames.frameOf(view);
             }
 
             private boolean insideSkipped(View view) {
@@ -4680,7 +4944,7 @@ public final class GlassTabBar {
                         stripTall = tall;
                         stripPad = pad;
                         leftOutDraw = drawUnderBar(recording, base, parent, barIndex, top, tall, leftOut, skipped,
-                                frames::frameOf, reelFrames);
+                                this::frameOf, reelFrames);
                     } finally {
                         backdrop.endRecording();
                     }

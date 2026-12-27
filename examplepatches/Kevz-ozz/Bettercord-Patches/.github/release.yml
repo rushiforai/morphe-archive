@@ -1,0 +1,34 @@
+changelog:
+  exclude:
+    labels:
+      - stale
+      - invalid
+      - duplicate
+      - wontfix
+  categories:
+    - title: "🚀 Features & Customization"
+      labels:
+        - enhancement
+        - customization
+        - theme
+        - sfx
+        - ui-layout
+    - title: "🐛 Bug Fixes"
+      labels:
+        - bug
+        - confirmed
+    - title: "🔥 Phoenix Runtime"
+      labels:
+        - phoenix
+    - title: "🌍 Localization / i18n"
+      labels:
+        - i18n
+    - title: "📦 Discord Updates"
+      labels:
+        - discord-update
+    - title: "🛠️ Docs & Maintenance"
+      labels:
+        - documentation
+    - title: "Other Changes"
+      labels:
+        - "*"

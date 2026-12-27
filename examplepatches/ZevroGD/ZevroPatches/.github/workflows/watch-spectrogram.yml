@@ -1,0 +1,94 @@
+name: Watch spectrogram issues
+
+on:
+  schedule:
+    - cron: '17 * * * *'     # every hour, at minute 17
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'How many days back to check'
+        default: '30'
+
+permissions:
+  issues: write
+
+env:
+  # Add your own words here, separated by |
+  PATTERN: 's(pe|ep)[ck](tr?|rt)[aoe]?[\s_-]?gr?a?(m|ph)|spectro|spectrum|spectral|visuali[sz]|waterfall'
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        env:
+          DAYS: ${{ inputs.days || '3' }}
+        with:
+          script: |
+            const match = new RegExp(process.env.PATTERN, 'i');
+            const upstream = { owner: 'MorpheApp', repo: 'morphe-patches' };
+            const since = new Date(Date.now() - process.env.DAYS * 864e5).toISOString();
+            const hits = new Map();
+            const found = new Map(); // issue number -> matching comments
+
+            // Quotes upstream text without pinging people or linking back to Morphe
+            const quote = (text, max) => {
+              let t = (text || '')
+                .replace(/<!--[\s\S]*?-->/g, '')
+                .split(/#+\s*Acknowledge?ments/i)[0]
+                .replace(/!\[[^\]]*\]\([^)]*\)|<img[^>]*>/gi, '(image)')
+                .replace(/^#+\s*(.+)$/gm, '**$1**')
+                .trim();
+              if (t.length > max) t = t.slice(0, max) + '…';
+              t = t
+                .replace(/@/g, '@\u200b')
+                .replace(/#(?=\d)/g, '#\u200b')
+                .replace(/GH-(?=\d)/gi, 'GH-\u200b')
+                .replace(/\/\/(www\.)?github\.com/gi, '//redirect.github.com');
+              return (t || '(no text)').replace(/^/gm, '> ');
+            };
+
+            // Titles and descriptions of new or updated issues
+            const issues = await github.paginate(github.rest.issues.listForRepo,
+              { ...upstream, state: 'all', since, per_page: 100 });
+            for (const i of issues) {
+              if (!i.pull_request && match.test(`${i.title}\n${i.body || ''}`)) hits.set(i.number, i);
+            }
+
+            // New comments, including on old issues
+            const comments = await github.paginate(github.rest.issues.listCommentsForRepo,
+              { ...upstream, since, per_page: 100 });
+            for (const c of comments) {
+              if (c.html_url.includes('/pull/') || c.user?.login === context.repo.owner) continue;
+              const n = Number(c.issue_url.split('/').pop());
+              if (!match.test(c.body || '')) continue;
+              found.set(n, [...(found.get(n) || []), c]);
+              if (hits.has(n)) continue;
+              const { data } = await github.rest.issues.get({ ...upstream, issue_number: n });
+              hits.set(n, data);
+            }
+
+            const mine = await github.paginate(github.rest.issues.listForRepo,
+              { ...context.repo, state: 'all', per_page: 100 });
+
+            for (const issue of hits.values()) {
+              const tag = `[upstream ${issue.number}]`;
+              const old = mine.find(i => i.title.startsWith(tag));
+              // Alerts made before the text was included get it added once
+              if (old && (old.state !== 'open' || (old.body || '').includes('<!-- text -->'))) continue;
+              const url = issue.html_url.replace('https://github.com', 'https://redirect.github.com');
+              const comments = (found.get(issue.number) || []).slice(-3)
+                .map(c => `**Comment by ${c.user?.login}:**\n${quote(c.body, 700)}`);
+              const body = [
+                '<!-- text -->',
+                `@${context.repo.owner} possible spectrogram report (${issue.state}): ${url}`,
+                `**Description:**\n${quote(issue.body, 1500)}`,
+                ...comments
+              ].join('\n\n');
+              if (old) {
+                await github.rest.issues.update({ ...context.repo, issue_number: old.number, body });
+              } else {
+                await github.rest.issues.create({ ...context.repo, title: `${tag} ${issue.title}`, body });
+              }
+            }
+            core.info(`Matches: ${hits.size}`);

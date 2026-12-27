@@ -81,6 +81,7 @@ public final class Sketches {
                 () -> L10n.t("Standard"), () -> L10n.t("More"));
         choice("hushgram_glass_tab_bar_side_margin_percent", Sketches::sideMargin,
                 () -> L10n.f("%1$d%%", 0), () -> L10n.f("%1$d%%", 300));
+        choice("hushgram_glass_tab_bar_pill_side", Sketches::pillSide, () -> L10n.t("Middle"), () -> L10n.t("Right"));
         toggle("hushgram_glass_tab_bar_float", Sketches::contentBehindTabBar);
         toggle("hushgram_glass_tab_bar_search_in_pill", Sketches::searchInPill);
         toggle("hushgram_glass_tab_bar_material", Sketches::materialLook);
@@ -98,25 +99,31 @@ public final class Sketches {
         toggle("hushgram_see_through_home_top_bar", GlassSketches::seeThroughTopBar);
         toggle("hushgram_glass_soft_fade", GlassSketches::softFade);
         toggle("hushgram_glass_chat_box_rim", Sketches::rimAroundMessageBar);
+        toggle("hushgram_glass_menus", Sketches::glassMenus);
         toggle("hushgram_glass_menu_rim", Sketches::brighterMenuRim);
         toggle("hushgram_glass_dialogs", Sketches::glassDialogs);
         toggle("hushgram_blur_reel_bars", GlassSketches::blurReelBars);
         // Tab bar.
         toggle("hushgram_glass_tab_bar_hide_on_scroll", Sketches::hideTabBarOnScroll);
         toggle("hushgram_toasts_above_tab_bar", Sketches::toastsAboveTabBar);
+        toggle("hushgram_instagram_toasts_above_tab_bar", Sketches::instagramToastsAboveTabBar);
         choice("hushgram_tab_icon_size", Sketches::tabIconSize,
                 () -> L10n.t("Instagram's size"), () -> percent(150));
+        toggle("hushgram_tab_names", Sketches::tabNames);
         // Full screen, on each page that has it.
         toggle("hushgram_full_screen_home", Sketches::fullScreenHome);
         toggle("hushgram_full_screen_reels", Sketches::fullScreenReels);
         toggle("hushgram_see_through_status_bar_reels", Sketches::seeThroughStatusBarReels);
+        toggle("hushgram_reels_light_bars", Sketches::lightBarsOnReels);
         toggle("hushgram_full_screen_explore", Sketches::fullScreenExplore);
         toggle("hushgram_full_screen_messages", Sketches::fullScreenMessages);
         // Feed.
         toggle("hushgram_feed_seek_bar", Sketches::feedSeekBar);
+        toggle("hushgram_feed_speed_button", Sketches::feedSpeedButton);
         toggle("hushgram_rounded_post_corners", Sketches::roundedPostCorners);
         toggle("hushgram_rounded_reel_corners", ReelSketches::roundedReelCorners);
         toggle("hushgram_rounded_story_corners", Sketches::roundedStoryCorners);
+        toggle("hushgram_slim_story_reply_bar", Sketches::slimStoryReplyBar);
         toggle("hushgram_story_font_stickers", Sketches::storyFontStickers);
         toggle("hushgram_hide_feed_header_line", Sketches::hideLineUnderNames);
         BY_KEY.put("hushgram_feed_header_line_hidden", new Sketch(Sketches::whatToHideUnderNames, null,
@@ -124,6 +131,7 @@ public final class Sketches {
         toggle("hushgram_expand_captions", Sketches::expandCaptions);
         choice("hushgram_caption_lines", Sketches::captionLines, () -> L10n.t("1 line"), () -> L10n.t("Whole caption"));
         toggle("hushgram_hide_feed_hashtags", Sketches::hideFeedHashtags);
+        toggle("hushgram_feed_caption_in_place", Sketches::captionInPlace);
         // Stories.
         toggle("hushgram_story_ring", Sketches::storyRingSize);
         choice("hushgram_story_ring_color", Sketches::storyRingColor,
@@ -134,10 +142,15 @@ public final class Sketches {
         choice("hushgram_story_buttons_place", Sketches::storyButtonsPlace,
                 () -> L10n.t("In the header"), () -> L10n.t("In the story menu"));
         toggle("hushgram_story_scrubber", Sketches::storyScrubber);
+        toggle("hushgram_story_seek_bar", Sketches::storySeekBar);
+        toggle("hushgram_ios_shared_post_look", Sketches::iosSharedPostLook);
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
+        toggle("hushgram_liked_feed", Sketches::likedFeed);
+        toggle("hushgram_saved_tile_unsave", Sketches::savedTileUnsave);
         // Layout.
+        toggle("hushgram_phone_width_in_landscape", Sketches::phoneWidthInLandscape);
         toggle("hushgram_accent_color", Sketches::accentColor);
         toggle("hushgram_accent_badges", Sketches::accentBadges);
         toggle("hushgram_accent_reel_text", ReelSketches::accentReelText);
@@ -155,12 +168,16 @@ public final class Sketches {
         toggle("hushgram_hide_reel_save_button", ReelSketches::hideSaveButton);
         toggle("hushgram_hide_reel_more_button", ReelSketches::hideMoreButton);
         toggle("hushgram_reel_buttons_in_a_row", ReelSketches::buttonsInARow);
+        choice("hushgram_reel_row_lower", ReelSketches::lowerButtonRow,
+                () -> L10n.f("%1$d dp", 0), () -> L10n.f("%1$d dp", 48));
+        toggle("hushgram_reel_name_shadow", ReelSketches::nameShadow);
         toggle("hushgram_reel_interested_button", ReelSketches::iconOverMore);
         // Reels: how a reel fits the screen.
         toggle("hushgram_fill_reel_screen", ReelSketches::fillTheScreen);
         toggle("hushgram_fit_reel_screen", ReelSketches::showWholeReel);
         choice("hushgram_reel_tab_bar_gap", ReelSketches::spaceAboveTabBar,
                 () -> L10n.f("%1$d dp", 0), () -> L10n.f("%1$d dp", 60));
+        toggle("hushgram_reel_zoom_stays", ReelSketches::keepTheZoom);
         // Reels: the seek bar's looks and the comment bar.
         toggle("hushgram_reel_seek_line_up", ReelSketches::lineUpSeekBar);
         toggle("hushgram_reel_seek_thumb", Sketches::roundSeekHandle);
@@ -173,6 +190,7 @@ public final class Sketches {
         toggle("hushgram_hide_reel_social_footer", Sketches::hideReelSocialFooter);
         // Explore.
         toggle("hushgram_search_date_button", Sketches::searchDateButton);
+        toggle("hushgram_search_box_room", Sketches::searchBoxRoom);
         // Playback.
         toggle("hushgram_replay_button", Sketches::replayButton);
     }
@@ -245,6 +263,19 @@ public final class Sketches {
         p.home(HEIGHT);
         float side = on ? 14 : 1;
         p.pill(side, PILL_TOP, WIDTH - side, PILL_BOTTOM, 4, true, Phone.ALL_TABS);
+        p.gestureLine(GESTURE, p.line);
+    }
+
+    /** A narrow liquid pill and Search's circle in the middle, then against the right side within a thumb's reach (#1133). */
+    private static void pillSide(Phone p, boolean on) {
+        p.home(HEIGHT);
+        float wide = 55;
+        float left = on ? WIDTH - 5 - wide : (WIDTH - wide) / 2f;
+        float middle = (PILL_TOP + PILL_BOTTOM) / 2f;
+        float circle = left + wide - 9;
+        p.pill(left, PILL_TOP, left + wide - 20, PILL_BOTTOM, 9, false, Phone.TABS_BUT_SEARCH);
+        p.circle(circle, middle, 9, p.soft);
+        p.tab(Phone.SEARCH, circle, middle, p.line);
         p.gestureLine(GESTURE, p.line);
     }
 
@@ -330,6 +361,20 @@ public final class Sketches {
         p.navigationBar(false);
     }
 
+    /** Instagram's own message on its dark box in the middle of the screen, then just above the tab bar in its look (#1084). */
+    private static void instagramToastsAboveTabBar(Phone p, boolean on) {
+        float tabs = HEIGHT - NAVIGATION - TAB_BAR;
+        p.home(tabs);
+        p.tabBar(tabs, false);
+        float wide = on ? 44 : 52;
+        float left = (WIDTH - wide) / 2f;
+        float top = on ? tabs - 12 : (HEIGHT - 12) / 2f;
+        if (on) p.glass(left, top, left + wide, top + 9, 4.5f);
+        else p.rect(left, top, left + wide, top + 12, 2, p.line);
+        p.text(left + 7, top + (on ? 4.5f : 6), wide - 14, on ? p.accent : p.block);
+        p.navigationBar(false);
+    }
+
     /** A chat's glass message bar lost on a busy chat, then with a clear rim round it in the accent (D#966). */
     private static void rimAroundMessageBar(Phone p, boolean on) {
         float bottom = HEIGHT - NAVIGATION;
@@ -342,6 +387,20 @@ public final class Sketches {
         p.glass(6, top, WIDTH - 6, top + 14, 7);
         if (on) p.outline(6, top, WIDTH - 6, top + 14, 7, 1.2f, p.accent);
         p.text(13, top + 7, 30, p.line);
+        p.statusBar(false);
+        p.navigationBar(false);
+    }
+
+    /** One of HushGram's menus open over the feed on a solid panel, then on a pane of glass with the feed soft behind it (#966). */
+    private static void glassMenus(Phone p, boolean on) {
+        p.home(HEIGHT - NAVIGATION);
+        float left = 30;
+        float top = 22;
+        float right = WIDTH - 6;
+        float bottom = top + 42;
+        if (on) p.glass(left, top, right, bottom, 6);
+        else p.rect(left, top, right, bottom, 2, p.bar);
+        for (int line = 0; line < 3; line++) p.text(left + 6, top + 8 + line * 13, 30, p.line);
         p.statusBar(false);
         p.navigationBar(false);
     }
@@ -385,6 +444,21 @@ public final class Sketches {
         p.navigationBar(false);
     }
 
+    /** The tab bar's icons alone, then each a little higher with its name under it (#1038). */
+    private static void tabNames(Phone p, boolean on) {
+        p.home(TABS);
+        p.rect(0, TABS, WIDTH, TABS + TAB_BAR, 0, p.bar);
+        float middle = TABS + TAB_BAR / 2f;
+        p.tabs(0, WIDTH, on ? middle - 2 : middle, Phone.ALL_TABS, p.line, -1, 0);
+        if (on) {
+            float slot = WIDTH / (float) Phone.ALL_TABS.length;
+            for (int at = 0; at < Phone.ALL_TABS.length; at++) {
+                p.text(slot * (at + 0.5f) - 4, middle + 3.6f, 8, p.accent);
+            }
+        }
+        p.navigationBar(false);
+    }
+
     // Full screen: the status and navigation bars in the accent, then gone, the screen running into their room.
 
     /** Where a full screen page starts, and where its tab bar does. */
@@ -413,6 +487,18 @@ public final class Sketches {
         p.reel(pageTop(on), tabsTop(on), tabsTop(on));
         p.tabBar(tabsTop(on), false);
         systemBars(p, on);
+    }
+
+    /**
+     * A reel between the Reels tab's status bar, tab bar and navigation bar, then with those three in the light look
+     * the other tabs wear, in the accent (#1173).
+     */
+    private static void lightBarsOnReels(Phone p, boolean on) {
+        float tabs = tabsTop(false);
+        p.reel(STATUS, tabs, tabs);
+        p.statusBar(on);
+        p.tabBar(tabs, on);
+        p.navigationBar(on);
     }
 
     /**
@@ -452,6 +538,25 @@ public final class Sketches {
         }
         float tabs = HEIGHT - NAVIGATION - TAB_BAR;
         p.grid(top + 11, tabs);
+        p.tabBar(tabs, false);
+        p.navigationBar(false);
+    }
+
+    /**
+     * Search's box right under the status bar with the rest of its bar empty under it, then in the middle of the bar,
+     * outlined in the accent, with as much room above it as under it (#1218).
+     */
+    private static void searchBoxRoom(Phone p, boolean on) {
+        p.statusBar(false);
+        float bar = 13;
+        float top = STATUS + (on ? 2.5f : 0);
+        p.rect(4, top, WIDTH - 14, top + 8, 4, p.block);
+        if (on) p.outline(4, top, WIDTH - 14, top + 8, 4, 0.8f, p.accent);
+        p.circle(WIDTH - 8, top + 4, 2.4f, p.line);
+        float chips = STATUS + bar + 1;
+        for (int chip = 0; chip < 4; chip++) p.rect(4 + chip * 20, chips, 21 + chip * 20, chips + 5, 2.5f, p.bar);
+        float tabs = HEIGHT - NAVIGATION - TAB_BAR;
+        p.grid(chips + 8, tabs);
         p.tabBar(tabs, false);
         p.navigationBar(false);
     }
@@ -539,6 +644,29 @@ public final class Sketches {
         p.feed(caption + lines * 5 + 4, HEIGHT);
     }
 
+    /**
+     * A cut caption with the comments sheet risen over the post after "more", its caption row at the top,
+     * then the whole caption opened on the post with the posts below moved down (discussion #1168).
+     */
+    private static void captionInPlace(Phone p, boolean on) {
+        if (on) {
+            captionedPost(p, 6, true);
+            return;
+        }
+        captionedPost(p, 2, false);
+        float sheet = STATUS + 52;
+        p.rect(0, sheet, WIDTH, HEIGHT + 6, 6, p.bar);
+        p.rect(WIDTH / 2 - 6, sheet + 3, WIDTH / 2 + 6, sheet + 4.2f, 0.6f, p.line);
+        float row = sheet + 12;
+        p.circle(7, row, 3, p.block);
+        for (int at = 0; at < 4; at++) p.text(13, row - 2 + at * 5, at == 3 ? 30 : 64, p.accent);
+        for (float comment = row + 26; comment < HEIGHT - 8; comment += 14) {
+            p.circle(7, comment, 3, p.block);
+            p.text(13, comment - 2, 24, p.line);
+            p.text(13, comment + 3, 52, p.line);
+        }
+    }
+
     /** Instagram's "more" at the end of a cut caption, from [left] on [middle], bold in the accent. */
     static void more(Phone p, float left, float middle) {
         p.rect(left, middle - 1.6f, left + 13, middle + 1.6f, 1.6f, p.accent);
@@ -597,6 +725,34 @@ public final class Sketches {
         p.feed(bottom + 20, HEIGHT);
     }
 
+    /**
+     * A feed video with Instagram's sound button in its bottom corner, then a round speed button beside it, the
+     * glyph's dial and hand in the accent (#976).
+     */
+    private static void feedSpeedButton(Phone p, boolean on) {
+        p.statusBar(false);
+        p.topBar(STATUS);
+        float post = STATUS + 12;
+        p.circle(7, post + 5, 3, p.block);
+        p.text(13, post + 5, 22, p.line);
+        float bottom = post + 74;
+        p.rect(0, post + 10, WIDTH, bottom, 0, p.block);
+        // The sound button, in both.
+        float middle = bottom - 7;
+        p.circle(WIDTH - 7, middle, 3.6f, p.line);
+        if (on) {
+            float x = WIDTH - 17;
+            p.circle(x, middle, 3.6f, p.accent);
+            p.circle(x, middle, 2.4f, p.block);
+            p.rect(x - 0.4f, middle - 2f, x + 0.4f, middle + 0.2f, 0.4f, p.accent);
+        }
+        p.circle(6, bottom + 6, 1.8f, p.line);
+        p.circle(13, bottom + 6, 1.8f, p.line);
+        p.circle(20, bottom + 6, 1.8f, p.line);
+        p.text(4, bottom + 12, 56, p.line);
+        p.feed(bottom + 20, HEIGHT);
+    }
+
     /** A photo's square corners, then rounded ones, the photo outlined in the accent. */
     private static void roundedPostCorners(Phone p, boolean on) {
         p.statusBar(false);
@@ -632,6 +788,30 @@ public final class Sketches {
         p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
         p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
         p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
+        p.navigationBar(false);
+    }
+
+    /**
+     * A story's Send message box in its outline, then without it: a small message square in front of
+     * fainter, longer words (#1145). The like and share buttons stay.
+     */
+    private static void slimStoryReplyBar(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        float middle = bottom + 7;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 4, p.block);
+        p.statusBar(false);
+        p.text(5, STATUS + 4, 74, p.line);
+        p.circle(9, STATUS + 11, 3, p.line);
+        p.text(15, STATUS + 11, 20, p.line);
+        if (on) {
+            p.outline(5, middle - 3.5f, 12, middle + 3.5f, 1.8f, 0.7f, p.accent);
+            p.text(16, middle, 32, p.soft);
+        } else {
+            p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
+            p.text(8, middle, 26, p.line);
+        }
+        p.circle(WIDTH - 15, middle, 2.2f, p.line);
+        p.circle(WIDTH - 7, middle, 2.2f, p.line);
         p.navigationBar(false);
     }
 
@@ -795,6 +975,55 @@ public final class Sketches {
     }
 
     /**
+     * Someone's video story with its progress bar, the name and the reply box, then the same story with a seek bar
+     * over the reply box, a third played, its handle in the accent (#355). Photos get none.
+     */
+    private static void storySeekBar(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 3, p.block);
+        p.statusBar(false);
+        p.rect(4, STATUS + 3, WIDTH - 4, STATUS + 4, 0.5f, p.line);
+        p.circle(9, STATUS + 11, 3, p.line);
+        p.text(15, STATUS + 11, 20, p.line);
+        // A play mark in the story's corner says it's a video in both.
+        p.circle(WIDTH - 9, STATUS + 11, 2.4f, p.line);
+        if (on) {
+            float track = bottom - 7;
+            p.rect(8, track - 1, WIDTH - 8, track + 1, 1, p.soft);
+            p.rect(8, track - 1, 30, track + 1, 1, p.accent);
+            p.circle(30, track, 3, p.accent);
+        }
+        p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
+        p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
+        p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
+        p.navigationBar(false);
+    }
+
+    /**
+     * A post shared to a story being made, on Instagram's small card with the name in plain type, then on a bigger
+     * card with a soft shadow under it and a bolder name in the accent, the way an iPhone shows it.
+     */
+    private static void iosSharedPostLook(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 4, p.block);
+        p.statusBar(false);
+        for (int button = 0; button < 4; button++) p.circle(WIDTH - 9 - button * 10, STATUS + 9, 3, p.line);
+        float wide = on ? 58 : 44;
+        float left = (WIDTH - wide) / 2f;
+        float right = left + wide;
+        float top = on ? 40 : 46;
+        float photo = top + 10;
+        float foot = photo + wide - 2;
+        if (on) p.rect(left - 1, top + 2, right + 1, foot + 4, 5, 0x55000000);
+        p.rect(left, top, right, foot, on ? 4 : 2, p.screen);
+        p.circle(left + 5, top + 5, 2.4f, p.line);
+        if (on) p.rect(left + 10, top + 3.6f, left + 34, top + 6.4f, 1.4f, p.accent);
+        else p.text(left + 10, top + 5, 18, p.line);
+        p.rect(left + 2, photo, right - 2, foot - 2, 1, p.bar);
+        p.navigationBar(false);
+    }
+
+    /**
      * A highlight with the Download arrow beside the three dots in its header and the list a press and hold opens
      * under it, Download and Save all, then the same list with View the cover in the accent and three greyed lines
      * under it, what Instagram sent with the highlight.
@@ -855,7 +1084,79 @@ public final class Sketches {
         p.navigationBar(false);
     }
 
+    /**
+     * Settings and activity, as for the Likes row. On, a Likes feed row with a heart in a frame sits at the top above
+     * a line, and the rest moves down (#1120).
+     */
+    private static void likedFeed(Phone p, boolean on) {
+        p.statusBar(false);
+        p.text(14, STATUS + 6, 30, p.line);
+        float top = STATUS + 12;
+        if (on) {
+            float middle = top + 6;
+            p.outline(3.5f, middle - 5.5f, 16.5f, middle + 5, 1.5f, 0.6f, p.accent);
+            p.circle(8.8f, middle - 1, 1.3f, p.accent);
+            p.circle(11.2f, middle - 1, 1.3f, p.accent);
+            p.chevronDown(10, middle + 2.4f, p.accent);
+            p.text(18, middle, 22, p.accent);
+            p.rect(0, top + 12, WIDTH, top + 12.4f, 0, p.block);
+            top += 13;
+        }
+        p.searchBox(top);
+        for (float row = top + 16; row < HEIGHT - NAVIGATION - 4; row += 12) {
+            p.circle(10, row, 2.5f, p.block);
+            p.text(18, row, 34, p.line);
+        }
+        p.navigationBar(false);
+    }
+
+    /** Saved's grid under its title. On, a small round bookmark sits in the bottom corner of each post. */
+    private static void savedTileUnsave(Phone p, boolean on) {
+        p.statusBar(false);
+        p.text(14, STATUS + 6, 20, p.line);
+        float top = STATUS + 14;
+        float bottom = HEIGHT - NAVIGATION;
+        p.grid(top, bottom);
+        if (on) {
+            float tile = (WIDTH - 2) / 3f;
+            for (float row = top; row + tile <= bottom; row += tile + 1) {
+                for (int column = 0; column < 3; column++) {
+                    float right = column * (tile + 1) + tile;
+                    p.circle(right - 3.5f, row + tile - 3.5f, 2.4f, p.accent);
+                }
+            }
+        }
+        p.navigationBar(false);
+    }
+
     // Layout.
+
+    /**
+     * A tablet turned sideways: posts across the whole screen under a tab bar as wide, then a phone's width in the
+     * middle with the page on each side (#1219).
+     */
+    private static void phoneWidthInLandscape(Phone p, boolean on) {
+        float left = on ? 18 : 0;
+        float right = WIDTH - left;
+        float wide = right - left;
+        if (on) {
+            p.rect(0, STATUS, left, HEIGHT - NAVIGATION, 0, p.soft);
+            p.rect(right, STATUS, WIDTH, HEIGHT - NAVIGATION, 0, p.soft);
+        }
+        p.statusBar(false);
+        for (float post = STATUS + 3; post < TABS; post += wide + 24) {
+            p.circle(left + 5, post + 4, 2.4f, p.block);
+            p.text(left + 10, post + 4, wide / 3, p.line);
+            p.rect(left, post + 9, right, Math.min(TABS, post + 9 + wide), 0, p.block);
+            if (post + wide + 20 > TABS) break;
+            p.circle(left + 5, post + wide + 14, 1.8f, p.line);
+            p.circle(left + 12, post + wide + 14, 1.8f, p.line);
+            p.text(left + 3, post + wide + 19, wide * 0.6f, p.line);
+        }
+        p.rect(left, TABS, right, TABS + TAB_BAR, 0, p.bar);
+        p.tabs(left, right, TABS + TAB_BAR / 2f, Phone.ALL_TABS, p.line, -1, 0);
+        p.navigationBar(false);
+    }
 
     /** The red dots and counts on the heart and on Messages in Instagram's red, then in the color picked. */
     private static void accentBadges(Phone p, boolean on) {

@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Nazwa aplikacji</string>
   <string name="morphe_custom_branding_name_ai_hint">Nazwa wyświetlana pod ikoną aplikacji na ekranie głównym</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Tło ciemnego motywu</string>
+  <string name="morphe_theme_colors_title">Kolory motywu</string>
+  <string name="morphe_theme_colors_summary">Kolory tła, tekstu i akcentu aplikacji</string>
+  <string name="morphe_theme_colors_dark">Ciemny motyw</string>
+  <string name="morphe_theme_colors_light">Jasny motyw</string>
+  <string name="morphe_theme_colors_background">Tło</string>
+  <string name="morphe_theme_colors_foreground">Tekst i ikony</string>
+  <string name="morphe_theme_colors_accent">Akcent</string>
+  <string name="morphe_theme_colors_system">Kolor systemowy</string>
   <string name="morphe_theme_color_dark_entry_2">Głęboka czerń</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Głęboka czerń)</string>
   <string name="morphe_theme_color_dark_entry_9">Klasyczny YouTube</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Ciemnożółty</string>
   <string name="morphe_theme_color_dark_entry_14">Ciemnopomarańczowy</string>
   <string name="morphe_theme_color_dark_entry_15">Ciemnoczerwony</string>
-  <string name="morphe_theme_color_dark_custom_title">Własne ciemne tło</string>
   <string name="morphe_theme_color_entry_1">Domyślne aplikacji</string>
   <string name="morphe_theme_color_entry_4">Material You (Neutralny)</string>
   <string name="morphe_theme_color_entry_5">Material You (Podstawowy)</string>
@@ -118,6 +124,8 @@ Aby zmienić ikonę wszędzie, zmodyfikuj ponownie i zmień opcję modyfikacji \
   <string name="morphe_spoof_video_streams_summary">"Naprawia problemy z odtwarzaniem u większości użytkowników, wymuszając zgodny strumień filmów
 
 Jeśli masz YouTube Premium, to ustawienie może nie być wymagane"</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Aby użyć tej funkcji, wyłącz \"Fałszowanie strumieni Morphe MicroG\"</string>
   <string name="morphe_spoof_video_streams_ai_hint">Naprawia filmy, które nie chcą się odtwarzać, ciągle się ładują lub buforują albo wyświetlają błąd odtwarzania lub komunikat \"Treść jest niedostępna\"</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Nie można przechwycić żadnego ze strumieni klienta</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,14 +188,15 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Błąd skryptów strony internetowej: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google zablokowało stronę klienta internetowego z powodu nietypowego ruchu (google.com/sorry). To nie jest weryfikacja botów YouTube. Używanie innego klienta</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Logowanie \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\"Android VR\" wymaga osobnego logowania. Dotknij tutaj, aby kontynuować</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Obecnie zalogowano do \"Android VR\"</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Aby użyć tej funkcji, zmień \"Domyślny klient\" na \"Android VR\"</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Zarządzane przez MicroG-RE
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Zarządzane przez MicroG
 
 ​Aby użyć starszego sposobu logowania, wyłącz opcję \"Logowanie w aplikacjach Google\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Zaloguj się do \"Android VR\"</string>
@@ -196,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
 Aby się zalogować, naciśnij \"Kontynuuj\" poniżej"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Wyloguj się</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Instrukcja</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Kod aktywacyjny: %s
 
 1. Dotknij \"Otwórz stronę\" poniżej, aby przejść do strony \"Połącz urządzenie\"
@@ -249,9 +258,12 @@ Aby się zalogować, naciśnij \"Kontynuuj\" poniżej"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Ukrywa przyciski Poprzedni i Następny w powiadomieniu o multimediach, na ekranie blokady i w sterowaniu słuchawkami</string>
   <string name="morphe_disable_notification_media_seekbar_title">Wyłącz pasek postępu</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Zapobiega przeciąganiu paska postępu na ekranie blokady i w panelu powiadomień</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Przewijaj przyciskami Poprzedni i Następny</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Spraw, aby przyciski w powiadomieniach i na ekranie blokady przewijały do przodu i do tyłu, zamiast zmieniać utwory</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Zmienia działanie przycisków w powiadomieniu multimedialnym, na ekranie blokady oraz na słuchawkach na przewijanie zamiast przełączania filmów</string>
+  <string name="morphe_notification_media_prev_next_title">Przyciski Poprzedni &amp; Następny</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Spraw, aby przyciski w powiadomieniach i na ekranie blokady przewijały do przodu i do tyłu, zamiast zmieniać utwory</string>
+  <string name="morphe_notification_media_prev_next_summary">Dotyczy powiadomienia o multimediach, ekranu blokady i sterowania słuchawkami</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Zmiana filmów</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Przewijanie do tyłu i do przodu</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Ukryj</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Czas przewijania do tyłu</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Liczba sekund przewijania do tyłu przyciskiem Poprzedni</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Czas przewijania do przodu</string>
@@ -361,29 +373,18 @@ Jednakże spowoduje to również zapisywanie niektórych danych użytkownika, ta
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Usuń okno z ostrzeżeniem dla widzów</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">To nie omija ograniczenia wiekowego. Po prostu automatycznie je akceptuje</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">Dostawca PoToken</string>
-  <string name="morphe_potoken_provider_screen_summary">Skonfiguruj dostawcę PoToken, aby zapobiec problemom z odtwarzaniem</string>
-  <string name="morphe_external_potoken_provider_title">Zewnętrzny dostawca PoToken</string>
-  <string name="morphe_external_potoken_provider_summary">"Rozwiązuje problemy z odtwarzaniem za pomocą zewnętrznego generatora PoToken (Eksperymentalne)
-
-Jeśli masz YouTube Premium, to ustawienie może nie być wymagane"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Rozwiązuje problemy z odtwarzaniem za pomocą zewnętrznego generatora PoToken (Eksperymentalne)
-
-Aby użyć tej funkcji, wyłącz \"Fałszuj strumienie filmów\""</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Jeśli to nie zadziała, spróbuj wymusić zatrzymanie microG</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Otwórz ustawienia PotHelper</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Ta funkcja jest obecnie w fazie rozwoju i może nie działać
-
-Dotknij tutaj, aby pobrać PotHelper"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper już nie działa</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Fałszowanie strumieni Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Wyłączone</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Lokalne fałszowanie Morphe MicroG (zalecane)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Fałszowanie API Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">Zaktualizuj MicroG. Zainstalowana wersja nie obsługuje fałszowania strumieni</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Fałszowanie strumieni Morphe MicroG nie działa</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"Token wbudowany w tę wersję PotHelpera już nie działa
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG nie mógł uzyskać danych potrzebnych do odtwarzania filmów
 
-Włącz \"Fałszowanie strumieni filmów\", aby naprawić odtwarzanie"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Włącz</string>
+​Włącz \"Fałszowanie strumieni filmów\", aby naprawić odtwarzanie"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Włącz</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Fałszuj wersję aplikacji</string>
   <string name="morphe_spoof_app_version_ai_hint">Przywróć starszy wygląd i układ aplikacji</string>
@@ -504,6 +505,10 @@ Identyfikator oglądanego filmu jest wysyłany do API Return YouTube Dislike, a 
   <string name="morphe_glass_category_title">Szkło</string>
   <string name="morphe_cancel">Anuluj</string>
   <string name="morphe_comments_screen_summary">Zdecyduj, które elementy będą wyświetlane w sekcji komentarzy</string>
+  <string name="morphe_comment_translate_title">Tłumacz komentarze</string>
+  <string name="morphe_comment_translate_summary">Tłumaczy komentarze, gdy pojawią się na ekranie</string>
+  <string name="morphe_comment_translate_style_title">Styl tłumaczenia</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Oryginał (tłumaczenie)</string>
   <string name="morphe_copy_code">Skopiuj kod</string>
   <string name="morphe_corner_radius_title">Promień zaokrąglenia rogów</string>
   <string name="morphe_do_not_show_again">Nie pokazuj ponownie</string>
@@ -544,7 +549,9 @@ Identyfikator oglądanego filmu jest wysyłany do API Return YouTube Dislike, a 
   <string name="morphe_private_user_id_title">Twój prywatny identyfikator użytkownika</string>
   <string name="morphe_rename">Zmień nazwę</string>
   <string name="morphe_show_settings_button_title">Pokaż przycisk Ustawienia</string>
-  <string name="morphe_show_settings_button_type_title">Działanie przycisku Ustawienia</string>
+  <string name="morphe_settings_button_entry_off">Wyłączono</string>
+  <string name="morphe_settings_button_entry_morphe">Dotknięcie otwiera ustawienia Morphe, długie naciśnięcie otwiera ustawienia aplikacji</string>
+  <string name="morphe_settings_button_entry_app">Dotknięcie otwiera ustawienia aplikacji, długie naciśnięcie otwiera ustawienia Morphe</string>
   <string name="morphe_show_video_effect_menu_title">Pokaż menu \"Efekt filmu\"</string>
   <string name="morphe_submit">Wyślij</string>
   <string name="morphe_time_adjustment_step_title">Krok regulacji czasu</string>

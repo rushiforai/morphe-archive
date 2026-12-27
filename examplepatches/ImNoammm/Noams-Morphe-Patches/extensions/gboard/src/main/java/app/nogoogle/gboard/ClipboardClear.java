@@ -45,6 +45,7 @@ public final class ClipboardClear {
         TextView clear = new TextView(row.getContext());
         clear.setText("Clear");
         clear.setTextColor(title.getTextColors());
+        clear.setTypeface(title.getTypeface());
         clear.setTextSize(TypedValue.COMPLEX_UNIT_PX, title.getTextSize());
         int padding = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, PADDING_DP,
                 row.getResources().getDisplayMetrics()));

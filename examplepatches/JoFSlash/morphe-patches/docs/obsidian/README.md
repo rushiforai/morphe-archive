@@ -6,7 +6,7 @@
 Patches for the [Obsidian](https://play.google.com/store/apps/details?id=md.obsidian) Android app, applied with
 [Morphe](https://morphe.software).
 
-Works with Obsidian <!-- VERSIONS_START -->1.15.1<!-- VERSIONS_END --> on Android 6 or newer, without root.
+Works with Obsidian <!-- VERSIONS_START -->1.16.2 and 1.15.1<!-- VERSIONS_END --> on Android 6 or newer, without root.
 
 ## Before you install
 
@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 1 patches. Supported Obsidian versions: 1.15.1.
+Version 1.18.0, 1 patches. Supported Obsidian versions: 1.16.2, 1.15.1.
 
 <details>
 <summary><b>Interface</b> (1)</summary>

@@ -26,6 +26,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.fontism.extension.chromium.RestartActivity;
+
 import java.util.Locale;
 
 /** Settings > Appearance > Dark theme colors: switch, background and accent colours, restart. */
@@ -153,7 +155,7 @@ public final class BraveThemeSettingsActivity extends Activity {
         restart.setOnClickListener(view -> {
             restart.setEnabled(false);
             Toast.makeText(this, "Restarting Brave…", Toast.LENGTH_SHORT).show();
-            startActivity(new Intent(this, BraveRestartActivity.class));
+            startActivity(new Intent(this, RestartActivity.class));
         });
         bottom.addView(restart, matchWrap());
         bottom.setVisibility(View.GONE);

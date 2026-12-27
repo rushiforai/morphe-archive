@@ -128,8 +128,8 @@ final class TextsEs {
                 "Listo: MicroG-RE entrega las notificaciones a esta app.");
         m.put("Battery saving blocks notifications. Fix it in Patch settings.",
                 "El ahorro de batería bloquea las notificaciones. Arréglalo en Patch settings.");
-        m.put("Install MicroG-RE to sign in with Google and get notifications.",
-                "Instala MicroG-RE para iniciar sesión con Google y recibir notificaciones.");
+        m.put("Install MicroG-RE 8.0 or newer to sign in with Google and get notifications.",
+                "Instala MicroG-RE 8.0 o posterior para iniciar sesión con Google y recibir notificaciones.");
         m.put("Quora changed its pages, so some patches may not work. Long-press Home for details.",
                 "Quora cambió sus páginas y puede que algunos parches no funcionen. Mantén pulsada la pestaña Home para ver los detalles.");
         m.put("Page check: the feed and answers look as the patches expect.",

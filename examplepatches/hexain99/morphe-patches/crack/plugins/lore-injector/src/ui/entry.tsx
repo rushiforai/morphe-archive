@@ -10,11 +10,12 @@ import {
   crackHook,
   MEMORY_SECTION_TITLE,
   registerChatSettingRow,
+  useChatOfSettingsScreen,
   useScreenRoute,
 } from '../../../lib/chat-screen.ts';
 import { findDesignSystem, masterIcon } from '../../../lib/crack.ts';
 import { useEffect } from '../../../lib/react.ts';
-import { openSettings, registerSettings } from './host.tsx';
+import { openSettings, settingsScreen } from './host.tsx';
 import { extractScreen } from './screens/extract.tsx';
 import { menuScreen } from './screens/menu.tsx';
 
@@ -40,16 +41,11 @@ export function ExtractLinkOpener(props: { app: App }) {
     useNavigation = crackHook<object>('useNavigation');
   }
   const route = useScreenRoute();
+  const chat = useChatOfSettingsScreen();
   const navigation = useNavigation();
   const params = isRecord(route) && isRecord(route.params) ? route.params : null;
   useEffect(() => {
-    if (
-      !params ||
-      params[EXTRACT_PAGE_PARAM] !== 'extract' ||
-      typeof params.chatId !== 'string' ||
-      !params.chatId ||
-      answered.has(params)
-    ) {
+    if (!chat || !params || params[EXTRACT_PAGE_PARAM] !== 'extract' || answered.has(params)) {
       return;
     }
     answered.add(params);
@@ -60,21 +56,14 @@ export function ExtractLinkOpener(props: { app: App }) {
     if (!findDesignSystem()) {
       return;
     }
-    openSettings(
-      props.app,
-      {
-        chatId: params.chatId,
-        kind: isRecord(route) && route.name === 'CharacterChatScreen' ? 'character' : 'episode',
-      },
-      [menuScreen, extractScreen],
-    );
+    openSettings(props.app, chat, [menuScreen, extractScreen]);
   }, [params]);
   return null;
 }
 
 /** Adds the settings' screen, and the row that opens it to Crack's chat settings screens. Returns the undo. */
 export function installSettingsUi(app: App): () => void {
-  const unregister = registerSettings();
+  const unregister = settingsScreen.register();
   const unlist = registerChatSettingRow({
     section: MEMORY_SECTION_TITLE,
     title: ROW_TITLE,

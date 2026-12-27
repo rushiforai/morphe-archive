@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.metaai
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -50,10 +50,10 @@ class SummaryCardHookTest {
     @Test
     fun eachRowMakerPassesItsRowThroughTheExtension() {
         val context = PatchContexts.of(classes())
-        val rows = context.findSummaryRows()
+        val rows = findSummaryRows()
         assertEquals(listOf(CARD, PLUGIN), rows.map { it.type })
         val before = rows.map { context.code(it) }
-        context.foldSummaryRows(rows)
+        foldSummaryRows(rows)
         rows.forEachIndexed { index, row -> assertFolds(row.type, context, row, before[index]) }
     }
 
@@ -112,15 +112,15 @@ class SummaryCardHookTest {
             method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral in SUMMARY_LAYOUTS } == true
         }.map { it.definingClass }.toSet()
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, types).values))
-        val rows = context.findSummaryRows()
+        val rows = findSummaryRows()
         assertEquals("$label: one maker per layout", SUMMARY_LAYOUTS.size, rows.size)
         val card = context.code(rows[0])
         assertTrue(
             "$label: the first is Meta AI's card's maker",
-            card.indices.any { context.stringLoadedAt(card, it) == "MetaAIHCMDefinitionCreationCount" },
+            card.indices.any { stringLoadedAt(card, it) == "MetaAIHCMDefinitionCreationCount" },
         )
         val before = rows.map { context.code(it) }
-        context.foldSummaryRows(rows)
+        foldSummaryRows(rows)
         rows.forEachIndexed { index, row -> assertFolds("$label ${row.type}->${row.name}", context, row, before[index]) }
     }
 
@@ -148,7 +148,7 @@ class SummaryCardHookTest {
     private fun Instruction.reference(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findSummaryRows() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findSummaryRows() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 
@@ -197,7 +197,7 @@ class SummaryCardHookTest {
                     ImmutableMethodImplementation(6, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali(layout, variant))
+            method.addInstructions(0, smali(layout, variant))
             return ImmutableMethod.of(method)
         }
 
@@ -219,7 +219,7 @@ class SummaryCardHookTest {
                     ImmutableMethodImplementation(2, emptyList(), null, null),
                 ),
             )
-            body.addInstructionsWithLabels(0, "const v0, 0x${cardLayout.toString(16)}\nconst v0, 0x${pluginLayout.toString(16)}\nreturn-object p0")
+            body.addInstructions(0, "const v0, 0x${cardLayout.toString(16)}\nconst v0, 0x${pluginLayout.toString(16)}\nreturn-object p0")
             return makers + definition("Lfixture/CardBody;", listOf(ImmutableMethod.of(body)))
         }
     }

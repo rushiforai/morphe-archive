@@ -384,6 +384,11 @@ final class FeedPages {
                                 + "so a tap where they were still opens the list of reactions. Posts in search results lose "
                                 + "their reaction count too. To take the number off the Like button too, turn on Hide counts "
                                 + "on posts.")));
+                feed.addPreference(toggle(context, Settings.KEEP_REACTION_COUNT,
+                        L10n.t("With Hide the reaction preview on posts on, the number of reactions stays beside the "
+                                + "Like button, on it and under the post. Only the reaction icons and names are hidden. "
+                                + "A change shows on the posts drawn after it."))
+                        .needs(Settings.HIDE_POST_REACTIONS));
                 feed.addPreference(toggle(context, Settings.REACTIONS_ON_LIKE_BUTTON,
                         L10n.t("Moves a post's reaction faces from the end of its button row onto the Like button, "
                                 + "right before the count. The Like button likes and reacts as before. A video showing "
@@ -420,6 +425,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.POST_SAVE_BUTTON,
                         L10n.t("Adds Facebook's own Save button next to Like, Comment and Share under posts. A saved post "
                                 + "shows its bookmark filled in.")));
+                feed.addPreference(toggle(context, Settings.POST_SAVE_COUNT,
+                        L10n.t("Shows how many saved a post on its Save button, as Like, Comment and Share show their "
+                                + "counts, when Facebook sends the number. Hide counts on posts and Short counts on posts "
+                                + "apply to it too. A change shows on the posts drawn after it.")));
                 if (build.contains(PatchFamily.VIDEO_DOWNLOAD) || build.contains(PatchFamily.PHOTO_DOWNLOAD)) {
                     feed.addPreference(toggle(context, Settings.POST_DOWNLOAD_BUTTON,
                             L10n.t("Adds a Download button under posts with a video or photos. It saves the video, the "

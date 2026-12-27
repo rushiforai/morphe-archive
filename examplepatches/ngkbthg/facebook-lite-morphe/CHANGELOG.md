@@ -1,3 +1,9 @@
+## [1.6.13](https://github.com/ngkbthg/facebook-lite-morphe/compare/v1.6.12...v1.6.13) (2026-12-26)
+
+### 🚀 Updated App Support
+
+* support Facebook Lite 544.0.0.11.106 ([5a7c126](https://github.com/ngkbthg/facebook-lite-morphe/commit/5a7c126a051d80cad14b789307532bed350d56db))
+
 ## [1.6.12](https://github.com/ngkbthg/facebook-lite-morphe/compare/v1.6.11...v1.6.12) (2026-12-15)
 
 ### 🐛 Bug Fixes

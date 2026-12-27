@@ -13,6 +13,10 @@ object SettingsAppearance {
     private fun prefs(context: Context) = context.getSharedPreferences("haiagaru.settings.appearance", 0)
     private fun value(context: Context) = prefs(context).getString(KEY, null)
 
+    @JvmStatic fun useChMate(context: Context) {
+        prefs(context).edit().putString(KEY, CHMATE).apply()
+    }
+
     @JvmStatic fun chosen(context: Context) = value(context) != null
     @JvmStatic fun usesHaiagaru(context: Context) = value(context) != CHMATE
     @JvmStatic fun categoryIds() = settingsGroups().map { it.source }.toTypedArray()

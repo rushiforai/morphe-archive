@@ -6,10 +6,9 @@
 import { SETTINGS_PLACE, SETTINGS_TITLE } from '../../ai/src/api.ts';
 import type { Ai } from '../../ai/src/api.ts';
 import { registerChatSettingRow, STORY_ADVANCED_SETTINGS_TITLE } from '../../lib/chat-screen.ts';
-import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { crackIcon } from '../../lib/crack.ts';
 import { NumberRow, Note, Section } from '../../lib/kit.tsx';
-import { h, useEffect, useState, useSyncExternalStore } from '../../lib/react.ts';
+import { h, useSyncExternalStore } from '../../lib/react.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { Navigation } from '../../lib/screen.tsx';
 import { registerSettingRow } from '../../lib/setting-list.ts';
@@ -30,12 +29,10 @@ function FooterFillScreen(props: {
   navigation: Navigation;
 }) {
   const { ai, filler } = props;
-  const [, setTick] = useState(0);
-  useEffect(() => filler.onChange(() => setTick((tick) => tick + 1)), []);
   const settings = useSyncExternalStore(props.settings.subscribe, props.settings.get);
   const edit = (change: Partial<Settings>) =>
     props.settings.change((current) => readSettings({ ...current, ...change }));
-  const last = filler.last();
+  const last = useSyncExternalStore(filler.onChange, filler.last);
   const judge = ai.resolve('decide', judgeChoice(settings)).connection;
   const judgeDecisions = judge && ai.decisionProviderOf(judge.provider);
   const judgeDefault = judgeDecisions ? ai.defaultDecisionModel(judgeDecisions) : '';
@@ -65,13 +62,10 @@ function FooterFillScreen(props: {
             defaultModel: `연결의 기본 판단 모델${judgeDefault ? ` (${judgeDefault})` : ''}`,
           }}
           consequence="그동안은 응답마다 작성 모델이 직접 판단합니다."
-          onChange={(selection, connection) =>
+          onChange={(selection) =>
             edit({
-              // With the model, the connection it was chosen for, also one not chosen just now.
               decisionCredential:
-                selection.connection.kind === 'explicit' && connection
-                  ? connection.id
-                  : settings.decisionCredential,
+                selection.connection.kind === 'explicit' ? selection.connection.id : '',
               decisionModel: selection.model,
             })
           }
@@ -128,7 +122,7 @@ export function installSettingsUi(
   const unswitch = registerChatSettingRow({
     section: TITLE,
     crackSection: () => STORY_ADVANCED_SETTINGS_TITLE,
-    shows: (chat: ScreenChat) => chat.kind === 'episode',
+    shows: (chat) => chat.kind === 'episode',
     title: SWITCH,
     icon: SwitchIcon,
     value: (chat) => settings.get().chats.includes(chat.chatId),

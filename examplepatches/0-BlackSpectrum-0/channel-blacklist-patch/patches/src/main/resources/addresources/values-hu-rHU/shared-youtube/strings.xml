@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Alkalmazás neve</string>
   <string name="morphe_custom_branding_name_ai_hint">A launcherben, az alkalmazás ikonja alatt megjelenő név</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Sötét téma háttér</string>
+  <string name="morphe_theme_colors_title">Téma színek</string>
+  <string name="morphe_theme_colors_summary">Az alkalmazás háttér-, szöveg- és kiemelő színei</string>
+  <string name="morphe_theme_colors_dark">Sötét téma</string>
+  <string name="morphe_theme_colors_light">Világos téma</string>
+  <string name="morphe_theme_colors_background">Háttér</string>
+  <string name="morphe_theme_colors_foreground">Szöveg és ikonok</string>
+  <string name="morphe_theme_colors_accent">Kiemelőszín</string>
+  <string name="morphe_theme_colors_system">Rendszerszín</string>
   <string name="morphe_theme_color_dark_entry_2">Tiszta fekete</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Tiszta fekete)</string>
   <string name="morphe_theme_color_dark_entry_9">Klasszikus YouTube</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Sötét sárga</string>
   <string name="morphe_theme_color_dark_entry_14">Sötét narancssárga</string>
   <string name="morphe_theme_color_dark_entry_15">Sötét vörös</string>
-  <string name="morphe_theme_color_dark_custom_title">Egyedi sötét háttér</string>
   <string name="morphe_theme_color_entry_1">Alkalmazás alapértelmezése</string>
   <string name="morphe_theme_color_entry_4">Material You (Semleges)</string>
   <string name="morphe_theme_color_entry_5">Material You (Elsődleges)</string>
@@ -118,6 +124,8 @@ Az ikon mindenhol történő megváltoztatásához futtasd újra a javítást, �
   <string name="morphe_spoof_video_streams_summary">"Javítja a lejátszási problémákat a legtöbb felhasználó számára azáltal, hogy kompatibilis videostreamet kér
 
 Ha YouTube Premium-felhasználó vagy, ez a beállítás nem feltétlenül szükséges."</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Ennek a funkciónak a használatához kapcsold ki a „Morphe MicroG streamhamisítás” opciót</string>
   <string name="morphe_spoof_video_streams_ai_hint">Javítja azokat a videókat, amelyek nem futnak le, folyamatosan töltődnek vagy püféleznek, vagy lejátszási hibát vagy \"a tartalom nem érhető el\" üzenetet mutatnak</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Nem sikerült ügyfélfolyamokat lekérni</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,23 +188,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">A weboldal scriptletjei hibáztak: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">A Google blokkolta a webклиens oldalt szokatlan forgalom miatt (google.com/sorry). Ez nem a YouTube bot-ellenőrzése. Egy másik kliens használata</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">\'Android VR\' bejelentkezés</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Az \'Android VR\' külön bejelentkezést igényel. Koppints ide a folytatáshoz</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Jelenleg az \'Android VR\' fiókba van bejelentkezve</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Ennek a funkciónak a használatához állítsa az \"Alapértelmezett kliens\" beállítást \"Android VR\"-re</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"A MicroG-RE vezérli
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"MicroG által vezérelve
 
-A régi bejelentkezési folyamat használatához kapcsolja ki a \"Google alkalmazásokba való bejelentkezés\" opciót"</string>
+A régi bejelentkezési folyamat használatához kapcsolja ki a \"Bejelentkezés a Google alkalmazásokba\" opciót"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Bejelentkezés az \'Android VR\'-be</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Az 'Android VR'-be való bejelentkezés egyes felhasználóknál megoldhatja a lejátszási problémákat
 
 A bejelentkezéshez nyomd meg lent a folytatást"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Kijelentkezés</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Utasítások</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Engedélykód: %s
 
 1. Koppintson a lenti \"Weboldal megnyitása\" gombra, hogy megnyissa a \"Connect a device\" (Eszköz csatlakoztatása) weboldalt
@@ -249,9 +258,12 @@ A bejelentkezéshez nyomja meg alul a folytatás gombot"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Elrejti az előző és következő gombokat a médiaértesítésben, a lezárási képernyőn és a fejhallgató-vezérlőkben</string>
   <string name="morphe_disable_notification_media_seekbar_title">Keresősáv letiltása</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Megakadályozza a keresősáv húzását a lezárási képernyőn és az értesítési panelen</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Keresés Előző &amp; Következő gombokkal</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Állítsa úgy, hogy az értesítési és a zárolt képernyő gombjai előre és hátra ugorjanak a számok helyett</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">A médiaértesítés, a zárolási képernyő és a fejhallgató vezérlőit keresésre használja a videócsere helyett</string>
+  <string name="morphe_notification_media_prev_next_title">Előző &amp; Következő gombok</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Az értesítés és a zárolási képernyő gombjai előre- és visszaugorjanak a számok váltása helyett</string>
+  <string name="morphe_notification_media_prev_next_summary">A médiaértesítéshez, a zárolási képernyőhöz és a fejhallgató-vezérlőkhöz</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Videók váltása</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Visszatekerés és előretekerés</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Elrejtés</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Visszatekerés hossza</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Másodpercek visszatekerése az Előző gombbal</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Előretekerés hossza</string>
@@ -361,29 +373,18 @@ Azonban ez bizonyos felhasználói adatokat, például az IP-címedet is naplóz
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Nézői figyelmeztető párbeszédpanel eltávolítása</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Ez nem kerüli meg az életkori korlátozást, csak automatikusan elfogadja.</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">PoToken-szolgáltató</string>
-  <string name="morphe_potoken_provider_screen_summary">PoToken-szolgáltató beállítása a lejátszási problémák megelőzéséhez</string>
-  <string name="morphe_external_potoken_provider_title">Külső PoToken-szolgáltató</string>
-  <string name="morphe_external_potoken_provider_summary">"Javítja a lejátszási problémákat külső PoToken-kibocsátó használatával (Kísérleti)
-
-Ha Ön YouTube Premium felhasználó, lehet, hogy erre a beállításra nincs szükség"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Külső PoToken-minter segítségével javítja a lejátszási problémákat (Kísérleti)
-
-A funkció használatához kapcsolja ki a „Videófolyamok hamisítása” beállítást."</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Ha nem működik, próbálja meg kényszerűen leállítani a MicroG-t</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Nyissa meg a PotHelper beállításait</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Ez a funkció jelenleg fejlesztés alatt áll, és lehet, hogy nem működik
-
-Koppintson ide a PotHelper letöltéséhez"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">A PotHelper már nem működik</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Morphe MicroG streamhamisítás</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Letiltva</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Morphe MicroG helyi spoofing (ajánlott)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Morphe MicroG API spoofing</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">Frissítsd a MicroG-t. A telepített verzió nem támogatja a streamhamisítást</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">A Morphe MicroG streamhamisítás nem működik</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"A PotHelper ezen verziójába beépített token már nem működik
+  <string name="morphe_microg_stream_spoofing_dialog_message">"A Morphe MicroG nem tudta megszerezni a videók lejátszásához szükséges adatokat
 
-A lejátszás javításához kapcsolja be a „Videófolyamok hamisítása” beállítást"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Bekapcsolás</string>
+A lejátszás javításához kapcsold be a „Videófolyamok hamisítása” opciót"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Bekapcsolás</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Alkalmazásverzió hamisítása</string>
   <string name="morphe_spoof_app_version_ai_hint">Hozza vissza az alkalmazás korábbi megjelenését és elrendezését</string>
@@ -504,6 +505,10 @@ A megtekintett videó azonosítóját elküldjük a Return YouTube Dislike API-n
   <string name="morphe_glass_category_title">Üveg</string>
   <string name="morphe_cancel">Mégse</string>
   <string name="morphe_comments_screen_summary">Válaszd ki, mely elemek jelenjenek meg a megjegyzéseknél</string>
+  <string name="morphe_comment_translate_title">Hozzászólások fordítása</string>
+  <string name="morphe_comment_translate_summary">A hozzászólások fordítása, amint megjelennek a képernyőn</string>
+  <string name="morphe_comment_translate_style_title">Fordítási stílus</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Eredeti (lefordítva)</string>
   <string name="morphe_copy_code">Kód másolása</string>
   <string name="morphe_corner_radius_title">Sarok sugár</string>
   <string name="morphe_do_not_show_again">Ne jelenjen meg többet</string>
@@ -544,7 +549,9 @@ A megtekintett videó azonosítóját elküldjük a Return YouTube Dislike API-n
   <string name="morphe_private_user_id_title">Az Ön privát felhasználói azonosítója</string>
   <string name="morphe_rename">Átnevezés</string>
   <string name="morphe_show_settings_button_title">Beállítások gomb megjelenítése</string>
-  <string name="morphe_show_settings_button_type_title">Beállítások gomb művelete</string>
+  <string name="morphe_settings_button_entry_off">Ki</string>
+  <string name="morphe_settings_button_entry_morphe">Koppintásra a Morphe-beállítások nyílnak meg, hosszú nyomásra az alkalmazás-beállítások</string>
+  <string name="morphe_settings_button_entry_app">Koppintásra az alkalmazás-beállítások nyílnak meg, hosszú nyomásra a Morphe-beállítások</string>
   <string name="morphe_show_video_effect_menu_title">Videó effekt menü megjelenítése</string>
   <string name="morphe_submit">Beküldés</string>
   <string name="morphe_time_adjustment_step_title">Időbeállítás lépése</string>

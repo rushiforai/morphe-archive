@@ -33,7 +33,8 @@ import com.facebook.react.jstasks.HeadlessJsTaskContext
  * the process running and the CPU awake, and Android shows its notification, with one more for
  * each other task that says what it is doing. It also runs the
  * headless JS task `PalaceKeepRunning`, which Palace registers: React Native pauses
- * JavaScript timers when the app leaves the foreground unless a headless task runs. A script holds it with
+ * JavaScript timers when the app leaves the foreground unless a headless task runs. [BackgroundFrames]
+ * runs them where Android sends the app no frames. A script holds it with
  * `holdBackground(id, title)`, which answers whether Android let the service start,
  * says what it is doing and which page a tap opens with `setBackgroundProgress` and `setBackgroundLink`,
  * and lets go with `releaseBackground(id)`. Android lets an app start it only while the
@@ -68,12 +69,10 @@ class BackgroundService : Service() {
                 return START_NOT_STICKY
             }
             running = this
-            if (wakeLock == null) {
-                val power = getSystemService(POWER_SERVICE) as PowerManager
-                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CrackInject:background").apply {
-                    setReferenceCounted(false)
-                    acquire(WAKE_LOCK_TIMEOUT_MS)
-                }
+            val power = getSystemService(POWER_SERVICE) as PowerManager
+            wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CrackInject:background").apply {
+                setReferenceCounted(false)
+                acquire(WAKE_LOCK_TIMEOUT_MS)
             }
             if (tasks.isEmpty()) finish() else show()
         }
@@ -347,8 +346,10 @@ class BackgroundService : Service() {
                         val context = HeadlessJsTaskContext.getInstance(reactContext())
                         headlessTask = context.startTask(HeadlessJsTaskConfig(HEADLESS_TASK, Arguments.createMap(), 0, true))
                         headless = context
+                        BackgroundFrames.keepRunning(true)
                     } else {
                         headless = null
+                        BackgroundFrames.keepRunning(false)
                         current.finishTask(headlessTask)
                     }
                 } catch (t: Throwable) {

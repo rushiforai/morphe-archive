@@ -39,7 +39,7 @@ private val removePermissionsManifestPatch = resourcePatch {
                     "android.permission.RECEIVE_BOOT_COMPLETED",
                     // Google services settings, as the app names it and as GmsCore support does.
                     "com.google.android.providers.gsf.permission.READ_GSERVICES",
-                    "app.revanced.android.providers.gsf.permission.READ_GSERVICES",
+                    "app.morphe.android.providers.gsf.permission.READ_GSERVICES",
                 )
             )
         }

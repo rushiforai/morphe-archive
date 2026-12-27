@@ -1,0 +1,1 @@
+Actual native stock field inventory and changed method bodies verified: 6

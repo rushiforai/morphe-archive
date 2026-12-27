@@ -1,5 +1,6 @@
 package app.jumpjump.patches.network
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.jumpjump.patches.shared.methodRef
@@ -22,7 +23,7 @@ private val IPV4_REGEX = Regex("^((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5
 @Suppress("unused")
 val customDnsPatch = patch(
     name = "Custom DNS & LAN bypass",
-    description = "Configures custom primary/secondary DNS inside the VPN tunnel (default: AdGuard 94.140.14.14 + Cloudflare 1.1.1.1), marks the tunnel unmetered (Android 10+), bypasses private LAN subnets (Android 13+), and labels the session \"JumpJump MOD\".",
+    description = "Set two IPv4 DNS servers for the tunnel (94.140.14.14 and 1.1.1.1 by default). Mark it unmetered on Android 10+ and exclude LAN, CGNAT/Tailscale, link-local and multicast ranges on Android 13+.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -118,5 +119,6 @@ val customDnsPatch = patch(
 
         check(addedDns) { "Failed to locate VpnService.Builder.addDnsServer(\"1.1.1.1\") in V2RayVpnService" }
         check(renamedSession) { "Failed to locate VpnService.Builder.setSession(\"XVPN\") in V2RayVpnService" }
+        recordFeature("dns")
     }
 }

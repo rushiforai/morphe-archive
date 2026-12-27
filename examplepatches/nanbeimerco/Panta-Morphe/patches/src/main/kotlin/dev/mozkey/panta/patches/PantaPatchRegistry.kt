@@ -11,6 +11,7 @@ import dev.mozkey.panta.patches.engine.mozkeySegmentStripPatch
 import dev.mozkey.panta.patches.engine.mozkeySoftCommitPatch
 import dev.mozkey.panta.patches.offline.pantaOfflineResourcePatch
 import dev.mozkey.panta.patches.settings.mozkeySettingsResourcePatch
+import dev.mozkey.panta.patches.theme.pantaGlassThemeResourcePatch
 import dev.mozkey.panta.patches.theme.pantaScienceThemeResourcePatch
 
 val pantaMozkeyEnginePatch = resourcePatch(
@@ -46,6 +47,7 @@ val pantaMozkeyEnginePatch = resourcePatch(
             zenzModelPathProvider = { zenzModelPath.value },
         ),
         mozkeySettingsResourcePatch,
+        pantaGlassThemeResourcePatch,
     )
 }
 

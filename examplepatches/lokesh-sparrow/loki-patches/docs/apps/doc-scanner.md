@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-6.9.16-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-5-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Side%20menu-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.cv.docscanner`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.11.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.11.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.cv.docscanner`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.12.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.12.0)
 
 **🎯 Supported versions:** `6.9.14` · `6.9.16`
 <!-- HEADER_END -->
@@ -31,7 +31,7 @@ clone, the app notices the new name and closes itself at start-up.
 
 ### Sign in with Google
 
-1. Install [MicroG-RE](https://github.com/MorpheApp/microg-RE) and sign in to your Google account in it.
+1. Install [MicroG-RE](https://github.com/MorpheApp/microg-RE) 8 or newer and sign in to your Google account in it.
 2. In Morphe Manager, tick **GmsCore support (Doc Scanner)** when you patch Doc Scanner.
 3. Use **Continue with Google** in Doc Scanner as usual.
 
@@ -52,6 +52,6 @@ services on the phone; scanning and everything else work without it.
 | **Allow clone** | Lets the app run under a package name changed by Change package name; otherwise it shuts itself down. |  |
 | **Declutter** | Removes the promo banner on the home screen and the cross-promotion and cloud-login cards on the save-success screen. |  |
 | **Enable premium features (Doc Scanner)** | Turns on the paid features: unlimited scans, cloud upload, OCR, PDF passwords, compression, signatures and themes. |  |
-| **GmsCore support (Doc Scanner)** | Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in. |  |
+| **GmsCore support (Doc Scanner)** | Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in. |  |
 | **Hide ads (Doc Scanner)** | Removes Doc Scanner's ads (Google AdMob and ironSource): banners, full-screen ads and rewarded ads. Works on its own, with or without premium. |  |
 <!-- PATCHES_END -->

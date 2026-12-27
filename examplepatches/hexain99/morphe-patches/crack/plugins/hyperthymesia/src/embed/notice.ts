@@ -1,31 +1,34 @@
-// The Android notification that shows the room being encoded, and keeps the app running until it
-// is hidden.
+// The Android notification that shows how far the work on a room is, and keeps the app running until
+// it is hidden.
 import type { BackgroundHold } from '../../../lib/background.ts';
 import type { ChatNotice } from '../platform/crack.ts';
 
-const TITLE = '의미 검색 준비 중';
-
-export interface IndexNotice {
-  /** Shows the room: its name and how many of its entries have vectors, as text and a bar. A tap opens its chat. */
-  show(chatId: string, done: number, total: number): void;
+export interface RoomNotice {
+  /** Shows the room: `text` of its name, and a bar filled `done` of `total`. A tap opens its chat. */
+  show(chatId: string, done: number, total: number, text?: (name: string) => string): void;
   /** Takes the notification away and lets the app sleep again. */
   hide(): void;
 }
 
 /** Without `notice` no notification shows. */
-export function createIndexNotice(notice: ChatNotice | undefined): IndexNotice {
+export function createRoomNotice(notice: ChatNotice | undefined, title: string): RoomNotice {
   /** What the notification shows, with the hold that keeps the app running. Null while hidden. */
-  let showing: { hold: BackgroundHold; chatId: string; done: number; total: number } | null = null;
+  let showing: { hold: BackgroundHold; chatId: string; again: () => void } | null = null;
   /** The rooms' names, by chat ID: '' until read, and when they cannot be read. */
   const names = new Map<string, string>();
 
-  function show(chatId: string, done: number, total: number): void {
+  function show(
+    chatId: string,
+    done: number,
+    total: number,
+    text = (name: string) => `${name} · ${done}/${total}`,
+  ): void {
     if (!notice) {
       return;
     }
-    const hold = showing?.hold ?? notice.keepRunning(TITLE);
+    const hold = showing?.hold ?? notice.keepRunning(title);
     const moved = showing?.chatId !== chatId;
-    showing = { hold, chatId, done, total };
+    showing = { hold, chatId, again: () => show(chatId, done, total, text) };
     if (moved) {
       void notice.link(chatId).then((url) => {
         if (url && showing?.hold === hold && showing.chatId === chatId) {
@@ -38,11 +41,11 @@ export function createIndexNotice(notice: ChatNotice | undefined): IndexNotice {
       void notice.title(chatId).then((name) => {
         names.set(chatId, name);
         if (showing?.chatId === chatId) {
-          show(chatId, showing.done, showing.total);
+          showing.again();
         }
       });
     }
-    hold.progress(`${names.get(chatId) || '채팅'} · ${done}/${total}`, done, total);
+    hold.progress(text(names.get(chatId) || '채팅'), done, total);
   }
 
   return {

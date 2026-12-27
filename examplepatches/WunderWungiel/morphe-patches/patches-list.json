@@ -1,10 +1,10 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "Add pull-to-refresh",
-      "description": "Pull down to refresh Messages, Attendance (week), school announcements, Grades, Homework, Exams, praises/remarks, Calendar and lesson plan.",
+      "description": "Adds pulling down to refresh Messages, Attendance (week), school announcements, Grades, Homework, Exams, praises/remarks, Calendar and lesson plan.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -12,9 +12,11 @@
           "packageName": "pl.edu.vulcan.hebe.ce",
           "name": "eduVULCAN",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#006BD6",
+          "signatures": [
+            "7fbb10cf07b3029bb74efbe528167dad4fe4adb92dac2b650d18cba3b71f6388"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -41,9 +43,11 @@
           "packageName": "bitpit.launcher",
           "name": "Niagara Launcher",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APK",
+          "appIconColor": "#02193A",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -73,9 +77,11 @@
           "packageName": "bitpit.launcher",
           "name": "Niagara Launcher",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APK",
+          "appIconColor": "#02193A",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -105,9 +111,11 @@
           "packageName": "com.halfbrick.fruitninja",
           "name": "Fruit Ninja Classic",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APK",
+          "appIconColor": "#563019",
+          "signatures": [
+            "c3e0ef6a2f0ab978a9bbea30af5e216a8140037ab9349cadadbd34862cf316b9"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -135,9 +143,11 @@
           "packageName": "pl.edu.vulcan.hebe.ce",
           "name": "eduVULCAN",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#006BD6",
+          "signatures": [
+            "7fbb10cf07b3029bb74efbe528167dad4fe4adb92dac2b650d18cba3b71f6388"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -156,7 +166,7 @@
     },
     {
       "name": "Open Breezy Weather",
-      "description": "Long-pressing the hourly weather forecast opens Breezy Weather, if installed, instead of OpenWeather.",
+      "description": "Opens Breezy Weather, if installed, instead of OpenWeather when the hourly weather forecast is long-pressed.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -164,41 +174,11 @@
           "packageName": "bitpit.launcher",
           "name": "Niagara Launcher",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.16.42",
-              "versionCodes": {
-                "ARM64_V8A": 1649,
-                "ARMEABI_V7A": 1649,
-                "X86_64": 1649,
-                "X86": 1649
-              },
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Open-Meteo weather",
-      "description": "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "bitpit.launcher",
-          "name": "Niagara Launcher",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APK",
+          "appIconColor": "#02193A",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -220,6 +200,38 @@
     },
     {
       "name": "Unlock premium",
+      "description": "Unlocks Battery Guru Premium, which also removes ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0F5A70",
+          "signatures": [
+            "931ae12bb880a13d7d890c7c579f56be9762e0d7c820af18fa9d74ef29e8864b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.5",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
       "description": "Unlocks premium features and removes purchase prompts.",
       "default": true,
       "category": null,
@@ -228,9 +240,11 @@
           "packageName": "pl.edu.vulcan.hebe.ce",
           "name": "eduVULCAN",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#006BD6",
+          "signatures": [
+            "7fbb10cf07b3029bb74efbe528167dad4fe4adb92dac2b650d18cba3b71f6388"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -257,9 +271,11 @@
           "packageName": "com.aura.streaktracker",
           "name": "Habit Tracker - Flame",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF5504",
+          "signatures": [
+            "96e238c12937a4eda1bf44e605b4c66aa3e8844765bf171e30c574b6824b31d2"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -287,9 +303,11 @@
           "packageName": "com.mobisystems.office",
           "name": "MobiOffice",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#28C6FF",
+          "signatures": [
+            "803ba25a33c865c0bd69786b13ef2bf88915e0d09764b9948fb36adef6318b26"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -301,7 +319,7 @@
                 "X86": 61953
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -319,9 +337,11 @@
           "packageName": "bitpit.launcher",
           "name": "Niagara Launcher",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "APK",
+          "appIconColor": "#02193A",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -351,9 +371,11 @@
           "packageName": "com.stepsappgmbh.stepsapp",
           "name": "StepsApp",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00CFFF",
+          "signatures": [
+            "63e7caf7c3f7ba0c038b9956d1d05481afc84620bb69475410c52af28c4dcb69"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
@@ -364,6 +386,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use Open-Meteo weather",
+      "description": "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#02193A",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.42",
+              "versionCodes": {
+                "ARM64_V8A": 1649,
+                "ARMEABI_V7A": 1649,
+                "X86_64": 1649,
+                "X86": 1649
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]

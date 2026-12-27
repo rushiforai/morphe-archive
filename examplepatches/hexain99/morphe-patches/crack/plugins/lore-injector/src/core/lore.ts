@@ -4,16 +4,8 @@
 import { TIMELINE_EVENT_TYPE } from '../defaults.ts';
 import type { CallTerm, SummaryLevels } from '../types.ts';
 import { cloneJson } from '../util.ts';
-import { normalizeTimelineEvent } from './memory.ts';
+import { clamp, normalizeTimelineEvent } from './memory.ts';
 import type { Entry } from './memory.ts';
-
-function clampText(text: string, max: number): string {
-  const clean = text.replace(/\s+/g, ' ').trim();
-  if (clean.length <= max) {
-    return clean;
-  }
-  return `${clean.slice(0, Math.max(0, max - 1)).trim()}…`;
-}
 
 export type Summary = Required<SummaryLevels>;
 
@@ -24,14 +16,14 @@ function normalizeSummaryValue(
 ): Summary {
   const stateLine = state ? `${name}=${state}` : '';
   if (typeof summary === 'object') {
-    const full = clampText(summary.full || summary.compact || summary.micro || '', 700);
-    const compact = clampText(summary.compact || full, 180);
-    const micro = clampText(summary.micro || stateLine || compact || name, 60);
+    const full = clamp(summary.full || summary.compact || summary.micro || '', 700);
+    const compact = clamp(summary.compact || full, 180);
+    const micro = clamp(summary.micro || stateLine || compact || name, 60);
     return { full, compact, micro };
   }
-  const full = clampText(summary || '', 700);
-  const compact = clampText(full || state || name, 180);
-  const micro = clampText(stateLine || compact || name, 60);
+  const full = clamp(summary || '', 700);
+  const compact = clamp(full || state || name, 180);
+  const micro = clamp(stateLine || compact || name, 60);
   return { full, compact, micro };
 }
 
@@ -42,7 +34,7 @@ function mergeText(a: string, b: string, max: number): string {
   if (!b || a.includes(b)) {
     return a;
   }
-  return clampText(`${a} / ${b}`, max);
+  return clamp(`${a} / ${b}`, max);
 }
 
 /** Joins two summaries level by level, keeping what the existing one says and adding what is new. */
@@ -128,7 +120,7 @@ export function normalizeLoreEntry<T extends Entry>(
             ...joined(e.linkedLore),
           ]
         : [];
-    e.embed_text = clampText(
+    e.embed_text = clamp(
       [e.name, ...temporal, ...quote, ...joined(e.entities, e.triggers), summary.compact, e.state]
         .filter(Boolean)
         .join(' '),
@@ -158,7 +150,7 @@ export function normalizeLoreEntry<T extends Entry>(
   return e;
 }
 
-const union = (...lists: Array<Array<string> | undefined>) =>
+export const union = (...lists: Array<Array<string> | undefined>) =>
   Array.from(new Set(lists.flatMap((list) => list || []).filter(Boolean)));
 
 /**

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.hold
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -67,11 +67,11 @@ class HoldFeedVideoFastHookTest {
         val context = PatchContexts.of(classes())
         val stock = context.press().code()
 
-        val found = context.findFeedHold()
+        val found = findFeedHold()
         assertEquals("the press entry", handler, found.press.definingClass)
         assertEquals("loads answered", 7, found.loads.size)
         assertEquals("the three kinds share their read", 3, found.loads.count { it.first.shared })
-        context.holdFast(found)
+        holdFast(found)
 
         val patched = context.press().code()
         assertEquals(listOf(FAST, FAST, FAST, FAST, FAST, FAST, FIXED_STRIP, STRIP).sorted(),
@@ -96,7 +96,7 @@ class HoldFeedVideoFastHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.holdFast(context.findFeedHold()) }
+            val failure = assertThrows(expected, PatchException::class.java) { holdFast(findFeedHold()) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText()?.startsWith(FEED_HOLD) == true } }
@@ -142,10 +142,10 @@ class HoldFeedVideoFastHookTest {
         )
         val context = PatchContexts.of(classes)
 
-        val found = context.findFeedHold()
+        val found = findFeedHold()
         assertEquals("$label: the press entry's class", handlers.single().type, found.press.definingClass)
         assertEquals("$label: loads answered", 7, found.loads.size)
-        val lock = context.findFeedLock(found.press)
+        val lock = findFeedLock(found.press)
         assertEquals("$label: the release's class", handlers.single().type, lock.release.definingClass)
         val look = lock.look
         assertTrue("$label: the reset puts the 2x look to rest", look != null)
@@ -161,8 +161,8 @@ class HoldFeedVideoFastHookTest {
         })
         val stock = found.press.code()
         val stockRelease = lock.release.code()
-        context.holdFast(found)
-        context.lockFast(lock)
+        holdFast(found)
+        lockFast(lock)
         FeedLockWrites.assertWritten(label, context, lock)
         assertTrue("$label: the release's stock kept in order", isKept(stockRelease, FeedLockWrites.code(context, lock.release)))
 
@@ -307,7 +307,7 @@ class HoldFeedVideoFastHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 

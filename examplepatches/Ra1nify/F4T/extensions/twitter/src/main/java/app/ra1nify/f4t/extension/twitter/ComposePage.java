@@ -3898,10 +3898,34 @@ final class ComposePage implements HarpyPage, TweetCardView.Listener {
                                 } catch (Throwable ignored) {
                                 }
                                 if (destroyed) return;
-                                final String mid = res != null ? res.mediaId : "";
-                                if (!mid.isEmpty()) uploadedIds.add(mid);
-                                if (!mid.isEmpty() && warnings != null && !warnings.isEmpty()) {
-                                    compose.attachMediaMetadata(mid, alt, warnings, null);
+                                final String mid = res != null && res.mediaId != null
+                                        ? res.mediaId : "";
+                                if (mid.trim().isEmpty()) {
+                                    failPost(dialog, HarpyI18n.t("compose.media_upload_empty_id",
+                                            "media upload returned no id; post not sent"));
+                                    return;
+                                }
+                                uploadedIds.add(mid);
+                                if (warnings != null && !warnings.isEmpty()) {
+                                    compose.attachMediaMetadata(mid, alt, warnings,
+                                            new BackendTypes.Callback<Boolean>() {
+                                                @Override
+                                                public void onSuccess(Boolean result) {
+                                                    if (destroyed) return;
+                                                    uploadThreadSlot(slots, slotIdx,
+                                                            mediaIdx + 1, uploadedIds,
+                                                            built, dialog);
+                                                }
+
+                                                @Override
+                                                public void onError(BackendTypes.Error err) {
+                                                    if (destroyed) return;
+                                                    failPost(dialog, errorDetail(err,
+                                                            HarpyI18n.t("compose.media_metadata_failed",
+                                                                    "could not attach media metadata; post not sent")));
+                                                }
+                                            });
+                                    return;
                                 }
                                 uploadThreadSlot(slots, slotIdx, mediaIdx + 1, uploadedIds, built, dialog);
                             }
@@ -4524,11 +4548,34 @@ final class ComposePage implements HarpyPage, TweetCardView.Listener {
                         } catch (Throwable ignored) {
                         }
                         if (destroyed) return;
-                        if (res != null && !res.mediaId.isEmpty()) {
-                            uploadedIds.add(res.mediaId);
-                            if (warnings != null && !warnings.isEmpty()) {
-                                compose.attachMediaMetadata(res.mediaId, altText, warnings, null);
-                            }
+                        if (res == null || res.mediaId == null
+                                || res.mediaId.trim().isEmpty()) {
+                            failPost(dialog, HarpyI18n.t("compose.media_upload_empty_id",
+                                    "media upload returned no id; post not sent"));
+                            return;
+                        }
+                        uploadedIds.add(res.mediaId);
+                        if (warnings != null && !warnings.isEmpty()) {
+                            compose.attachMediaMetadata(res.mediaId, altText, warnings,
+                                    new BackendTypes.Callback<Boolean>() {
+                                        @Override
+                                        public void onSuccess(Boolean result) {
+                                            if (destroyed) return;
+                                            uploadNextAndPost(uris, altTexts, idx + 1,
+                                                    uploadedIds, text, replyToId, quoteUrl,
+                                                    dialog, pollChoices,
+                                                    pollDurationMinutes, scheduled, executeAtMs);
+                                        }
+
+                                        @Override
+                                        public void onError(BackendTypes.Error err) {
+                                            if (destroyed) return;
+                                            failPost(dialog, errorDetail(err,
+                                                    HarpyI18n.t("compose.media_metadata_failed",
+                                                            "could not attach media metadata; post not sent")));
+                                        }
+                                    });
+                            return;
                         }
                         uploadNextAndPost(uris, altTexts, idx + 1, uploadedIds, text,
                                 replyToId, quoteUrl, dialog, pollChoices,

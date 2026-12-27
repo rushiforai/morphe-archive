@@ -34,6 +34,7 @@ Installed under `~/.local/share/android-tools` (persistent), with wrappers in
 | `glab` | GitLab CLI, already logged in |
 | `rg`, `fd` | ripgrep and fd for fast searches across large decompiled `jadx`/`apktool` trees |
 | `apkeep` | CLI APK downloader (APKPure, F-Droid, etc.) for pulling updates into `dist/<app>/` |
+| `ffmpeg` | Static `ffmpeg` (with `libx264`), needed by T3 Code's Device panel for Android emulator video |
 | `androguard`, `apkInspector` | Python APK analysis (in `~/.local/bin`) |
 
 `morphe-desktop` signs with the keystore in
@@ -103,6 +104,16 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
   - `bump(childgrowthtracker): support A.2026.12.01` is a patch release listed under
     "Updated App Support". Use it when adding support for a new app version.
   - `docs`, `chore`, `ci` and `refactor` publish nothing.
+- **The scope decides which app's changelog shows the change** in Morphe Manager. It
+  compares the scope with each app's `Compatibility` name (letters and digits only) and
+  package name segments, so for every `feat`, `fix`, `perf` and `bump`:
+  - Always give a scope, naming only the app(s) whose behaviour changed. Unscoped changes
+    can appear under other apps as "General changes".
+  - Never use a source folder or family name for its members. `logicgames` means only the
+    LogicGames app; its siblings are `logicgames2` to `logicgames5`, `parksseasons` and
+    `townandcountry`.
+  - Commit changes to different apps separately. If one change really affects several
+    apps, list them all: `fix(logicgames,parksseasons): ...`.
 - **Pushing publishes a release** to Morphe Manager users, so push only when the
   user asks. The usual path is:
   1. Push to `dev`, which publishes a prerelease `vX.Y.Z-dev.N`. The user tests it
@@ -112,7 +123,7 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
 - CI pushes its own `chore: Release ...` / `Publish ...` commits (`[skip ci]`), so run
   `git pull --rebase origin <branch>` before committing or pushing. Never hand-edit
   `gradle.properties` `version`, `CHANGELOG.md` or `patches-bundle.json`: CI writes
-  them.
+  them. (Exception: correcting a wrong scope in an already published `CHANGELOG.md` entry.)
 - After pushing, watch the pipeline with `glab ci status --branch <branch>` (or
   `glab ci view`) and report the result with the pipeline URL. If `release` fails
   with `EINVALIDGLTOKEN`, see section 3.

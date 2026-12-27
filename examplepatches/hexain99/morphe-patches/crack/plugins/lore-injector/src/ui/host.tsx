@@ -75,10 +75,7 @@ function SettingsScreen(props: ScreenProps<Params>) {
   );
 }
 
-const settingsScreen = defineScreen<Params>('lore-injector/settings', SettingsScreen);
-
-/** Adds the settings' screen to Crack's navigator. Returns the undo. */
-export const registerSettings = (): (() => void) => settingsScreen.register();
+export const settingsScreen = defineScreen<Params>('lore-injector/settings', SettingsScreen);
 
 /** Opens the settings for the chat on its menu, or on each of `screens`, the menu first, when given. */
 export function openSettings(app: App, chat: ChatRef, screens: Array<Screen> = [menuScreen]): void {

@@ -19,7 +19,7 @@ import app.morphe.patcher.patch.patch
 @Suppress("unused")
 val qualityOfLifePatch = patch(
     name = "Quality of life",
-    description = "Stops the 홈 tab from switching homes, lets you put 내 작품 or the feeds of the creators you follow in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, shows how each chat mode's model is doing, edits the parameters of a chat's SVG images on a long press, makes the tabs of a creator's page work after scrolling, keeps the default app icon, can bring back the older story page, can list new works in place of likes in the notifications, and can claim the daily free crackers when you open Crack. Each has a setting in the app's settings. Also buys crackers through the web shop's checkout at its prices, which is always on.",
+    description = "Makes small improvements across Crack, with settings under \"편의 기능\" in the app's settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRACK)

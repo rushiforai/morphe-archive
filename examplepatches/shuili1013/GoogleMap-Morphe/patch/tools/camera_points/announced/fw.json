@@ -1,0 +1,34 @@
+{
+ "county": "國道公路警察局",
+ "source": "hpb-ai-1150702",
+ "sources": {
+  "hpb-ai-1150702": {
+   "agency": "內政部警政署國道公路警察局",
+   "title": "國道 AI 違規偵測設置地點（115年7月2日）",
+   "updated": "2026-07-02",
+   "url": "https://www.hpb.npa.gov.tw/ch/app/data/list?module=wg160&id=2593",
+   "licence": "網站宣告：可自由重製、改作、散布，須註明出處"
+  },
+  "hpb-fixed-1150720": {
+   "agency": "內政部警政署國道公路警察局",
+   "title": "國道公路固定式測速照相地點（只取地點、方向、速限，沒有用座標）",
+   "updated": "2026-07-20",
+   "url": "https://data.gov.tw/dataset/13940"
+  }
+ },
+ "rows": [
+  {"section": "固定式測速", "no": 84, "town": "", "place": "國道三號南向21.8公里", "items": "超速", "status": "pending", "source": "hpb-fixed-1150720", "notes": [["unconfirmed", "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"]], "limit": "90", "direct": "北往南"},
+  {"section": "固定式測速", "no": 110, "town": "", "place": "國道三號北向10.2公里", "items": "超速", "status": "pending", "source": "hpb-fixed-1150720", "notes": [["unconfirmed", "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"]], "limit": "90", "direct": "南往北"},
+  {"section": "固定式測速", "no": 112, "town": "", "place": "國道三號北向17.1公里", "items": "超速", "status": "pending", "source": "hpb-fixed-1150720", "notes": [["unconfirmed", "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"]], "limit": "90", "direct": "南往北"},
+  {"section": "固定式測速", "no": 113, "town": "", "place": "國道三號北向25公里", "items": "超速", "status": "pending", "source": "hpb-fixed-1150720", "notes": [["unconfirmed", "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"]], "limit": "90", "direct": "南往北"},
+  {"section": "固定式測速", "no": 115, "town": "", "place": "國道三號北向30.1公里", "items": "超速", "status": "pending", "source": "hpb-fixed-1150720", "notes": [["unconfirmed", "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"]], "limit": "90", "direct": "南往北"},
+  {"section": "固定式測速", "no": 139, "town": "", "place": "國道三號甲線西向1.7公里", "items": "超速", "status": "pending", "source": "hpb-fixed-1150720", "notes": [["unconfirmed", "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"]], "limit": "80", "direct": "東往西"},
+  {"section": "固定式測速", "no": 154, "town": "", "place": "國道五號北向接國3南向南港系統", "items": "超速", "status": "pending", "source": "hpb-fixed-1150720", "notes": [["unconfirmed", "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。在匝道上，沒有里程，位置不明"]], "limit": "40", "direct": "南往北"},
+  {"section": "AI違規偵測", "no": "國道1號86.7公里", "town": "", "place": "國道1號南向86.7公里", "items": "AI違規偵測", "lat": "24.8574805", "lng": "121.0108125", "direct": "北往南", "kinds": ["junction"], "notes": [["remark", "網站只寫「AI 違規偵測」，沒寫取締項目"], ["position_corrected", "網站的經度寫成「E1210108125」，漏了小數點；補上後離國道里程樁的 86.7K 不到 150 公尺"]], "lng_printed": "E1210108125"},
+  {"section": "AI違規偵測", "no": "國道1號86.7公里", "town": "", "place": "國道1號北向86.7公里", "items": "AI違規偵測", "lat": "24.8574805", "lng": "121.0108125", "direct": "南往北", "kinds": ["junction"], "notes": [["remark", "網站只寫「AI 違規偵測」，沒寫取締項目"], ["position_corrected", "網站的經度寫成「E1210108125」，漏了小數點；補上後離國道里程樁的 86.7K 不到 150 公尺"]], "lng_printed": "E1210108125"},
+  {"section": "AI違規偵測", "no": "國道1號158.65公里", "town": "", "place": "國道1號南向158.65公里", "items": "AI違規偵測", "lat": "24.328213", "lng": "120.713533", "direct": "北往南", "kinds": ["junction"], "notes": [["remark", "網站只寫「AI 違規偵測」，沒寫取締項目"]]},
+  {"section": "AI違規偵測", "no": "國道1號158.65公里", "town": "", "place": "國道1號北向158.65公里", "items": "AI違規偵測", "lat": "24.328213", "lng": "120.713533", "direct": "南往北", "kinds": ["junction"], "notes": [["remark", "網站只寫「AI 違規偵測」，沒寫取締項目"]]},
+  {"section": "AI違規偵測", "no": "國道3號76.2公里", "town": "", "place": "國道3號南向76.2公里", "items": "AI違規偵測", "lat": "24.802934", "lng": "121.19765", "direct": "北往南", "kinds": ["junction"], "notes": [["remark", "網站只寫「AI 違規偵測」，沒寫取締項目"]]},
+  {"section": "AI違規偵測", "no": "國道3號76.2公里", "town": "", "place": "國道3號北向76.2公里", "items": "AI違規偵測", "lat": "24.802934", "lng": "121.19765", "direct": "南往北", "kinds": ["junction"], "notes": [["remark", "網站只寫「AI 違規偵測」，沒寫取締項目"]]}
+ ]
+}

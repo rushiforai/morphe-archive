@@ -38,7 +38,7 @@ public final class SpeedLimits {
     /**
      * Maps' cache of the car maker's settings for Maps (the provider google_maps_settings): base64 of MapsSettings in
      * Maps' own preferences. Its field 1 is ApplicationUiSettings: field 1 the speed limit sign, 2 cameras on screen, 4
-     * camera sounds (0 = Maps decides, 1 = suppress; 120003.E's message info).
+     * camera sounds (0 = Maps decides, 1 = suppress; 26.11.300005.E's message info).
      */
     private static final String MAPS_PREFERENCES = "settings_preference", OEM_SETTINGS_KEY = "car_oem_settings";
     private static final int UI_SETTINGS = 1, SIGN = 1, CAMERAS = 2, CAMERA_SOUNDS = 4;

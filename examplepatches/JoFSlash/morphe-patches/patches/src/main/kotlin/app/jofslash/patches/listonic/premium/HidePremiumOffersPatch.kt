@@ -33,11 +33,20 @@ private const val PROMOTION_DATA_TO_STRING = "PremiumPromotionData(setId="
 private const val FLASH_SALE_USER = "FlashSaleUser"
 
 // Onboarding: goes to the screen of a step (Slides, NotificationSoftAsk, Paywall, Main, ...). The
-// Paywall step opens the Premium offer with its introductory price.
+// Paywall step opens the Premium offer with its introductory price. It logs an unknown step with
+// "No onboarding step " (9.26.1 and older) or "No route for onboarding step " (9.27.1).
+private val UNKNOWN_STEP_LOGS = listOf("No onboarding step ", "No route for onboarding step ")
+
 internal object OnboardingStepFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "V",
-    strings = listOf("IntroductoryPrice", "No onboarding step "),
+    strings = listOf("IntroductoryPrice"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { insn ->
+            (insn.opcode == Opcode.CONST_STRING || insn.opcode == Opcode.CONST_STRING_JUMBO) &&
+                    ((insn as ReferenceInstruction).reference as StringReference).string in UNKNOWN_STEP_LOGS
+        } == true
+    },
 )
 
 // The top bar of the lists screen: its Premium badge ("Buy premium -50%").
@@ -94,10 +103,11 @@ val hidePremiumOffersPatch = bytecodePatch(
 
         mutableClassDefBy(emitters.single()).methods.single(::isEmitter).addInstructions(0, "const/4 p1, 0x0")
 
-        // goToStep(navigator, step): for the Paywall step, go on as for the Main step, which calls the
-        // navigator's only no-argument void method (finish the onboarding).
+        // goToStep(navigator, step, ...): for the Paywall step, go on as for the Main step, which
+        // calls the navigator's only no-argument void method (finish the onboarding). 9.27.1 added
+        // two more parameters after the step.
         OnboardingStepFingerprint.method.apply {
-            if (parameterTypes.size != 2) throw PatchException("Unexpected onboarding step method $definingClass->$name")
+            if (parameterTypes.size < 2) throw PatchException("Unexpected onboarding step method $definingClass->$name")
             val navigator = parameterTypes[0].toString()
             val finish = mutableClassDefBy(navigator).methods.singleOrNull {
                 it.returnType == "V" && it.parameterTypes.isEmpty() && AccessFlags.ABSTRACT.isSet(it.accessFlags)

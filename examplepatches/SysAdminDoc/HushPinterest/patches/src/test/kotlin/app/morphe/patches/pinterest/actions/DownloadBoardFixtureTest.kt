@@ -99,6 +99,11 @@ class DownloadBoardFixtureTest {
             assertTrue(build.name, refs("dismissMenu").any { it == "${board.dismiss.definingClass}->${board.dismiss.name}(${board.dismiss.parameterTypes.single()})V" })
             assertTrue(build.name, refs("dismissPage").containsAll(listOf(board.bus, "${board.dismiss.definingClass}->${board.dismiss.name}(${board.bus})V")))
             assertEquals("${build.name}: row title, index and text", listOf(0, 1, 4), listOf(board.title, board.index, board.text))
+            // A row of ours copies the text size of the row of Pinterest's it's handed.
+            assertEquals("${build.name}: row text variant", 8, board.variant)
+            val variant = board.variantField!!
+            assertTrue(build.name, refs("menuRow").contains("${board.row}->${variant.name}:${variant.type}"))
+            assertTrue(build.name, refs("menuRow").contains(board.row))
 
             // The board page's own menu: both handlers that build it, each with its own list of options,
             // take the board where they read it and the menu beside their event bus.
@@ -233,7 +238,7 @@ class DownloadBoardFixtureTest {
     /**
      * The classes the patch reads: the list holders, every screen holding the board id extra, the
      * option classes, the plain text resource, ModalContainer and its events, the static helpers that
-     * post a new event, and the builders and enum the board menu comes from.
+     * post a new event, the builders and enum the board menu comes from, and the types its row keeps.
      */
     private fun read(build: File): Build {
         val wanted = mutableMapOf<String, ClassDef>()
@@ -264,6 +269,9 @@ class DownloadBoardFixtureTest {
         // The event bus each dismiss helper takes, which the board page's menu closes through.
         val buses = wanted.values.flatMap { it.methods }.filter { it.postsShape() }.map { it.parameterTypes.single().toString() }
         wanted += FixtureDex.classes(build, (builders + events + buses).toSet() - wanted.keys)
+        // The types an option row keeps, its title's text variant enum among them.
+        val row = wanted.values.single { owner -> owner.methods.any { it.name == "toString" && "OptionItem(titleRes=" in it.texts() } }
+        wanted += FixtureDex.classes(build, row.fields.map { it.type }.toSet() - wanted.keys)
         return Build(build.name, wanted.values.toList())
     }
 

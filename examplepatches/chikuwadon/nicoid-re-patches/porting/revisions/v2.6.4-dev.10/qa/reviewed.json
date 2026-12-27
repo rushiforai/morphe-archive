@@ -1,0 +1,41 @@
+{
+  "apk": "5e30e67467a5e7a4c8608b03d74098427a4b82a956c45a4eff3b52502ac06243",
+  "apk_scope": {
+    "added": {
+      "Le/e/a/TabSwipe310;": "4fda8e99d37cf7ef826af071078c25c540828f60b56f848bee4aaf140b587399"
+    },
+    "changed": {
+      "Le/e/a/MultiTabs227;": "8a7d3dca6d2f64a869c4ca32dcbe9274b991b7f6893b0094e1c03e8fe1d2d961",
+      "Le/e/a/PatchVersion237;": "8fea3c86fec8dc35b30f83dcdf49f2dcaa2439a76e9f3ae4cdcafc8728eeb6f7",
+      "Le/e/a/SavedTabs227;": "31ddf89a0395b968890ad0493e44c860f5f702e69f1294e36435cda08e06ee7f",
+      "Le/e/a/TabPager233$1;": "2114857b4b8c5de73967baa742dd04258463c3d6303365a9c4baebe29d91b6c3",
+      "Le/e/a/TabPager233$Drag;": "fb495db79cea076943457813bd5993f1f3c4d81d788576591a70819660e8068b",
+      "Le/e/a/TabPager233;": "1c5ca200fe4b8f2cf6f30604dafddf5be44130b1b35cc9601d776f12c74be49e",
+      "Le/e/a/TabPreview309$Entry;": "c4c151d3963f9d7990eb26f2704597bcd27fdf30dfb3c9d70c7ef12d0aede657",
+      "Le/e/a/TabPreview309;": "c8246b6c160fa155170fb46c7fd3a51c5641ef902104d226b16080b890c1f91d",
+      "Le/e/a/VideoTabInlineController248;": "3d134481086b620a61a6c3262c70e61c42099071debe730d49503fe9d8da018e"
+    }
+  },
+  "encoding": {},
+  "helper": "ff63858a979aea26429d848b02bb3fcded63c6ab07def3ac88b07923f04616e2",
+  "helper_scope": {
+    "added": {
+      "Le/e/a/TabSwipe310;": "4fda8e99d37cf7ef826af071078c25c540828f60b56f848bee4aaf140b587399"
+    },
+    "changed": {
+      "Le/e/a/MultiTabs227;": "8143fd55990e1680507a7fbffa77bbb11356a93f6850ffe19c3374ec9dfb4905",
+      "Le/e/a/PatchVersion237;": "8fea3c86fec8dc35b30f83dcdf49f2dcaa2439a76e9f3ae4cdcafc8728eeb6f7",
+      "Le/e/a/SavedTabs227;": "31ddf89a0395b968890ad0493e44c860f5f702e69f1294e36435cda08e06ee7f",
+      "Le/e/a/TabPager233$1;": "2114857b4b8c5de73967baa742dd04258463c3d6303365a9c4baebe29d91b6c3",
+      "Le/e/a/TabPager233$Drag;": "fb495db79cea076943457813bd5993f1f3c4d81d788576591a70819660e8068b",
+      "Le/e/a/TabPager233;": "1c5ca200fe4b8f2cf6f30604dafddf5be44130b1b35cc9601d776f12c74be49e",
+      "Le/e/a/TabPreview309$Entry;": "c4c151d3963f9d7990eb26f2704597bcd27fdf30dfb3c9d70c7ef12d0aede657",
+      "Le/e/a/TabPreview309;": "c8246b6c160fa155170fb46c7fd3a51c5641ef902104d226b16080b890c1f91d",
+      "Le/e/a/VideoTabInlineController248;": "f8ff8549bccb7237c2fec8b158f70389ffaa0b12d6b04d0ed9bff26fec46b1ab"
+    }
+  },
+  "mpp": "01eca94165d4752ab7b26daaa29dd393ecad4c9cfd2799533c9695a51e6efd21",
+  "registry": "b7e2e39245b0430662eb5eb9f48cafe95bf9583bb5309cd229de881f3d3bf362",
+  "root": "1d9393f41cac1be115f0270bde3a8468839236f4079ef6eff3270cdb132b7678",
+  "root_type": "bda7e91365cd6a46f039d719e11cd8c7b54f0d7218755c13d36f460543190d14"
+}

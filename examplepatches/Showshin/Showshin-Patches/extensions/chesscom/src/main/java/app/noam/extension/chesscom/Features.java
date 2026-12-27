@@ -17,6 +17,7 @@ public final class Features {
     public static final String ARROWS = "arrows";
     public static final String ARROWS_REVIEWS = "arrows_reviews";
     public static final String BOARD_COLORS = "board_colors";
+    public static final String COORDINATES = "coordinates";
     public static final String ACCENT = "accent";
     public static final String THEME_UNLOCK = "theme_unlock";
     public static final String NO_ADS = "no_ads";
@@ -99,6 +100,9 @@ public final class Features {
         new Feature(ARROWS_REVIEWS, "Board", "glyph_board_analysis", "Arrows in reviews",
             "In Game Review and analysis.",
             null, Features::arrowsReviewsPatched),
+        new Feature(COORDINATES, "Board", "glyph_dots_grid_3x3", "All-square coordinates",
+            "Subtle a1–h8 notation on every square.",
+            null, Features::coordinatesPatched),
         new Feature(ACCENT, "Look", "glyph_element_droplet", "Accent color",
             "In place of chess.com's green.",
             PAGE_ACCENT, Features::accentPatched),
@@ -139,7 +143,7 @@ public final class Features {
             "Finds sf-bridge on your Wi-Fi.",
             PAGE_NETWORK_SCAN, Features::networkScanPatched),
         new Feature(GREAT_MOVES, "Games", "glyph_element_star_hollow", "Great and Brilliant moves analysis",
-            "Marks Great (!) and Brilliant (!!).",
+            "Marks Great (!), Brilliant (!!) and Tricky (!? Beta).",
             PAGE_GREAT_MOVES, Features::greatMovesPatched),
         new Feature(DISCORD, "Social", "glyph_message_bubble_fill_pair", "Discord Rich Presence",
             "What you are doing, on your Discord profile.",
@@ -179,6 +183,7 @@ public final class Features {
     public static boolean arrowsPatched() { return false; }
     public static boolean arrowsReviewsPatched() { return false; }
     public static boolean boardColorsPatched() { return false; }
+    public static boolean coordinatesPatched() { return false; }
     public static boolean accentPatched() { return false; }
     public static boolean themeUnlockPatched() { return false; }
     public static boolean noAdsPatched() { return false; }
@@ -205,8 +210,9 @@ public final class Features {
     }
 
     public static boolean isEnabled(String id) {
+        boolean defaultOn = !COORDINATES.equals(id);
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(id, true);
+        return preferences == null ? defaultOn : preferences.getBoolean(id, defaultOn);
     }
 
     public static void setEnabled(String id, boolean enabled) {

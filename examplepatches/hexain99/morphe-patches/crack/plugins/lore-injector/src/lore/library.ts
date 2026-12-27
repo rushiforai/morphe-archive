@@ -2,10 +2,10 @@
 // delete entries, and put back an entry's or a pack's earlier state.
 // Each keeps the per-chat state in step, as the userscript does, so no chat points at a pack or
 // entry that is gone.
-import { embeddingSourceHash } from '../core/embedding-text.ts';
 import { normalizeLoreEntry } from '../core/lore.ts';
 import { list, read } from '../core/read.ts';
 import { entryDraft } from '../core/read-entry.ts';
+import { isCurrent } from '../core/search.ts';
 import { fromBase64Url } from '../../../lib/binary.ts';
 import type { Binary } from '../../../lib/binary.ts';
 import { invalidateEntryEmbeddings, saveEntryVersion } from '../store/history.ts';
@@ -66,30 +66,25 @@ function forgetPack(store: Store, packName: string, entryIds: Array<number>): vo
 }
 
 /** Deletes a pack with its entries, vectors, and history, and turns it off in every chat. */
-export function removePack(store: Store, packName: string): number {
+export function removePack(store: Store, packName: string): void {
   const entryIds = store.db.entries
     .filter((entry) => entry.packName === packName)
     .map((entry) => entry.id);
   deletePackData(store.db, packName);
   forgetPack(store, packName, entryIds);
-  return entryIds.length;
 }
 
 /** Deletes one entry. A pack left without entries goes with it. */
-export function removeEntry(
-  store: Store,
-  entry: LoreEntry,
-): { packDeleted: boolean; remaining: number } {
+export function removeEntry(store: Store, entry: LoreEntry): void {
   const { db } = store;
   deleteEntryData(db, entry.id);
   const remaining = countPackEntries(db, entry.packName);
   if (remaining > 0) {
     db.packs.update(entry.packName, { entryCount: remaining });
-    return { packDeleted: false, remaining };
+    return;
   }
   deletePackData(db, entry.packName);
   forgetPack(store, entry.packName, [entry.id]);
-  return { packDeleted: true, remaining: 0 };
 }
 
 /** The packs that have entries, with current counts. A pack without entries is deleted. */
@@ -173,7 +168,7 @@ export function entryEditText(entry: LoreEntry): string {
  * Saves an entry the user edited as JSON. Its vectors are dropped, so the next embedding pass makes
  * them again. Throws the reason to show the user when the text is not a usable entry.
  */
-export function saveEditedEntry(store: Store, entry: LoreEntry, text: string): LoreEntry {
+export function saveEditedEntry(store: Store, entry: LoreEntry, text: string): void {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -198,7 +193,6 @@ export function saveEditedEntry(store: Store, entry: LoreEntry, text: string): L
   }
   store.db.entries.put(updated);
   invalidateEntryEmbeddings(store.db, updated.id);
-  return updated;
 }
 
 export interface PackImport {
@@ -295,19 +289,15 @@ export function packFileName(packName: string): string {
 export type EmbeddingState = 'ready' | 'stale' | 'none';
 
 /** Whether the entry has a vector that still matches its text and the embedding model in use. */
-export function embeddingState(store: Store, entry: LoreEntry, model: string): EmbeddingState {
+export function embeddingState(store: Store, entry: LoreEntry): EmbeddingState {
+  const model = store.settings.config.embeddingModel || 'gemini-embedding-001';
   const rows = store.db.embeddings.filter((candidate) => candidate.entryId === entry.id);
   if (!rows.length) {
     return 'none';
   }
   const row = rows.find((candidate) => candidate.field === 'summary') || rows[0];
-  if (
-    (row.sourceHash || row.hash) !== embeddingSourceHash(entry, row.field) ||
-    (row.packName && row.packName !== entry.packName)
-  ) {
-    return 'stale';
-  }
   const outdated =
+    !isCurrent(row, entry) ||
     (row.model && row.model !== model) ||
     (row.schemaVersion && row.schemaVersion < 2) ||
     (row.taskType !== 'RETRIEVAL_DOCUMENT' && model.includes('embedding-001'));

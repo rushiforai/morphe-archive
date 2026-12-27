@@ -27,7 +27,6 @@ export interface ScreenProps<Params> {
 
 /** A plugin screen, made by `defineScreen`. */
 export interface PluginScreen<Params> {
-  readonly name: string;
   /** Adds it to Crack's navigator. Return the undo from init or pass it to `onCleanup`. */
   register(): () => void;
   /** Pushes it on Crack's stack, also over another instance of itself. */
@@ -43,7 +42,6 @@ export function defineScreen<Params = undefined>(
   component: Component<ScreenProps<Params>>,
 ): PluginScreen<Params> {
   return {
-    name,
     register: () => palace.screens.register(name, component),
     open: (...params) => palace.screens.open(name, params[0]),
   };

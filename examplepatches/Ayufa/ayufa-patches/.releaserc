@@ -11,6 +11,7 @@
         "@semantic-release/commit-analyzer", {
         "releaseRules": [
             { "breaking": true, "release": "major" },
+            { "type": "feat", "scope": "app", "release": "major" },
             { "type": "fix", "release": "patch" },
             { "type": "feat", "release": "minor" },
             { "type": "bump", "release": "patch" },

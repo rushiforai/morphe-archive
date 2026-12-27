@@ -1,0 +1,58 @@
+{
+  "apk": "410981441af98874e3c22df181b10c57bbc96d7afa81d9520f030208c5667fe2",
+  "apk_scope": {
+    "added": {
+      "Le/e/a/SharedThumbnail319;": "38f5bfc4ae90d8c26b0f730f3575d07f155259151fed9200e466ad9e4070ef6b"
+    },
+    "changed": {
+      "Lcom/sauzask/nicoid/NicoidVideoInfoFragment$k;": "9d6b931b227a5d47081c833a7659bce88e4b52387267283a28822bdd82236d1d",
+      "Lcom/sauzask/nicoid/NicoidVideoInfoFragment;": "d3d0c0ebc67b9df8c0ef33f6c90340020369f21075784caa786475e74e18209b",
+      "Le/e/a/CommentListExtras$Follow;": "b1a7e22aa17b6cc162bd9a29fadd5a41a4fce6210b7052c060a46c36e9b6d9c5",
+      "Le/e/a/PatchVersion237;": "6614f20a6412b2efa21d79dd2c94ac5d4ae6122b7a79f7cde05e0abdbeaea161",
+      "Le/e/a/VideoTabInlineController248;": "c5f2d44f26d4b55bea585b48f8db62abefbc15841d730e691a4a1ff6e8394fae"
+    }
+  },
+  "changed_entries": {
+    "app/nicoid/patches/LegacyOkHttpPrune262.class": "59963e40f72c44305ac31cfb613f69c628af3b06d27a747172424bb8fe7f3c3b",
+    "classes.dex": "dab28952c50db9207b944b4e52b1926a53854402b7813adb87efc7be87d0ec54",
+    "nicoid/helpers.mpe": "5310d7b54bd048a37b0d0531cf21506416d2b60862645d73ea2a0f5f384bac9e",
+    "nicoid/method-delta.dex": "4887a1390eef8d9e7099ed8f3efc4482a02e6f6660b7cb6de9818f7676d19600"
+  },
+  "encoding": {
+    "Le/e/a/MyPageRoutes298;": {
+      "new": "8fc1521d3b0ac3abc970c7b85c0b54e540102a776fc2f9ba0eb23df200c5049d",
+      "old": "73a1c52fe811ba989c6e454e41f5e64b1f66c395d0b491489114bbbeb3f9d250"
+    },
+    "Le/e/a/PlayerPanel311$State;": {
+      "new": "0ecd2d0830d37049b6e6880301843fa36edff078e225c4ffbedf0e9be0d30396",
+      "old": "d531a392b52e6082ad7263dd7f7486f19be77909e08fff732f21ab8ad00e58b8"
+    }
+  },
+  "mpp": "c5a4a0d9893681193d43ac546c6222e7b74268c4d61392856b560a49c4dfae41",
+  "payloads": {
+    "classes.dex": {
+      "added": {},
+      "changed": {
+        "Lapp/nicoid/patches/LegacyOkHttpPrune262;": "081d5e78243c44dbb45aefc7e30c9e882edf62521208aef8febb0e3ec59e82a3"
+      }
+    },
+    "nicoid/helpers.mpe": {
+      "added": {
+        "Le/e/a/SharedThumbnail319;": "38f5bfc4ae90d8c26b0f730f3575d07f155259151fed9200e466ad9e4070ef6b"
+      },
+      "changed": {
+        "Le/e/a/CommentListExtras$Follow;": "b1a7e22aa17b6cc162bd9a29fadd5a41a4fce6210b7052c060a46c36e9b6d9c5",
+        "Le/e/a/PatchVersion237;": "6614f20a6412b2efa21d79dd2c94ac5d4ae6122b7a79f7cde05e0abdbeaea161",
+        "Le/e/a/VideoTabInlineController248;": "a843cd44951db1360f1496e9536a08e997f6e37bd446d27b19d55d03dcbc75f4"
+      }
+    },
+    "nicoid/method-delta.dex": {
+      "added": {
+        "Lcom/sauzask/nicoid/NicoidVideoInfoFragment$k;": "9d6b931b227a5d47081c833a7659bce88e4b52387267283a28822bdd82236d1d"
+      },
+      "changed": {
+        "Lcom/sauzask/nicoid/NicoidVideoInfoFragment;": "81eba994285ee5f99ce52d01315ba74c93d0bfcab6951c8776e944a030150123"
+      }
+    }
+  }
+}

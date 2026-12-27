@@ -1,0 +1,6 @@
+follow exact row/lifecycle checks=10826 no actual Android drawing/clock
+follow exact row/lifecycle checks=10826 no actual Android drawing/clock
+ordered warm 1k: baseline 2140.6 ns/tick; candidate 82.9 ns/tick; median paired -96.1% (IQR -96.3 to -95.9%; 31 alternated pairs, fixed CPU, JVM thread CPU)
+ordered warm 10k: baseline 20372.8 ns/tick; candidate 104.3 ns/tick; median paired -99.5% (IQR -99.6 to -99.4%; 31 alternated pairs, fixed CPU, JVM thread CPU)
+unsorted warm 10k: baseline 20621.3 ns/tick; candidate 17036.2 ns/tick; median paired -18.0% (IQR -20.8 to -14.5%; 31 alternated pairs, fixed CPU, JVM thread CPU)
+rebuild 1k: baseline 36592.5 ns/tick; candidate 37806.9 ns/tick; median paired 0.1% (IQR -9.8 to 17.0%; 31 alternated pairs, fixed CPU, JVM thread CPU)

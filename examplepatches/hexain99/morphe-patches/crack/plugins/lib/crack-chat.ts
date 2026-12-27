@@ -19,6 +19,42 @@ export interface RawChatMessage {
 export const isEventMessage = (message: { kind?: string }): boolean =>
   message.kind === 'eventDirection' || message.kind === 'eventEntry';
 
+/** A message of a story chat as Crack's API gives it, as far as the plugins read it. */
+export interface StoryMessage {
+  _id: string;
+  role: string;
+  content?: string;
+  /** The turn a reply answers, shared with its regenerations. The opening message has none. */
+  parentTurnId?: string;
+  /** "eventDirection" and "eventEntry" for a Plot event's messages. Replies have none of the two. */
+  kind?: string;
+  /** The event of a direction message. */
+  event?: { direction?: { markdown?: string } | null } | null;
+  /** The direction message of the event entered after this message. */
+  directionMessage?: StoryMessage | null;
+}
+
+/** Whether a message of a story chat is one of the story's replies, which are what turns are counted by. */
+export const isReply = <M extends { role: string; kind?: string; parentTurnId?: string }>(
+  message: M | null | undefined,
+): message is M & { parentTurnId: string } =>
+  message?.role === 'assistant' && !!message.parentTurnId && !isEventMessage(message);
+
+/** Crack's request for a page of a story chat's messages (module 4986). */
+export type GetChatMessageList = (params: {
+  chatId: string;
+  cursor: string | undefined;
+  limit: number;
+  sortOrder: 'desc';
+}) => Promise<
+  { messages?: Array<StoryMessage | null>; nextCursor?: string | null } | null | undefined
+>;
+
+/** How long after its start a reply can be charged for. */
+export const CHARGE_WINDOW_MS = 3 * 60 * 1000;
+/** A reply's start is rounded down to the second: the reply started less than this after it. */
+export const START_PRECISION_MS = 1000;
+
 /** Where the player's newest message is among messages oldest first, or -1. */
 export const lastOfPlayer = (messages: ReadonlyArray<{ role: string; kind?: string }>): number =>
   messages.map((message) => (isEventMessage(message) ? '' : message.role)).lastIndexOf('user');
@@ -71,8 +107,7 @@ export interface CrackChat {
   noteKind(chatId: string, kind: ChatKind): void;
   /** The chat's newest messages, oldest first. Rejects with a message for the user when Crack's API fails. */
   fetchLogs(chatId: string, maxCount: number): Promise<Array<RawChatMessage>>;
-  getMessage(chatId: string, messageId: string): Promise<RawChatMessage | null>;
-  /** As `getMessage`, but null only when the chat does not hold the message: rejects when it cannot be read. */
+  /** A stored message, or null when the chat does not hold it. Rejects when it cannot be read. */
   readMessage(chatId: string, messageId: string): Promise<RawChatMessage | null>;
   patchMessage(
     chatId: string,
@@ -94,7 +129,7 @@ export interface CrackChat {
   memories(chatId: string): Promise<ChatMemories>;
 }
 
-const BASES: Record<ChatKind, (chatId: string) => string> = {
+export const BASES: Record<ChatKind, (chatId: string) => string> = {
   episode: (chatId) => `/v3/chats/${chatId}`,
   character: (chatId) => `/character-chats/${chatId}`,
 };
@@ -150,14 +185,6 @@ export function statusOf(error: unknown): number {
 
 type Json = Record<string, unknown>;
 
-/** A chat. Which of these it has depends on the chat product. */
-interface Room extends Json {
-  title?: unknown;
-  story?: unknown;
-  character?: unknown;
-  chatProfile?: unknown;
-}
-
 interface MessagePage extends Json {
   messages: Array<unknown>;
   nextCursor?: unknown;
@@ -171,9 +198,11 @@ interface ChatProfiles extends Json {
   chatProfiles: Array<unknown>;
 }
 
-const isRoom = (value: Json): value is Room =>
+/** Whether it is a chat. Which of these it has depends on the chat product. */
+const isRoom = (value: Json): value is Json =>
   value._id != null || value.title != null || value.story != null || value.character != null;
-const isMessagePage = (value: Json): value is MessagePage => Array.isArray(value.messages);
+export const isMessagePage = (value: unknown): value is MessagePage =>
+  isRecord(value) && Array.isArray(value.messages);
 const isIdentified = (value: Json): value is Identified =>
   typeof value._id === 'string' || typeof value._id === 'number';
 const isChatProfiles = (value: Json): value is ChatProfiles => Array.isArray(value.chatProfiles);
@@ -206,15 +235,8 @@ export function payload<T extends Json>(body: unknown, is: (value: Json) => valu
 
 /** Like payload, for a message: the first level that reads as one. */
 function messagePayload(body: unknown): RawChatMessage | null {
-  let value = body;
-  for (let depth = 0; depth < 3 && isRecord(value); depth++) {
-    const message = toMessage(value);
-    if (message) {
-      return message;
-    }
-    value = value.data;
-  }
-  return null;
+  const raw = payload(body, (value): value is Json => toMessage(value) !== null);
+  return raw && toMessage(raw);
 }
 
 /** The message in one object of Crack's, or null when the object is not a message. */
@@ -238,7 +260,7 @@ export function toMessage(raw: Json): RawChatMessage | null {
 }
 
 /** The `_id` of an object of Crack's, or the ID it is itself, or ''. */
-function idOf(value: unknown): string {
+export function idOf(value: unknown): string {
   const id = isRecord(value) ? value._id : value;
   return typeof id === 'string' || typeof id === 'number' ? String(id) : '';
 }
@@ -292,7 +314,7 @@ export function createCrackChat(
     throw lastError;
   }
 
-  async function room(chatId: string): Promise<Room | null> {
+  async function room(chatId: string): Promise<Json | null> {
     return payload(await chatRequest('get', chatId, ''), isRoom);
   }
 
@@ -344,10 +366,6 @@ export function createCrackChat(
         );
       }
       return newestFirst.reverse();
-    },
-
-    getMessage(chatId, messageId) {
-      return this.readMessage(chatId, messageId).catch(() => null);
     },
 
     async readMessage(chatId, messageId) {
@@ -523,11 +541,6 @@ function isQueryClient(value: unknown): value is QueryClient {
   );
 }
 
-/** A page of an infinite query over a chat's messages. */
-function isMessageListPage(value: unknown): value is { messages: Array<unknown> } {
-  return isRecord(value) && Array.isArray(value.messages);
-}
-
 /** Query data with the message's content replaced, or the same data when it does not hold the message. */
 export function withMessageContent(data: unknown, messageId: string, content: string): unknown {
   if (!isRecord(data) || !Array.isArray(data.pages)) {
@@ -535,13 +548,13 @@ export function withMessageContent(data: unknown, messageId: string, content: st
   }
   const pages: Array<unknown> = data.pages;
   const holds = (message: unknown) => isRecord(message) && message._id === messageId;
-  if (!pages.some((page) => isMessageListPage(page) && page.messages.some(holds))) {
+  if (!pages.some((page) => isMessagePage(page) && page.messages.some(holds))) {
     return data;
   }
   return {
     ...data,
     pages: pages.map((page) =>
-      isMessageListPage(page)
+      isMessagePage(page)
         ? {
             ...page,
             messages: page.messages.map((message) =>

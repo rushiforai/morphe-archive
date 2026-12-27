@@ -1,0 +1,38 @@
+[
+  {
+    "type": "Lapp/nicoid/castmigration/NicoidCastSession;",
+    "payload": "nicoid/cast-sdk.zip!sdk-1.dex",
+    "kind": "replace",
+    "path": "overlays/app/nicoid/castmigration/NicoidCastSession.json",
+    "parent_sha256": "2f40930e61022474155ea2a517145457ef60e0e2bc674a38f64185c44b40418f",
+    "definition_sha256": "3f809a5fb53082546f1954501c77eb500ce8f258b46d769c8195ebde8381cc7c",
+    "sha256": "b9ab4ea75c81835b5d1b369d3f7bd6e6f0c0ee5eeef5b3bea4d668f9e3335260"
+  },
+  {
+    "payload": "nicoid/method-delta.dex",
+    "type": "Lcom/sauzask/nicoid/NicoidVideoInfoFragment$k;",
+    "kind": "replace",
+    "path": "overlays/com/sauzask/nicoid/NicoidVideoInfoFragment$k.json",
+    "parent_sha256": "954581d23b86f8cd2fa2af938232b73769be467f3a20001653de6dd0ed51b5fb",
+    "definition_sha256": "ef38c006f565d3ce812d501f0f18f87eae04df6f3e2da2e958f71e6ce65fca30",
+    "sha256": "ba455de3abfdb7045ecffa831835b5828ba2165e5a7c0c96156f9d41968853cf"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidVideoInfoFragment;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "overlays/com/sauzask/nicoid/NicoidVideoInfoFragment.json",
+    "sha256": "6bbfd07adb8979f5cf5952e8f22b33a761a1d8d920ac0d2d309284d4959651d6",
+    "parent_sha256": "d74d7eef027b63df0d2d0947bd0ee9b558b623c65e1790f9d77b51a062e5e4e9",
+    "definition_sha256": "d008ae31201a015200e265cfac99fd44276c7173bfef2e8bc27b5a630971fbce"
+  },
+  {
+    "type": "Le/e/a/SharedThumbnail319;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "overlays/e/e/a/SharedThumbnail319.json",
+    "sha256": "466cd614ffad7a53ac2ed0532b7f691831cd6c22e728c8dceda6351e58f80cb4",
+    "parent_sha256": "6bf1ad2782e529ce741ecef5b7ecd20fcc6c208a7bae0c76bd4691ad46f6062f",
+    "definition_sha256": "79e470a3d0645effd019fe2c9311cdbb434cdaaf8eaea3f8fc4a9c797aa34cc0"
+  }
+]

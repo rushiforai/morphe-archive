@@ -1,0 +1,212 @@
+{
+  "sizes": [
+    {
+      "reference": "dev.14",
+      "mpp_bytes": 11850150,
+      "mpp_sha256": "8e9213f5b40a15ec24f7309e529d6acbc5f021f86692cec5d0f283b7ba7363aa",
+      "apk_bytes": 15485297,
+      "apk_sha256": "e3ea898cb28da910900aea80d1f639e236f300d50ccdc49b932fbedcea27c1b0",
+      "mpp_entries": 140,
+      "payload_dex": {
+        "classes.dex": {
+          "bytes": 575236,
+          "types": 31,
+          "type_refs": 265,
+          "proto_refs": 317,
+          "field_refs": 145,
+          "method_refs": 752,
+          "free_method_refs": 64784,
+          "format": "dex\n038"
+        },
+        "nicoid/helpers.mpe": {
+          "bytes": 9123716,
+          "types": 6917,
+          "type_refs": 8380,
+          "proto_refs": 13304,
+          "field_refs": 19009,
+          "method_refs": 56155,
+          "free_method_refs": 9381,
+          "format": "dex\n039"
+        },
+        "nicoid/method-delta.dex": {
+          "bytes": 497920,
+          "types": 259,
+          "type_refs": 1573,
+          "proto_refs": 1334,
+          "field_refs": 2263,
+          "method_refs": 4049,
+          "free_method_refs": 61487,
+          "format": "dex\n039"
+        },
+        "nicoid/material-slider.mpe": {
+          "bytes": 902384,
+          "types": 659,
+          "type_refs": 1254,
+          "proto_refs": 1540,
+          "field_refs": 2880,
+          "method_refs": 5968,
+          "free_method_refs": 59568,
+          "format": "dex\n039"
+        },
+        "nicoid/helpers-media3.mpe": {
+          "bytes": 3058948,
+          "types": 2718,
+          "type_refs": 3407,
+          "proto_refs": 6484,
+          "field_refs": 13153,
+          "method_refs": 21212,
+          "free_method_refs": 44324,
+          "format": "dex\n039"
+        }
+      },
+      "applied_dex": {
+        "classes.dex": {
+          "bytes": 10512356,
+          "types": 8542,
+          "type_refs": 10507,
+          "proto_refs": 14745,
+          "field_refs": 32741,
+          "method_refs": 65533,
+          "free_method_refs": 3,
+          "format": "dex\n035"
+        },
+        "classes2.dex": {
+          "bytes": 2686244,
+          "types": 2083,
+          "type_refs": 3067,
+          "proto_refs": 5994,
+          "field_refs": 8986,
+          "method_refs": 18756,
+          "free_method_refs": 46780,
+          "format": "dex\n035"
+        },
+        "classes3.dex": {
+          "bytes": 9966172,
+          "types": 7305,
+          "type_refs": 11342,
+          "proto_refs": 16707,
+          "field_refs": 27178,
+          "method_refs": 65500,
+          "free_method_refs": 36,
+          "format": "dex\n035"
+        },
+        "classes4.dex": {
+          "bytes": 3761744,
+          "types": 3320,
+          "type_refs": 6779,
+          "proto_refs": 8229,
+          "field_refs": 11290,
+          "method_refs": 28674,
+          "free_method_refs": 36862,
+          "format": "dex\n035"
+        }
+      },
+      "applied_dex_bytes": 26926516,
+      "applied_types": 21250
+    },
+    {
+      "reference": "dev.15",
+      "mpp_bytes": 11850188,
+      "mpp_sha256": "f67545c6cf0a2da14bf0c0cdb7a55ef9bfdec796ee4cd1f21b3381bd8ea918e9",
+      "apk_bytes": 15485277,
+      "apk_sha256": "7b01bf4fa679bdcee229227d1d124f7feeeddbebb27dc5f3c3f2e327080c5865",
+      "mpp_entries": 140,
+      "payload_dex": {
+        "classes.dex": {
+          "bytes": 575236,
+          "types": 31,
+          "type_refs": 265,
+          "proto_refs": 317,
+          "field_refs": 145,
+          "method_refs": 752,
+          "free_method_refs": 64784,
+          "format": "dex\n038"
+        },
+        "nicoid/helpers.mpe": {
+          "bytes": 9123724,
+          "types": 6917,
+          "type_refs": 8380,
+          "proto_refs": 13304,
+          "field_refs": 19009,
+          "method_refs": 56155,
+          "free_method_refs": 9381,
+          "format": "dex\n039"
+        },
+        "nicoid/method-delta.dex": {
+          "bytes": 497920,
+          "types": 259,
+          "type_refs": 1573,
+          "proto_refs": 1334,
+          "field_refs": 2263,
+          "method_refs": 4049,
+          "free_method_refs": 61487,
+          "format": "dex\n039"
+        },
+        "nicoid/material-slider.mpe": {
+          "bytes": 902384,
+          "types": 659,
+          "type_refs": 1254,
+          "proto_refs": 1540,
+          "field_refs": 2880,
+          "method_refs": 5968,
+          "free_method_refs": 59568,
+          "format": "dex\n039"
+        },
+        "nicoid/helpers-media3.mpe": {
+          "bytes": 3058948,
+          "types": 2718,
+          "type_refs": 3407,
+          "proto_refs": 6484,
+          "field_refs": 13153,
+          "method_refs": 21212,
+          "free_method_refs": 44324,
+          "format": "dex\n039"
+        }
+      },
+      "applied_dex": {
+        "classes.dex": {
+          "bytes": 10512364,
+          "types": 8542,
+          "type_refs": 10507,
+          "proto_refs": 14745,
+          "field_refs": 32741,
+          "method_refs": 65533,
+          "free_method_refs": 3,
+          "format": "dex\n035"
+        },
+        "classes2.dex": {
+          "bytes": 2686244,
+          "types": 2083,
+          "type_refs": 3067,
+          "proto_refs": 5994,
+          "field_refs": 8986,
+          "method_refs": 18756,
+          "free_method_refs": 46780,
+          "format": "dex\n035"
+        },
+        "classes3.dex": {
+          "bytes": 9966172,
+          "types": 7305,
+          "type_refs": 11342,
+          "proto_refs": 16707,
+          "field_refs": 27178,
+          "method_refs": 65500,
+          "free_method_refs": 36,
+          "format": "dex\n035"
+        },
+        "classes4.dex": {
+          "bytes": 3761744,
+          "types": 3320,
+          "type_refs": 6779,
+          "proto_refs": 8229,
+          "field_refs": 11290,
+          "method_refs": 28674,
+          "free_method_refs": 36862,
+          "format": "dex\n035"
+        }
+      },
+      "applied_dex_bytes": 26926524,
+      "applied_types": 21250
+    }
+  ]
+}

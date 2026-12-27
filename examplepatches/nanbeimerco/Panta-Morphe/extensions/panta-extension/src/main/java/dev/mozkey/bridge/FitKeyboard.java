@@ -61,9 +61,12 @@ final class FitKeyboard {
 
     private static Glide.Frame frame;
     private static View gboard;
-    private static ViewGroup grid;        // Gboard's view that holds the 20 keys
-    private static final View[] keys = new View[FitShape.KEYS];
-    private static final RectF[] flat = new RectF[FitShape.KEYS];  // as drawn, in the grid
+    private static ViewGroup grid;        // Gboard's view that holds the keys
+    // 20 keys; 21 when one key of the grid is two (split: its right half is the last one).
+    private static View[] keys = new View[FitShape.KEYS];
+    private static RectF[] flat = new RectF[FitShape.KEYS];  // as drawn, in the grid
+    private static int split = -1;
+    private static final RectF whole = new RectF();  // both halves
     private static final RectF area = new RectF();  // of all the keys, in the grid
     private static float unit;            // px of the grid for one unit of FitShape
     private static float height;          // the keyboard's height in that unit
@@ -203,7 +206,7 @@ final class FitKeyboard {
 
     /** Key [i] as Gboard has it, in FitShape's unit. */
     static RectF standard(int i) {
-        RectF r = flat[i];
+        RectF r = i == split ? whole : flat[i];
         return new RectF((r.left - area.left) / unit, (r.top - area.top) / unit,
             (r.right - area.left) / unit, (r.bottom - area.top) / unit);
     }
@@ -211,6 +214,16 @@ final class FitKeyboard {
     /** The keys are drawn here, and touches are for them. */
     static boolean active() {
         return grid != null || !held.isEmpty();
+    }
+
+    /** The keys on the screen are drawn here. */
+    static boolean fitted() {
+        return grid != null;
+    }
+
+    /** The glass under the keys is another one. */
+    static void redraw() {
+        if (board != null) board.invalidate();
     }
 
     /** Before each frame the keyboard draws. */
@@ -243,7 +256,7 @@ final class FitKeyboard {
         if (frame != null) frame.postInvalidate();
     }
 
-    private static final float[] lastScale = new float[FitShape.KEYS];
+    private static final float[] lastScale = new float[FitShape.KEYS + 1];
 
     private static boolean moved() {
         boolean m = false;
@@ -289,7 +302,10 @@ final class FitKeyboard {
         return new RectF(x, y, x + v.getWidth(), y + v.getHeight());
     }
 
-    /** Finds the 12-key keyboard (any page of it): 5 columns of 4 keys. */
+    /**
+     * Finds the 12-key keyboard (any page of it): 5 columns of 4 keys. Without Gboard's three-state
+     * keyboard the emoji key of the left column is two, ?123 and the emoji's, in the place of one.
+     */
     private static void scan() {
         wide = false;
         List<View> boards = new ArrayList<>(), k = new ArrayList<>();
@@ -297,7 +313,7 @@ final class FitKeyboard {
         for (View b : boards) {
             List<View> in = new ArrayList<>();
             find(b, "SoftKeyView", in);
-            if (in.size() == FitShape.KEYS) k = in;
+            if (in.size() == FitShape.KEYS || in.size() == FitShape.KEYS + 1) k = in;
         }
         ViewGroup g = null;
         if (!k.isEmpty()) {
@@ -338,6 +354,23 @@ final class FitKeyboard {
                 r.right - v.getPaddingRight(), r.bottom - v.getPaddingBottom());
             at.put(v, r);
         }
+        View one = null, second = null;
+        RectF first = null, half = null;
+        if (k.size() > FitShape.KEYS) {  // the two stand for one key till the keys are in order
+            float[][] all = new float[k.size()][];
+            for (int i = 0; i < all.length; i++) {
+                RectF a = at.get(k.get(i));
+                all[i] = new float[] {a.left, a.top, a.right, a.bottom};
+            }
+            int[] pair = FitShape.halves(all);
+            if (pair == null) return false;
+            one = k.get(pair[0]);
+            second = k.get(pair[1]);
+            k.remove(second);
+            half = at.remove(second);
+            first = new RectF(at.get(one));
+            at.get(one).union(half);
+        }
         k.sort((a, b) -> Float.compare(at.get(a).centerX(), at.get(b).centerX()));
         View[] by = new View[FitShape.KEYS];
         for (int c = 0; c < 5; c++) {
@@ -356,9 +389,25 @@ final class FitKeyboard {
         float ratio = all.height() / all.width();
         wide = ratio < .4f;  // landscape: the shape would be squashed
         if (wide || ratio > 1.1f) return false;
+        int two = -1;
+        for (int i = 0; i < by.length; i++) if (by[i] == one) two = i;
+        if (one != null && two < FitShape.KANA) return false;
+        int n = one == null ? by.length : by.length + 1;
+        if (keys.length != n || split != two) {  // the outlines are for other keys
+            keys = new View[n];
+            flat = new RectF[n];
+            outlines = null;
+        }
+        split = two;
         for (int i = 0; i < by.length; i++) {
             keys[i] = by[i];
             flat[i] = at.get(by[i]);
+        }
+        if (one != null) {
+            whole.set(flat[two]);
+            flat[two] = first;
+            keys[n - 1] = second;
+            flat[n - 1] = half;
         }
         area.set(all);
         unit = area.width() / FitShape.W;
@@ -372,6 +421,7 @@ final class FitKeyboard {
     private static long since;
     private static float grow = 999;
     private static boolean growing;
+    private static FitShape.Key[] drawn;  // shown, a key that is two as its halves
     private static FitShape.Outline[] outlines;
     private static Path[] paths;
     private static final Map<Integer, float[]> labels = new HashMap<>();
@@ -488,12 +538,29 @@ final class FitKeyboard {
 
     private static void cut() {
         if (shown == null || height <= 0) return;
-        float[] round = new float[shown.length];
-        for (int i = 0; i < round.length; i++) round[i] = i == 15 || i == 19 ? 13 : 4.2f;  // Gboard's two pills
-        outlines = FitShape.outlines(shown, height, round, grow);
+        drawn = split < 0 ? shown : FitShape.split(shown, split, height);
+        outlines = FitShape.outlines(drawn, height, rounds(drawn.length), grow);
         paths = new Path[outlines.length];
         for (int i = 0; i < paths.length; i++) paths[i] = path(outlines[i]);
         labels.clear();
+    }
+
+    private static float[] rounds(int n) {
+        float[] round = new float[n];
+        for (int i = 0; i < n; i++) round[i] = i == 15 || i == 19 ? 13 : 4.2f;  // Gboard's two pills
+        return round;
+    }
+
+    /** For adjusting, where the two halves are one key. */
+    private static void over(Canvas c) {
+        if (split < 0) {
+            host.over(c, outlines, paths);
+            return;
+        }
+        FitShape.Outline[] o = FitShape.outlines(shown, height, rounds(shown.length), grow);
+        Path[] p = new Path[o.length];
+        for (int i = 0; i < p.length; i++) p[i] = path(o[i]);
+        host.over(c, o, p);
     }
 
     private static Path path(FitShape.Outline o) {
@@ -584,7 +651,7 @@ final class FitKeyboard {
             n.mine = true;
             return n;
         }
-        n.key = FitShape.hit(shown, u, v);
+        n.key = FitShape.hit(drawn, u, v);
         RectF r = flat[n.key];
         n.gx = g[0] + r.centerX() * g[2];
         n.gy = g[1] + r.centerY() * g[2];
@@ -712,7 +779,7 @@ final class FitKeyboard {
         for (int i = 0; i < flat.length; i++) {
             float x = g[0] + flat[i].centerX() * g[2], y = g[1] + flat[i].centerY() * g[2];
             if (!r.contains(x, y)) continue;
-            float cx = g[0] + (area.left + shown[i].x * unit) * g[2], cy = g[1] + (area.top + shown[i].y * unit) * g[2];
+            float cx = g[0] + (area.left + drawn[i].x * unit) * g[2], cy = g[1] + (area.top + drawn[i].y * unit) * g[2];
             float w = Math.min(r.width(), (outlines[i].right - outlines[i].left) * unit * g[2]) / 2;
             float e = Math.min(r.height(), (outlines[i].bottom - outlines[i].top) * unit * g[2]) / 2;
             return new RectF(cx - w, cy - e, cx + w, cy + e);
@@ -779,8 +846,8 @@ final class FitKeyboard {
                 best = i;
             }
         }
-        float dx = (area.left + shown[best].x * unit - flat[best].centerX()) * g[2];
-        float dy = (area.top + shown[best].y * unit - flat[best].centerY()) * g[2];
+        float dx = (area.left + drawn[best].x * unit - flat[best].centerX()) * g[2];
+        float dy = (area.top + drawn[best].y * unit - flat[best].centerY()) * g[2];
         float edge = v.getWidth() / 2f;
         dx = FitShape.clamp(cx + dx, Math.min(edge, cx), Math.max(frame.getWidth() - edge, cx)) - cx;
         v.setTranslationX(x + dx);
@@ -825,8 +892,11 @@ final class FitKeyboard {
     static final class Board extends View {
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path wedge = new Path(), scratch = new Path();
-        private final int[] color = new int[FitShape.KEYS];
-        private final int[] state = new int[FitShape.KEYS];
+        private final int[] color = new int[FitShape.KEYS + 1];
+        private final int[] state = new int[FitShape.KEYS + 1];
+
+        private boolean glass, moving;                 // the keys are glass; one of them still moves
+        private final float[] pulled = new float[2];
 
         Board(Context c) {
             super(c);
@@ -834,7 +904,7 @@ final class FitKeyboard {
 
         @Override
         protected void onDraw(Canvas c) {
-            if (grid == null || shown == null) return;
+            if (grid == null || shown == null || outlines == null) return;
             try {
                 c.save();
                 c.translate(area.left, area.top);
@@ -845,10 +915,12 @@ final class FitKeyboard {
                     return;
                 }
                 boolean more = step();
-                for (int i = 0; i < FitShape.KEYS; i++) key(c, i);
-                if (host != null) host.over(c, outlines, paths);
+                glass = c.isHardwareAccelerated() && GlassLayer.fitStart(grid, keys, outlines, paths, area.left, area.top, unit);
+                moving = false;
+                for (int i = 0; i < keys.length; i++) key(c, i);
+                if (host != null) over(c);
                 c.restore();
-                if (more) postInvalidateOnAnimation();
+                if (more || moving) postInvalidateOnAnimation();
             } catch (Throwable t) {
                 fail("draw", t);
             }
@@ -861,6 +933,13 @@ final class FitKeyboard {
             c.save();
             if (s != 1) c.scale(s, v.getScaleY(), o.mx, o.my);
             fill.setStyle(Paint.Style.FILL);
+            if (glass) {
+                c.save();
+                c.scale(1 / unit, 1 / unit);
+                moving |= GlassLayer.fitKey(c, grid, i, area.left, area.top, pulled);
+                c.restore();
+                c.translate(pulled[0] / unit, pulled[1] / unit);
+            }
             fill.setColor(colorOf(i));
             c.drawPath(paths[i], fill);
             List<View> in = new ArrayList<>();
@@ -871,7 +950,7 @@ final class FitKeyboard {
             if (!in.isEmpty() && (grow > 900 || grow > 8)) {
                 c.save();
                 c.translate(at[0], at[1]);
-                c.rotate(shown[i].t);
+                c.rotate(drawn[i].t);
                 c.scale(at[2] / unit, at[2] / unit);
                 RectF mid = flat[i];
                 float fade = grow > 900 ? 1 : FitShape.clamp((grow - 8) / 22, 0, 1);
@@ -904,7 +983,7 @@ final class FitKeyboard {
             float[] was = labels.get(i);
             if (was != null && was[3] == size) return was;
             FitShape.Outline o = outlines[i];
-            FitShape.Key k = shown[i];
+            FitShape.Key k = drawn[i];
             boolean wide = i >= FitShape.KANA || i == FitShape.SMALL || i == FitShape.PUNCT;
             float x0 = wide ? o.mx : k.x, y0 = wide ? o.my : k.y;
             // As far from the middle as the ink reaches, and a little room.

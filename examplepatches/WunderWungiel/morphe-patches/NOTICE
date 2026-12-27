@@ -23,12 +23,12 @@ provided that such references:
 Third-party code
 ================
 
-The Niagara Launcher patches "Open-Meteo weather" and "Open Breezy Weather" are based on
+The Niagara Launcher patches "Use Open-Meteo weather" and "Open Breezy Weather" are based on
 heval99/Heval-Morphe-Patches (https://github.com/heval99/Heval-Morphe-Patches), licensed under
 the GNU General Public License v3.0, at commit df4d1e3. They were modified for this project on
 2026-12-24. The files based on it name their origin at the top.
 
-The condition texts of "Open-Meteo weather" (ConditionTexts.java) come from Breezy Weather
+The condition texts of "Use Open-Meteo weather" (ConditionTexts.java) come from Breezy Weather
 (https://github.com/breezy-weather/breezy-weather), licensed under the GNU Lesser General Public
 License v3.0, at commit a4de325. They were converted to a table for this project on 2026-12-24.
 

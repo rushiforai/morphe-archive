@@ -1,14 +1,9 @@
 package app.names.patches.meteofrance
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
-import com.android.tools.smali.dexlib2.Opcode
 
 /**
  * Météo-France 8.8.0 routes MainActivity's superclass lifecycle calls through
@@ -23,20 +18,6 @@ private object MainActivityOnCreateFingerprint : Fingerprint(
     name = "onCreate",
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
-    filters = listOf(
-        fieldAccess(
-            opcode = Opcode.SGET_OBJECT,
-            definingClass = "Lcom/google/android/gms/base/yEf/aihjHlQhen;",
-            name = "dxLaUBYzZtOoXd",
-            type = "Ljava/lang/reflect/Method;",
-        ),
-        methodCall(
-            definingClass = "Ljava/lang/reflect/Method;",
-            name = "invoke",
-            parameters = listOf("Ljava/lang/Object;", "[Ljava/lang/Object;"),
-            returnType = "Ljava/lang/Object;",
-        ),
-    ),
 )
 
 private object MainActivityOnPauseFingerprint : Fingerprint(
@@ -44,20 +25,6 @@ private object MainActivityOnPauseFingerprint : Fingerprint(
     name = "onPause",
     returnType = "V",
     parameters = emptyList(),
-    filters = listOf(
-        fieldAccess(
-            opcode = Opcode.SGET_OBJECT,
-            definingClass = "Lcom/google/android/datatransport/wr/SxrLacYIznj;",
-            name = "GMvTOsAYaVuH",
-            type = "Ljava/lang/reflect/Method;",
-        ),
-        methodCall(
-            definingClass = "Ljava/lang/reflect/Method;",
-            name = "invoke",
-            parameters = listOf("Ljava/lang/Object;", "[Ljava/lang/Object;"),
-            returnType = "Ljava/lang/Object;",
-        ),
-    ),
 )
 
 private object MainActivityOnResumeFingerprint : Fingerprint(
@@ -65,24 +32,11 @@ private object MainActivityOnResumeFingerprint : Fingerprint(
     name = "onResume",
     returnType = "V",
     parameters = emptyList(),
-    filters = listOf(
-        fieldAccess(
-            opcode = Opcode.SGET_OBJECT,
-            definingClass = "Landroidx/core/app/dHrx/ceuXoupfBZ;",
-            name = "gsgffO",
-            type = "Ljava/lang/reflect/Method;",
-        ),
-        methodCall(
-            definingClass = "Ljava/lang/reflect/Method;",
-            name = "invoke",
-            parameters = listOf("Ljava/lang/Object;", "[Ljava/lang/Object;"),
-            returnType = "Ljava/lang/Object;",
-        ),
-    ),
 )
 
 private fun replaceLifecycleBody(fingerprint: Fingerprint, replacement: String) {
     val method = fingerprint.match().method
+    method.checkLifecycleStub()
     val instructionCount = method.implementation?.instructions?.size
         ?: error("Matched lifecycle method has no implementation")
 
@@ -93,22 +47,32 @@ private fun replaceLifecycleBody(fingerprint: Fingerprint, replacement: String) 
 @Suppress("unused")
 val fixMeteoFranceMainActivityLifecyclePatch = patch(
     name = "Fix Météo-France MainActivity lifecycle",
-    description = "Replaces broken reflective superclass lifecycle calls with existing synthetic bridges (8.8.0 only).",
+    description = "Restores Compose startup and missing strings for consent, navigation, forecasts and browser links.",
     default = true,
 ) {
-    compatibleWith(
-        Compatibility(
-            name = "Météo-France",
-            packageName = "fr.meteo",
-            targets = listOf(AppTarget(version = "8.8.0")),
-        ),
-    )
+    compatibleWith(meteoFranceCompatibility)
 
     execute {
+        restoreAppStrings()
+
+        // jj3 case 1 invokes MainActivity.F, the outer composition. Case 0
+        // is the nested content. Use a stable key for the root Compose lambda.
         replaceLifecycleBody(
             MainActivityOnCreateFingerprint,
             """
                 invoke-static {p0, p1}, Lfr/meteo/app/MainActivity;->onCreate${'$'}lHmJETvg(Landroidx/fragment/app/t;Landroid/os/Bundle;)V
+                invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+                move-result-object v0
+                invoke-static {v0}, Lnc2;->T(Ljava/lang/Object;)Lwe4;
+                move-result-object v0
+                iput-object v0, p0, Lfr/meteo/app/MainActivity;->intentState:Lyv3;
+                new-instance v0, Ljj3;
+                const/4 v1, 0x1
+                invoke-direct {v0, p0, p1, v1}, Ljj3;-><init>(Lfr/meteo/app/MainActivity;Landroid/os/Bundle;B)V
+                new-instance v2, Ltj0;
+                const v3, 0x4d464150
+                invoke-direct {v2, v1, v3, v0}, Ltj0;-><init>(ZILjava/lang/Object;)V
+                invoke-static {p0, v2}, Lti0;->a(Lsi0;Ltj0;)V
                 return-void
             """,
         )

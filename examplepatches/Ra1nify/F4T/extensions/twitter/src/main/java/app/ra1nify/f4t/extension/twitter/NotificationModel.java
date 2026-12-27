@@ -83,9 +83,11 @@ final class NotificationModel {
         String ts = extractSimple(raw, "timestamp");
         model.timestampMs = parseIsoTimestamp(ts);
 
-        if (model.message.isEmpty() && model.contextText.isEmpty()) {
+        if (model.message.isEmpty() && model.contextText.isEmpty()
+                && model.iconName.isEmpty() && model.url.isEmpty()) {
             return null;
         }
+        model.applyFallbackLabel();
         return model;
     }
 
@@ -101,8 +103,20 @@ final class NotificationModel {
         model.url = tweet.notificationUrl != null ? tweet.notificationUrl : "";
         model.timestampMs = tweet.notificationTimestampMs > 0L
                 ? tweet.notificationTimestampMs : tweet.createdAtMs;
-        if (model.message.isEmpty() && model.contextText.isEmpty()) return null;
+        if (model.message.isEmpty() && model.contextText.isEmpty()
+                && model.iconName.isEmpty() && model.url.isEmpty()
+                && tweet.tweetId <= 0L) {
+            return null;
+        }
+        model.applyFallbackLabel();
         return model;
+    }
+
+    // Keeps the row readable when the host gave no message/context text.
+    private void applyFallbackLabel() {
+        if (message.isEmpty() && contextText.isEmpty()) {
+            message = HarpyI18n.t("notif.new_activity", "new activity");
+        }
     }
 
     /** Returns a stable key for the newest item in a NOTIFICATIONS stream, or "". */
@@ -203,7 +217,11 @@ final class NotificationModel {
             model.timestampMs = parseTimestamp(ts);
         }
 
-        if (model.message.isEmpty() && model.contextText.isEmpty()) return null;
+        if (model.message.isEmpty() && model.contextText.isEmpty()
+                && model.iconName.isEmpty() && model.url.isEmpty()) {
+            return null;
+        }
+        model.applyFallbackLabel();
         return model;
     }
 

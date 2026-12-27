@@ -26,35 +26,37 @@ public final class AudioSettingsSnapshot {
     public static final int AB_PASSES_MAX = 20;
 
     // Equalizer tab
-    public final float[] eqBandsDb;         // -12 .. +12 dB
+    public final float[] eqBandsDb;                 // -12 .. +12 dB
     public final boolean adjacentBands;
-    public final float preampDb;            // -12 .. +12 dB
-    public final float bassBoostDb;         // 0 .. +12 dB
+    public final float preampDb;                    // -12 .. +12 dB
+    public final float bassBoostDb;                 // 0 .. +12 dB
     public final boolean compressorEnabled;
-    public final float compThresholdDb;     // -40 .. 0 dB
-    public final float compRatio;           // 1 .. 20
-    public final float compMakeupDb;        // 0 .. +24 dB
+    public final float compThresholdDb;             // -40 .. 0 dB
+    public final float compRatio;                   // 1 .. 20
+    public final float compMakeupDb;                // 0 .. +24 dB
     public final boolean limiterEnabled;
-    public final float limiterCeilingDb;    // -12 .. -0.1 dB
+    public final float limiterCeilingDb;            // -12 .. -0.1 dB
     public final String selectedPresetId;
 
     // Speed & Pitch tab
-    public final float speed;               // 0.25 .. 4.00
-    public final float pitch;               // 0.25 .. 4.00
+    public final float speed;                       // 0.25 .. 4.00
+    public final float pitch;                       // 0.25 .. 4.00
     public final boolean speedPitchLinked;
-    public final float balance;             // -1 .. +1
-    public final float stereoWidth;         // 0 .. 2 (1.0 = natural)
-    public final float reverbWet;           // 0 .. 1
-    public final float roomSize;            // 0 .. 1
+    public final float balance;                     // -1 .. +1
+    public final float stereoWidth;                 // 0 .. 2 (1.0 = natural)
+    public final float reverbWet;                   // 0 .. 1
+    public final float roomSize;                    // 0 .. 1
     public final boolean mono;
 
     // Settings tab
-    public final int crossfadeSeconds;      // 0 .. 15
+    public final int crossfadeSeconds;              // 0 .. 15
+    public final float manualCrossfadeSeconds;      // 0.0 .. 5.0 (step 0.5)
+    public final boolean seamlessTransitionEnabled;
     public final boolean skipSilenceEnabled;
     public final boolean loudnessNormEnabled;
-    public final float targetLufs;          // -24 .. -6
+    public final float targetLufs;                  // -24 .. -6
     public final boolean enhancementEnabled;
-    public final float enhancementIntensity; // 0 .. 1
+    public final float enhancementIntensity;        // 0 .. 1
     public final boolean exciterEnabled;
     public final boolean transientShaperEnabled;
     public final boolean midSideEnabled;
@@ -62,11 +64,11 @@ public final class AudioSettingsSnapshot {
 
     // Per-track only A-B Loop
     public final boolean abLoopEnabled;
-    public final long abPointAMs;           // -1 if unset
-    public final long abPointBMs;           // -1 if unset
-    public final float abCrossfadeSec;      // 0.0 .. 5.0 (step 0.5)
-    public final int abPasses;              // 0=Skip (whole track only), 1..20=total passes, -1=Infinite
-    public final boolean abLoopOnly;        // false=whole track, true=only [A..B]
+    public final long abPointAMs;                   // -1 if unset
+    public final long abPointBMs;                   // -1 if unset
+    public final float abCrossfadeSec;              // 0.0 .. 5.0 (step 0.5)
+    public final int abPasses;                      // 0=Skip (whole track only), 1..20=total passes, -1=Infinite
+    public final boolean abLoopOnly;                // false=whole track, true=only [A..B]
 
     public AudioSettingsSnapshot(
             float[] eqBandsDb,
@@ -89,6 +91,8 @@ public final class AudioSettingsSnapshot {
             float roomSize,
             boolean mono,
             int crossfadeSeconds,
+            float manualCrossfadeSeconds,
+            boolean seamlessTransitionEnabled,
             boolean skipSilenceEnabled,
             boolean loudnessNormEnabled,
             float targetLufs,
@@ -133,6 +137,8 @@ public final class AudioSettingsSnapshot {
         this.mono = mono;
 
         this.crossfadeSeconds = Math.max(0, Math.min(15, crossfadeSeconds));
+        this.manualCrossfadeSeconds = Math.round(clamp(manualCrossfadeSeconds, 0f, 5f) * 2f) * 0.5f;
+        this.seamlessTransitionEnabled = seamlessTransitionEnabled;
         this.skipSilenceEnabled = skipSilenceEnabled;
         this.loudnessNormEnabled = loudnessNormEnabled;
         this.targetLufs = clamp(targetLufs, -24f, -6f);
@@ -184,6 +190,8 @@ public final class AudioSettingsSnapshot {
                 0.50f,
                 false,
                 0,
+                0f,
+                false,
                 false,
                 false,
                 -14.0f,
@@ -270,6 +278,8 @@ public final class AudioSettingsSnapshot {
             obj.put("mono", mono);
 
             obj.put("crossfadeSeconds", crossfadeSeconds);
+            obj.put("manualCrossfadeSeconds", manualCrossfadeSeconds);
+            obj.put("seamlessTransitionEnabled", seamlessTransitionEnabled);
             obj.put("skipSilenceEnabled", skipSilenceEnabled);
             obj.put("loudnessNormEnabled", loudnessNormEnabled);
             obj.put("targetLufs", targetLufs);
@@ -334,6 +344,8 @@ public final class AudioSettingsSnapshot {
                 (float) obj.optDouble("roomSize", d.roomSize),
                 obj.optBoolean("mono", d.mono),
                 obj.optInt("crossfadeSeconds", d.crossfadeSeconds),
+                (float) obj.optDouble("manualCrossfadeSeconds", d.manualCrossfadeSeconds),
+                obj.optBoolean("seamlessTransitionEnabled", d.seamlessTransitionEnabled),
                 obj.optBoolean("skipSilenceEnabled", d.skipSilenceEnabled),
                 obj.optBoolean("loudnessNormEnabled", d.loudnessNormEnabled),
                 (float) obj.optDouble("targetLufs", d.targetLufs),
@@ -375,6 +387,8 @@ public final class AudioSettingsSnapshot {
                 && Float.compare(that.roomSize, roomSize) == 0
                 && mono == that.mono
                 && crossfadeSeconds == that.crossfadeSeconds
+                && Float.compare(that.manualCrossfadeSeconds, manualCrossfadeSeconds) == 0
+                && seamlessTransitionEnabled == that.seamlessTransitionEnabled
                 && skipSilenceEnabled == that.skipSilenceEnabled
                 && loudnessNormEnabled == that.loudnessNormEnabled
                 && Float.compare(that.targetLufs, targetLufs) == 0
@@ -422,6 +436,8 @@ public final class AudioSettingsSnapshot {
         public boolean mono;
 
         public int crossfadeSeconds;
+        public float manualCrossfadeSeconds;
+        public boolean seamlessTransitionEnabled;
         public boolean skipSilenceEnabled;
         public boolean loudnessNormEnabled;
         public float targetLufs;
@@ -462,6 +478,8 @@ public final class AudioSettingsSnapshot {
             this.mono = s.mono;
 
             this.crossfadeSeconds = s.crossfadeSeconds;
+            this.manualCrossfadeSeconds = s.manualCrossfadeSeconds;
+            this.seamlessTransitionEnabled = s.seamlessTransitionEnabled;
             this.skipSilenceEnabled = s.skipSilenceEnabled;
             this.loudnessNormEnabled = s.loudnessNormEnabled;
             this.targetLufs = s.targetLufs;
@@ -487,7 +505,8 @@ public final class AudioSettingsSnapshot {
                     limiterEnabled, limiterCeilingDb, selectedPresetId,
                     speed, pitch, speedPitchLinked, balance, stereoWidth,
                     reverbWet, roomSize, mono,
-                    crossfadeSeconds, skipSilenceEnabled, loudnessNormEnabled, targetLufs,
+                    crossfadeSeconds, manualCrossfadeSeconds, seamlessTransitionEnabled,
+                    skipSilenceEnabled, loudnessNormEnabled, targetLufs,
                     enhancementEnabled, enhancementIntensity,
                     exciterEnabled, transientShaperEnabled, midSideEnabled, softKneeLimiterEnabled,
                     abLoopEnabled, abPointAMs, abPointBMs, abCrossfadeSec, abPasses, abLoopOnly

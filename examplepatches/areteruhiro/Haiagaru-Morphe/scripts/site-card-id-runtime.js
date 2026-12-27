@@ -5,7 +5,10 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.s
  const ids=['eRNd.ru1f','ID:eRNd.ru1f','ID: eRNd.ru1f','ID：eRNd.ru1f','ID: Abcd.efgh','ID：Abcd.efgh','ID : Abcd.efgh','ID:\tAbcd.efgh','ID:Abcd.efgh/0'];
  for(const id of ids){check(URLs.extract(S.$new(id),8).isEmpty(),'ID URL rejected');check(cards(id).isEmpty(),'ID never enters card lookup');}
  const actual='101 エッヂの名無し 2026/10/31(土) 19:50:16.569 ID:eRNd.ru1f\n>>55\n誰か一人にほかの2人\n勿論';check(cards(actual).isEmpty(),'reported response no site card');
- let result=cards('ID: Abcd.efgh\nhttps://example.org/article');check(result.size()===1&&String(result.get(0))==='https://example.org/article','real URL preserved after ID');result=cards('ID：Abcd.efgh example.org/page');check(result.size()===1&&String(result.get(0))==='https://example.org/page','subsequent bare domain preserved');
+ let result=cards('ID: Abcd.efgh\nhttps://example.org/article');check(result.size()===1&&String(result.get(0))==='https://example.org/article','real URL preserved after ID');
+ const prefs=Java.use(P+'SettingsProfiles').prefs(app),key='siteCardsExplicitUrlsOnly',had=prefs.contains(key),old=prefs.getBoolean(key,true);
+ try{prefs.edit().putBoolean(key,false).commit();result=cards('ID：Abcd.efgh example.org/page');check(result.size()===1&&String(result.get(0))==='https://example.org/page','subsequent bare domain preserved when enabled');}
+ finally{const e=prefs.edit();if(had)e.putBoolean(key,old);else e.remove(key);e.commit();}
  for(const prefix of ['https://','ttps://','tps://','ttp://','tp://','//']){result=cards('ID: '+prefix+'example.org/page');check(result.size()===1,'explicit abbreviated URL retained');}
  resolve({version:pkg.slice(-3),checks,noMetadataRequests:true,reportedIdRejected:true});
  }catch(e){reject(Error(String(e.stack||e)));}

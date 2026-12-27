@@ -489,6 +489,11 @@ def fetch_apkpure(package: str) -> list[Release]:
     ]
 
 
+def uptodown_page_url(slug: str) -> str:
+    """The page for the latest build. An app's main page can be missing while this one still works."""
+    return f"https://{slug}.en.uptodown.com/android/download"
+
+
 def uptodown_version_from_page(body: str) -> str | None:
     version_match = re.search(r'"softwareVersion"\s*:\s*"([^"]+)"', body)
     if not version_match:
@@ -499,8 +504,7 @@ def uptodown_version_from_page(body: str) -> str | None:
 
 
 def fetch_uptodown(slug: str, package: str) -> list[Release]:
-    url = f"https://{slug}.en.uptodown.com/android"
-    body, final = fetch(url)
+    body, final = fetch(uptodown_page_url(slug))
     if package not in body:
         raise SourceError("page does not mention the package name")
     version = uptodown_version_from_page(body)
@@ -710,7 +714,7 @@ def run_checks(apps: list[App]) -> list[AppCheck]:
                 (
                     app.folder,
                     "Uptodown",
-                    f"https://{listing.uptodown}.en.uptodown.com/android",
+                    uptodown_page_url(listing.uptodown),
                     lambda slug=listing.uptodown, package=app.package: fetch_uptodown(
                         slug, package
                     ),

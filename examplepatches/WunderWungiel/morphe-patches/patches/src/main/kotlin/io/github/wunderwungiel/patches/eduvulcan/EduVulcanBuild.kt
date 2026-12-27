@@ -1,12 +1,14 @@
 package io.github.wunderwungiel.patches.eduvulcan
 
 import app.morphe.patcher.PackageMetadata
+import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import io.github.wunderwungiel.patches.shared.native.NativeBuild
 import io.github.wunderwungiel.patches.shared.native.NativeEdit
+import io.github.wunderwungiel.patches.shared.native.NativeLibraries
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
 import io.github.wunderwungiel.patches.shared.native.NativePattern
 import io.github.wunderwungiel.patches.shared.native.NativeReplacement
@@ -39,6 +41,10 @@ internal object EduVulcanBuild {
     val compatibility = Compatibility(
         packageName = packageName,
         name = "eduVULCAN",
+        // The APKPure XAPK of this version is a different build.
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x006BD6,
+        signatures = setOf("7fbb10cf07b3029bb74efbe528167dad4fe4adb92dac2b650d18cba3b71f6388"),
         targets = listOf(AppTarget(
             version = version,
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
@@ -138,9 +144,7 @@ internal object EduVulcanBuild {
     )
 
     fun patchNative(library: File, apply: (ByteArray) -> ByteArray) {
-        if (!library.isFile) {
-            throw PatchException("ARM64 libapp.so is missing. Select the complete APKS/XAPK or a merged APK, not the base split.")
-        }
+        if (!library.isFile) throw NativeLibraries.missing("eduVULCAN", "ARM64")
         library.writeBytes(apply(library.readBytes()))
     }
 }

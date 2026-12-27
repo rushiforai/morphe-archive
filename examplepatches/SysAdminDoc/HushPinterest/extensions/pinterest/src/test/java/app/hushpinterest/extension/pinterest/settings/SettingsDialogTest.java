@@ -647,6 +647,47 @@ public class SettingsDialogTest {
         }
     }
 
+    /**
+     * With three-button navigation the buttons follow Pinterest's window under the screen, so its
+     * light-buttons look comes off while the screen shows and goes back when it closes. A window
+     * without it never gets it.
+     */
+    @Test
+    @SuppressWarnings("deprecation")
+    public void theNavigationButtonsStayLightOverTheScreenAndPinterestsLookComesBack() {
+        int light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
+            WindowInsetsController bars = host.get().getWindow().getInsetsController();
+            bars.setSystemBarsAppearance(light, light);
+            SettingsDialog dialog = show(host.get());
+            assertEquals("light buttons while the screen shows", 0, bars.getSystemBarsAppearance() & light);
+            close(host.get(), dialog);
+            assertEquals("Pinterest's look is back", light, bars.getSystemBarsAppearance() & light);
+        }
+        int flag = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
+            View decor = host.get().getWindow().getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | flag);
+            SettingsDialog dialog = show(host.get());
+            assertEquals("light buttons while the screen shows", 0, decor.getSystemUiVisibility() & flag);
+            close(host.get(), dialog);
+            assertEquals("Pinterest's flag is back", flag, decor.getSystemUiVisibility() & flag);
+        }
+        try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
+            View decor = host.get().getWindow().getDecorView();
+            WindowInsetsController bars = host.get().getWindow().getInsetsController();
+            close(host.get(), show(host.get()));
+            assertEquals("never added", 0, bars.getSystemBarsAppearance() & light);
+            assertEquals("never added", 0, decor.getSystemUiVisibility() & flag);
+        }
+    }
+
+    private static void close(Activity activity, SettingsDialog dialog) {
+        dialog.dismiss();
+        activity.getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+    }
+
     private static SettingsDialog show(Activity activity) {
         SettingsDialog dialog = new SettingsDialog();
         dialog.show(activity.getFragmentManager(), TAG);

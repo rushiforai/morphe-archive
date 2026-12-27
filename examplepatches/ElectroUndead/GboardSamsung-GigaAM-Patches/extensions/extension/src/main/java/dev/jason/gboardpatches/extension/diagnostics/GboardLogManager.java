@@ -251,6 +251,7 @@ public final class GboardLogManager {
         sb.append("=== GboardSamsung Diagnostic Log ===\n");
         sb.append("Time: ").append(sdf.format(new Date())).append('\n');
         sb.append("Patches version: ").append(GboardWhatsNewSheet.getCurrentPatchesVersion()).append('\n');
+        sb.append("Build version: ").append(dev.jason.gboardpatches.extension.BuildConfig.PATCH_VERSION).append('\n');
         sb.append("Gboard base: ").append(GboardWhatsNewSheet.getGboardBaseVersion()).append('\n');
         if (context != null) {
             sb.append("Package: ").append(context.getPackageName()).append('\n');

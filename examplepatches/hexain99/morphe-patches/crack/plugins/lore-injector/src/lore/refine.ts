@@ -91,11 +91,6 @@ export interface Refiner {
   answer(text: string | null): Promise<void>;
   /** Forgets which replies of the chat were checked. */
   clearProcessed(chat: ChatRef): void;
-  /**
-   * Drops the chat's waiting replies and its unanswered proposal, and gives up its checks in
-   * progress, which then change nothing. An answer that is being stored is still stored.
-   */
-  cancel(chatId: string): void;
   /** Drops every waiting reply and gives up every check in progress. */
   stop(): void;
 }
@@ -121,12 +116,7 @@ export function readVerdict(
   if (text.includes(passWord) && text.length < passWord.length + 10) {
     return { kind: 'pass', reason: 'PASS' };
   }
-  const parsed = parseJsonLoose(
-    text
-      .replace(/^```json\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .trim(),
-  );
+  const parsed = parseJsonLoose(text);
   if (!parsed) {
     return {
       kind: 'error',
@@ -230,7 +220,6 @@ const TIMED_OUT: Outcome = { kind: 'error', detail: 'refineMessage 시간 초과
  * answer afterwards changes nothing: no log line, no status, no correction, and no proposal.
  */
 interface Check {
-  chat: ChatRef;
   outcome: Promise<Outcome>;
   /** Ends the check with the outcome its starter is to see. */
   giveUp: (as: Outcome) => void;
@@ -243,7 +232,7 @@ interface Check {
 type Approval =
   | { phase: 'none' }
   | { phase: 'asking'; proposal: Proposal; job: Job; unlock: () => void }
-  | { phase: 'applying'; job: Job; unlock: () => void };
+  | { phase: 'applying'; unlock: () => void };
 
 export function createRefiner(deps: RefinerDeps): Refiner {
   const { store, state, chat, embedTexts, generate, decide, warn } = deps;
@@ -255,11 +244,10 @@ export function createRefiner(deps: RefinerDeps): Refiner {
   const showMessage = deps.showMessage || (() => {});
 
   // Three things hold the refiner's state, and each has one owner:
-  // - `queue`, the replies waiting. onReply adds to it, cancel and stop drop from it, and only the
-  //   worker takes from it.
+  // - `queue`, the replies waiting. onReply adds to it, stop drops it, and only the worker takes from it.
   // - `checks`, the checks in progress: at most one the worker started, and any started by hand.
-  //   A check ends by itself, or is given up on by the worker's timeout, cancel, or stop.
-  // - `approval`, the correction the user is asked about. A check opens it, answer and cancel close it.
+  //   A check ends by itself, or is given up on by the worker's timeout or stop.
+  // - `approval`, the correction the user is asked about. A check opens it, answer closes it.
   const queue: Array<Job> = [];
   let worker: 'idle' | 'checking' = 'idle';
   const checks = new Set<Check>();
@@ -347,12 +335,10 @@ export function createRefiner(deps: RefinerDeps): Refiner {
     let chosen: Array<LoreEntry> = [];
     if (config.refinerLoreMode === 'semantic' && config.embeddingEnabled) {
       try {
-        const embeddingOpts = buildEmbeddingOpts(
-          config,
-          deps.resolve,
-          {},
-          { feature: 'embed', chatKey },
-        );
+        const embeddingOpts = buildEmbeddingOpts(config, deps.resolve, {
+          feature: 'embed',
+          chatKey,
+        });
         const found = await hybridSearch(
           reply,
           recentMsgs,
@@ -369,10 +355,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
               ? async (text) =>
                   (await embedTexts([text], { ...embeddingOpts, taskType: 'RETRIEVAL_QUERY' }))[0]
               : undefined,
-            embeddings: (ids) => {
-              const wanted = new Set(ids);
-              return db.embeddings.filter((row) => wanted.has(row.entryId));
-            },
+            embeddings: db.embeddings.all(),
             warn,
           },
         );
@@ -697,7 +680,6 @@ export function createRefiner(deps: RefinerDeps): Refiner {
       endAs = resolve;
     });
     const check: Check = {
-      chat: ref,
       outcome: Promise.race([inspect(ref, requested, force, cut.signal), givenUp]).finally(() =>
         checks.delete(check),
       ),
@@ -716,7 +698,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
 
   /**
    * Checks the waiting replies one at a time. It stops when the queue is empty, when the refiner
-   * stops, and while a correction waits for the user; answer and cancel start it again.
+   * stops, and while a correction waits for the user; answer starts it again.
    */
   async function work(): Promise<void> {
     if (worker === 'checking') {
@@ -795,7 +777,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
         closeApproval(asked);
         return;
       }
-      const applying: Approval = { phase: 'applying', job: asked.job, unlock: asked.unlock };
+      const applying: Approval = { phase: 'applying', unlock: asked.unlock };
       setApproval(applying);
       try {
         await apply(asked.job, text, asked.proposal.reason);
@@ -806,23 +788,6 @@ export function createRefiner(deps: RefinerDeps): Refiner {
 
     clearProcessed(ref) {
       values.delete(PROCESSED + ref.chatId);
-    },
-
-    cancel(chatId) {
-      for (let i = queue.length - 1; i >= 0; i--) {
-        if (queue[i].chat.chatId === chatId) {
-          queue.splice(i, 1);
-        }
-      }
-      checks.forEach((check) => {
-        if (check.chat.chatId === chatId) {
-          check.giveUp(CANCELLED);
-        }
-      });
-      // An answer that is being stored is past cancelling: it ends the approval itself.
-      if (approval.phase === 'asking' && approval.job.chat.chatId === chatId) {
-        closeApproval(approval);
-      }
     },
 
     stop() {

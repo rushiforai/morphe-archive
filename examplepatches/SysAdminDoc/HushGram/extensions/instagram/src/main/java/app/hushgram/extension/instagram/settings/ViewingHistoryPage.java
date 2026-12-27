@@ -59,6 +59,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import app.hushgram.extension.instagram.download.ExternalDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.instagram.download.ViewingHistory.Kind;
+import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -100,6 +101,8 @@ final class ViewingHistoryPage {
     private final Drawable nothingMatches;
     /** The settings row the page opened from, which the settings lock goes by. */
     private final Preference origin;
+    /** Undo after Clear. Closing the page makes the clear final. */
+    final UndoBar undo;
     /** The row shown big, while it's open. */
     @Nullable ViewingHistoryViewer viewer;
     private List<ViewingHistory.Row> all = Collections.emptyList();
@@ -114,6 +117,7 @@ final class ViewingHistoryPage {
     private ViewingHistoryPage(Context context, Preference row) {
         origin = row;
         dialog = new Dialog(context, palette.theme());
+        undo = new UndoBar(context, palette);
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(palette.background);
@@ -135,7 +139,7 @@ final class ViewingHistoryPage {
         paintLayoutButton();
         bar.addView(layout, new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
         bar.addView(iconButton(context, palette, SettingsIcons.DELETE, L10n.t(context, "Clear viewing history"), v ->
-                HushgramPreferenceFragment.clearViewingHistory(row, row, this::read)),
+                HushgramPreferenceFragment.clearViewingHistory(row, row, this::read, undo)),
                 new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
         root.addView(bar);
 
@@ -229,6 +233,11 @@ final class ViewingHistoryPage {
         body.addView(empty, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Undo after Clear, under the list as it is under the settings.
+        LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        undoSpace.setMargins(Dim.dp(18), Dim.dp(8), Dim.dp(18), Dim.dp(8));
+        root.addView(undo.view, undoSpace);
 
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {
@@ -241,6 +250,7 @@ final class ViewingHistoryPage {
         });
 
         dialog.setOnDismissListener(gone -> {
+            undo.hide();
             String settings = backTo;
             if (leaving || settings == null) return;
             Activity activity = SettingsScreenRow.activityOf(dialog.getContext());
@@ -615,6 +625,10 @@ final class ViewingHistoryPage {
             return value.getByteCount();
         }
     };
+
+    static {
+        BackgroundPlay.emptiedInTheBackground(PICTURES);
+    }
 
     static int cacheBytes() {
         long eighth = Runtime.getRuntime().maxMemory() / 8;

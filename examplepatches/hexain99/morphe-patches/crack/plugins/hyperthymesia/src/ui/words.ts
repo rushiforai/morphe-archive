@@ -17,6 +17,9 @@ export const PHASES: Record<string, string> = {
   abandoned: '그만둠',
 };
 
+/** Who put a memory on the standing list. */
+export const LISTED_BY: Record<string, string> = { player: '직접 붙임', on: 'AI가 붙임' };
+
 export const ROLE_NAMES: Record<string, string> = {
   actor: '한 사람',
   recipient: '받는 사람',

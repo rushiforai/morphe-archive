@@ -162,7 +162,7 @@ private val newsDetailApiVersionPatch = patch {
                     val reg = insn.registerA
                     remoteMethod.replaceInstruction(
                         index,
-                        "invoke-static {}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->getApiVersion()Ljava/lang/String;"
+                        "invoke-static {}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->getApiVersion()Ljava/lang/String;"
                     )
                     remoteMethod.addInstructions(
                         index + 1,
@@ -186,7 +186,7 @@ private val injectApiToolbarButtonPatch = patch {
             setupMethod.addInstructions(
                 returnIndex,
                 """
-                    invoke-static {p0, p1}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->onToolbarReady(Ljava/lang/Object;Ljava/lang/Object;)V
+                    invoke-static {p0, p1}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->onToolbarReady(Ljava/lang/Object;Ljava/lang/Object;)V
                 """
             )
         }
@@ -194,8 +194,8 @@ private val injectApiToolbarButtonPatch = patch {
         UpdateOptionMenuShareNudgeStateFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {p0}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->setFragmentRef(Ljava/lang/Object;)V
-                invoke-static {p2}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->injectApiToggleButton(Ljava/lang/Object;)V
+                invoke-static {p0}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->setFragmentRef(Ljava/lang/Object;)V
+                invoke-static {p2}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->injectApiToggleButton(Ljava/lang/Object;)V
             """
         )
     }
@@ -206,7 +206,7 @@ private val newsDetailAutoRetryPatch = patch {
         GetNewsDetailFetchFromNetworkFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->onFetchStarted()V
+                invoke-static {}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->onFetchStarted()V
             """
         )
 
@@ -217,7 +217,7 @@ private val newsDetailAutoRetryPatch = patch {
                 dtoCtor.addInstructions(
                     index,
                     """
-                        invoke-static/range {p0 .. p0}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->onNewsDetailDtoParsed(Ljava/lang/Object;)V
+                        invoke-static/range {p0 .. p0}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->onNewsDetailDtoParsed(Ljava/lang/Object;)V
                     """
                 )
             }
@@ -231,7 +231,7 @@ private val forceActivePremiumStatusUiPatch = patch {
          method.addInstructions(
             0,
             """
-                invoke-static/range {p0 .. p1}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->forceActivePremiumState(Ljava/lang/Object;Ljava/lang/Object;)V
+                invoke-static/range {p0 .. p1}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->forceActivePremiumState(Ljava/lang/Object;Ljava/lang/Object;)V
             """
         )
     }

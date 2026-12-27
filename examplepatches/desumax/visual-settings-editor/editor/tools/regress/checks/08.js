@@ -2232,7 +2232,7 @@ module.exports = [
     report: "Dec 10 14:46 (Max): there's an unlock animation but not a relock animation, which should be the same animation in reverse once the conditions no longer comply",
     async run() {
       const { p, ctx, errors } = await open();
-      const k = "morphe_niconico_comments";
+      const k = "morphe_live_chat_translate";
       await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
       const r = await p.evaluate(async k => {
         const kin = () => document.querySelector(`[data-kids-of="${k}"]`), out = {};
@@ -2242,7 +2242,7 @@ module.exports = [
         const a = kin(); out.mid = { open: !!a?.classList.contains("open"), back: a ? a.querySelectorAll(".lk7.go.back").length : 0, shown: a ? a.querySelectorAll(".row:not(.hide)").length : 0 };
         await __rt.wait(1300); const b = kin(); out.end = { open: !!b?.classList.contains("open"), back: document.querySelectorAll("#list .lk7.go").length, relock: document.querySelectorAll("#list .row.relock").length };
         return out; }, k);
-      ok(r.before > 2, `setup: Niconico comments shows ${r.before} sub-settings while on`);
+      ok(r.before > 2, `setup: Live chat translation shows ${r.before} sub-settings while on`);
       ok(r.mid.open && r.mid.shown > 2, `the sub-settings vanished at once instead of locking first: ${JSON.stringify(r)}`);
       ok(r.mid.back > 0, `no lock closed over the sub-settings (the unlock played backwards): ${JSON.stringify(r)}`);
       ok(!r.end.open && !r.end.back && !r.end.relock, `the sub-settings did not fold away after locking: ${JSON.stringify(r)}`);
@@ -2500,7 +2500,7 @@ module.exports = [
     report: "Dec 10 16:28 (Max): for the new relocking, the orange sentence, 'Take me' button and relocation of the toggle can only spawn after the setting pill is folded out of view and the lock animation is completed; now they spawn in the middle of the fold.",
     async run() {
       const { p, ctx, errors } = await open();
-      const k = "morphe_niconico_comments";
+      const k = "morphe_live_chat_translate";
       await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
       const r = await p.evaluate(async k => {
         const kin = () => document.querySelector(`[data-kids-of="${k}"]`), seen = [];

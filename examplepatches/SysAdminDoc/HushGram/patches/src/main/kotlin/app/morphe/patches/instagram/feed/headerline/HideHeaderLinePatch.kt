@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.feed.headerline
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -47,6 +48,9 @@ internal const val FEED_HEADER_BUILDER = "MediaHeaderInvalidUiState"
 
 internal const val REEL_LINE = "$EXTENSION_PACKAGE/feed/HeaderLine;->reelLine(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 
+/** The extension's stub answering each reel line class with its kind, which [fillReelKinds] fills (#787). */
+internal const val REEL_KINDS = "$EXTENSION_PACKAGE/feed/HeaderLine;->reelKinds()Ljava/lang/String;"
+
 /** The analytics name of the Follow button, which the Reels viewer's author row builder loads. */
 internal const val REEL_LINE_BUILDER = "clips_viewer_follow_button"
 
@@ -59,7 +63,7 @@ internal const val SPONSORED_KIND = "SPONSORED_LABEL"
 internal const val PAID_KIND = "PAID_PARTNERSHIP"
 
 private const val LIST = "Ljava/util/List;"
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
+private val MEDIA: String get() = modelMedia
 
 private fun refuse(detail: String): Nothing = throw PatchException("Hide the line under names: $detail")
 
@@ -79,7 +83,7 @@ internal class HeaderLineSite(val owner: String, val method: String, val at: Int
  * the method loading the name no longer counts anything. The builder is then the one other method
  * of that class taking a Media and answering the same state that holds such a size check.
  */
-internal fun BytecodePatchContext.findHeaderLine(): HeaderLineSite {
+internal fun findHeaderLine(): HeaderLineSite {
     val media = MEDIA
     val (owner, loader) = classesLoadingString(FEED_HEADER_BUILDER).flatMap { owner ->
         owner.methods.filter { loadsString(it, FEED_HEADER_BUILDER) && it.parameterTypes.any { type -> type.toString() == media } }
@@ -184,7 +188,7 @@ internal fun branchesOnto(code: List<Instruction>, target: Int): List<Int> {
 }
 
 /** Hands the kinds list to the extension right before Instagram compares its size with 2, then counts it again. */
-internal fun BytecodePatchContext.hideHeaderLine(site: HeaderLineSite) {
+internal fun hideHeaderLine(site: HeaderLineSite) {
     val method = mutableClassDefBy(site.owner).methods.singleOrNull {
         "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == site.method
     } ?: refuse("${site.owner}->${site.method} is gone")
@@ -200,6 +204,7 @@ internal fun BytecodePatchContext.hideHeaderLine(site: HeaderLineSite) {
  * Where a reel's author row takes its line: [owner]'s constructor [constructor] gets the line in
  * v[line], with v[scratch] a local not yet set. [lineType] is the line's interface, [none] the static
  * field holding Instagram's empty line, and [kept] the Sponsored and Paid partnership line classes.
+ * [kinds] pairs each line class the factory makes for one kind with that kind's name.
  */
 internal class ReelLineSite(
     val owner: String,
@@ -209,6 +214,7 @@ internal class ReelLineSite(
     val lineType: String,
     val none: String,
     val kept: List<String>,
+    val kinds: List<Pair<String, String>> = emptyList(),
 )
 
 /**
@@ -222,7 +228,7 @@ internal class ReelLineSite(
  * on the kind's ordinal, and the shapes its Sponsored and Paid partnership cases make are the ones
  * kept (LX/0AM7;->A00 making LX/0KZo and LX/0Ke8 on 386513489).
  */
-internal fun BytecodePatchContext.findReelLine(): ReelLineSite {
+internal fun findReelLine(): ReelLineSite {
     val kinds = classesLoadingString(SPONSORED_KIND).filter { owner ->
         owner.superclass == "Ljava/lang/Enum;" && owner.methods.any { method ->
             method.name == "<clinit>" && loadsString(method, SPONSORED_KIND) && loadsString(method, PAID_KIND)
@@ -271,7 +277,35 @@ internal fun BytecodePatchContext.findReelLine(): ReelLineSite {
     val line = locals + 1 + types.take(types.indexOf(lineType)).sumOf { size(it) }
     if (line > 15) refuse("the line's register v$line needs a wide form")
     if (branchesOnto(constructor.code(), 0).isNotEmpty()) refuse("a branch lands on the first instruction of ${props.definingClass}'s constructor")
-    return ReelLineSite(props.definingClass, "<init>(${types.joinToString("")})V", line, 0, lineType, none, kept)
+    return ReelLineSite(props.definingClass, "<init>(${types.joinToString("")})V", line, 0, lineType, none, kept, lineKinds(factory, lineType, kind))
+}
+
+/**
+ * Each line class [factory] makes for one constant of [enumType], with the constant's name (#787). 460's build drops
+ * the line classes' toString, so the extension tells a single label's kind by its class. A constant whose case
+ * makes no line, or more than one, is left out.
+ */
+private fun lineKinds(factory: MethodReference, lineType: String, enumType: String): List<Pair<String, String>> {
+    val clinit = classDefByOrNull(enumType)?.methods?.singleOrNull { it.name == "<clinit>" } ?: return emptyList()
+    val names = clinit.code().mapNotNull { (it.reference() as? StringReference)?.string }.distinct()
+    return names.mapNotNull { name ->
+        try {
+            lineMadeFor(factory, lineType, ordinalOf(enumType, name), name) to name
+        } catch (_: PatchException) {
+            null
+        }
+    }
+}
+
+/** Fills the extension's [REEL_KINDS] stub with [site]'s line classes and their kinds, by the names Class.getName gives. */
+internal fun fillReelKinds(site: ReelLineSite) {
+    val table = site.kinds.joinToString(";") { (type, kind) -> "${type.removePrefix("L").removeSuffix(";").replace('/', '.')}=$kind" }
+    if (table.any { it == '"' || it == '\\' }) refuse("a reel line class or kind name can't be written as a string: $table")
+    val stub = mutableClassDefBy(REEL_KINDS.substringBefore("->")).methods.singleOrNull {
+        "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == REEL_KINDS.substringAfter("->") &&
+            AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: refuse("the extension has no static $REEL_KINDS")
+    stub.returnEarly(table)
 }
 
 /**
@@ -279,7 +313,7 @@ internal fun BytecodePatchContext.findReelLine(): ReelLineSite {
  * it, with the ordinal, to the enum's constructor or a factory of its own taking (String, int), the
  * ordinal a literal written last before that call.
  */
-private fun BytecodePatchContext.ordinalOf(enumType: String, name: String): Int {
+private fun ordinalOf(enumType: String, name: String): Int {
     val clinit = classDefByOrNull(enumType)?.methods?.singleOrNull { it.name == "<clinit>" } ?: refuse("$enumType has no static initializer")
     val code = clinit.code()
     val named = code.indices.filter { (code[it].reference() as? StringReference)?.string == name }
@@ -314,7 +348,7 @@ private fun passedRegisters(call: Instruction): List<Int> = when (call) {
  * [lineType] made in that case of the factory's switch on the kind's ordinal, up to the case's first
  * return, goto or throw.
  */
-private fun BytecodePatchContext.lineMadeFor(factory: MethodReference, lineType: String, ordinal: Int, name: String): String {
+private fun lineMadeFor(factory: MethodReference, lineType: String, ordinal: Int, name: String): String {
     val where = "${factory.definingClass}->${factory.name}"
     val method = classDefByOrNull(factory.definingClass)?.methods?.singleOrNull { method ->
         method.name == factory.name && method.returnType == factory.returnType &&
@@ -358,14 +392,14 @@ private fun switchesOnOrdinal(code: List<Instruction>, at: Int): Boolean {
  * on as it is, and any other is handed to the extension with Instagram's empty line, its answer
  * taking the line's place.
  */
-internal fun BytecodePatchContext.hideReelLine(site: ReelLineSite) {
+internal fun hideReelLine(site: ReelLineSite) {
     val method = mutableClassDefBy(site.owner).methods.singleOrNull {
         "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == site.constructor
     } ?: refuse("${site.owner}->${site.constructor} is gone")
     val line = "v${site.line}"
     val scratch = "v${site.scratch}"
     val passes = site.kept.joinToString("\n") { "instance-of $scratch, $line, $it\nif-nez $scratch, :line" }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             $passes
@@ -399,7 +433,7 @@ internal class TranslatePillSite(val owner: String, val method: String, val ordi
  * Translate with AI, Translated with AI, the creator's own translations, or past the switch, no
  * pill. The site is that ordinal call.
  */
-internal fun BytecodePatchContext.findTranslatePill(): TranslatePillSite {
+internal fun findTranslatePill(): TranslatePillSite {
     val builders = classesLoadingString(TRANSLATE_PILL_NAME).flatMap { owner ->
         owner.methods.filter { method ->
             method.returnType.startsWith("L") &&
@@ -444,11 +478,11 @@ internal fun BytecodePatchContext.findTranslatePill(): TranslatePillSite {
  * Right before the pill's kind is switched on, the extension is asked whether the caption leaves
  * this kind out, and a yes goes to Instagram's own no-pill state.
  */
-internal fun BytecodePatchContext.hideTranslatePill(site: TranslatePillSite) {
+internal fun hideTranslatePill(site: TranslatePillSite) {
     val method = mutableClassDefBy(site.owner).methods.singleOrNull {
         "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == site.method
     } ?: refuse("${site.owner}->${site.method} is gone")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.ordinal,
         """
             invoke-static { v${site.kind} }, $TRANSLATE_PILL
@@ -469,7 +503,7 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
  * shows by itself rather than taking turns. In the default selection with both switches off.
  */
 @Suppress("unused")
-val hideHeaderLinePatch = bytecodePatch(
+val hideHeaderLinePatch = patch(
     name = "Hide the line under names",
     description = "Takes the song, the place, suggestions and the other labels off the line under the " +
         "name on posts in your feed and on reels, and `What to hide under names` picks which of them go. " +
@@ -490,11 +524,12 @@ val hideHeaderLinePatch = bytecodePatch(
         val pill = try {
             findTranslatePill()
         } catch (unknown: PatchException) {
-            patchLog.warning("${unknown.message}. Hide AI labels under names leaves the Translate with AI offer on captions.")
+            patchLog.info("${unknown.message}. Hide AI labels under names leaves the Translate with AI offer on captions.")
             null
         }
         hideHeaderLine(feed)
         hideReelLine(reels)
+        fillReelKinds(reels)
         pill?.let { hideTranslatePill(it) }
         enableStatus(HEADER_LINE_STATUS)
     }

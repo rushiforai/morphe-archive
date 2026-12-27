@@ -16,13 +16,17 @@ import android.widget.FrameLayout;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.Logger;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
  * Runs a chat's messages on under its glass header and up behind the status bar (#684), the way Home's feed
@@ -48,6 +52,16 @@ import app.hushgram.extension.shared.Logger;
  * <p>Nothing moves unless the list starts at the header's bottom edge and the header is where it rests. A
  * view whose parent lays it out where it likes, margin or not, is let go on the first layout and the next one up
  * tried. Everything goes back when the glass comes off or the header is hidden. Main thread only.
+ *
+ * <p>Instagram's floating header, which some accounts get (#1249), has Instagram run the list on up under it
+ * itself, by a margin and padding of its own. That list is kept where Instagram put it, with nothing pulled or
+ * padded here: the glass records it, the view holding it is clipped to its own bounds the same way, and when the
+ * glass comes off only that clip and the list's own clipping and fade go back.
+ *
+ * <p>Instagram 460 draws some chats' messages in a Compose list, with the old list still there but hidden (#1210). That
+ * one is pulled up the same way but not padded, since padding a ComposeView shrinks what it draws in, and not taken
+ * down: the oldest message can scroll up under the glass, and the message bar's glass has messages behind its top
+ * half only, as before #729.
  */
 final class ChatReach {
     /** How many parents up from the header's the one at the window's top is looked for. */
@@ -62,9 +76,18 @@ final class ChatReach {
     /** The lists taken down now, by the reach that took each. Weak, so a chat that's gone goes with it. Main thread. */
     private static final Map<View, ChatReach> STRETCHED = new WeakHashMap<>();
 
-    /** The ids of the view beside the header holding the messages, and of the list in it. */
+    /** Counted for each chat whose messages run on under the glass, and once a chat for each reason they don't yet. */
+    static final String UNDER = "chats with messages under the top bar";
+    static final String NOT_UNDER = "messages not under the top bar, ";
+
+    /** The ids of the view beside the header holding the messages, of the list in it, and of the pinned message's bar. */
     private final int messagesId;
     private final int listId;
+    /** The id of the Compose list some chats draw their messages in instead, 0 for none (#1210). */
+    private final int lazyListId;
+    private final int pinnedId;
+    /** The reasons already told, so each is told once. */
+    private final Set<String> told = new HashSet<>();
 
     @Nullable private View messages;
     @Nullable private View list;
@@ -84,6 +107,13 @@ final class ChatReach {
     @Nullable private Rect messagesClip;
     /** How far the list was taken up. */
     private int by;
+    /** Whether Instagram ran the list on up under the header itself, so its margin and padding are its own (#1249). */
+    private boolean theirs;
+    /**
+     * Whether the list is the Compose one (#1210), which is pulled up but never padded or taken down: padding a
+     * ComposeView shrinks what it draws in, so the messages would still stop at the header.
+     */
+    private boolean lazy;
     /** The parents this reach told not to clip. */
     private final List<ViewGroup> unclipped = new ArrayList<>();
     /** How many of the views that could be pulled didn't move when they were, and whether this one did. */
@@ -108,9 +138,28 @@ final class ChatReach {
     private boolean checkedDown;
     private boolean failedDown;
 
-    ChatReach(int messagesId, int listId) {
+    ChatReach(int messagesId, int listId, int pinnedId) {
+        this(messagesId, listId, 0, pinnedId);
+    }
+
+    ChatReach(int messagesId, int listId, int lazyListId, int pinnedId) {
         this.messagesId = messagesId;
         this.listId = listId;
+        this.lazyListId = lazyListId;
+        this.pinnedId = pinnedId;
+    }
+
+    /**
+     * The list showing in [content]: the one with the list's id, else the Compose list some chats draw their messages
+     * in (#1210), else whichever of them is there, for the report. Null when neither is.
+     */
+    @Nullable
+    private View listIn(View content) {
+        View found = listId == 0 ? null : content.findViewById(listId);
+        if (found != null && found.isShown()) return found;
+        View lazy = lazyListId == 0 ? null : content.findViewById(lazyListId);
+        if (lazy != null && lazy.isShown()) return lazy;
+        return found != null ? found : lazy;
     }
 
     /**
@@ -174,6 +223,36 @@ final class ChatReach {
     }
 
     /**
+     * Instagram's bar for a pinned message while it shows over the messages running on under the header, else null.
+     * It lies beside the list in one of the views between the list and the view holding the messages, and stays
+     * right below the header while the list goes up (#900).
+     */
+    @Nullable
+    View pinned() {
+        if (pinnedId == 0 || pulled == null || list == null) return null;
+        ViewParent up = list.getParent();
+        for (int depth = 0; up instanceof ViewGroup && depth < DEPTH; depth++) {
+            ViewGroup group = (ViewGroup) up;
+            for (int i = 0, n = group.getChildCount(); i < n; i++) {
+                View child = group.getChildAt(i);
+                if (child.getId() == pinnedId) return child.isShown() && child.getHeight() > 0 ? child : null;
+            }
+            if (up == messages) return null;
+            up = up.getParent();
+        }
+        return null;
+    }
+
+    /** Says once a chat why its messages stay below the header, with [measured], and keeps the glass off the status bar. */
+    private int notUnder(String why, Supplier<String> measured) {
+        if (told.add(why)) {
+            HookStatus.counted(FamilyNames.GLASS_CHAT, NOT_UNDER + why);
+            Logger.printDebug(() -> "Chat glass: " + NOT_UNDER + why + " " + measured.get());
+        }
+        return 0;
+    }
+
+    /**
      * Puts each view from [list]'s parent up to [content], [content] too, in [into]. The glass draws those piece by
      * piece and the list in them whole, so what runs on above [content]'s top is in it. Drawn whole, a parent
      * cuts what it holds to its own bounds, whatever its clipChildren says, when it has a clip rectangle, an
@@ -216,36 +295,53 @@ final class ChatReach {
             retreat();
             return 0;
         }
-        if (failed || index < 0 || !header.isShown()) return 0;
+        if (failed) return 0;
+        if (index < 0 || !header.isShown()) return notUnder("header hidden", () -> "at " + index);
         View content = messagesIn(source, index);
-        if (content == null) return 0;
-        View found = content.findViewById(listId);
-        if (found == null || !found.isShown()) return 0;
+        if (content == null) return notUnder("no messages after the header", () -> GlassReach.parents(header));
+        View found = listIn(content);
+        if (found == null || !found.isShown()) {
+            return notUnder("no message list", () -> found == null ? "found" : "showing, " + GlassReach.parents(found));
+        }
         int headerTop = windowTop(header);
         int contentTop = windowTop(content);
-        if (windowTop(found) != contentTop || Math.abs(contentTop - headerTop - header.getHeight()) > 1) return 0;
+        int listTop = windowTop(found);
+        // Instagram's floating header has the list run on up under it already (#1249): nothing moves then.
+        boolean instagrams = listTop < contentTop && listTop <= headerTop + 1 && contentTop > headerTop;
+        if (!instagrams && listTop != contentTop) {
+            return notUnder("list lower than its holder", () -> listTop + " and " + contentTop + ", " + GlassReach.parents(found));
+        }
+        if (!instagrams && Math.abs(contentTop - headerTop - header.getHeight()) > 1) {
+            return notUnder("not right below the header", () -> "header " + headerTop + " and " + header.getHeight()
+                    + " tall, messages " + contentTop);
+        }
         int status = GlassReach.insets.applyAsInt(source);
         boolean belowStatus = status > 0 && headerTop == status;
         // Anywhere else, the chat is still sliding in.
-        if (!belowStatus && headerTop != 0) return 0;
-        View pull = pullable(found, content, skipped);
+        if (!instagrams && !belowStatus && headerTop != 0) {
+            return notUnder("header not at the top", () -> "header " + headerTop + ", status bar " + status);
+        }
+        View pull = instagrams ? found : pullable(found, content, skipped);
         if (pull == null) {
             failed = true;
-            Logger.printDebug(() -> "Chat glass: no view to pull the messages up by, " + GlassReach.parents(found));
-            return 0;
+            return notUnder("no view to pull up", () -> GlassReach.parents(found));
         }
-        View top = belowStatus ? frameAbove(header, status) : null;
-        int up = contentTop - (top != null ? 0 : headerTop);
+        View top = belowStatus && !instagrams ? frameAbove(header, status) : null;
+        int up = instagrams ? 0 : contentTop - (top != null ? 0 : headerTop);
         String cut = described ? "" : cuts(found, content);
-        unclipBetween(pull, content);
-        if (top != null) unclipBetween(header, top);
-        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) pull.getLayoutParams();
-        pulledMargin = params.topMargin;
-        params.topMargin -= up;
-        relay(pull, params);
+        if (!instagrams) {
+            unclipBetween(pull, content);
+            if (top != null) unclipBetween(header, top);
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) pull.getLayoutParams();
+            pulledMargin = params.topMargin;
+            params.topMargin -= up;
+            relay(pull, params);
+        }
+        theirs = instagrams;
         listPadding = found.getPaddingTop();
         listClipped = !(found instanceof ViewGroup) || ((ViewGroup) found).getClipToPadding();
-        pad(found, listPadding + up, found.getPaddingBottom());
+        lazy = lazyListId != 0 && found.getId() == lazyListId;
+        if (!instagrams && !lazy) pad(found, listPadding + up, found.getPaddingBottom());
         if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(false);
         listFaded = found.isVerticalFadingEdgeEnabled();
         if (listFaded) found.setVerticalFadingEdgeEnabled(false);
@@ -255,7 +351,7 @@ final class ChatReach {
         pulled = pull;
         by = up;
         gap = top != null ? status : 0;
-        View stretch = failedDown ? null : stretchable(found, content);
+        View stretch = failedDown || lazy ? null : stretchable(found, content);
         if (stretch != null) {
             unclipBetween(stretch, content, true);
             stretched = stretch;
@@ -266,11 +362,14 @@ final class ChatReach {
         clipToBounds(content, beneath);
         if (!described) {
             described = true;
+            HookStatus.counted(FamilyNames.GLASS_CHAT, UNDER);
             String stretching = stretch == null ? "nothing to stretch down" : "taken down " + down + " on "
                     + stretch.getClass().getSimpleName() + ", behind the navigation bar " + beneath;
             String fade = listFaded ? ", the list's own fade off" : "";
-            Logger.printDebug(() -> "Chat glass: messages pulled up " + up + " on " + pull.getClass().getSimpleName()
-                    + ", behind the status bar " + gap + ", " + stretching + ", cut short by " + cut + fade);
+            String pulling = instagrams ? "messages already under the header, " + (headerTop - listTop) + " above its top"
+                    : "messages pulled up " + up + " on " + pull.getClass().getSimpleName();
+            Logger.printDebug(() -> "Chat glass: " + pulling + ", behind the status bar " + gap + ", " + stretching
+                    + ", cut short by " + cut + fade);
         }
         return gap;
     }
@@ -346,16 +445,18 @@ final class ChatReach {
         View content = messages;
         if (pull == null || found == null || content == null || !header.isShown() || !found.isAttachedToWindow()
                 || !(pull.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return false;
+        // Instagram took its list back down below the header: the next frame looks afresh.
+        if (theirs && windowTop(found) > windowTop(header) + 1) return false;
         for (ViewGroup group : unclipped) {
             if (group.getClipChildren()) group.setClipChildren(false);
         }
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) pull.getLayoutParams();
-        if (params.topMargin != pulledMargin - by) {
+        if (!theirs && params.topMargin != pulledMargin - by) {
             pulledMargin = params.topMargin;
             params.topMargin -= by;
             relay(pull, params);
         }
-        if (found.getPaddingTop() != listPadding + by) {
+        if (!theirs && !lazy && found.getPaddingTop() != listPadding + by) {
             listPadding = found.getPaddingTop();
             pad(found, listPadding + by, found.getPaddingBottom());
         }
@@ -371,7 +472,7 @@ final class ChatReach {
         }
         clipToBounds(content, beneath);
         // Checked once, on the first layout since the pull: an animation moving the list later isn't the parent.
-        if (checked || pull.isLayoutRequested() || found.isLayoutRequested()) return true;
+        if (theirs || checked || pull.isLayoutRequested() || found.isLayoutRequested()) return true;
         ViewParent parent = pull.getParent();
         if (parent instanceof View && pull.getTop() == ((View) parent).getPaddingTop() + params.topMargin) {
             checked = true;
@@ -403,7 +504,7 @@ final class ChatReach {
         letDown();
         unclippedBelow = false;
         View pull = pulled;
-        if (pull != null && pull.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+        if (!theirs && pull != null && pull.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) pull.getLayoutParams();
             if (params.topMargin == pulledMargin - by) {
                 params.topMargin = pulledMargin;
@@ -412,7 +513,7 @@ final class ChatReach {
         }
         View found = list;
         if (found != null) {
-            if (found.getPaddingTop() == listPadding + by) pad(found, listPadding, found.getPaddingBottom());
+            if (!theirs && !lazy && found.getPaddingTop() == listPadding + by) pad(found, listPadding, found.getPaddingBottom());
             if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(listClipped);
             if (listFaded) found.setVerticalFadingEdgeEnabled(true);
         }
@@ -428,12 +529,14 @@ final class ChatReach {
         messagesClip = null;
         by = 0;
         gap = 0;
+        theirs = false;
+        lazy = false;
     }
 
     /** The view after [index] in [source] with the messages' id, showing, or null. */
     @Nullable
     private View messagesIn(ViewGroup source, int index) {
-        if (messagesId == 0 || listId == 0) return null;
+        if (messagesId == 0 || (listId == 0 && lazyListId == 0)) return null;
         for (int i = index + 1, n = source.getChildCount(); i < n; i++) {
             View child = source.getChildAt(i);
             if (child.getId() == messagesId && child.isShown()) return child;

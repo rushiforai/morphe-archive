@@ -1,0 +1,82 @@
+[
+  [
+    2500,
+    2501,
+    [
+      "    invoke-static {p0, p0, v0}, Le/e/a/PredictiveBack264;->register(Landroid/app/Activity;Ljava/lang/reflect/InvocationHandler;[Ljava/lang/Object;)[Ljava/lang/Object;\n"
+    ]
+  ],
+  [
+    4219,
+    4224,
+    [
+      "    invoke-static {v0}, Le/e/a/PredictiveBack264;->unregister([Ljava/lang/Object;)[Ljava/lang/Object;\n",
+      "    move-result-object v0\n",
+      "    iput-object v0, p0, Le/e/a/NicoliveActivity;->backRegistration267:[Ljava/lang/Object;\n"
+    ]
+  ],
+  [
+    4564,
+    4564,
+    [
+      "\n",
+      "    invoke-direct {p0}, Le/e/a/NicoliveActivity;->clearBackMotion264()V\n"
+    ]
+  ],
+  [
+    6712,
+    6712,
+    [
+      "\n",
+      "    invoke-direct {p0}, Le/e/a/NicoliveActivity;->clearBackMotion264()V\n"
+    ]
+  ],
+  [
+    8965,
+    8965,
+    [
+      "    invoke-direct {p0}, Le/e/a/NicoliveActivity;->clearBackMotion264()V\n",
+      "\n",
+      "    invoke-direct {p0}, Le/e/a/NicoliveActivity;->clearBackMotion264()V\n",
+      "\n"
+    ]
+  ],
+  [
+    9223,
+    9223,
+    [
+      "    invoke-direct {p0}, Le/e/a/NicoliveActivity;->unregisterBack275()V\n",
+      "\n"
+    ]
+  ],
+  [
+    9240,
+    9240,
+    [
+      "\n",
+      "    invoke-direct {p0}, Le/e/a/NicoliveActivity;->clearBackMotion264()V\n"
+    ]
+  ],
+  [
+    12525,
+    12525,
+    [
+      "\n",
+      ".method private clearBackMotion264()V\n",
+      "    .registers 2\n",
+      "    iget-object v0, p0, Le/e/a/NicoliveActivity;->backRegistration267:[Ljava/lang/Object;\n",
+      "    invoke-static {v0}, Le/e/a/PredictiveBack264;->clear([Ljava/lang/Object;)V\n",
+      "    return-void\n",
+      ".end method\n",
+      "\n",
+      ".method public onWindowFocusChanged(Z)V\n",
+      "    .registers 2\n",
+      "    invoke-super {p0, p1}, Landroid/app/Activity;->onWindowFocusChanged(Z)V\n",
+      "    if-nez p1, :done\n",
+      "    invoke-direct {p0}, Le/e/a/NicoliveActivity;->clearBackMotion264()V\n",
+      "    :done\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ]
+]

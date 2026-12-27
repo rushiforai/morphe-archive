@@ -42,56 +42,6 @@ export interface Shape {
   reasoning?: AskReasoning;
 }
 
-/** Where a chat completions request states the reasoning effort: `reasoning_effort`, `reasoning.effort`, or nowhere. */
-type ReasoningStyle = 'flat' | 'nested' | 'none';
-
-interface Variant {
-  withJsonMode: boolean;
-  tokenField: 'max_tokens' | 'max_completion_tokens' | null;
-  reasoningStyle: ReasoningStyle;
-}
-
-function variantId(variant: Variant): string {
-  return [
-    variant.withJsonMode ? 'json' : 'plain',
-    variant.tokenField || 'no_token',
-    variant.reasoningStyle,
-  ].join('|');
-}
-
-/**
- * The request shapes to try in turn, since OpenAI-compatible servers differ in what they accept:
- * with the reasoning effort in each of `reasoningStyles`, then without it; with JSON mode, then
- * without it; and with a token limit, under its older name, then under its newer one.
- */
-function buildOpenAICompatVariants(
-  jsonMode: boolean,
-  limited: boolean,
-  reasoningStyles: Array<'flat' | 'nested'>,
-): Array<Variant> {
-  const token = limited ? 'max_tokens' : null;
-  const jsonModes = jsonMode ? [true, false] : [false];
-  return [
-    ...reasoningStyles.map((reasoningStyle): Variant => ({
-      withJsonMode: jsonMode,
-      tokenField: token,
-      reasoningStyle,
-    })),
-    ...jsonModes.map((withJsonMode): Variant => ({
-      withJsonMode,
-      tokenField: token,
-      reasoningStyle: 'none',
-    })),
-    ...(limited
-      ? jsonModes.map((withJsonMode): Variant => ({
-          withJsonMode,
-          tokenField: 'max_completion_tokens',
-          reasoningStyle: 'none',
-        }))
-      : []),
-  ];
-}
-
 /** What an answer without a text says of itself. */
 interface Empty {
   /** The one word it gives as the reason it ended, or ''. */
@@ -178,10 +128,7 @@ export function deepSeekRequest(
       : undefined,
     shapes: only({
       maxOutputTokens: opts.maxOutputTokens ?? undefined,
-      reasoning: {
-        thinking: reasoning.thinking,
-        ...(reasoning.thinking ? { effort: reasoning.effort } : null),
-      },
+      reasoning,
     }),
     empty: ({ reason, thought }) =>
       reason === 'length'
@@ -318,22 +265,29 @@ export function openAIChatRequest(
       : /openrouter\.ai/i.test(url)
         ? ['nested', 'flat']
         : ['flat', 'nested'];
+  const token = limit == null ? undefined : 'max_tokens';
+  const shape = (
+    withJson: boolean,
+    tokenField: Ask['tokenField'],
+    style?: 'flat' | 'nested',
+  ): Shape => ({
+    id: [withJson, tokenField, style].join('|'),
+    json: withJson,
+    optional: withJson || tokenField === 'max_tokens' || !!style,
+    maxOutputTokens: tokenField && limit,
+    tokenField,
+    reasoning: style && { effort, nested: style === 'nested' },
+  });
+  const jsonModes = json ? [true, false] : [false];
   return {
     system: json ? [OPENAI_JSON_SYSTEM] : undefined,
-    shapes: buildOpenAICompatVariants(json, limit != null, styles).map((variant) => ({
-      id: variantId(variant),
-      json: variant.withJsonMode,
-      optional:
-        variant.withJsonMode ||
-        variant.tokenField === 'max_tokens' ||
-        variant.reasoningStyle !== 'none',
-      maxOutputTokens: variant.tokenField ? limit : undefined,
-      tokenField: variant.tokenField ?? undefined,
-      reasoning:
-        variant.reasoningStyle === 'none'
-          ? undefined
-          : { effort, nested: variant.reasoningStyle === 'nested' },
-    })),
+    // Servers differ in what they accept: with the effort in each style, then without it; with JSON
+    // mode, then without it; and with a token limit, under its older name, then under its newer one.
+    shapes: [
+      ...styles.map((style) => shape(json, token, style)),
+      ...jsonModes.map((withJson) => shape(withJson, token)),
+      ...(token ? jsonModes.map((withJson) => shape(withJson, 'max_completion_tokens')) : []),
+    ],
     cacheKey: ['chat', url, model, json, limit != null, effort].join('|'),
     empty: emptyOpenAI,
   };

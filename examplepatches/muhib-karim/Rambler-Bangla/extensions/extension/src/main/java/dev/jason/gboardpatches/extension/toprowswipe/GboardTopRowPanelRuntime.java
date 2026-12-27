@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.clipboard.GboardClipboardInlineSearch;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity;
@@ -125,12 +126,19 @@ public final class GboardTopRowPanelRuntime {
     }
 
     public static void start(Object service) {
-        try { ensurePanelHostInstalled(); GboardTopRowFloatingPanelRuntime.onInputViewStarted(service); }
+        try {
+            GboardClipboardInlineSearch.dismissActive();
+            ensurePanelHostInstalled();
+            GboardTopRowFloatingPanelRuntime.onInputViewStarted(service);
+        }
         catch (Throwable t) { logWarningSafely("Snippets & Scripts start hook failed", t); }
     }
 
     public static void end() {
-        try { GboardTopRowFloatingPanelRuntime.onSessionEnded(); }
+        try {
+            GboardClipboardInlineSearch.dismissActive();
+            GboardTopRowFloatingPanelRuntime.onSessionEnded();
+        }
         catch (Throwable t) { logWarningSafely("Snippets & Scripts end hook failed", t); }
     }
 

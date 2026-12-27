@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import java.io.File;
-import java.lang.reflect.Field;
 
 /** Haiagaru toolbar actions; stock icons and stored toolbar order stay untouched. */
 public final class ToolbarIcons {
@@ -18,6 +17,7 @@ public final class ToolbarIcons {
     static final String[] RESOURCES = {"haiagaru_edge_archive", "haiagaru_quick_filter", "haiagaru_mark_all_read", "haiagaru_direct_copy", "haiagaru_wacchoi_lower", "haiagaru_wacchoi_upper", "haiagaru_favorite_threads", "haiagaru_quick_filter", "haiagaru_hissi_droid_plus", "haiagaru_auto_ng_exclusions", "haiagaru_refresh_target_threads", "haiagaru_refresh_open_tabs", "haiagaru_stock_posting", "haiagaru_response_select", "haiagaru_response_notes", "haiagaru_board_url_picker", "haiagaru_direct_board", "haiagaru_direct_board_2", "haiagaru_direct_board_3", "haiagaru_direct_board_4", "haiagaru_direct_board_5", "haiagaru_direct_board_6", "haiagaru_direct_board_7", "haiagaru_direct_board_8"};
     private static final int[] ACTION_IDS = {0x7e000001, 0x7e000002, 0x7e000003, 0x7e000004, 0x7e000005, 0x7e000006, FavoriteThreads.TAB, FLOATING_FILTER, 0x7e000009, AUTO_NG_EXCLUSIONS, HomeRefreshTargets.TAB, OpenTabsRefresh.ACTION, StockChmatePosting.ACTION, MultiResponseNg.TOOLBAR, ResponseNotes.MENU, BoardUrlPicker.ACTION, DirectBoardShortcut.ACTION, DirectBoardShortcut.ACTION+1, DirectBoardShortcut.ACTION+2, DirectBoardShortcut.ACTION+3, DirectBoardShortcut.ACTION+4, DirectBoardShortcut.ACTION+5, DirectBoardShortcut.ACTION+6, DirectBoardShortcut.ACTION+7};
     private static final Bitmap[] CACHE = new Bitmap[NAMES.length];
+    private static final boolean[] CHECKED = new boolean[NAMES.length];
     private static final Bitmap[] DISPLAY_CACHE = new Bitmap[NAMES.length];
     private static final int[] DISPLAY_DENSITY = new int[NAMES.length];
     private ToolbarIcons() {}
@@ -33,18 +33,15 @@ public final class ToolbarIcons {
     static File file(Context context, int i) { return new File(context.getFilesDir(), "haiagaru-toolbar-icons/" + i + ".png"); }
     static synchronized void invalidate(int i) {
         CACHE[i] = null;
+        CHECKED[i] = false;
         DISPLAY_CACHE[i] = null;
         if (i == index(FLOATING_FILTER)) FloatingFilterButton.iconsChanged();
-    }
-    private static final class PreviewItem {
-        final int action;
-        PreviewItem(int i) { action = ACTION_IDS[i]; }
     }
     static Drawable preview(Context context, int i, int tint) {
         int id = context.getResources().getIdentifier(RESOURCES[i], "drawable", context.getPackageName());
         Drawable base = context.getResources().getDrawable(id, context.getTheme()).mutate();
         base.setTint(tint);
-        return replace(context, new PreviewItem(i), tint, base);
+        return replaceIndex(context, i, base);
     }
     static int noteResource(Context context) {
         int id=context.getResources().getIdentifier("haiagaru_response_notes","drawable",context.getPackageName());
@@ -53,37 +50,36 @@ public final class ToolbarIcons {
     static Drawable noteIcon(Context context, int tint) {
         Drawable base=context.getDrawable(noteResource(context)).mutate();
         base.setTint(tint);
-        return replace(context,new PreviewItem(index(ResponseNotes.MENU)),tint,base);
+        return replaceIndex(context,index(ResponseNotes.MENU),base);
     }
     /** Called only by the toolbar renderer, never by constructors, editors or serialization. */
     public static boolean visibleForToolbar(Object item, boolean selected) {
         return selected;
     }
-    public static Drawable replaceNative(Object item, Drawable original) {
+    public static Drawable replaceNative(int action, Drawable original) {
+        int i = index(action);
+        if (i < 0) return original;
         // Native methods reuse Context's parameter register for the returned Drawable.
         // Never read their overwritten parameter registers at a return-site hook.
         Context context = Haiagaru.applicationContextForExtension();
-        return context == null ? original : replace(context, item, 0, original);
+        return context == null ? original : replaceIndex(context, i, original);
     }
-    public static Drawable replace(Context context, Object item, int color, Drawable original) {
-        int i = -1;
+    private static Drawable replaceIndex(Context context, int i, Drawable original) {
+        if (i < 0) return original;
         try {
-            for (Field f : item.getClass().getDeclaredFields()) {
-                if (f.getType() != int.class || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-                f.setAccessible(true); int candidate = index(f.getInt(item));
-                if (candidate >= 0) { if (i >= 0) return original; i = candidate; }
-            }
-            if (i < 0) return original;
             Bitmap bitmap,display=null;
             synchronized (ToolbarIcons.class) {
                 bitmap = CACHE[i];
-                File image = file(context, i);
-                if (bitmap == null && image.isFile()) {
-                    // Files are normalized to <=256px on import. Do not decode arbitrary originals here.
-                    BitmapFactory.Options bounds = new BitmapFactory.Options(); bounds.inJustDecodeBounds = true;
-                    BitmapFactory.decodeFile(image.getPath(), bounds);
-                    if (bounds.outWidth > 0 && bounds.outWidth <= 256 && bounds.outHeight > 0 && bounds.outHeight <= 256)
-                        CACHE[i] = bitmap = BitmapFactory.decodeFile(image.getPath());
+                if (!CHECKED[i]) {
+                    CHECKED[i] = true;
+                    File image = file(context, i);
+                    if (image.isFile()) {
+                        // Files are normalized to <=256px on import.
+                        BitmapFactory.Options bounds = new BitmapFactory.Options(); bounds.inJustDecodeBounds = true;
+                        BitmapFactory.decodeFile(image.getPath(), bounds);
+                        if (bounds.outWidth > 0 && bounds.outWidth <= 256 && bounds.outHeight > 0 && bounds.outHeight <= 256)
+                            CACHE[i] = bitmap = BitmapFactory.decodeFile(image.getPath());
+                    }
                 }
                 if(bitmap!=null){
                     int size=Math.round(24*context.getResources().getDisplayMetrics().density);
@@ -107,7 +103,7 @@ public final class ToolbarIcons {
             // Native color=0 means theme foreground, not transparent. Preserve the native
             // renderer's tint, user theme overrides and enabled/disabled state by default.
             return original;
-        } catch (ReflectiveOperationException | RuntimeException error) { return original; }
+        } catch (RuntimeException error) { return original; }
     }
     static void addSettingsButton(android.widget.LinearLayout layout, android.app.Activity activity) {
         android.widget.Button button = new android.widget.Button(activity);

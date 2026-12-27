@@ -1,8 +1,7 @@
 import { and, eq, gte } from 'drizzle-orm/sql';
-import { statusOf } from '../../lib/crack-chat.ts';
+import { CHARGE_WINDOW_MS, statusOf } from '../../lib/crack-chat.ts';
 import type { Orm } from '../../lib/database.ts';
 import type { SpendingApi, StoryChat } from './api.ts';
-import { CHARGE_WINDOW_MS } from './breakdown.ts';
 import { chatRead, reply } from './schema.ts';
 
 const UNREADABLE = new Set([400, 403, 404]);
@@ -84,9 +83,6 @@ export async function readReplies(
     }
   }
   await Promise.all(Array.from({ length: PARALLEL_CHATS }, worker));
-  if (!current()) {
-    return [];
-  }
   return orm
     .select({ story: reply.story, start: reply.start, modeId: reply.modeId })
     .from(reply)

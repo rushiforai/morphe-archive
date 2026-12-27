@@ -195,21 +195,31 @@ public final class GlassTopBar {
      * off by [on], whatever the header does.
      */
     public static void glazeChat(@Nullable View header, BooleanSupplier on) {
-        glazeChat(header, 0, 0, on);
+        glazeChat(header, 0, 0, 0, on);
     }
 
     /**
      * {@link #glazeChat(View, BooleanSupplier)}, with the messages running on under the glass and up behind the
      * status bar (#684): the list with the id [list], in the view beside the header with the id [messages]. See
-     * {@link ChatReach}. Either id 0 leaves the messages where Instagram has them.
+     * {@link ChatReach}. Either id 0 leaves the messages where Instagram has them. The bar with the id [pinned],
+     * a pinned message's right below the header, stays out of the glass and shows whole (#900).
      */
-    public static void glazeChat(@Nullable View header, int messages, int list, BooleanSupplier on) {
+    public static void glazeChat(@Nullable View header, int messages, int list, int pinned, BooleanSupplier on) {
+        glazeChat(header, messages, list, 0, pinned, on);
+    }
+
+    /**
+     * {@link #glazeChat(View, int, int, int, BooleanSupplier)}, with [lazyList] the id of the Compose list some chats
+     * draw their messages in, taken when the list with the id [list] doesn't show (#1210).
+     */
+    public static void glazeChat(@Nullable View header, int messages, int list, int lazyList, int pinned,
+                                 BooleanSupplier on) {
         try {
             if (header == null || !on.getAsBoolean() || !GLAZED.add(header)) return;
             Glass glass = new Glass(header, on, FamilyNames.GLASS_CHAT, 0, false, Settings.GLASS_CHAT_TOP_BAR_OPACITY, false);
             // Below Android 12 there's no blur, so messages under the header would only be hidden.
-            if (messages != 0 && list != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                glass.chat = new ChatReach(messages, list);
+            if (messages != 0 && (list != 0 || lazyList != 0) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                glass.chat = new ChatReach(messages, list, lazyList, pinned);
             }
             listen(glass);
             HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_GLAZED);
@@ -619,7 +629,7 @@ public final class GlassTopBar {
         @Nullable private final GlassReach reach;
         /** Runs a chat's messages on under its header and behind the status bar (#684). Null elsewhere. */
         @Nullable ChatReach chat;
-        /** Whether the last frame wasn't drawn because the chat's reach had just moved something (#757). */
+        /** Whether the last frame wasn't drawn because a reach had just moved something (#757, #1106). */
         private boolean heldBack;
         /** The view holding a chat's messages while they run on under the glass, with its soft edge on it. */
         @Nullable View banded;
@@ -781,10 +791,13 @@ public final class GlassTopBar {
                 putOn();
                 // Instagram pads a chat's messages again each time the message bar changes height, so this frame
                 // was laid out without the room the reach gives them and would show them a line or more off. The
-                // reach has put it back, and the next frame lays it out, so this one isn't drawn (#757). Never two
-                // in a row, so a reach that moves something every frame still draws.
+                // reach has put it back, and the next frame lays it out, so this one isn't drawn (#757). Home's
+                // feed is moved up and back the same way as it comes and goes (#1106). Never two in a row, so a
+                // reach that moves something every frame still draws.
                 ChatReach messages = chat;
-                if (messages != null && messages.moved() && !heldBack) {
+                boolean moved = messages != null && messages.moved();
+                if (reach != null && reach.moved() && header.isShown()) moved = true;
+                if (moved && !heldBack) {
                     heldBack = true;
                     return false;
                 }
@@ -1214,7 +1227,10 @@ public final class GlassTopBar {
                 ChatReach reach = chat;
                 View list = reach == null ? null : reach.list();
                 if (list != null) ChatReach.pathTo(list, messages, leftOutMessages);
-                Throwable failed = GlassTabBar.drawLeavingOutSurfaces(recording, messages, leftOutMessages, 0);
+                // A pinned message's bar stays below the header, so the glass would only show it blurred up over its edge.
+                View pinned = reach == null ? null : reach.pinned();
+                Set<View> skipped = pinned == null ? Collections.emptySet() : Collections.singleton(pinned);
+                Throwable failed = GlassTabBar.drawLeavingOut(recording, messages, leftOutMessages, skipped);
                 if (failed != null) HookStatus.threw(family, HOOK + " view", failed);
                 messagesRecorded++;
             } finally {
@@ -1519,6 +1535,9 @@ public final class GlassTopBar {
             Rect bounds = getBounds();
             int fade = Math.min(owner.edgeFade(), bounds.height());
             if (bounds.isEmpty() || fade <= 0) return;
+            // Over a pinned message's bar the edge would only blur the bar's own top, so it ends on the header there (#900).
+            View pinned = owner.chat == null ? null : owner.chat.pinned();
+            if (pinned != null && topIn(pinned, messages) < fade) return;
             // Where the messages' top is under the header, in the header's own coordinates the backdrop is drawn in.
             int dx = Math.round(messages.getX() - owner.lastX);
             int dy = Math.round(messages.getY() - owner.lastY);
@@ -1546,6 +1565,16 @@ public final class GlassTopBar {
                 canvas.restoreToCount(layer);
             }
             draws++;
+        }
+
+        /** How far below [parent]'s top [view], somewhere in it, starts. */
+        private static float topIn(View view, View parent) {
+            float top = 0f;
+            for (View at = view; at != parent; at = (View) at.getParent()) {
+                top += at.getY();
+                if (!(at.getParent() instanceof View)) break;
+            }
+            return top;
         }
 
         @Override public void setAlpha(int alpha) { }

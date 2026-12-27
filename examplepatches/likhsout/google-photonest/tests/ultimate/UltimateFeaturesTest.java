@@ -6,11 +6,13 @@ import app.morphe.extension.shared.patches.developer.FlagSnapshotCodec;
 import app.morphe.extension.shared.patches.library.LibraryDateParser;
 import app.morphe.extension.shared.patches.network.FullSpeedSchedule;
 import app.morphe.extension.shared.patches.storage.StorageRescuePlanner;
+import app.morphe.extension.shared.patches.toolkit.AlbumSearch;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -178,6 +180,63 @@ public final class UltimateFeaturesTest {
         String settings = Files.readString(src.resolve("settings/MorpheSettingsScreen.java"));
         check(settings.indexOf("DcimFlagResync.run(") == settings.lastIndexOf("DcimFlagResync.run(") && settings.indexOf("DcimFlagResync.run(") > settings.indexOf("setDcimDecouplingEnabled(activity, c)"),
                 "DCIM resync runs only from the switch handler");
+    }
+
+    private static void testAlbumSearch() throws Exception {
+        List<String> titles = Arrays.asList("Summer Trip 2024", "Family", "summer bbq", "Übung", "Trip to Cox's Bazar", null);
+        check(AlbumSearch.matches("Summer Trip 2024", "SUMMER") && AlbumSearch.matches("Summer Trip 2024", "  trip   summer ")
+                && !AlbumSearch.matches("Summer Trip 2024", "summer family"), "album search ignores case and needs every word");
+        check(AlbumSearch.matches("Family", "") && AlbumSearch.matches("Family", null) && AlbumSearch.matches(null, " ")
+                && !AlbumSearch.matches(null, "x") && AlbumSearch.matches("Übung", "übu"), "empty query matches all; null title is safe");
+        check(AlbumSearch.order(titles, null, "").equals(Arrays.asList(0, 1, 2, 3, 4, 5)), "no query and nothing ticked keeps the list order");
+        List<Boolean> ticked = Arrays.asList(false, true, false, false, true, false);
+        check(AlbumSearch.order(titles, ticked, "").equals(Arrays.asList(1, 4, 0, 2, 3, 5)), "ticked albums are listed first");
+        check(AlbumSearch.order(titles, ticked, "trip").equals(Arrays.asList(4, 0)), "search shows only matches, ticked first");
+        check(AlbumSearch.order(titles, ticked, "zzz").isEmpty() && AlbumSearch.order(null, null, "a").isEmpty()
+                && AlbumSearch.order(titles, Arrays.asList(true), "summer").equals(Arrays.asList(0, 2)), "no match, null list and short ticked list are safe");
+
+        Path root = Paths.get("extensions/shared/library/src/main/java/app/morphe/extension/shared");
+        String dialog = new String(Files.readAllBytes(root.resolve("patches/toolkit/NativeToolkitDialog.java")), StandardCharsets.UTF_8);
+        check(dialog.contains("AlbumSearch.order(titles, ticked, query)") && dialog.contains("albums.size() >= AlbumSearch.MIN_ALBUMS_FOR_SEARCH"),
+                "Toolkit album list is searchable through AlbumSearch");
+        check(dialog.contains("public static void showForAlbum(Activity activity, String albumKey)")
+                && dialog.contains("public static void show(Activity activity) { open(activity, null); }")
+                && dialog.contains("currentCriteria.source = StorageScanner.SourceType.ALBUMS;\n            currentCriteria.albumsInclude.add(presetAlbum);"),
+                "Toolkit can open with one album ticked, and a plain open never inherits a preset");
+
+        List<String> keys = Arrays.asList("AF1QipShortKeyAAAAAAAA", "AF1QipShortKeyAAAAAAAABBBB", "abc", null, "AF1QipOtherAlbumKey99");
+        check("abc".equals(AlbumSearch.pickKey(keys, Arrays.asList("zzz", "abc")))
+                && AlbumSearch.pickKey(keys, Arrays.asList("xxabcxx")) == null, "a short album key is only matched exactly");
+        check("AF1QipShortKeyAAAAAAAABBBB".equals(AlbumSearch.pickKey(keys, Arrays.asList(null, "Collection{key=AF1QipShortKeyAAAAAAAABBBB, account=1}")))
+                && "AF1QipShortKeyAAAAAAAA".equals(AlbumSearch.pickKey(keys, Arrays.asList("Collection{key=AF1QipShortKeyAAAAAAAA}", "AF1QipShortKeyAAAAAAAA"))),
+                "the longest contained album key wins, and an exact match wins over it");
+        check(AlbumSearch.pickKey(keys, Arrays.asList("nothing here", "")) == null && AlbumSearch.pickKey(null, Arrays.asList("abc")) == null
+                && AlbumSearch.pickKey(keys, null) == null && AlbumSearch.pickKey(new ArrayList<String>(), Arrays.asList("abc")) == null,
+                "an unknown album resolves to nothing instead of a guess");
+
+        String shortcut = new String(Files.readAllBytes(root.resolve("patches/toolkit/AlbumToolkitShortcut.java")), StandardCharsets.UTF_8);
+        check(shortcut.contains("getBoolean(KEY_ENABLED, false)") && shortcut.contains("KEY_ENABLED = \"morphe_album_toolkit_shortcut\""),
+                "Toolkit button in albums is OFF by default");
+        check(shortcut.contains("if (activity == null || !ToolkitBindings.isPatchIncluded() || !isEnabled(activity)) return;")
+                && shortcut.indexOf("!isEnabled(activity)) return;") < shortcut.indexOf("new Handler("),
+                "album screen is left untouched while the Toolkit button is OFF");
+        check(shortcut.contains("\"android.support.v7.widget.Toolbar\"") && shortcut.contains("method.getReturnType() == Menu.class")
+                && shortcut.contains("if (menu.findItem(MENU_ITEM_ID) != null) return true;")
+                && shortcut.contains("if (activity.isFinishing() || !isEnabled(activity)) return;"),
+                "album shortcut sits in Photos' own top bar once, and stops when switched OFF");
+        check(shortcut.indexOf("if (viewerIsOpen(content)) {") > 0
+                && shortcut.indexOf("if (viewerIsOpen(content)) {") < shortcut.indexOf("} else if (addToTopBar(content)) {")
+                && shortcut.contains("menu.removeItem(MENU_ITEM_ID)") && shortcut.contains("} else if (!barSeen && fallback == null"),
+                "album shortcut is taken away while a single photo is open, and a hidden bar does not bring out the round button");
+        check(!shortcut.contains("java.util.function") && !shortcut.contains("List.of(") && !shortcut.contains("startService")
+                && !shortcut.contains("AlarmManager") && !shortcut.contains("registerReceiver"),
+                "album shortcut uses no API 24+ functional types and starts no background work");
+        String settings = new String(Files.readAllBytes(root.resolve("settings/MorpheSettingsScreen.java")), StandardCharsets.UTF_8);
+        check(settings.contains("AlbumToolkitShortcut.isEnabled(activity), c -> {") && settings.contains("\"OFF — Album screens are unchanged\""),
+                "Morphe Settings has the Toolkit-button-in-albums switch");
+        String patch = new String(Files.readAllBytes(Paths.get("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/flags/ToolkitBindingsPatch.kt")), StandardCharsets.UTF_8);
+        check(patch.contains("AlbumActivityOnCreateFingerprint.methodOrNull?.addInstruction("),
+                "a Photos build without the album screen keeps the Toolkit patch working");
     }
 
     private static void testBackupPendingPlanner() throws Exception {
@@ -628,6 +687,7 @@ public final class UltimateFeaturesTest {
         testTimedBoostHelpers();
         testBackupFailureParser();
         testBackupPendingPlanner();
+        testAlbumSearch();
         testDcimFlagPlanner();
         testSettingsBackupCodec();
         testFlagSnapshotCodec();

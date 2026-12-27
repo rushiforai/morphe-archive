@@ -1,10 +1,18 @@
 package app.sjshb57.patches.baidumap.taxi
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.registersUsed
 import app.sjshb57.patches.baidumap.references
 import app.sjshb57.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 @Suppress("unused")
 val hideTaxiHotPickupLabelPatch = patch(
@@ -34,5 +42,26 @@ val hideTaxiHotPickupLabelPatch = patch(
                 :keep_status_label
             """.trimIndent()
         )
+
+        val label = "附近最热上车位置"
+        val callback = classDefByStrings(label).single {
+            it.type.startsWith("Lmap/android/baidu/rentcaraar/reservation/page/ReservationHomePage\$")
+        }
+        val (method, index) = mutableClassDefBy(callback).methods.flatMap { method ->
+            method.instructionsOrNull.orEmpty().mapIndexedNotNull { index, instruction ->
+                if (instruction.getReference<StringReference>()?.string == label) method to index else null
+            }
+        }.single()
+        val instructions = checkNotNull(method.implementation).instructions
+        val register = instructions[index].registersUsed.single()
+        val call = instructions[index + 1]
+        val setter = call.getReference<MethodReference>()
+        check(call.opcode == Opcode.INVOKE_VIRTUAL &&
+            setter?.definingClass == "Lmap/android/baidu/rentcaraar/searchbox/RentcarSearchBoxCard;" &&
+            setter.returnType == "V" &&
+            setter.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+            call.registersUsed.last() == register) { "Unexpected reservation pickup label flow" }
+
+        method.replaceInstruction(index, "const-string v$register, \"\"")
     }
 }

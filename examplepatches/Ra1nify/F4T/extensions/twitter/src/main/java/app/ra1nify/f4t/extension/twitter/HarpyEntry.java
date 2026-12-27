@@ -19,6 +19,14 @@ public final class HarpyEntry {
 
     private static final String TAG = "F4THarpy";
 
+    /**
+     * Set when a stock handoff intent (explicit extra, or a share intent) is seen.
+     * The host MainActivity answers deep links by finishing itself and restarting
+     * with a fresh intent that carries neither the data nor our extra, so the
+     * restarted instance must remember it is still serving the handoff.
+     */
+    private static volatile boolean stockHandoffPending;
+
     private HarpyEntry() {
     }
 
@@ -74,11 +82,24 @@ public final class HarpyEntry {
         Intent launchIntent = activity.getIntent();
         String action = launchIntent != null ? launchIntent.getAction() : null;
         if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            stockHandoffPending = true;
+            Log.i(TAG, "stock handoff latched for share intent");
             return;
         }
         boolean handoff = launchIntent != null
                 && launchIntent.getBooleanExtra(NavIntents.EXTRA_STOCK_HANDOFF, false);
-        if (handoff) return;
+        if (handoff) {
+            stockHandoffPending = true;
+            Log.i(TAG, "stock handoff latched");
+            return;
+        }
+        if (stockHandoffPending) {
+            // The host finished the handoff instance and restarted MainActivity
+            // with a bare intent; stay on stock so the deep link can compose.
+            stockHandoffPending = false;
+            Log.i(TAG, "stock handoff restart: staying on stock UI");
+            return;
+        }
         final String deepUrl = (Intent.ACTION_VIEW.equals(action) && launchIntent != null
                 && launchIntent.getData() != null)
                 ? launchIntent.getDataString() : null;

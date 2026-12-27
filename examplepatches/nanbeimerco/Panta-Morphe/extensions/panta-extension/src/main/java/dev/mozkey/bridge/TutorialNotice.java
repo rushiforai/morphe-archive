@@ -57,7 +57,8 @@ final class TutorialNotice extends LinearLayout {
 
     private static void offer() {
         InputMethodService ims = SegmentStrip.service();
-        if (kind != NONE || ims == null || !ims.isInputViewShown()) return;
+        // The tutorial is about live conversion.
+        if (kind != NONE || ims == null || !ims.isInputViewShown() || InputMode.simple()) return;
         // The settings cannot be read, nor a screen opened, before the phone is unlocked.
         UserManager um = (UserManager) ims.getSystemService(Context.USER_SERVICE);
         KeyguardManager km = (KeyguardManager) ims.getSystemService(Context.KEYGUARD_SERVICE);

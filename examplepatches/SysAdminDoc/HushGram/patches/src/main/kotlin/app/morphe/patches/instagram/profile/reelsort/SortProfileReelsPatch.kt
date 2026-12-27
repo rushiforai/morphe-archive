@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.profile.reelsort
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -55,7 +56,7 @@ internal class ReelSortSite(val provider: String, val gate: FieldReference, val 
 private fun refuse(why: String): Nothing = throw PatchException("$REEL_SORT_PATCH: $why")
 
 /** The one instance method of Instagram's loading [string], directly or through a string pool. */
-private fun BytecodePatchContext.loading(string: String): Method {
+private fun loading(string: String): Method {
     val found = classesLoadingString(string).flatMap { it.methods }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, string) }
     return found.singleOrNull() ?: refuse("expected one method loading \"$string\", found ${found.size}")
@@ -69,10 +70,12 @@ private fun BytecodePatchContext.loading(string: String): Method {
  * answer from one lazy field whenever the tab comes up or its title is tapped. The patch passes each
  * of those reads through the extension, which says yes while the switch is on. Picking a sort is
  * still Instagram's own request with its own sort_by_views flag, and what comes back is the server's
- * answer. In the default selection with its switch off.
+ * answer. With Most viewed picked, the reels that have loaded then show by their own view counts
+ * (#1263, in [reelsSortSwitch]), and a reel opened from the tab swipes through them in that order,
+ * asking for no more ([findReelsViewer]). In the default selection with its switch off.
  */
 @Suppress("unused")
-val sortProfileReelsPatch = bytecodePatch(
+val sortProfileReelsPatch = patch(
     name = "Sort reels on profiles",
     description = "Brings back the arrow next to Reels on a profile, with Latest and Most viewed, on profiles " +
         "where Instagram took it away. Starts off. Turn it on in HushGram settings > Profiles. Meta can see this one.",
@@ -82,8 +85,27 @@ val sortProfileReelsPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.instagram())
     execute {
         requireStatusMethod("profileReelSort")
+        requireStatusMethod(LOADED_ORDER_STATUS)
+        requireStatusMethod(LOADED_SEARCH_STATUS)
+        requireStatusMethod(SAVED_SEARCH_STATUS)
         applyReelSort(findReelSort())
         enableStatus("profileReelSort")
+        // Search loaded posts (#1095) rides on the order's list hooks, so it's found before they go in.
+        val search = loadedSearch()
+        // Search in Saved (#1098) hooks Saved's grid itself. Saved's Reels ride on the two parts below.
+        val saved = savedSearch()
+        if (saved != null) {
+            saved()
+            enableStatus(SAVED_SEARCH_STATUS)
+        }
+        // Order of loaded posts on profiles (#1096) is a part of its own: a build where a grid moved goes without it.
+        if (addLoadedOrder()) {
+            enableStatus(LOADED_ORDER_STATUS)
+            if (search != null) {
+                search()
+                enableStatus(LOADED_SEARCH_STATUS)
+            }
+        }
     }
 }
 
@@ -95,7 +117,7 @@ val sortProfileReelsPatch = bytecodePatch(
  * field, a read of that field isn't unboxed where it's made (it would keep Instagram's answer), or
  * something jumps to where a hook would go.
  */
-internal fun BytecodePatchContext.findReelSort(): ReelSortSite {
+internal fun findReelSort(): ReelSortSite {
     val extension = classDefByOrNull(REEL_SORT) ?: refuse("the extension has no $REEL_SORT")
     if (extension.methods.none {
             "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == SORTABLE_HOOK &&
@@ -203,7 +225,7 @@ private fun fieldIn(code: List<Instruction>, at: Int, register: Int): FieldRefer
 }
 
 /** Only called once [findReelSort] found everything: each read's answer goes through [SORTABLE_HOOK] right after its move-result. */
-internal fun BytecodePatchContext.applyReelSort(site: ReelSortSite) {
+internal fun applyReelSort(site: ReelSortSite) {
     for ((method, reads) in site.reads.groupBy { it.method }) {
         val mutable = mutableClassDefBy(site.provider).methods.single {
             it.name == method.name && it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)

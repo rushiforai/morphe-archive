@@ -45,11 +45,12 @@ The draft, Crack's summaries, and cues are never sent.
 
 ### Which known rows a request holds
 
-A room that knows up to 120 rows sends them all. A room that knows more sends the 120 its batch is most about:
+A room that knows up to 120 rows sends them all. A room that knows more sends 120:
 
-1. **Ranked rows, best first.** The room's rows are ranked against the batch and the context turn. With semantic search off, by the words of each row's title and body. With semantic search on, by the chosen encoder alone, on the device or at the cloud pack's connection, without the composer's cutoff and limit.
-2. **What each ranked row links to directly**, right after it: the rows its roles name, such as who took part in a scene or whom a promise binds, and a promise together with its phase.
-3. **The rows the story changed last**, for the slots left.
+1. **The always-on list.** Up to 12 memories on it, then the 5 oldest relationships that neither the model nor the player decided about, whatever the batch is about. A character who left long ago is whom the list is for, and no batch would bring them up. This also fills the list of a chat that learned before it existed, a few characters a batch.
+2. **Ranked rows, best first.** The room's rows are ranked against the batch and the context turn. With semantic search off, by the words of each row's title and body. With semantic search on, by the chosen encoder alone, on the device or at the cloud pack's connection, without the composer's cutoff and limit.
+3. **What each of these rows links to directly**, right after it: the rows its roles name, such as who took part in a scene or whom a promise binds, and a promise together with its phase.
+4. **The rows the story changed last**, for the slots left.
 
 A promise and its recorded phase go together or not at all, so a request never tells a promise without whether it was kept, or a phase without its promise. A promise with no recorded phase is told alone.
 
@@ -62,11 +63,28 @@ The model returns observations per line plus a short Korean summary (one or two 
 - Links reference only nodes known at that line and of the kind the role takes.
 - A state has its value, and a promise's phase only moves forward.
 
-An observation that exactly repeats an earlier one of the answer, a state that says what is already held, and a line with an empty list of observations are all valid and store nothing.
+An observation that exactly repeats an earlier one of the answer, a state that says what is already held (for a relationship, in the same sentence), and a line with an empty list of observations are all valid and store nothing.
 
-When the model says a line establishes a known row again by its own words, the excerpt is added to the row as one more source and nothing the row says changes. A line that merely mentions the row adds nothing. A second event or an added detail is stored as new, never folded into an old row. The memory page lists every source under "근거" in the order of their messages.
+When the model says a line establishes a known row again by its own words, the excerpt is added to the row as one more source and nothing the row says changes. A line that merely mentions the row adds nothing. A second event or an added detail is stored as new, never folded into an old row; only a state and [a character who changed](#characters-who-change) are written again. The memory page lists every source under "근거" in the order of their messages.
 
 The model may report `entity`, `scene`, `promise`, `state` (`held_by`, `located_in`, `relationship`, `phase`), and `report`; `rule` stays the player's. There are no secret entries: every learned row is an ordinary entry the AI may be reminded of.
+
+### Characters who change
+
+An entity is who someone is, so a story that changes them changes it. When the model says a line changed a known entity for good, such as whom they now trust and why, the entity gets a new version with the sentence the model wrote, at most about 60 characters, that starts with their name and names the cause.
+
+- **Same memory:** its links, its place on the always-on list, and the words it is found by stay. "기억 변경 기록" shows it as "바뀜" with the former text.
+- **Deleted messages:** the new version cites the line that changed them, so deleting that message gives the former version back. A later version keeps what it repeats of an earlier change, even once the message of that change is deleted, until the next change.
+- **When Crack forgets:** the request tells the model that a character who acts as if past events never happened, without a reason in the story, has not changed. Only the model judges that.
+
+### The always-on list
+
+The same answer marks the memories that go with every message ([Recall](recall.md#the-always-on-list)). It costs no request of its own, only the tokens of its rules and marks.
+
+- **The model decides** which memories: the characters the story changed and the promises still open. It gives only what goes on or comes off. A chat that learned before the list existed gets it too, from the relationships it knows.
+- **The code checks** that the memory is known and that the player did not decide about it. A mark that fails is left out with a log entry, and the rest of the answer is stored. In agentic learning, `submit` says which were left out and why.
+- **The player's own.** What the player put on with "늘 붙이기" or took off with "목록에서 빼기" stays so. The request tells the model which those are (`list=player` and `list=removed`).
+- **One mark each.** A mark (`pinned:<memory>`) holds through every change of its memory and goes with it. Marks are part of the room's chain, so a rewind takes them back and a fork inherits them.
 
 ### Unusable answers
 

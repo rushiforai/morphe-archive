@@ -22,13 +22,13 @@ public final class SiteBoardSettingsActivity extends Activity {
     private void render(){
         ScrollView scroll=new ScrollView(this);rows=new LinearLayout(this);rows.setOrientation(LinearLayout.VERTICAL);int gap=(int)(16*getResources().getDisplayMetrics().density);rows.setPadding(gap,gap,gap,gap);scroll.addView(rows);setContentView(scroll);
         Button back=new Button(this);back.setText("掲示板設定へ戻る");back.setOnClickListener(v->finish());rows.addView(back);
-        TextView help=new TextView(this);help.setText("標準の「掲示板設定」にある「エッヂ」「オルグ板」「爆サイ」「ふたば」「あにまん」で「使用する」をオンにし、「板一覧を取得/更新」を押してください。板一覧に追加されます。これらのサイト設定は初期ONです。\nここでは認証や個別の板・スレURLの手動登録を行えます。新規スレ・画像添付は対応準備中です。");rows.addView(help);
+        TextView help=new TextView(this);help.setText("標準の「掲示板設定」にある「エッヂ」「オルグ板」「爆サイ」「ふたば」「あにまん」「たぬき（2ch2）」で「使用する」をオンにし、「板一覧を取得/更新」を押してください。板一覧に追加されます。これらのサイト設定は初期ONです。\nここでは認証や個別の板・スレURLの手動登録を行えます。たぬき（2ch2）はテキストの新規スレ作成と返信に対応しています。");rows.addView(help);
         Button add=new Button(this);add.setText("板・スレのURLを登録");add.setOnClickListener(v->add());rows.addView(add);
         Button ranking=new Button(this);ranking.setText("ふたばの勢いランキング（ふたぽ）");ranking.setOnClickListener(v->FutabaRanking.show(this));rows.addView(ranking);
         Button listLimit=new Button(this);listLimit.setText("スレ一覧の表示件数（ふたば・爆サイ／板別）");listLimit.setOnClickListener(v->selectListLimitBoard());rows.addView(listLimit);
         addBakusaiControls(this, rows);
-        Button menu=new Button(this);menu.setText("板一覧から追加");menu.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("掲示板を選択").setItems(new String[]{"爆サイ","ふたば","あにまん"},(d,n)->{
-            String kind=new String[]{"bakusai","futaba","animanch"}[n];if(n==0)new AlertDialog.Builder(this).setTitle("爆サイの地域").setItems(SiteBoardMenuProtocol.REGION_NAMES,(r,index)->loadMenu(kind,index)).setNegativeButton("キャンセル",null).show();else loadMenu(kind,0);
+        Button menu=new Button(this);menu.setText("板一覧から追加");menu.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("掲示板を選択").setItems(new String[]{"爆サイ","ふたば","あにまん","たぬき（2ch2）"},(d,n)->{
+            String kind=new String[]{"bakusai","futaba","animanch","2ch2"}[n];if(n==0)new AlertDialog.Builder(this).setTitle("爆サイの地域").setItems(SiteBoardMenuProtocol.REGION_NAMES,(r,index)->loadMenu(kind,index)).setNegativeButton("キャンセル",null).show();else loadMenu(kind,0);
         }).setNegativeButton("キャンセル",null).show());rows.addView(menu);
         Set<String> hosts=new HashSet<>();hosts.add("bakusai.com");List<String> futaba=new ArrayList<>();
         for(String key:new TreeSet<>(gateway.boards.keySet())){
@@ -68,8 +68,9 @@ public final class SiteBoardSettingsActivity extends Activity {
         threadTimeout.setChecked(gateway.prefs.getBoolean(SiteBoardGateway.EXTEND_BAKUSAI_THREAD_TIMEOUT, true));
         rows.addView(threadTimeout);
         addBakusaiHelp(activity, rows,
-                "オンにすると、スレ本文の取得でChMateが応答を待つ上限を下の欄で指定できます。"
-                + "1〜600秒で設定でき、初期値は120秒です。オフでは通常の上限を使います。初期設定はオンです。");
+                "オンにすると、スレ本文の取得処理の上限を下の欄で指定できます。"
+                + "1〜600秒で設定でき、初期値は120秒です。タイムアウト結果を返す時間もChMate側に確保します。"
+                + "オフでは通常の上限を使います。初期設定はオンです。");
 
         EditText timeout = new EditText(activity);
         timeout.setId(View.generateViewId());
@@ -92,6 +93,31 @@ public final class SiteBoardSettingsActivity extends Activity {
         addBakusaiHelp(activity, rows,
                 "オンにすると、全ページの取得を待たず、取得できたレスを元の番号順に表示します。"
                 + "プレビューにはNG判定前のレスが表示されます。取得が終わると通常のスレ表示に切り替わります。初期設定はオフです。");
+
+        addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.CACHE_BAKUSAI_THREAD_PAGES,
+                "爆サイの取得済みページを一時保存", true);
+        addBakusaiHelp(activity, rows,
+                "取得できた複数ページ目をすぐ保存し、失敗後の再取得で5分間再利用します。"
+                + "スレの最初のページは毎回取得し直します。保存容量は最大24MBです。初期設定はオンです。");
+
+        LiveSettings.Toggle notifyFetch = new LiveSettings.Toggle(activity);
+        notifyFetch.setText("爆サイのスレ本文取得を通知");
+        notifyFetch.setChecked(gateway.prefs.getBoolean(SiteBoardGateway.NOTIFY_BAKUSAI_THREAD_FETCH, true));
+        rows.addView(notifyFetch);
+        notifyFetch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked && Build.VERSION.SDK_INT >= 33
+                    && activity.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                activity.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 0x4847);
+        });
+        live.toggle(notifyFetch, SiteBoardGateway.NOTIFY_BAKUSAI_THREAD_FETCH);
+        addBakusaiHelp(activity, rows,
+                "オンにすると、取得中と取得完了または失敗を通知します。Androidの通知権限が必要です。初期設定はオンです。");
+
+        addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.BACKGROUND_BAKUSAI_THREAD_FETCH,
+                "爆サイのスレ本文取得をバックグラウンドで継続", false);
+        addBakusaiHelp(activity, rows,
+                "オンにすると、画面を離れても複数ページの取得をフォアグラウンドサービスで継続します。"
+                + "Androidが実行中の通知を表示します。取得期限は上のタイムアウト設定に従います。初期設定はオフです。");
 
         LiveSettings.Toggle pace = new LiveSettings.Toggle(activity);
         pace.setText("爆サイのスレ一覧の取得間隔を空ける");

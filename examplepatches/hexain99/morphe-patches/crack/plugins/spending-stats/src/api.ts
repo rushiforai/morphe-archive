@@ -1,7 +1,7 @@
 // What the plugin reads with Crack's API client: the account, its usage and payment history, the chat
 // modes with their prices, and its story chats with their messages.
 import type { CrackRequest } from '../../lib/crack-chat.ts';
-import { isRecord } from '../../lib/util.ts';
+import { isRecord, text as textOf } from '../../lib/util.ts';
 import type { Charge, Mode, Reply } from './breakdown.ts';
 
 /** The most rows a page of any of these lists may have. */
@@ -61,7 +61,6 @@ function cursorOf(body: unknown): string | null {
     : null;
 }
 
-const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 const numberOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
 
 function timeOf(value: unknown): number {

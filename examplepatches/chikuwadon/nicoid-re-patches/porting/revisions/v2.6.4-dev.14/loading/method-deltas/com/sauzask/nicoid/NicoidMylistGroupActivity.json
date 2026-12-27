@@ -1,0 +1,19 @@
+[
+  [
+    65,
+    65,
+    [
+      "\n",
+      "    invoke-static/range {v0 .. v0}, Le/e/a/LoadingMotion314;->nativeRole(Landroid/view/View;)V\n"
+    ]
+  ],
+  [
+    281,
+    281,
+    [
+      "\n",
+      "    invoke-static/range {p0 .. p0}, Le/e/a/LoadingMotion314;->activity(Landroid/app/Activity;)V\n",
+      "\n"
+    ]
+  ]
+]

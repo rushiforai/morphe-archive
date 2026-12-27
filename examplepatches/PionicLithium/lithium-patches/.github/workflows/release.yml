@@ -60,7 +60,7 @@ jobs:
         if: steps.release.outputs.new_release_published == 'true'
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: 'Names Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-name: 'Lithium Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
 
       - name: Verify build when no release was published

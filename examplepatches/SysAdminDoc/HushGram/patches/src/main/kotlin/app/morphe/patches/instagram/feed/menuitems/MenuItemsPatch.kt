@@ -5,11 +5,13 @@
 package app.morphe.patches.instagram.feed.menuitems
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.reel.OPTION
 import app.morphe.patches.instagram.download.reel.code
@@ -108,10 +110,10 @@ private var lateParts: List<MenuPart> = emptyList()
  * option is in the list one static (Z)List method makes, and sorts them by where the option stands
  * in that list (#1016). Download any video, Save in the post menu and Hide this account add their
  * options to that list before its returns, so the late change hands the list to the extension right
- * before each return after theirs, for Menu order. When the method moved, a warning says so and the
+ * before each return after theirs, for Menu order. When the method moved, a note says so and the
  * rest goes in.
  */
-internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
+internal fun findFeedMenuItems(): MenuPart {
     val menu = try {
         findFeedMenu()
     } catch (moved: PatchException) {
@@ -127,7 +129,7 @@ internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
     val reportOf = stub("reportOption", OBJECT)
     val shortList = menu.shortLists.singleOrNull()
     if (shortList == null) {
-        patchLog.warning(
+        patchLog.info(
             "$PATCH: expected one list of the options the short feed menu keeps, found ${menu.shortLists.size}. " +
                 "Menu order leaves that menu's rows in Instagram's order.",
         )
@@ -163,7 +165,7 @@ internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
  * rows: a public class with one LinkedList of its own, public, which the adder reads to add its row.
  * Null when no parameter is.
  */
-private fun BytecodePatchContext.reelSheet(adder: Method, parameters: List<String>): Pair<Int, FieldReference>? {
+private fun reelSheet(adder: Method, parameters: List<String>): Pair<Int, FieldReference>? {
     val read = adder.code().filter { it.opcode == Opcode.IGET_OBJECT }
         .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
     return parameters.indices.mapNotNull { index ->
@@ -183,7 +185,7 @@ private fun BytecodePatchContext.reelSheet(adder: Method, parameters: List<Strin
  * patch when there isn't exactly one adder, or it doesn't take one option. With no sheet to read, the
  * check still goes in and reel menus keep Instagram's order.
  */
-internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
+internal fun findReelMenuItems(): MenuPart {
     val adder = reelRowAdder(PATCH)
     val parameters = adder.parameterTypes.map(Any::toString)
     val options = parameters.indices.filter { parameters[it] == OPTION }
@@ -196,7 +198,7 @@ internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
     val register = 1 + parameters.take(option).sumOf { it.width() }
     val sheet = reelSheet(adder, parameters)
     if (sheet == null) {
-        patchLog.warning(
+        patchLog.info(
             "$PATCH: none of ${adder.where()}'s parameters is a reel menu's sheet with one list of rows the extension " +
                 "can read. Menu order goes in leaving the rows of reel menus in Instagram's order.",
         )
@@ -229,7 +231,7 @@ internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
             """
             done = "invoke-static { }, $REEL_ROW_ADDED"
         }
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 $told
@@ -251,7 +253,7 @@ internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
  * builder tells the extension its menu first and hands its labels through it before each return.
  * Throws naming the patch when the icon method moved or the extension can't call it.
  */
-internal fun BytecodePatchContext.findStoryMenuItems(): MenuPart {
+internal fun findStoryMenuItems(): MenuPart {
     val helpers = mutableListOf<ClassDef>()
     classDefForEach { if (it.originalName() == HELPER_NAME) helpers += it }
     val helper = helpers.singleOrNull() ?: refuse(
@@ -334,7 +336,7 @@ private fun resultAfter(code: List<Instruction>, at: Int): Int? =
  * The String field of a row the key in register [key] goes into, after [at]: put there by the
  * builder itself, or (from 457) handed to the row's constructor, which puts it there.
  */
-private fun BytecodePatchContext.rowKeyField(code: List<Instruction>, at: Int, key: Int): FieldReference? {
+private fun rowKeyField(code: List<Instruction>, at: Int, key: Int): FieldReference? {
     for (index in at + 1 until code.size) {
         val instruction = code[index]
         val reference = (instruction as? ReferenceInstruction)?.reference
@@ -372,7 +374,7 @@ private fun BytecodePatchContext.rowKeyField(code: List<Instruction>, at: Int, k
  * 386614099, 0Ecv.A06 on 386614098, 0Ddw.A06 on 386614100), and the two methods of its class that
  * call it, one for each way a reel's menu opens, put it in the array.
  */
-private fun BytecodePatchContext.editsRowsIn(method: Method): EditsRows? {
+private fun editsRowsIn(method: Method): EditsRows? {
     val code = method.code()
     val at = code.indices.firstOrNull { stringLoadedAt(code, it) == EDITS_KEY } ?: return null
     val key = when (code[at].opcode) {
@@ -424,7 +426,7 @@ private fun rowsHandedOn(code: List<Instruction>, field: FieldReference): EditsR
  * key stub reads a row's key off the row's own field. Throws naming the patch when there isn't
  * exactly one adder, or the extension can't read a row's key.
  */
-internal fun BytecodePatchContext.findEditsMenuItems(): MenuPart {
+internal fun findEditsMenuItems(): MenuPart {
     val loaders = classesLoadingString(EDITS_KEY).flatMap { it.methods }.filter { loadsString(it, EDITS_KEY) }
     if (loaders.isEmpty()) refuse("nothing loads $EDITS_KEY, the key of a reel's Remix and sequence row")
     val found = loaders.mapNotNull { editsRowsIn(it) }.distinctBy { it.adder.toString() }
@@ -480,18 +482,18 @@ private fun Instruction.isLabelCheck(): Boolean {
 }
 
 /** The extension's static stub [name], which the patch writes the body of. */
-private fun BytecodePatchContext.stub(name: String, returns: String, vararg parameters: String) =
+private fun stub(name: String, returns: String, vararg parameters: String) =
     mutableClassDefBy(MENU_ITEMS).methods.singleOrNull {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == returns &&
             it.parameterTypes.map(Any::toString) == parameters.toList()
     } ?: refuse("$MENU_ITEMS has no static $returns $name(${parameters.joinToString()})")
 
 /**
- * Every menu part found, each one that moved left out with a warning, so the other menus still get
+ * Every menu part found, each one that moved left out with a note, so the other menus still get
  * their items left out. Throws when none was found, with each one's reason. Nothing is changed here.
  */
-internal fun BytecodePatchContext.findMenuItems(): List<MenuPart> {
-    val finders = listOf<Pair<String, BytecodePatchContext.() -> MenuPart>>(
+internal fun findMenuItems(): List<MenuPart> {
+    val finders = listOf<Pair<String, () -> MenuPart>>(
         "feed posts" to { findFeedMenuItems() },
         "reels" to { findReelMenuItems() },
         "stories" to { findStoryMenuItems() },
@@ -508,7 +510,7 @@ internal fun BytecodePatchContext.findMenuItems(): List<MenuPart> {
     }
     if (parts.isEmpty()) throw PatchException("$PATCH: found none of the menus. ${refusals.joinToString(" ") { it.second }}")
     for ((menu, reason) in refusals) {
-        patchLog.warning("$reason. $PATCH goes in leaving the menu on $menu as Instagram builds it.")
+        patchLog.info("$reason. $PATCH goes in leaving the menu on $menu as Instagram builds it.")
     }
     return parts
 }
@@ -532,7 +534,7 @@ internal fun BytecodePatchContext.findMenuItems(): List<MenuPart> {
  * Instagram leaves it out. Off to start; when any of them moved, the rest goes in without it.
  */
 @Suppress("unused")
-val menuItemsPatch = bytecodePatch(
+val menuItemsPatch = patch(
     name = "Three-dot menu items",
     description = "Lets you leave Report, Mute and other items out of the menus behind the three dots on posts, reels " +
         "and stories. Every item shows until you untick it in HushGram settings > Feed. A switch there also adds " +

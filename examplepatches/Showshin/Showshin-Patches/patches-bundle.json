@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T17:09:00",
-  "description": "Showshin's Patches 1.20.0 — Chess Studio Bento UI redesign, inline Benchmark/Network cards, auto-log bug reports, clean Chessigma & archived boards, 100% 10-language parity, Lichess mid-analysis retry fix (#1), and IPv4 TLS/SNI fix (30 patches for Chess.com 4.10.40+).",
-  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.20.0/patches-1.20.0.mpp",
+  "created_at": "2026-12-27T09:02:00",
+  "description": "Showshin's Patches 1.21.1 — All-square coordinates (a1–h8 bottom-left overlay, off by default, live toggle, 10 languages), native Arrows & Clear buttons restored in Play Bots & Play Coach bottom bars on Chess.com 4.10.40+, and instant v1 board-flip redraw for coordinates and arrows (31 patches for Chess.com 4.10.40+).",
+  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.21.1/patches-1.21.1.mpp",
   "signature_download_url": "",
-  "version": "1.20.0"
+  "version": "1.21.1"
 }

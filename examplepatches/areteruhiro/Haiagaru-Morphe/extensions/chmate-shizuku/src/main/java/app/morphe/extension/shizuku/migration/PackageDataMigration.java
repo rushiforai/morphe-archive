@@ -40,19 +40,6 @@ public final class PackageDataMigration {
 
     public static void addControl(Activity activity, LinearLayout layout) {
 
-        TextView description = new TextView(activity);
-        description.setText(text(
-                "chmate本来のバックアップ/復元を推奨しています。",
-                "Using ChMate's built-in backup/restore is recommended."
-        ));
-        description.setTextSize(13);
-        LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        descriptionParams.topMargin = dp(activity, 20);
-        layout.addView(description, descriptionParams);
-
         Button button = new Button(activity);
         button.setAllCaps(false);
         resetButton(button);

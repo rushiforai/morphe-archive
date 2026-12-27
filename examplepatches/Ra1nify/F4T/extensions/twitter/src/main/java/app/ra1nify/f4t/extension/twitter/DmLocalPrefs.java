@@ -77,6 +77,12 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_PINNED_CONVS).contains(convId);
     }
 
+    /** Copied pinned-conversation set; read once per list pass instead of per item. */
+    static Set<String> pinnedConversationIdsSnapshot(Context ctx) {
+        if (ctx == null) return new HashSet<String>();
+        return readSet(ctx, KEY_PINNED_CONVS);
+    }
+
     static boolean toggleConversationPinned(Context ctx, String convId) {
         if (ctx == null || !validId(convId)) return false;
         Set<String> set = readSet(ctx, KEY_PINNED_CONVS);
@@ -95,6 +101,12 @@ final class DmLocalPrefs {
     static boolean isConversationMuted(Context ctx, String convId) {
         if (ctx == null || !validId(convId)) return false;
         return readSet(ctx, KEY_MUTED_CONVS).contains(convId);
+    }
+
+    /** Copied muted-conversation set; read once per list pass instead of per item. */
+    static Set<String> mutedConversationIdsSnapshot(Context ctx) {
+        if (ctx == null) return new HashSet<String>();
+        return readSet(ctx, KEY_MUTED_CONVS);
     }
 
     static boolean toggleConversationMuted(Context ctx, String convId) {
@@ -119,6 +131,12 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_ACCEPTED_REQS).contains(convId);
     }
 
+    /** Copied accepted-request set; read once per list pass instead of per item. */
+    static Set<String> acceptedRequestIdsSnapshot(Context ctx) {
+        if (ctx == null) return new HashSet<String>();
+        return readSet(ctx, KEY_ACCEPTED_REQS);
+    }
+
     static void markRequestAccepted(Context ctx, String convId) {
         if (ctx == null || !validId(convId)) return;
         Set<String> set = readSet(ctx, KEY_ACCEPTED_REQS);
@@ -129,6 +147,12 @@ final class DmLocalPrefs {
     static boolean isRequestBlocked(Context ctx, String convId) {
         if (ctx == null || !validId(convId)) return false;
         return readSet(ctx, KEY_BLOCKED_REQS).contains(convId);
+    }
+
+    /** Copied blocked-request set; read once per list pass instead of per item. */
+    static Set<String> blockedRequestIdsSnapshot(Context ctx) {
+        if (ctx == null) return new HashSet<String>();
+        return readSet(ctx, KEY_BLOCKED_REQS);
     }
 
     static void markRequestBlocked(Context ctx, String convId) {
@@ -152,6 +176,12 @@ final class DmLocalPrefs {
         return readSet(ctx, KEY_PINNED_MSGS_PREFIX + convId).contains(msgId);
     }
 
+    /** Copied pinned-message set for one conversation; read once per list pass. */
+    static Set<String> pinnedMessageIdsSnapshot(Context ctx, String convId) {
+        if (ctx == null || !validId(convId)) return new HashSet<String>();
+        return readSet(ctx, KEY_PINNED_MSGS_PREFIX + convId);
+    }
+
     static boolean toggleMessagePinned(Context ctx, String convId, String msgId) {
         if (ctx == null || !validId(convId) || !validId(msgId)) return false;
         String key = KEY_PINNED_MSGS_PREFIX + convId;
@@ -171,6 +201,12 @@ final class DmLocalPrefs {
     static boolean isMessageDeleted(Context ctx, String convId, String msgId) {
         if (ctx == null || !validId(convId) || !validId(msgId)) return false;
         return readSet(ctx, KEY_DELETED_MSGS_PREFIX + convId).contains(msgId);
+    }
+
+    /** Copied deleted-message set for one conversation; read once per list pass. */
+    static Set<String> deletedMessageIdsSnapshot(Context ctx, String convId) {
+        if (ctx == null || !validId(convId)) return new HashSet<String>();
+        return readSet(ctx, KEY_DELETED_MSGS_PREFIX + convId);
     }
 
     static void markMessageDeleted(Context ctx, String convId, String msgId) {

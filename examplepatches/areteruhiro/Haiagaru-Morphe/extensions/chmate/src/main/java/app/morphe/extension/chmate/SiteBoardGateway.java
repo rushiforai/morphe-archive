@@ -24,6 +24,9 @@ public final class SiteBoardGateway {
     static final String BAKUSAI_THREAD_TIMEOUT_SECONDS = "bakusaiThreadTimeoutSeconds";
     static final int MAX_BAKUSAI_THREAD_TIMEOUT_SECONDS = 600;
     static final String BAKUSAI_PARTIAL_PREVIEW = "bakusaiPartialResponsePreview";
+    static final String CACHE_BAKUSAI_THREAD_PAGES = "cacheBakusaiThreadPages";
+    static final String NOTIFY_BAKUSAI_THREAD_FETCH = "notifyBakusaiThreadFetch";
+    static final String BACKGROUND_BAKUSAI_THREAD_FETCH = "backgroundBakusaiThreadFetch";
     static final String PACE_BAKUSAI_LIST = "paceBakusaiList";
     static final boolean BAKUSAI_LIST_PACING_DEFAULT = false;
     static final String BAKUSAI_LIST_INTERVAL = "bakusaiListIntervalMs";
@@ -43,7 +46,7 @@ public final class SiteBoardGateway {
                 prefs.getInt(BAKUSAI_THREAD_TIMEOUT_SECONDS, BAKUSAI_READ_TIMEOUT_MS / 1000)));
     }
     static boolean backupSetting(String key){
-        return "enabled".equals(key)||"boards".equals(key)||BLOCK_BAKUSAI_COOKIES.equals(key)||EXTEND_BAKUSAI_LIST_TIMEOUT.equals(key)||EXTEND_BAKUSAI_THREAD_TIMEOUT.equals(key)||BAKUSAI_THREAD_TIMEOUT_SECONDS.equals(key)||BAKUSAI_PARTIAL_PREVIEW.equals(key)||PACE_BAKUSAI_LIST.equals(key)||BAKUSAI_LIST_INTERVAL.equals(key)||key.startsWith("boardEnabled:")||key.startsWith("listLimit:")||key.startsWith("cookies:")
+        return "enabled".equals(key)||"boards".equals(key)||BLOCK_BAKUSAI_COOKIES.equals(key)||EXTEND_BAKUSAI_LIST_TIMEOUT.equals(key)||EXTEND_BAKUSAI_THREAD_TIMEOUT.equals(key)||BAKUSAI_THREAD_TIMEOUT_SECONDS.equals(key)||BAKUSAI_PARTIAL_PREVIEW.equals(key)||CACHE_BAKUSAI_THREAD_PAGES.equals(key)||NOTIFY_BAKUSAI_THREAD_FETCH.equals(key)||BACKGROUND_BAKUSAI_THREAD_FETCH.equals(key)||PACE_BAKUSAI_LIST.equals(key)||BAKUSAI_LIST_INTERVAL.equals(key)||key.startsWith("boardEnabled:")||key.startsWith("listLimit:")||key.startsWith("cookies:")
             ||key.startsWith("bbs.haiagaru_")&&key.endsWith(".enable");
     }
     static final String KEY_PATTERN="h(?:[bfat])?[a-f0-9]{32}";
@@ -60,13 +63,14 @@ public final class SiteBoardGateway {
         private static final Pattern MEDIA_PATH=Pattern.compile("/m/("+KEY_PATTERN+")/((?:arc/)?img)/([1-9][0-9]{0,11})/([1-9][0-9]{0,11})\\.jpg");
         private static final Pattern STORED_MEDIA=Pattern.compile("/m/([a-f0-9]{64})\\.jpg");
         private static final Pattern BOARD_ROUTE=Pattern.compile("/("+KEY_PATTERN+")/(subject\\.txt|SETTING\\.TXT|dat/([0-9]{1,12})\\.dat)");
-        private static final Pattern MENU_CATALOGUE=Pattern.compile("/haiagaru-menu-(edge|bakusai|futaba|animanch|tanuki)/");
+        private static final Pattern MENU_CATALOGUE=Pattern.compile("/haiagaru-menu-(edge|bakusai|futaba|animanch|tanuki|2ch2)/");
         private static final Pattern QUOTE_REFERENCE=Pattern.compile(">>[1-9][0-9]{0,5}");
     }
     private static volatile SiteBoardGateway instance;
     private static FutureTask<SavedBoards> boardPreload;
     static final int BAKUSAI_READ_INTERVAL_MS = 2500;
     static final int BAKUSAI_READ_TIMEOUT_MS = 120_000;
+    private static final int BAKUSAI_THREAD_RESPONSE_GRACE_MS = 30_000;
     private static final int DEFAULT_UPSTREAM_READ_TIMEOUT_MS = 15_000;
     private static final int EXTENDED_BAKUSAI_UPSTREAM_READ_TIMEOUT_MS = 30_000;
     private static final long BAKUSAI_PAGINATION_BUDGET_MS = 90_000;
@@ -782,18 +786,24 @@ public final class SiteBoardGateway {
                             sourceBoard.threadUrl(id), prefs.getBoolean(EXTEND_BAKUSAI_THREAD_TIMEOUT, true)
                                     ? configuredBakusaiThreadTimeoutSeconds() * 1000 : 0)) {
                         progress.start();
-                        String html = page(sourceBoard.threadUrl(id), progress);
-                        if (newsBoard(key)) {
-                            sourceBoard = BakusaiNews.canonical(sourceBoard.threadUrl(id), id, html);
-                            saveNews(id, sourceBoard.threadUrl(id));
-                            prefs.edit().putInt("yamiCount:" + id, SiteBoardProtocol.bakusaiCount(Jsoup.parse(html)) + 1).apply();
+                        try {
+                            String html = page(sourceBoard.threadUrl(id), progress);
+                            if (newsBoard(key)) {
+                                sourceBoard = BakusaiNews.canonical(sourceBoard.threadUrl(id), id, html);
+                                saveNews(id, sourceBoard.threadUrl(id));
+                                prefs.edit().putInt("yamiCount:" + id, SiteBoardProtocol.bakusaiCount(Jsoup.parse(html)) + 1).apply();
+                            }
+                            java.util.function.Consumer<List<SiteBoardProtocol.Entry>> preview =
+                                    prefs.getBoolean(BAKUSAI_PARTIAL_PREVIEW, false) ? progress::publish : null;
+                            page = thread(sourceBoard, id, html, progress, preview);
+                            progress.completed(page.entries.size());
+                        } catch (IOException | RuntimeException failure) {
+                            progress.failed();
+                            throw failure;
                         }
-                        java.util.function.Consumer<List<SiteBoardProtocol.Entry>> preview =
-                                prefs.getBoolean(BAKUSAI_PARTIAL_PREVIEW, false) ? progress::publish : null;
-                        page = thread(sourceBoard, id, html, progress, preview);
                     }
                 } else {
-                    String html = page(sourceBoard.replyFormUrl(id));
+                    String html = page(sourceBoard.kind.equals("2ch2")?sourceBoard.dataUrl(id):sourceBoard.replyFormUrl(id));
                     if (board.kind.equals("animanch")) rememberAnimanchPage(id, html);
                     page = thread(sourceBoard, id, html);
                 }
@@ -819,7 +829,7 @@ public final class SiteBoardGateway {
     }
     private byte[] subject(String key, SiteBoardProtocol.Board board, BakusaiReadProgress progress) throws IOException {
         if (progress != null) return bakusaiSubject(key, board, progress);
-        String listing = page(board.indexUrl());
+        String listing = page(board.kind.equals("2ch2")?board.url+"subject.txt":board.indexUrl());
         List<SiteBoardProtocol.Topic> topics;
         if ("futaba".equals(board.kind)) {
             topics = FutabaCatalogue.topics(board, listing, url -> {
@@ -852,7 +862,25 @@ public final class SiteBoardGateway {
                 return SiteNativeData.subject(newsTopics(), true);
             }
             prefs.edit().remove("yamiBoard:" + key).apply();
-            snapshot = BakusaiCatalogue.read(board, listing, read.previous, listLimit(key));
+            int limit = listLimit(key);
+            snapshot = BakusaiCatalogue.read(board, listing, read.previous, limit);
+            // A catalogue page commonly contains only 30 threads. Fetch the remaining
+            // pages here so loading does not depend on a particular list's scroll callbacks.
+            Set<String> visited = new HashSet<>();
+            visited.add(url);
+            while (snapshot.next != null && snapshot.topics.size() < limit && visited.add(snapshot.next)) {
+                if (!boardEnabled(key)) break;
+                progress.remaining((limit - snapshot.topics.size() + 29) / 30);
+                try {
+                    Document next = Jsoup.parse(page(snapshot.next, progress), board.indexUrl());
+                    snapshot = BakusaiCatalogue.read(board, next, snapshot, limit);
+                } catch (IOException unavailable) {
+                    // Preserve the pages already obtained and allow a later retry.
+                    progress.listFailed();
+                    break;
+                }
+            }
+            progress.remaining(0);
             SiteThreadMetadata.listing(Haiagaru.applicationContextForExtension(), this, key, snapshot.topics);
             return SiteNativeData.subject(snapshot.topics);
         } catch (IOException unavailable) {
@@ -910,8 +938,13 @@ public final class SiteBoardGateway {
             return gateway.prefs.getBoolean(EXTEND_BAKUSAI_LIST_TIMEOUT, false)
                     ? Math.max(original, BAKUSAI_READ_TIMEOUT_MS) : 0;
         }
-        return gateway.prefs.getBoolean(EXTEND_BAKUSAI_THREAD_TIMEOUT, true)
-                ? gateway.configuredBakusaiThreadTimeoutSeconds() * 1000 : 0;
+        if (!gateway.prefs.getBoolean(EXTEND_BAKUSAI_THREAD_TIMEOUT, true)) return 0;
+        // The local DAT handler has its own acquisition deadline. Let ChMate's socket
+        // remain open briefly after that deadline so the handler can return its timeout
+        // response instead of ChMate racing it with a generic slow-server error.
+        long timeout = gateway.configuredBakusaiThreadTimeoutSeconds() * 1000L
+                + BAKUSAI_THREAD_RESPONSE_GRACE_MS;
+        return (int) Math.min(Integer.MAX_VALUE, timeout);
     }
 
     private String page(String url)throws IOException{
@@ -946,7 +979,7 @@ public final class SiteBoardGateway {
     long creationTime(String key,String id)throws IOException{SiteBoardProtocol.Board board=boards.get(key);if(board==null||!boardEnabled(key))throw new IOException("使用しない板です");
         if (TanukiProtocol.KIND.equals(board.kind)) return TanukiProtocol.creationTime(id, System.currentTimeMillis() / 1000);
         if(isRanking(board)){String url=rankingSource(id);if(url==null)throw new IOException("スレ一覧を更新してください");board=SiteBoardProtocol.address(url);id=board.thread;}
-        board=newsSource(key,id,board);return SiteThreadDates.opening(board,id,page(board.threadUrl(id)));}
+        board=newsSource(key,id,board);return SiteThreadDates.opening(board,id,page(board.dataUrl(id)));}
     boolean tanukiBoard(String key) {
         SiteBoardProtocol.Board board = boards.get(key);
         return board != null && TanukiProtocol.KIND.equals(board.kind);
@@ -1051,15 +1084,30 @@ public final class SiteBoardGateway {
         long budget = BAKUSAI_PAGINATION_BUDGET_MS;
         if (prefs.getBoolean(EXTEND_BAKUSAI_THREAD_TIMEOUT, true)) {
             long timeout = configuredBakusaiThreadTimeoutSeconds() * 1000L;
-            // Reserve part of the read window for the last upstream page.
-            budget = timeout - Math.min(timeout / 4, EXTENDED_BAKUSAI_UPSTREAM_READ_TIMEOUT_MS);
+            // The progress deadline starts before the first page is fetched. Keep every
+            // subsequent page inside that same end-to-end window instead of giving the
+            // pagination pass a fresh timeout.
+            budget = progress == null ? timeout : progress.remainingTimeoutMillis();
         }
         long deadline = android.os.SystemClock.elapsedRealtime() + budget;
+        Context app = Haiagaru.applicationContextForExtension();
+        final BakusaiThreadPageCache pageCache = app != null
+                && prefs.getBoolean(CACHE_BAKUSAI_THREAD_PAGES, true)
+                ? new BakusaiThreadPageCache(app) : null;
         return BakusaiPagination.thread(board,id,html,url->{
             if (!boardEnabled(board)) throw new IOException("使用しない板です");
             if (android.os.SystemClock.elapsedRealtime() >= deadline)
                 throw new SocketTimeoutException("爆サイの過去ページ取得に時間がかかっています");
-            return page(url, progress);
+            if (pageCache != null) {
+                String cached = pageCache.read(url, board, id);
+                if (cached != null) {
+                    if (progress != null) progress.cachedPage();
+                    return cached;
+                }
+            }
+            String fetched = page(url, progress);
+            if (pageCache != null) pageCache.write(url, fetched, board, id);
+            return fetched;
         }, progress == null ? pages -> {} : progress::remaining, preview);
     }
     static final class AnimanchAction {
@@ -1199,7 +1247,7 @@ public final class SiteBoardGateway {
     }
 
     List<SiteBoardMenuProtocol.Choice> menu(String kind,int region)throws IOException{
-        if(kind.equals("edge")||kind.equals(TanukiProtocol.KIND))return SiteBoardMenuProtocol.parse(kind,"");
+        if(kind.equals("edge")||kind.equals(TanukiProtocol.KIND)||kind.equals("2ch2"))return SiteBoardMenuProtocol.parse(kind,"");
         return SiteBoardMenuProtocol.parse(kind,page(SiteBoardMenuProtocol.source(kind,region)));
     }
     private String directCatalogue(List<SiteBoardMenuProtocol.Choice> entries)throws IOException{
@@ -1240,7 +1288,7 @@ public final class SiteBoardGateway {
         try{
             String source=creating?board.kind.equals("bakusai")?"https://bakusai.com/thr_tc0/"+board.path+"tp=1/":board.kind.equals("futaba")?board.url+"futaba.htm":board.url:board.replyFormUrl(id);
             String html;
-            try{html=page(source);}
+            try{html=board.kind.equals("2ch2")?"":page(source);}
             catch(IOException unavailable){
                 if(!TanukiProtocol.KIND.equals(board.kind))throw unavailable;
                 postError(client,"雑談たぬきの投稿フォームを取得できませんでした。本文は送信していません。"+readFailure(unavailable));return;
@@ -1250,7 +1298,8 @@ public final class SiteBoardGateway {
             String name=form.getOrDefault("FROM",""),email=form.getOrDefault("mail",""),password=prefs.getString("password:"+board.url,"");
             SitePostProtocol.Plan plan;
             try{
-                if(creating)plan=SitePostProtocol.create(board,html,form.getOrDefault("subject",""),name,email,body,password,image);
+                if(board.kind.equals("2ch2"))plan=SitePostProtocol.twoch2(board,form,creating?null:id,image);
+                else if(creating)plan=SitePostProtocol.create(board,html,form.getOrDefault("subject",""),name,email,body,password,image);
                 else{
                     // Validate the current form before fetching older pages for quote translation.
                     SitePostProtocol.Plan reply=SitePostProtocol.reply(board,id,html,name,email,body,password);
@@ -1412,7 +1461,13 @@ public final class SiteBoardGateway {
                     int readTimeout = extend ? EXTENDED_BAKUSAI_UPSTREAM_READ_TIMEOUT_MS
                             : DEFAULT_UPSTREAM_READ_TIMEOUT_MS;
                     if (extend && !listing) {
-                        readTimeout = Math.min(readTimeout, configuredBakusaiThreadTimeoutSeconds() * 1000);
+                        long remaining = progress == null
+                                ? configuredBakusaiThreadTimeoutSeconds() * 1000L
+                                : progress.remainingTimeoutMillis();
+                        if (remaining <= 0) {
+                            throw new SocketTimeoutException("爆サイのスレ本文の取得がタイムアウトしました");
+                        }
+                        readTimeout = (int) Math.min(Integer.MAX_VALUE, remaining);
                     }
                     Response response;
                     try {
@@ -1431,7 +1486,7 @@ public final class SiteBoardGateway {
         @Override public Response post(SitePostProtocol.Plan plan,String target)throws IOException{
             String boundary="Haiagaru-"+UUID.randomUUID().toString();byte[] body=SitePostProtocol.encoded(plan,boundary);
             boolean tanuki=TanukiProtocol.allowedOrigin(URI.create(target));
-            String charset=tanuki?plan.charset:"UTF-8";
+            String charset=plan.charset;
             return request(target,body,plan.multipart?"multipart/form-data; boundary="+boundary:"application/x-www-form-urlencoded; charset="+charset,plan.referer);
         }
         private Response request(String address,byte[] body,String contentType,String referer)throws IOException{
@@ -1447,11 +1502,14 @@ public final class SiteBoardGateway {
                 SiteBoardProtocol.Board opening,String id,int readTimeoutMs)throws IOException{
             URI uri=URI.create(address);String host=uri.getHost();boolean boardMenu="bbs-menu.pages.dev".equals(host)&&body==null&&uri.getRawQuery()==null&&(uri.getPath().matches("/bakusai_bbsmenu/[a-z]+_bbsmenu\\.json")||uri.getPath().equals("/animanch_bbsmenu/bbsmenu.json"));
             boolean tanuki=TanukiProtocol.allowedOrigin(uri)&&TanukiProtocol.requestPath(uri,body!=null);
-            if(!"https".equals(uri.getScheme())||uri.getPort()!=-1||uri.getUserInfo()!=null||!(tanuki||boardMenu||SiteBoardProtocol.FUTABA_RANKING.equals(address)||"bakusai.com".equals(host)||"img2.bakusai.com".equals(host)||"bbs.animanch.com".equals(host)||host!=null&&host.matches("[a-z0-9-]+\\.2chan\\.net")))throw new IOException("未対応の接続先です");
+            String path=uri.getRawPath();
+            boolean twoch2=("v.2ch2.net".equals(host)||"b.2ch2.net".equals(host))&&path!=null&&
+                    (path.matches("/(?:nohara|zatsudan)/(?:|subject\\.txt|dat/[1-9][0-9]{0,11}\\.dat)")||path.matches("/test/read\\.cgi/(?:nohara|zatsudan)/[1-9][0-9]{0,11}/(?:i|[0-9ln,-]*)?")||path.equals("/test/bbs.cgi"));
+            if(!"https".equals(uri.getScheme())||uri.getPort()!=-1||uri.getUserInfo()!=null||!(tanuki||twoch2||boardMenu||SiteBoardProtocol.FUTABA_RANKING.equals(address)||"bakusai.com".equals(host)||"img2.bakusai.com".equals(host)||"bbs.animanch.com".equals(host)||host!=null&&host.matches("[a-z0-9-]+\\.2chan\\.net")))throw new IOException("未対応の接続先です");
             HttpURLConnection c=(HttpURLConnection)uri.toURL().openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(readTimeoutMs);
             boolean blockCookies=SiteAuthenticationPolicy.blockCookies(host,prefs.getBoolean(BLOCK_BAKUSAI_COOKIES,false));
             boolean useCookies=!tanuki&&!blockCookies&&prefs.getBoolean("cookies:"+host,false);
-            boolean useSessionCookies=!blockCookies&&(tanuki||host.endsWith(".2chan.net")||host.equals("bakusai.com"));
+            boolean useSessionCookies=!blockCookies&&(tanuki||host.endsWith(".2chan.net")||host.endsWith(".2ch2.net")||host.equals("bakusai.com"));
             String ua = tanuki ? ViewingUserAgent.nativeBoardAgent(Haiagaru.applicationContextForExtension())
                     : overrideUa != null ? overrideUa : SiteAuthenticationPolicy.userAgent(host, useCookies,
                             prefs.getString("browserUa", System.getProperty("http.agent", "Haiagaru")));

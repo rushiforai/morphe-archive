@@ -1,0 +1,68 @@
+points.csv
+科技執法設置地點，2026-12-25 取自下列政府開放資料，由 patch/tools/tech_enforcement.py 整理：
+統一欄位、換算方向、合併同一地點，略去無座標、只取締停車及固定桿中只測速的項目。
+授權：各資料依政府資料開放授權條款（Open Government Data License）第1版進行公眾釋出，
+使用者於遵守本條款各項規定之前提下，得利用之。https://data.gov.tw/license
+
+Technology enforcement points in Taiwan, a modified compilation of the datasets below as of the date above.
+Each is made available under the Open Government Data License, version 1.0 (https://data.gov.tw/en/license).
+The agencies do not endorse this app.
+
+內政部警政署國道公路警察局 | 國道公路警察局交流道區重點違規錄影地點 | 更新 2026-12-07 | https://data.gov.tw/dataset/100855
+內政部警政署國道公路警察局 | 國道公路警察局闖紅燈照相地點 | 更新 2026-12-16 | https://data.gov.tw/dataset/100856
+臺北市政府警察局交通警察大隊 | 臺北市智慧管理科技執法設備資料表 | 更新 2026-10-13 | https://data.gov.tw/dataset/135957
+臺北市政府警察局交通警察大隊 | 臺北市固定測速照相地點表 | 更新 2026-11-25 | https://data.gov.tw/dataset/130111
+新北市政府警察局 | 區間平均速率執法設備設置地點 | 更新 2026-08-11 | https://data.gov.tw/dataset/126156
+新北市政府警察局 | 新北市固定式測速照相-八里區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146343
+新北市政府警察局 | 新北市固定式測速照相-三重區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146345
+新北市政府警察局 | 新北市固定式測速照相-三峽區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146346
+新北市政府警察局 | 新北市固定式測速照相-土城區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146347
+新北市政府警察局 | 新北市固定式測速照相-五股區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146349
+新北市政府警察局 | 新北市固定式測速照相-汐止區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146354
+新北市政府警察局 | 新北市固定式測速照相-林口區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146356
+新北市政府警察局 | 新北市固定式測速照相-板橋區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146357
+新北市政府警察局 | 新北市固定式測速照相-淡水區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146361
+新北市政府警察局 | 新北市固定式測速照相-深坑區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146362
+新北市政府警察局 | 新北市固定式測速照相-新店區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146363
+新北市政府警察局 | 新北市固定式測速照相-新莊區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146364
+新北市政府警察局 | 新北市固定式測速照相-瑞芳區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146365
+新北市政府警察局 | 新北市固定式測速照相-萬里區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146366
+新北市政府警察局 | 新北市固定式測速照相-樹林區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146367
+新北市政府警察局 | 新北市固定式測速照相-蘆洲區 | 更新 2026-03-11 | https://data.gov.tw/dataset/146369
+基隆市警察局 | 基隆市科技執法取締地點 | 更新 2026-07-23 | https://data.gov.tw/dataset/178159
+桃園市政府警察局 | 桃園市科技執法設備地點 | 更新 2026-12-18 | https://data.gov.tw/dataset/178168
+桃園市政府警察局 | 桃園市測速照相設備地點 | 更新 2026-12-18 | https://data.gov.tw/dataset/25935
+新竹市警察局 | 新竹市科技執法點位資訊 | 更新 2026-09-07 | https://data.gov.tw/dataset/178144
+新竹縣政府警察局 | 新竹縣政府警察局固定式科學儀器執法設備設置地點 | 更新 2026-08-10 | https://data.gov.tw/dataset/109336
+苗栗縣警察局 | 苗栗縣科技執法設備取締地點 | 更新 2026-08-24 | https://data.gov.tw/dataset/172178
+苗栗縣警察局 | 苗栗縣區間平均速率執法設備取締地點 | 更新 2026-08-26 | https://data.gov.tw/dataset/178412
+苗栗縣警察局 | 苗栗縣固定式闖紅燈、測速照相設備取締地點 | 更新 2026-08-24 | https://data.gov.tw/dataset/172174
+臺中市政府警察局 | 臺中市科技執法取締地點 | 更新 2026-12-18 | https://data.gov.tw/dataset/170673
+臺中市政府警察局 | 臺中市科技執法設備(區間平均速率執法) | 更新 2026-12-24 | https://data.gov.tw/dataset/172725
+臺中市政府警察局 | 臺中市科學儀器執法設備取締地點(固定式) | 更新 2026-12-24 | https://data.gov.tw/dataset/83881
+彰化縣警察局 | 彰化縣警察局固定式科技執法設備設置地點 | 更新 2026-07-23 | https://data.gov.tw/dataset/172905
+彰化縣警察局 | 彰化縣區間測速設備設置地點 | 更新 2026-09-01 | https://data.gov.tw/dataset/178161
+彰化縣警察局 | 彰化縣警察局固定式取締違規照相設備設置地點一覽表 | 更新 2026-12-18 | https://data.gov.tw/dataset/27969
+南投縣政府 | 南投縣政府警察局固定式區間平均速率執法設備設置地點 | 更新 2026-07-28 | https://data.gov.tw/dataset/171261
+南投縣政府 | 南投縣政府警察局固定式科技執法禁駛路段設備設置地點 | 更新 2026-07-28 | https://data.gov.tw/dataset/176021
+南投縣政府 | 南投縣政府警察局固定式自動測速照相桿 | 更新 2026-07-28 | https://data.gov.tw/dataset/38357
+雲林縣警察局 | 1150817雲林縣警察局科技執法設備設置地點一覽表 | 更新 2026-08-17 | https://data.gov.tw/dataset/178357
+雲林縣警察局 | 1150817雲林縣警察局固定式測速照相設備設置地點一覽表 | 更新 2026-08-17 | https://data.gov.tw/dataset/178358
+嘉義縣警察局 | 嘉義縣警察局固定式科技執法設置地點 | 更新 2026-11-11 | https://data.gov.tw/dataset/178140
+嘉義縣警察局 | 嘉義縣警察局固定式測速照相設置地點 | 更新 2026-12-03 | https://data.gov.tw/dataset/178143
+嘉義市政府 | 嘉義市固定式測速照相及闖紅燈照相設置地點 | 更新 2026-04-23 | https://data.gov.tw/dataset/52544
+高雄市政府警察局 | 高雄市115年路口科技執法監測系統設置地點 | 更新 2026-10-29 | https://data.gov.tw/dataset/176561
+高雄市政府警察局 | 高雄市115年不停讓行人科技執法監測系統設置地點 | 更新 2026-10-29 | https://data.gov.tw/dataset/176555
+高雄市政府警察局 | 高雄市115年租賃式車不停讓行人科技執法地點 | 更新 2026-10-29 | https://data.gov.tw/dataset/177827
+高雄市政府警察局 | 高雄市115年交通局建置科技執法設備設置地點 | 更新 2026-10-29 | https://data.gov.tw/dataset/176558
+高雄市政府警察局 | 高雄市115年捷運局輕軌沿線建置科技執法設備設置地點 | 更新 2026-10-29 | https://data.gov.tw/dataset/176560
+高雄市政府警察局 | 高雄市115年科技執法限制車種違規駛入監測系統設置地點 | 更新 2026-10-29 | https://data.gov.tw/dataset/176551
+高雄市政府警察局 | 高雄市115年區間平均速率執法設備設置地點 | 更新 2026-10-29 | https://data.gov.tw/dataset/176559
+高雄市政府警察局 | 高雄市115年「固定式違規照相科技執法設備」設置地點一覽表 | 更新 2026-10-29 | https://data.gov.tw/dataset/176549
+屏東縣政府警察局 | 屏東縣科技執法路段及項目 | 更新 2026-10-21 | https://data.gov.tw/dataset/159972
+宜蘭縣政府 | 宜蘭縣政府警察局固定式科學儀器執法設備設置地點一覽表 | 更新 2026-07-22 | https://data.gov.tw/dataset/128438
+臺東縣政府 | CSV-臺東縣警察局固定式取締違規照相桿設置地點一覽表 (自115.12.1更新) | 更新 2026-11-28 | https://data.gov.tw/dataset/179389
+澎湖縣政府 | 澎湖縣科技執法地點 | 更新 2026-08-12 | https://data.gov.tw/dataset/172940
+澎湖縣政府 | 澎湖縣固定測速照相設置地點表 | 更新 2026-08-13 | https://data.gov.tw/dataset/156415
+金門縣警察局 | 金門縣固定式科學儀器執法設備設置地點-科技執法 | 更新 2026-07-28 | https://data.gov.tw/dataset/178121
+金門縣警察局 | 金門縣固定式科學儀器執法設備設置地點-區間測速 | 更新 2026-08-27 | https://data.gov.tw/dataset/178120

@@ -132,7 +132,7 @@ private fun MutableMethod.filterString(index: Int, register: Int, extensionMetho
 private val bydEnergyProviderPatch = resourcePatch {
     dependsOn(manifestPatch)
     execute {
-        document("AndroidManifest.xml").use { addBydEnergyProvider(it, PATCHED_PACKAGE_NAME) }
+        document("AndroidManifest.xml").use { addBydEnergyProvider(it, APP_PACKAGE_NAME) }
     }
 }
 

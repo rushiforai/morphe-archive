@@ -13,6 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val EXTRA_FILTERS = "Lapp/morphe/extension/chmate/ExtraQuickFilters;"
 
 internal fun BytecodePatchContext.patchExtraQuickFilters(version: String) {
+    patchRedIdRendering(version)
     if(version !in setOf("0.8.10.191 dev", "0.8.10.226 dev", "0.8.10.242 dev")) return
     patchThreadTitleActions(version)
     val old = version == "0.8.10.191 dev"

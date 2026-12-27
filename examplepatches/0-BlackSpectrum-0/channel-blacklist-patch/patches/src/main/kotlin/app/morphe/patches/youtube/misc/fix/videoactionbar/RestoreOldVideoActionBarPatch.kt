@@ -32,21 +32,24 @@ import app.morphe.patches.shared.misc.settings.preference.ListPreference
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.noTitleUnsortedPreferenceCategory
 import app.morphe.patches.shared.misc.spoof.addMediaSessionOverride
+import app.morphe.patches.shared.misc.textcomponent.hookLithoSpannableString
+import app.morphe.patches.shared.misc.textcomponent.lithoSpannableStringPatch
 import app.morphe.patches.youtube.interaction.nativeplaylistqueue.parseProtoInstructions
 import app.morphe.patches.youtube.layout.hide.relatedvideos.watchNextResultsFingerprint
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.misc.litho.rendernext.hookRenderNextSpannableString
+import app.morphe.patches.youtube.misc.litho.rendernext.renderNextHookPatch
 import app.morphe.patches.youtube.misc.playservice.is_20_39_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_02_or_greater
+import app.morphe.patches.youtube.misc.playservice.is_21_25_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
 import app.morphe.patches.youtube.misc.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.misc.settings.PreferenceScreen
 import app.morphe.patches.youtube.misc.settings.settingsPatch
-import app.morphe.patches.youtube.shared.ModernRelateVideoOverlayFingerprint
-import app.morphe.patches.youtube.shared.RelateVideoOverlayLayoutParamFingerprint
 import app.morphe.patches.youtube.shared.WatchNextResponseParserFingerprint
+import app.morphe.patches.youtube.shared.overrideRelatedVideoOverlay
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
-import app.morphe.util.insertLiteralOverride
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -74,6 +77,8 @@ internal val restoreOldVideoActionBarPatch = patch(
         buildRequestPatch,
         fixProtoLibraryPatch,
         elementProtoParserHookPatch,
+        lithoSpannableStringPatch,
+        renderNextHookPatch,
     )
 
     execute {
@@ -91,6 +96,52 @@ internal val restoreOldVideoActionBarPatch = patch(
         // The channel name below the title of the watch page opens the channel instead of the
         // description, as the rest of the text below the title does. Also shows the full title.
         hookElement("$EXTENSION_CLASS->setVideoMetadata")
+
+        // The template of the title limits it to two lines. The limit is removed where the title is laid out.
+        hookLithoSpannableString(EXTENSION_CLASS)
+        hookRenderNextSpannableString(EXTENSION_CLASS)
+
+        LithoTextLayoutMaxLinesFingerprint.let {
+            it.method.apply {
+                val index = it.instructionMatches.first().index
+                val instruction = getInstruction<TwoRegisterInstruction>(index)
+                val maxLinesRegister = instruction.registerA
+
+                addInstructions(
+                    index + 1,
+                    """
+                        iget-object t0, v${instruction.registerB}, ${it.instructionMatches[1].fieldReference}
+                        invoke-static { t0, v$maxLinesRegister }, $EXTENSION_CLASS->getTextMaxLines(Ljava/lang/CharSequence;I)I
+                        move-result v$maxLinesRegister
+                    """
+                )
+            }
+        }
+
+        if (is_21_25_or_greater) {
+            RenderNextTextLayoutMaxLinesFingerprint.matchAll().forEach { match ->
+                match.method.addInstructions(
+                    0,
+                    """
+                        move-object/from16 v0, p0
+                        move/from16 v1, p8
+                        invoke-static { v0, v1 }, $EXTENSION_CLASS->getTextMaxLines(Ljava/lang/CharSequence;I)I
+                        move-result v0
+                        move/from16 p8, v0
+                    """
+                )
+            }
+
+            RenderNextTextLineCountFingerprint.method.addInstructions(
+                0,
+                """
+                    invoke-virtual { p2 }, Landroid/text/Layout;->getText()Ljava/lang/CharSequence;
+                    move-result-object v0
+                    invoke-static { v0, p0 }, $EXTENSION_CLASS->getTextMaxLines(Ljava/lang/CharSequence;I)I
+                    move-result p0
+                """
+            )
+        }
 
         // The two rows of the Classic Two-Rows layout are two elements, and the server sends one.
         watchNextResultsFingerprint(
@@ -253,17 +304,6 @@ internal val restoreOldVideoActionBarPatch = patch(
         }
 
         // fix: related video overlay is broken due to patch.
-        listOf(
-            ModernRelateVideoOverlayFingerprint,
-            RelateVideoOverlayLayoutParamFingerprint
-        ).forEach { fingerprint ->
-            fingerprint.clearMatch()
-            fingerprint.matchAll().forEach {
-                it.method.insertLiteralOverride(
-                    it.instructionMatches.first().index,
-                    "$EXTENSION_CLASS->fixRelatedVideoOverlay(Z)Z"
-                )
-            }
-        }
+        overrideRelatedVideoOverlay("$EXTENSION_CLASS->fixRelatedVideoOverlay(Z)Z")
     }
 }

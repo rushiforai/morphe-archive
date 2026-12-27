@@ -198,7 +198,13 @@ public final class WatchedMarkerPatch {
         float progress = 0;
         for (ThumbnailOverlay overlay : thumbnail.getOverlaysList()) {
             if (overlay.hasThumbnailBottomOverlayViewModel()) {
-                progress = Math.max(progress, progressOf(overlay.getThumbnailBottomOverlayViewModel()));
+                progress = Math.max(progress, progressOf(overlay.getThumbnailBottomOverlayViewModel()) / 100f);
+            }
+            if (overlay.hasThumbnailElementOverlay()) {
+                // The card layouts draw the progress bar with an element over the thumbnail.
+                progress = Math.max(progress, progressOf(overlay.getThumbnailElementOverlay().getElement()
+                        .getType().getComponentType().getModel().getLockupModel().getViewModel()
+                        .getThumbnailBottomOverlayViewModel()));
             }
         }
         return progress;
@@ -225,7 +231,7 @@ public final class WatchedMarkerPatch {
             return null;
         }
         final Map<String, String> requestHeader = AuthUtils.getRequestHeader();
-        return Integer.toHexString((AuthUtils.getVisitorId() + '|' + requestHeader.get("X-Goog-PageId")).hashCode());
+        return Integer.toHexString((AuthUtils.getRequestHeader().get("X-Goog-Visitor-Id") + '|' + requestHeader.get("X-Goog-PageId")).hashCode());
     }
 
     /**
@@ -292,7 +298,11 @@ public final class WatchedMarkerPatch {
                 final int space = line.indexOf(' ');
                 if (space == 11) {
                     final String videoId = line.substring(0, 11);
-                    final float progress = Integer.parseInt(line.substring(12)) / 100f;
+                    float progress = Integer.parseInt(line.substring(12)) / 100f;
+                    // Entries that were saved as a percentage, before this was fixed.
+                    if (progress > 1f) {
+                        progress /= 100f;
+                    }
                     // What the feeds showed in this start of the app is newer.
                     synchronized (progressVideos) {
                         if (!progressVideos.containsKey(videoId)) {
@@ -503,7 +513,7 @@ public final class WatchedMarkerPatch {
         }
         final Map<String, String> requestHeader = AuthUtils.getRequestHeader();
         // The authorization changes over time, the visitor and the page (channel) of the account do not.
-        final String account = Integer.toHexString((AuthUtils.getVisitorId() + '|'
+        final String account = Integer.toHexString((AuthUtils.getRequestHeader().get("X-Goog-Visitor-Id") + '|'
                 + requestHeader.get("X-Goog-PageId")).hashCode());
         final long now = SystemClock.elapsedRealtime();
         final long refreshMs = Math.max(1, Settings.WATCHED_MARKER_REFRESH_MINUTES.get()) * 60 * 1000L;

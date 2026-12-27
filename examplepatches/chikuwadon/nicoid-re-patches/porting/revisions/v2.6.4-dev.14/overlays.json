@@ -1,0 +1,416 @@
+[
+  {
+    "type": "Lcom/sauzask/nicoid/ModernLoginActivity;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "auth/deltas/com/sauzask/nicoid/ModernLoginActivity.json",
+    "sha256": "11b6f8c4e95d3a733c23df5e9564fc1fecad82de68b9590291145990411d2db0",
+    "definition_sha256": "9a804c672839dede8342fd7cc6f637f28cdd9201fb0838ccb553abaa910ae484",
+    "parent_sha256": "7efc4f26c940a850cd6db9eda4e2afdb715c910cc55992374ef8e3bfe4c06359"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidCacheManagerActivity;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidCacheManagerActivity.json",
+    "sha256": "7e7371dc124525c843bba08f34f90fd2fdc1e57371de3a27706348ac7a9fecd0",
+    "definition_sha256": "4d0d011586a170f242f88efbfb7da06f320e5aedb6c00dc933b73a95beb87073",
+    "parent_sha256": "f04bd687b76509670269315e1377e837645c4d97657f59d031b00bf78b5101c7"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidChromecastReceiverSelect;",
+    "payload": "nicoid/cast-sdk.zip!entrypoints.dex",
+    "kind": "replace",
+    "path": "loading/cast-entrypoint-deltas/com/sauzask/nicoid/NicoidChromecastReceiverSelect.json",
+    "sha256": "35c624c86a5816fafda15a5e5008e3eba61d2486b28142f7e01a3932b0590250",
+    "definition_sha256": "da5110e73c2b5c3987aa0658404ef448a2c89349fc337c40064566778ae75a24",
+    "parent_sha256": "35a9c32b289e1e2cd70d71792b8d5f3f2ce8e6be31fe43b4577d77256170f9d6"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidFavUserActivity;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidFavUserActivity.json",
+    "sha256": "5a12f03679f6447f7354bba38e3cba2249d65f02024fbd87f988694673cdcd51",
+    "definition_sha256": "342f3da4496fa12681f6e9acba2744881cc2e40a5ba46640a1754af25ab77cfc",
+    "parent_sha256": "0690627d8f737545bc0033ea469ccebbce5a4bf89e3f80193d30c7863ebe6804"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidMylistGroupActivity;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidMylistGroupActivity.json",
+    "sha256": "ad7cf7e805eb30d7012af7f8d36c1a5225e9308edfe9461528115e5bb26386b8",
+    "definition_sha256": "832e973efd3adc38380b59ac092346ebfec0fe94842a35f3637bde68540afe1c",
+    "parent_sha256": "deb6b4f631367e9bf5114c85ef159709b24144ee131a1a31ac07cac00c0cecda"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidNicorepoActivity;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidNicorepoActivity.json",
+    "sha256": "05e6c0193672017773b1930e0cc601b584b1bc843d643b6998acaf21b30ea117",
+    "definition_sha256": "38e1807ea55a44d9c2a0fe923a0a173ff2c2a6ec8a9a509b1ead9019950b2dc1",
+    "parent_sha256": "d9c472140764019c8c8bd51c642e7a1cf75d3a65600e996cd2048aaa6d7078b0"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidPopupViewService;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidPopupViewService.json",
+    "sha256": "5450dbee61f24b0a647c49c507c57762237608f750a6fc132fee25bdc00e23e3",
+    "definition_sha256": "9c777f5771bb805169b907f70edff580067fb412033243cc05be902ea289d19d",
+    "parent_sha256": "408beeb594d117d5ea263a9ae742312f1726c13fae02bebdcb0fba2e5451aa1a"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidUserVideoListFragment;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidUserVideoListFragment.json",
+    "sha256": "786d859eba870e5c009c8c93ed91fa8b3e269a18e5ca72131ef6b81f837c3259",
+    "definition_sha256": "3cc1f18a43bd266c8746cf767d75d318914c1062cbea4d04ee0cf46dc1168c23",
+    "parent_sha256": "373718caa40aeb0195b72f9c843e3c9181f6cfd1404bbeb1a55fee1969f08c71"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidVideoFragment;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidVideoFragment.json",
+    "sha256": "b35a045b6e67af7cf48c5180d74fb5b4c8dcc2b9789572d753706dbde63e9419",
+    "definition_sha256": "b59866335485702728c6e6e0fd93523aa5610fcf27cee6551f1b66878f6ea798",
+    "parent_sha256": "47e1af8d2f921ecf4777cee3a7ac31a3ca8787f9523e638997a9fc6a7059a4d3"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidVideoInfoActivity;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidVideoInfoActivity.json",
+    "sha256": "8d106caaa033ddfdefd262706d37a0b0d9f0cd2c823db3635126ae8a6551e69b",
+    "definition_sha256": "d05782d2be7a6818ba3dee3ce38e7b4eee86f3a653ce3d9f4bf0787c66a72f4b",
+    "parent_sha256": "e9d961f53d9392712987d5f9719c18df300dc14905afa11cd90cc8878c340d08"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidVideoListFragment;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/com/sauzask/nicoid/NicoidVideoListFragment.json",
+    "sha256": "501561d29b88845884240b474d288761c3a2fdb0451568269e4ffa8accfd555d",
+    "definition_sha256": "21af5771051029723288054c8536eaaa5b7bb977f61d7f02011838ecdb089ec7",
+    "parent_sha256": "e614e3c21a8ff99c0d69ed99dc66cae752beb2b4053c5a22d05862589f9da052"
+  },
+  {
+    "type": "Le/e/a/AccountPage;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/AccountPage.json",
+    "sha256": "cf42a05c92f6d298d9a4a1617d887065a032536556317502abcddf9dd626e943",
+    "definition_sha256": "841e32508f52f0c26a7df7490f009a8725cbd4f43b4609a16626266f80e4dd82",
+    "parent_sha256": "5aab5b615f4ef73b51afdf06636a704a3cee3138154ec55d61969bfbe2f235f3"
+  },
+  {
+    "type": "Le/e/a/ChannelPage$Listing;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/ChannelPage$Listing.json",
+    "sha256": "fa1b4fadd829b11e23a8b2d5c301a449726dc00f926f3f1534b1f99ff364f69c",
+    "definition_sha256": "2e9d89da8dd8ed1b3d0dca78ffd6c4454e320dbf8420b61d88a79914f561115f",
+    "parent_sha256": "86721c51075466b983aef88bcbf375eeeff5486d8f75f47ccc1aa6e246291b3e"
+  },
+  {
+    "type": "Le/e/a/ChannelPage;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/ChannelPage.json",
+    "sha256": "54f9911fa28caec278b1005d375ee5bfa90dd0ebf61bf159a51e107578b18dfd",
+    "definition_sha256": "73ee40a5f2297f93d6bbcc52e6b831f56534395703e085f9afad73940424e095",
+    "parent_sha256": "7874557272d64a8adfc28dda9687e309a07788e49d10708f6d6b12c9aa171953"
+  },
+  {
+    "type": "Le/e/a/CommentSettings194$Editor;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/CommentSettings194$Editor.json",
+    "sha256": "2a0a9e7f84fd1569c18c00194c5d956cc730856e8165d4408b0c9a7cd705e230",
+    "definition_sha256": "d8250d3bcdbc43bcaa51d4d70a5c9c70825175651ec339c915e65e0f2112d774",
+    "parent_sha256": "d4e232e733b26d7d3a5a98204c26e80fd989fe24febe83b1e4bef63d7203a985"
+  },
+  {
+    "type": "Le/e/a/CreatorPage;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/CreatorPage.json",
+    "sha256": "ec6a00810ea743ed5ceca35c0d237ab9820aa61d8ee1a47df61ee6d757a726f4",
+    "definition_sha256": "23d1f433fd4f49aaf4522f570bef72f0e740b777c95e47989841489be02fff1b",
+    "parent_sha256": "b6146b28454e3c657c866dccf2ba3045e6fef587054f74885a80056f5fc503fa"
+  },
+  {
+    "type": "Le/e/a/FeedFollowChooser271;",
+    "payload": "nicoid/material-slider.mpe",
+    "kind": "replace",
+    "path": "loading/material-deltas/e/e/a/FeedFollowChooser271.json",
+    "sha256": "956e2b0800e33b9903e381a3d0f5743afa47959fbc8fa2572d1d9c042a9aa823",
+    "definition_sha256": "781e64d1e17a2afc2eb370fe23a7a1413d243b53b466086a1e8e61aa893f75dc",
+    "parent_sha256": "e155dcd75af71283c84494ccbc87b1394ab8fcbe368d3d554d327e6e19f17b4c"
+  },
+  {
+    "type": "Le/e/a/InfoActions262;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/InfoActions262.json",
+    "sha256": "0b3515884e776c602ff7e031cd75456c15e091391d4e45fc2f02e0f421b0a711",
+    "definition_sha256": "d3f5e9523d1040240fb28a557df2268966fd162a79deb1f36a3fc2974aa0d0cb",
+    "parent_sha256": "51d368fbf91090c1899f7145cfb7f75611b61a08312592d3ace581cce0868663"
+  },
+  {
+    "type": "Le/e/a/InfoPending312;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/InfoPending312.json",
+    "sha256": "1bc434010db899c7bbb6f4e75ef4eedf876f4624ffe434b01578b6e657547685",
+    "definition_sha256": "c32a3967759636cc0fbdf6f50ab27bfa9ace589dde90283379639366ca35835a",
+    "parent_sha256": "0b8acfa1e0feb6df92d08268f0276c8b695e23060d28c85287d59a3887d0c742"
+  },
+  {
+    "type": "Le/e/a/LoadingMotion314;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "add",
+    "path": "loading/additions/e/e/a/LoadingMotion314.smali",
+    "sha256": "30097ccdc452a23c4f184a5068078c4080bc68ae9e3af11c0c33bc65d9dd9c9d",
+    "definition_sha256": "30097ccdc452a23c4f184a5068078c4080bc68ae9e3af11c0c33bc65d9dd9c9d",
+    "parent_sha256": null
+  },
+  {
+    "type": "Le/e/a/LoginSupport;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "auth/deltas/e/e/a/LoginSupport.json",
+    "sha256": "0e3c0e109cbf7065cdccad3f1e737acc733e916e1349eeab4f25cde6f91f7da4",
+    "definition_sha256": "13fe2d3efe892eab8c40658dcaa4c7a21d21e3d616cf51b5d9f3ba8bb1d6a38d",
+    "parent_sha256": "3a522ad57dc4e0c0fbfd8289199d7680fd7d668d1cd1cf0a53de46ecd0e03bbc"
+  },
+  {
+    "type": "Le/e/a/MyPageFollowers300$Page;",
+    "payload": "nicoid/material-slider.mpe",
+    "kind": "replace",
+    "path": "loading/material-deltas/e/e/a/MyPageFollowers300$Page.json",
+    "sha256": "eb43214c83686b9b7f5f1a2a2d3fbeaf2f808084d9b50aa391f4130860ad4577",
+    "definition_sha256": "3c9f7fa2df70bed6c45d5fefb7f4e32ad18f3063148149dc3c6c8a87b94c9a39",
+    "parent_sha256": "79f4ad2cbd69f31562808f46c31bc24dcb16d9a2fe900de246daf5fa712f38a5"
+  },
+  {
+    "type": "Le/e/a/MyPageSite299;",
+    "payload": "nicoid/material-slider.mpe",
+    "kind": "replace",
+    "path": "loading/material-deltas/e/e/a/MyPageSite299.json",
+    "sha256": "4c10fe4e8ba1c969a32ecf4d6e3cbc67c97c749476388c26f8101608f6583d0a",
+    "definition_sha256": "8ddba17f13cbb64c7ddbdbc002884eb35f1b1f358785552389aca36f49485856",
+    "parent_sha256": "de7bab27b1cc7168ed0711746bd72ce792ef8a5ce20a27a2dbdba01c85e64cc2"
+  },
+  {
+    "type": "Le/e/a/MylistFollow190;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/MylistFollow190.json",
+    "sha256": "e249e9a8e7e158a244ac382f074319f90aadf9be06856cca96ecb1598133a343",
+    "definition_sha256": "68150f1cf1c6db216ba699c23f7e8328513b2b06af434649712bd02bcdf82bbb",
+    "parent_sha256": "76b20bb5c7f5a5d051be03384c013951b096f75be50a85de4c671078dda926e9"
+  },
+  {
+    "type": "Le/e/a/NativeTransferTrack295;",
+    "payload": "nicoid/material-slider.mpe",
+    "kind": "replace",
+    "path": "loading/material-deltas/e/e/a/NativeTransferTrack295.json",
+    "sha256": "6bcb525992b3d4a6708ecb802f7a26fc3d5f44bca5132019755ecf428701fd72",
+    "definition_sha256": "41652028c9022e6f5af05d9d398f464773d441f4545cfe24130812003048f013",
+    "parent_sha256": "b9999011cff2067b885018b9f997889654098a09786caffd25134a5787d16aa7"
+  },
+  {
+    "type": "Le/e/a/NgCommentSettings$ListDialog;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/NgCommentSettings$ListDialog.json",
+    "sha256": "9239ec1fa6cae49ff69f02d54b2b3f2dcdb6241a2c9caf8b5c4f7c703abf1b23",
+    "definition_sha256": "0f5f713943ed90615fb371d9534145d12cf2a60fdf2398e9be763ad0ee6e63ea",
+    "parent_sha256": "ee2c3f9a246a566d5b55e4215899f6c2c3b12fbda50028c436dadaf8d95f4ed0"
+  },
+  {
+    "type": "Le/e/a/NicoRepoProgress285;",
+    "payload": "nicoid/material-slider.mpe",
+    "kind": "replace",
+    "path": "loading/material-deltas/e/e/a/NicoRepoProgress285.json",
+    "sha256": "92a6ae6106ade64e5935c362de8ffbce97f18ff41448e1e6e61dafd7d9a03362",
+    "definition_sha256": "c420e0631af18a8d04fa28dfe74bc223ee8fbb9d1bc629b98e56358895ffbd70",
+    "parent_sha256": "1da9d69547f22faad2b5e1859fa5fceacfa496b571b7ecece4293253d5c65c29"
+  },
+  {
+    "type": "Le/e/a/NicoliveActivity;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/NicoliveActivity.json",
+    "sha256": "ee2be44961167c4c212783da33d1656055c6760ecdf7bb7c0687e6c56a2041fd",
+    "definition_sha256": "508468089ac047a898ee3a025a3dfb220e1d5f1c668dc37b1e92dc4f33814026",
+    "parent_sha256": "e46e8fb08c0f901ba242697333b55a2646243f372d6e404da5fc29f4968cff8e"
+  },
+  {
+    "type": "Le/e/a/PlaybackRequest217;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "auth/deltas/e/e/a/PlaybackRequest217.json",
+    "sha256": "5fc6887879d9d61e54fd0d38b7cf278ff52f2a145042e4c7ad1f11a1c5d7241e",
+    "definition_sha256": "501415ed65f4e094138b707cff2686525ea56aedc4d7dbf19934035f1161832d",
+    "parent_sha256": "9f04d7ee760519d63f57536c00e7d13f09eb581b6e78a1910942c236413770d3"
+  },
+  {
+    "type": "Le/e/a/PlayerActions281$OpenPicker;",
+    "payload": "nicoid/cast-sdk.zip!sdk-3.dex",
+    "kind": "replace",
+    "path": "loading/cast-sdk3-deltas/e/e/a/PlayerActions281$OpenPicker.json",
+    "sha256": "995cfe84696f696b0a5ddc13e71bf8c7a01a8ceba00b6af684f94ab3a596b5c9",
+    "definition_sha256": "3c8a6a8ceca6715c02be7346442d25afaf18e5ddbedff7e1982a6b068d8e4792",
+    "parent_sha256": "7214265156e023d5b46c7633d92de2cd30350b9d3cad629be3502de44bb983a2"
+  },
+  {
+    "type": "Le/e/a/RefreshMotion264;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/RefreshMotion264.json",
+    "sha256": "8bbdbbc8c59e6c1f48bcefdf06995dbe68f1ef3aaa7048ebaff8835343f11f52",
+    "definition_sha256": "14318608927dd23f1139fbfbfea923b5c8743348294aa6d10b7e42f1d1db6ed2",
+    "parent_sha256": "74c5ee41f5d48e5592d2dcff891951f96d66192a8e8431acc06cc4a67feaa379"
+  },
+  {
+    "type": "Le/e/a/SessionCookie;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "auth/deltas/e/e/a/SessionCookie.json",
+    "sha256": "3aea099b6927cb8512752d7cc3e724490d394fc8b966d16ac90456587e9e7a35",
+    "definition_sha256": "b570e6df70c09a52b5bd27ade7c54ce9819da41e7990e7cdc417ba4a83ac5510",
+    "parent_sha256": "6740f9f975006de2cd1d523406b5bd2b262729646105d285ceefea0a5625dc46"
+  },
+  {
+    "type": "Le/e/a/SessionCookies194;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "auth/deltas/e/e/a/SessionCookies194.json",
+    "sha256": "233af20aaa5ed5f2cdebfc75a90d195a4bc2dfd871b2f4de9784f9ba28acbbb2",
+    "definition_sha256": "27cce4a6634f1e3d9df14568a3aebd6937ab39ba8d81b389f03b40d1f406ac45",
+    "parent_sha256": "6f095799fe7c251eeb087e694daa4cfc2f7e5667be464778ca8d33c0d5051601"
+  },
+  {
+    "type": "Le/e/a/UiControls194;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/UiControls194.json",
+    "sha256": "952405251819c3002aba0169cbedda0852e467c79c770d4c0b648fee292fe96a",
+    "definition_sha256": "2de42b529fbd71eeeb3d00a99f593182f27f11b6369434f7ba558dab40480ede",
+    "parent_sha256": "af23bec0c8fa152c6bbea9bb884dc98f42ef74c58e425818978e5ce647ef4ad1"
+  },
+  {
+    "type": "Le/e/a/UploaderMenu277$Deliver;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "creator/deltas/e/e/a/UploaderMenu277$Deliver.json",
+    "sha256": "9eaea30c473ac0cb958568cbf37a2ae2ac14fe77e236ea9a5853828c7a4d5f6f",
+    "definition_sha256": "ebc559c9eb91aef6d88cb60835c3db1a4a24043c41eb64ec9174144af8101725",
+    "parent_sha256": "73968c0787c8661a58eb9f4911651fffd0c41d720ee28eea6fceb4112b40ab6c"
+  },
+  {
+    "type": "Le/e/a/UploaderMenu277;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "creator/deltas/e/e/a/UploaderMenu277.json",
+    "sha256": "3721a8b5052942801e59e7c6ab1a3acfc93a70bc642cf017982075aa096eba8e",
+    "definition_sha256": "d4b84b8a0506d2c21df0c376eb81d54bda51d3c9b4ca7025bd2d9b2ee9171c7a",
+    "parent_sha256": "61f70d792b0db991ba413e9c15bccb77d1d849c8813cf5c4fc4abcb735fc16e2"
+  },
+  {
+    "type": "Le/e/a/UploaderResolve314;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "add",
+    "path": "creator/additions/e/e/a/UploaderResolve314.smali",
+    "sha256": "ae1d115d63e5a0d5f03b9a982a049e14bab5da8110262fb33e1bc4d9bfbaaa97",
+    "definition_sha256": "ae1d115d63e5a0d5f03b9a982a049e14bab5da8110262fb33e1bc4d9bfbaaa97",
+    "parent_sha256": null
+  },
+  {
+    "type": "Le/e/a/VideoDetails$TreePage;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/VideoDetails$TreePage.json",
+    "sha256": "7abddf83bc212e688f2b2fd2e9cdb488dd47d94bc0c6ece3e57f8dcc5c90e582",
+    "definition_sha256": "281cca2d8ab6f4468424a9f5b479321bc925678d564bb351d9bea3357bfcdaf6",
+    "parent_sha256": "ddaaa2aeae877abe490aeaa942993dca2527dbf5265438a4418be7c0e0d9e1a9"
+  },
+  {
+    "type": "Le/e/a/VideoDetails;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "auth/deltas/e/e/a/VideoDetails.json",
+    "sha256": "e07ab084d2d3263712f8dff6841c2b0f9c1bd2b95ca125c13b0ed7e67c4ea1ea",
+    "definition_sha256": "fba25a110a9a3de196f71a83bfff01a1b0ba1c8962e404627782b64740a37e26",
+    "parent_sha256": "a7206b89d6def813c721dc8179e1642f434fdd669d73631e3aef7e0ebabeed5b"
+  },
+  {
+    "type": "Le/e/a/VideoTabInlineController248$4$1;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "auth/deltas/e/e/a/VideoTabInlineController248$4$1.json",
+    "sha256": "04fc7e4d9299935a5202304160469c6bb50d2aedb71baa524aa8d60efb903a09",
+    "definition_sha256": "9a24e33e9d7fb5ad9fca54517ee9f63151b649bb9438eee9b294bc8a1642b8e5",
+    "parent_sha256": "7685cd487ad0effd879c00cf6585b44ea59f49f80d215a53253bf92f65ab1f85"
+  },
+  {
+    "type": "Le/e/a/VideoTabInlineController248$4;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "auth/deltas/e/e/a/VideoTabInlineController248$4.json",
+    "sha256": "0a2e72b1b6c3d16c1862b46795c439c0afa108e31cdd91aea6432f395141d74c",
+    "definition_sha256": "f35dbb335c077f12c7665853f0c62ddd15fdf779fddfe88a7597fb8ff7d4aff5",
+    "parent_sha256": "17d2c62637e581cfbfae0e0ff622aa70aa0d65439c6c09715374ce73d04eb597"
+  },
+  {
+    "type": "Le/e/a/VideoTabInlineController248;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/VideoTabInlineController248.json",
+    "sha256": "b354695c9c48107d11781345fdd0407660d99acf4519db3cde9c7f3072e07cfb",
+    "definition_sha256": "b3a68af8101884bb67f7983f19016a23f4ac4c9f36ff6f4a643e3dc622f8ae85",
+    "parent_sha256": "eeec48f98e115a26af3a4bf33c345da6ae32aef8136c7eaf2510764fec684ca5"
+  },
+  {
+    "type": "Le/e/a/VideoTags224$Editor;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/VideoTags224$Editor.json",
+    "sha256": "fdb9dd7ac6add1150e77768cdc1a3e1b342b7086a969a1b6ca9e6ae154b08d4a",
+    "definition_sha256": "9d34511ffb2721a099e633a39a6353b2aee8feca594e370f925f7ee35470e3ac",
+    "parent_sha256": "aac21c9c0ca9d9a297cb38f851dff3b9c8befdf75c4d257e585f7e6eb757e2a4"
+  },
+  {
+    "type": "Le/e/a/a3;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "loading/method-deltas/e/e/a/a3.json",
+    "sha256": "a0a3c0d588f63ac8e66ff8c704c843fd1c1c9b2d4f37de6f93594987e1625376",
+    "definition_sha256": "da643da9adeb1b8c00f0c1e38bfdad0e952284a136b06bed9551c8af751ab8e3",
+    "parent_sha256": "3a5199a5a292a8ff7b3700b1037a293b63f630ace166c110c7a0e2b0264837dc"
+  },
+  {
+    "type": "Le/e/a/d0;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "auth/method-deltas/e/e/a/d0.json",
+    "sha256": "c82da281540236689a387e043a2b8e28db779a92eed5eaad9ee848b8287acbcd",
+    "definition_sha256": "edc358b82e395e3b793486bbb4e8bbabcf5625b01865c22b0ff6eb8d402c6f4e",
+    "parent_sha256": "c6ccab1f80f02dbfe7d5ec2ad3f91d00ffa6d3975753a8bab847fc876168d70a"
+  },
+  {
+    "type": "Le/e/a/v0;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "auth/method-deltas/e/e/a/v0.json",
+    "sha256": "3addaf57cb1eea6b9641ebb594987e40b4b4837dce63c62a22a2a8b5c6301458",
+    "definition_sha256": "b5d54424e6aae40b7d8b77688bf63e6c3b2dc96942a1582eb0779418173fe6e5",
+    "parent_sha256": "730dfd811628922939948e790f5d85cd53e83247746ef943e2adb8cd2cbdf5a2"
+  }
+]

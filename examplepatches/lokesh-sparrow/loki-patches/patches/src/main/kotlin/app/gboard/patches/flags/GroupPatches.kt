@@ -132,6 +132,7 @@ private val writingToolsEngine = bytecodePatch {
     execute {
         var registry = 0
         var announce = 0
+        var current = 0
         classDefForEach { def ->
             val isRegistry = def.methods.any { it.loadsString("ServerSideGenAi") }
             val announcer = def.methods.filter {
@@ -172,9 +173,32 @@ private val writingToolsEngine = bytecodePatch {
                 )
                 announce++
             }
+            // The same class answers which engine is current. Without an announcement that is "none" once Writing
+            // Tools is on, so with the server engine kept it has to say so (2).
+            if (announcer.isNotEmpty()) {
+                val getters = mutable.methods.filter {
+                    it.parameterTypes.isEmpty() && it.returnType == "I" &&
+                        com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(it.accessFlags)
+                }
+                for (getter in getters) {
+                    if (getter.implementation!!.registerCount < 1) throw app.morphe.patcher.patch.PatchException("Gboard: current engine has no free register")
+                    getter.addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static { }, Lapp/loki/extension/GboardGenAi;->current()Z
+                            move-result v0
+                            if-eqz v0, :loki_go
+                            const/4 v0, 0x2
+                            return v0
+                        """.trimIndent(),
+                        app.morphe.patcher.util.smali.ExternalLabel("loki_go", getter.getInstruction(0)),
+                    )
+                    current++
+                }
+            }
         }
-        if (registry != 1 || announce != 1) {
-            throw app.morphe.patcher.patch.PatchException("Gboard: Writing Tools engine not found ($registry, $announce)")
+        if (registry != 1 || announce != 1 || current != 1) {
+            throw app.morphe.patcher.patch.PatchException("Gboard: Writing Tools engine not found ($registry, $announce, $current)")
         }
     }
 }
@@ -409,6 +433,123 @@ private val linkCleaner = bytecodePatch {
     }
 }
 
+/**
+ * One copy, one clip. Gboard looks for numbers, links, dates and addresses in a copied text and saves each as a clip of
+ * its own next to the full text. Its clipboard listener hands that list to one method that saves it; only the full text
+ * goes through. The clipboard screen can save a clip too and asks the same splitter, where "nothing found" is a normal
+ * answer.
+ */
+private val wholeClips = bytecodePatch {
+    execute {
+        var listener: String? = null
+        classDefForEach { def ->
+            if ("Landroid/content/ClipboardManager\$OnPrimaryClipChangedListener;" in def.interfaces &&
+                def.methods.any { it.parameterTypes == listOf("Landroid/content/Context;", "Landroid/content/ClipData;", "Landroid/content/ClipDescription;", "Z") }
+            ) listener = def.type
+        }
+        val type = listener ?: throw app.morphe.patcher.patch.PatchException("Gboard: clipboard listener not found")
+        val save = mutableClassDefBy(type).methods.filter {
+            it.parameterTypes == listOf("Ljava/util/List;") && it.returnType == "V"
+        }
+        if (save.size != 1) throw app.morphe.patcher.patch.PatchException("Gboard: clip saving not found (${save.size})")
+        save.single().addInstructions(
+            0,
+            """
+                invoke-static { p1 }, Lapp/loki/extension/GboardClipboard;->whole(Ljava/util/List;)Ljava/util/List;
+                move-result-object p1
+            """.trimIndent(),
+        )
+
+        // The clipboard screen's way in: a method that only passes its two arguments on to the listener's splitter.
+        val passes = mutableListOf<Pair<String, com.android.tools.smali.dexlib2.iface.Method>>()
+        classDefForEach { def ->
+            if (def.type == type) return@classDefForEach
+            def.methods.forEach { method ->
+                if (method.parameterTypes.size != 2 || !method.returnType.startsWith("L")) return@forEach
+                if (method.implementation?.instructions?.any {
+                        val ref = (it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                            ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+                        ref != null && ref.definingClass == type && ref.returnType == method.returnType &&
+                            ref.parameterTypes.map { p -> p.toString() } == method.parameterTypes.map { p -> p.toString() }
+                    } == true
+                ) passes += def.type to method
+            }
+        }
+        if (passes.size != 1) throw app.morphe.patcher.patch.PatchException("Gboard: clip splitter not found (${passes.size})")
+        val (owner, found) = passes.single()
+        val method = mutableClassDefBy(owner).methods.first {
+            it.name == found.name && it.parameterTypes == found.parameterTypes && it.returnType == found.returnType
+        }
+        // This method has no spare register, so its answer is filtered on the way out instead.
+        val code = method.implementation!!.instructions.toList()
+        val answer = code.indexOfFirst { it.opcode == com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT }
+        if (answer < 0) throw app.morphe.patcher.patch.PatchException("Gboard: clip splitter's answer not found")
+        val register = (code[answer] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+        method.addInstructions(
+            answer + 1,
+            """
+                invoke-static/range { v$register .. v$register }, Lapp/loki/extension/GboardClipboard;->pieces(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$register
+                check-cast v$register, ${method.returnType}
+            """.trimIndent(),
+        )
+    }
+}
+
+/** The search panel; only Gboard itself opens it. */
+private val clipSearchScreen = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val application = document.getElementsByTagName("application").item(0) as org.w3c.dom.Element
+            application.appendChild(
+                document.createElement("activity").also {
+                    it.setAttribute("android:name", "app.loki.extension.ClipSearchActivity")
+                    it.setAttribute("android:exported", "false")
+                    it.setAttribute("android:label", "Search clipboard")
+                    it.setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
+                    it.setAttribute("android:taskAffinity", "")
+                    it.setAttribute("android:excludeFromRecents", "true")
+                    it.setAttribute("android:launchMode", "singleTask")
+                    it.setAttribute("android:windowSoftInputMode", "stateAlwaysVisible|adjustResize")
+                },
+            )
+        }
+    }
+}
+
+private const val CLIPBOARD_KEYBOARD = "Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;"
+
+/**
+ * Search in the clipboard. When the clipboard opens, Gboard fetches its two views with the same call, first the list
+ * and then the top bar; the top bar is handed to Loki, which adds the search button to its row of icons.
+ */
+private val clipSearch = bytecodePatch {
+    dependsOn(clipSearchScreen)
+    execute {
+        val open = mutableClassDefBy(CLIPBOARD_KEYBOARD).methods.filter {
+            it.parameterTypes.map { p -> p.toString() } ==
+                listOf("Landroid/view/inputmethod/EditorInfo;", "Ljava/lang/Object;") && it.returnType == "V"
+        }
+        if (open.size != 1) throw app.morphe.patcher.patch.PatchException("Gboard: clipboard opening not found (${open.size})")
+        val method = open.single()
+        val code = method.implementation!!.instructions.toList()
+        val views = code.indices.filter { index ->
+            val ref = (code[index] as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+            code[index].opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL && ref != null &&
+                ref.returnType == "Landroid/view/View;" && ref.name != "findViewById" && ref.parameterTypes.size == 1 &&
+                code[index + 1].opcode == com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT
+        }
+        if (views.size < 2) throw app.morphe.patcher.patch.PatchException("Gboard: clipboard top bar not found (${views.size})")
+        val bar = views[1] + 1
+        val register = (code[bar] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+        method.addInstructions(
+            bar + 1,
+            "invoke-static/range { v$register .. v$register }, Lapp/loki/extension/ClipSearchActivity;->attach(Landroid/view/View;)V",
+        )
+    }
+}
+
 /** Gboard's "%d hours" text for the clipboard slider (plurals id in 18.6.10). */
 private const val CLIPBOARD_PLURALS = 0x7f120007L
 
@@ -418,13 +559,14 @@ private const val CLIPBOARD_PLURALS = 0x7f120007L
  */
 val gboardClipboardPatch = bytecodePatch(
     name = "Clipboard history (Gboard)",
-    description = "Keeps clips up to 30 days or forever, shows up to 500 and removes trackers from copied links. " +
+    description = "Keeps clips up to 30 days or forever, shows and searches up to 500, and removes trackers from copied links. " +
         "Copied passwords still go after 1 hour.",
 ) {
     category("Feature")
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
     dependsOn(
         gboardFlagHook, menuPatch, gboardMenuEntryPatch, clipboardLabels, clipboardCount, sensitiveClips, linkCleaner,
+        wholeClips, clipSearch,
         menuFlagPatch("app.loki.menu.gboardclipboard"),
     )
     execute { }

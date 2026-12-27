@@ -1,0 +1,32 @@
+[
+  [
+    58,
+    59,
+    [
+      "    .registers 5\n"
+    ]
+  ],
+  [
+    124,
+    134,
+    [
+      "    if-ne v0, v1, :stale_epoch314\n",
+      "    if-eqz v1, :cond_42\n",
+      "    iget-object v0,p0,Le/e/a/VideoTabInlineController248$4$1;->this$1:Le/e/a/VideoTabInlineController248$4;\n",
+      "    iget-wide v2,v0,Le/e/a/VideoTabInlineController248$4;->epoch314:J\n",
+      "    invoke-static {v2,v3},Le/e/a/SessionCookies194;->same314(J)Z\n",
+      "    move-result v0\n",
+      "    if-nez v0, :cond_42\n",
+      "    :stale_epoch314\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/VideoTabInlineController248$4$1;->this$1:Le/e/a/VideoTabInlineController248$4;\n",
+      "\n",
+      "    # getter for: Le/e/a/VideoTabInlineController248$4;->this$0:Le/e/a/VideoTabInlineController248;\n",
+      "    invoke-static {v0}, Le/e/a/VideoTabInlineController248$4;->access$0(Le/e/a/VideoTabInlineController248$4;)Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n",
+      "    iget-object v1, p0, Le/e/a/VideoTabInlineController248$4$1;->val$p:Le/e/a/VideoTabInlineController248$Request;\n"
+    ]
+  ]
+]

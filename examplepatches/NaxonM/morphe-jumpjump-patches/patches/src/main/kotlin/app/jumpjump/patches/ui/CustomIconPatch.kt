@@ -1,5 +1,6 @@
 package app.jumpjump.patches.ui
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
@@ -12,7 +13,7 @@ private val ADAPTIVE_DENSITIES = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxh
 @Suppress("unused")
 val customIconPatch = patch(
     name = "Custom app icon",
-    description = "Replaces legacy, round, and adaptive launcher icons with the custom dark-navy glowing J icon.",
+    description = "Use the navy J launcher icon, including round and adaptive variants.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -38,5 +39,6 @@ val customIconPatch = patch(
             writeIcon("ic_launcher_background_$density.webp", "res/mipmap-$density/ic_launcher_background.webp")
             writeIcon("ic_launcher_foreground_$density.webp", "res/mipmap-$density/ic_launcher_foreground.webp")
         }
+        recordFeature("icon")
     }
 }

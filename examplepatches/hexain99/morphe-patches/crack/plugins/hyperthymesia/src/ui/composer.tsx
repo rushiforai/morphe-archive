@@ -32,11 +32,12 @@ import {
   ErrorBoundary,
   h,
   isElement,
-  isFunctionComponent,
+  wrapFunction,
   native,
+  replaceElement,
   useEffect,
   useRef,
-  useSyncExternalStore,
+  useStored,
   withChildren,
 } from '../../../lib/react.ts';
 import type { Node } from '../../../lib/react.ts';
@@ -71,7 +72,6 @@ interface ShortcutTypes {
 const SELECTION_HOLD_MS = 300;
 const EDIT_HELD = ' — 수정을 마치지 않았습니다.';
 const EDIT_NOTE = '기억은 이 메시지의 답변을 생성하거나 다시 생성할 때 붙습니다.';
-const SENT_SENTENCE_LABEL = '메시지에 붙인 문장';
 /** The most the `@` search results grow before they scroll, in dp: about four entries. */
 const RESULTS_HEIGHT = 220;
 
@@ -150,30 +150,6 @@ function isShortcutSlot(node: Node, types: ShortcutTypes): boolean {
   return children.length === 1 && isShortcutSlot(children[0], types);
 }
 
-function insertAfterShortcut(
-  node: Node,
-  button: Node,
-  types: ShortcutTypes,
-): { node: Node; inserted: boolean } {
-  if (!isElement(node)) {
-    return { node, inserted: false };
-  }
-  const children = childrenOf(node);
-  const slot = children.findIndex((child) => isShortcutSlot(child, types));
-  if (slot >= 0) {
-    const next = [...children.slice(0, slot + 1), button, ...children.slice(slot + 1)];
-    return { node: withChildren(node, ...next), inserted: true };
-  }
-  for (let index = 0; index < children.length; index++) {
-    const updated = insertAfterShortcut(children[index], button, types);
-    if (updated.inserted) {
-      const next = [...children.slice(0, index), updated.node, ...children.slice(index + 1)];
-      return { node: withChildren(node, ...next), inserted: true };
-    }
-  }
-  return { node, inserted: false };
-}
-
 /** Puts the button after `anchor`: Crack's shortcuts button, or its cancel button while the player edits. */
 function withAtButton(
   expandedArea: Node,
@@ -190,7 +166,18 @@ function withAtButton(
     reset: resetTrigger,
     tooltip: crackExport('ShortcutTooltip'),
   };
-  return insertAfterShortcut(expandedArea, button, types).node;
+  const isSlot = (child: Node) => isShortcutSlot(child, types);
+  return (
+    replaceElement(
+      expandedArea,
+      (element) => childrenOf(element).some(isSlot),
+      (element) => {
+        const children = childrenOf(element);
+        const after = children.findIndex(isSlot) + 1;
+        return withChildren(element, ...children.slice(0, after), button, ...children.slice(after));
+      },
+    ) ?? expandedArea
+  );
 }
 
 /** How often a confirmed edit waits again for the composer to hold the text Crack is about to save. */
@@ -205,17 +192,12 @@ const CONFIRM_TRIES = 3;
  * edit as the send button holds a message.
  */
 function installEditConfirm(app: App): () => void {
-  return palace.react.wrapComponent<unknown>('EditConfirmButton', (Original) => {
-    if (!isFunctionComponent<{ onPress?: () => void }>(Original)) {
-      return Original;
-    }
-    const ConfirmButton = Original;
+  return wrapFunction<{ onPress?: () => void }>('EditConfirmButton', (ConfirmButton) => {
     function HyperthymesiaEditConfirmButton(props: { onPress?: () => void }) {
       const chat = useChatOfSettingsScreen();
       const chatId = chat?.kind === 'episode' ? chat.chatId : null;
-      const state = useSyncExternalStore(
-        (onChange) => app.composer.onChange(onChange),
-        () => (chatId !== null ? app.composer.state(chatId) : null),
+      const state = useStored(app.composer, () =>
+        chatId !== null ? app.composer.state(chatId) : null,
       );
       const waiting = useRef(false);
       const edited = useEditedMessage();
@@ -300,11 +282,7 @@ interface SuggestionProps {
  * for a draft's, before Crack sends it.
  */
 function installSuggestionHold(app: App): () => void {
-  return palace.react.wrapComponent<unknown>('MessageRecommendationItemView', (Original) => {
-    if (!isFunctionComponent<SuggestionProps>(Original)) {
-      return Original;
-    }
-    const Suggestion = Original;
+  return wrapFunction<SuggestionProps>('MessageRecommendationItemView', (Suggestion) => {
     return function HyperthymesiaSuggestion(props: SuggestionProps) {
       const chat = useChatOfSettingsScreen();
       const chatId = chat?.kind === 'episode' ? chat.chatId : null;
@@ -339,24 +317,11 @@ export function installComposerUi(app: App): () => void {
 }
 
 function wrapChatInput(app: App): () => void {
-  return palace.react.wrapComponent<unknown>('ChatInput', (Original) => {
-    if (!isFunctionComponent<ChatInputProps>(Original)) {
-      return Original;
-    }
-    const ChatInput = Original;
+  return wrapFunction<ChatInputProps>('ChatInput', (ChatInput) => {
     const resetTrigger = 'ResetTrigger' in ChatInput ? ChatInput.ResetTrigger : undefined;
-    function HyperthymesiaChatInput(props: ChatInputProps) {
-      // Only story chats: a character chat's messages are on another API, which this plugin does not read.
-      const chat = useChatOfSettingsScreen();
-      const chatId = chat?.kind === 'episode' ? chat.chatId : null;
-      const ours = useSyncExternalStore(
-        (onChange) => app.choices.onChange(onChange),
-        () => chatId !== null && app.choices.uses(chatId) === true,
-      );
-      const state = useSyncExternalStore(
-        (onChange) => app.composer.onChange(onChange),
-        () => (ours && chatId !== null ? app.composer.state(chatId) : null),
-      );
+    function HyperthymesiaChatInput({ chatId, ...props }: ChatInputProps & { chatId: string }) {
+      const ours = useStored(app.choices, () => app.choices.uses(chatId) === true);
+      const state = useStored(app.composer, () => (ours ? app.composer.state(chatId) : null));
       const draft = typeof props.inputValue === 'string' ? props.inputValue : '';
       const selection = selectionOf(props.inputSelection, draft);
       const cursor = selection.end;
@@ -365,22 +330,15 @@ function wrapChatInput(app: App): () => void {
       // A Crack without the hook counts as showing the chat.
       const onTop = useIsFocused() !== false;
       const edited = useEditedMessage();
-      const prepared = useSyncExternalStore(
-        (onChange) => app.sessions.onChange(() => onChange()),
-        () => ours && chatId !== null && app.sessions.view(chatId) !== undefined,
-      );
-      const newest = useSyncExternalStore(
-        (onChange) => app.sessions.onChange(() => onChange()),
-        () => (ours && chatId !== null ? newestOwn(app, chatId) : null),
+      const newest = useStored(app.sessions, () =>
+        ours && app.sessions.view(chatId) ? newestOwn(app, chatId) : null,
       );
       // Only the newest message's picks reach a reply, through a reroll, so only its edit offers them.
       const repicking =
         ours &&
-        chatId !== null &&
         edited?.role === 'user' &&
         typeof edited.id === 'string' &&
         edited.id === newest &&
-        prepared &&
         app.delivery.repicks(chatId)
           ? edited.id
           : null;
@@ -388,26 +346,25 @@ function wrapChatInput(app: App): () => void {
       const editing = edited !== null && (repicking === null || state?.editing !== repicking);
       const pendingRef = useRef<{ draft: string; cursor: number; cancel(): void } | null>(null);
 
-      useEffect(
-        () => () => {
-          pendingRef.current?.cancel();
-          pendingRef.current = null;
-        },
-        [],
-      );
-
       // A chat stays mounted while another screen covers it, so going back to it opens it again.
       useEffect(() => {
-        if (ours && chatId !== null && onTop) {
-          app.sessions.open(chatId);
+        if (!ours || !onTop) {
+          return;
         }
+        app.enter(chatId);
+        // Coming back to the app shows the chat again without another render of it.
+        const subscription = native().AppState.addEventListener('change', (next) => {
+          if (next === 'active') {
+            app.enter(chatId);
+          }
+        });
+        return () => subscription.remove();
       }, [ours, chatId, onTop]);
 
       useEffect(() => {
-        if (!ours || chatId === null) {
+        if (!ours) {
           return;
         }
-        app.sessions.open(chatId);
         if (repicking === null) {
           app.composer.editing(chatId, null);
           return;
@@ -435,7 +392,7 @@ function wrapChatInput(app: App): () => void {
       }, [ours, chatId, repicking]);
 
       useEffect(() => {
-        if (!ours || chatId === null || editing) {
+        if (!ours || editing) {
           return;
         }
         app.sessions.open(chatId);
@@ -481,9 +438,6 @@ function wrapChatInput(app: App): () => void {
       };
 
       const pick = (entry: Entry) => {
-        if (chatId === null) {
-          return;
-        }
         const found = mentionAt(draft, cursor);
         const next = app.composer.pick(chatId, entry);
         applyDraft(next, found ? found.start : next.length, false);
@@ -495,7 +449,7 @@ function wrapChatInput(app: App): () => void {
       };
 
       const ds = findDesignSystem();
-      if (!ours || chatId === null || !ds || editing) {
+      if (!ours || !ds || editing) {
         return <ChatInput {...props} />;
       }
       const { View } = ds;
@@ -560,13 +514,15 @@ function wrapChatInput(app: App): () => void {
         </AboveChatInput>
       );
     }
+    // Only story chats: a character chat's messages are on another API, which this plugin does not read.
     // A character chat's input has none of the story chat's state, and one that cannot be read
     // leaves Crack's input as it is.
     function GuardedChatInput(props: ChatInputProps) {
       const original = <ChatInput {...props} />;
-      return useChatOfSettingsScreen()?.kind === 'episode' ? (
+      const chat = useChatOfSettingsScreen();
+      return chat?.kind === 'episode' ? (
         <ErrorBoundary fallback={original}>
-          <HyperthymesiaChatInput {...props} />
+          <HyperthymesiaChatInput {...props} chatId={chat.chatId} />
         </ErrorBoundary>
       ) : (
         original
@@ -652,45 +608,31 @@ export async function chipDetails(
  * with the exact sentence it adds, then why it came. An entry the room no longer holds at that
  * revision has only the sentence, if it is known, and the why.
  */
-async function inspectReminder(
-  app: App,
-  chatId: string,
-  reminder: Reminder,
-  options: { label: string; writing: string; note?: string; secondaryLabel?: string },
-): Promise<'primary' | 'secondary' | 'dismissed'> {
-  const { showDialog } = crack();
-  const view = app.sessions.view(chatId);
-  const entry = view?.entries.find((each) =>
-    reminder.revision !== undefined
-      ? each.revision === reminder.revision
-      : each.nodeId === reminder.nodeId,
-  );
-  const cited = entry && (await app.cited(chatId, [entry.revision])).get(entry.revision);
+async function openSent(app: App, chatId: string, reminder: Reminder): Promise<void> {
+  const entry = app.sessions
+    .view(chatId)
+    ?.entries.find((each) =>
+      reminder.revision !== undefined
+        ? each.revision === reminder.revision
+        : each.nodeId === reminder.nodeId,
+    );
+  const details = entry && (await chipDetails(app, chatId, entry));
   const body = reminder.statement || (entry ? statement(entry) : '');
-  const children = body ? (
-    <DetailsDialogContent
-      label={options.label}
-      body={body}
-      details={view && entry ? detailsOf(entry, view, cited) : undefined}
-    />
-  ) : undefined;
-  const description = [reasonOf(reminder, options.writing), options.note]
-    .filter(Boolean)
-    .join('\n');
-  return showDialog({
+  await crack().showDialog({
     title: reminder.title,
     size: 'medium',
-    children,
-    description,
+    children: body ? (
+      <DetailsDialogContent label="메시지에 붙인 문장" body={body} details={details} />
+    ) : undefined,
+    description: reasonOf(reminder, '보낸 글'),
     descriptionAlign: 'left',
     primaryLabel: '닫기',
-    secondaryLabel: options.secondaryLabel,
   });
 }
 
 /** Opens a sent message's pill. */
 export function inspectSent(app: App, chatId: string, reminder: Reminder): void {
-  inspectReminder(app, chatId, reminder, { label: SENT_SENTENCE_LABEL, writing: '보낸 글' }).catch(
-    (error: unknown) => showToast(errorMessage(error), 'error'),
+  openSent(app, chatId, reminder).catch((error: unknown) =>
+    showToast(errorMessage(error), 'error'),
   );
 }

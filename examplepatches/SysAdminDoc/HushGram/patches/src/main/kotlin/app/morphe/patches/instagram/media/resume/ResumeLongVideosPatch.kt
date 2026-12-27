@@ -5,10 +5,12 @@
 package app.morphe.patches.instagram.media.resume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.media.taptoplay.PLAY_INTERNAL
 import app.morphe.patches.instagram.media.taptoplay.ReelsLogger
@@ -122,7 +124,7 @@ private const val OBJECT = "Ljava/lang/Object;"
  * what it couldn't find, and nothing is half done.
  */
 @Suppress("unused")
-val resumeLongVideosPatch = bytecodePatch(
+val resumeLongVideosPatch = patch(
     name = "Resume long videos",
     description = "A video or reel longer than two minutes picks up where you left off the next time you play it " +
         "on the same account. Live videos and ads start as usual. A second switch, Keep your place in feed videos, picks " +
@@ -175,7 +177,7 @@ internal class ResumePlayer(
 /** Where a session's end starts: the method, the index its hook goes in at, and the register holding the session. */
 internal class SessionEnd(val method: Method, val index: Int, val register: String)
 
-internal fun BytecodePatchContext.resumeLongVideos() {
+internal fun resumeLongVideos() {
     val found = findResumePlayer()
     val stubs = resumeStubs()
 
@@ -210,7 +212,7 @@ internal fun BytecodePatchContext.resumeLongVideos() {
  * caller hands it a tag of its own (`LX/0lFG;->A03`), so the hook goes in where both end up. The position reader is the int reader
  * holding [DAY_MS], and the length reader the other one, which narrows a long.
  */
-internal fun BytecodePatchContext.findResumePlayer(): ResumePlayer {
+internal fun findResumePlayer(): ResumePlayer {
     val internals = mutableListOf<Method>()
     classesHolding(PLAY_INTERNAL).forEach { classDef -> classDef.methods.filterTo(internals) { PLAY_INTERNAL in it.strings() } }
     val playInternal = internals.singleOrNull()
@@ -314,7 +316,7 @@ internal fun BytecodePatchContext.findResumePlayer(): ResumePlayer {
  * out of LX/05Wb;->Fqp, the callback on arm64, to LX/05Wk;->A02(String), which a static outside the player
  * calls too).
  */
-internal fun BytecodePatchContext.loopingCallbacks(player: ClassDef): List<Method> = player.methods.filter { method ->
+internal fun loopingCallbacks(player: ClassDef): List<Method> = player.methods.filter { method ->
     !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.returnType == "V" &&
         method.parameterTypes.isEmpty() && (loadsString(method, PLAYBACK_LOOPING) || method.code().any { step ->
             val said = step.methodReference()?.takeIf { it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING) }
@@ -328,21 +330,21 @@ internal fun BytecodePatchContext.loopingCallbacks(player: ClassDef): List<Metho
 /**
  * The Reels viewer's video logger, as Tap to play finds it, for Keep your place in feed videos to
  * leave the Reels tab's players be. The extension reads the player's logger field and the logger's
- * class from outside Instagram's packages, so both must be public. Without them this warns and
+ * class from outside Instagram's packages, so both must be public. Without them this logs a note and
  * answers null, and the extension's reelsViewer stub keeps its own answer, which leaves the switch inert.
  */
-private fun BytecodePatchContext.findReelsLoggerOrWarn(player: ClassDef): ReelsLogger? {
+private fun findReelsLoggerOrWarn(player: ClassDef): ReelsLogger? {
     val logger = try {
         findReelsLogger(player.type)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. $PATCH goes in, but Keep your place in feed videos stays off.")
+        patchLog.info("${refusal.message}. $PATCH goes in, but Keep your place in feed videos stays off.")
         return null
     }
     val field = player.fields.single { it.name == logger.field.name && it.type == logger.field.type }
     val hidden = listOf(logger.field.toString() to field.accessFlags, logger.type to classDefBy(logger.type).accessFlags)
         .filter { !AccessFlags.PUBLIC.isSet(it.second) }.map { it.first }
     if (hidden.isNotEmpty()) {
-        patchLog.warning("$PATCH: the extension can't read ${hidden.joinToString()}, not public. $PATCH goes in, " +
+        patchLog.info("$PATCH: the extension can't read ${hidden.joinToString()}, not public. $PATCH goes in, " +
             "but Keep your place in feed videos stays off.")
         return null
     }
@@ -356,7 +358,7 @@ internal class PlayerVideoId(val holder: FieldReference, val source: FieldRefere
  * [PlayerVideoId] for [player], found as [findResumePlayer] finds it, for a patch that reads the
  * media ID alone. Every class and field on the way is public, or this throws.
  */
-internal fun BytecodePatchContext.findPlayerVideoId(player: ClassDef): PlayerVideoId {
+internal fun findPlayerVideoId(player: ClassDef): PlayerVideoId {
     val (dump, sourceClass) = findSourceDump()
     val mediaId = dump.labelledReads(sourceClass.type).field(VIDEO_ID, dump, STRING)
     val (holder, sourceField) = player.sourcePath(sourceClass.type, mediaId)
@@ -384,7 +386,7 @@ internal fun BytecodePatchContext.findPlayerVideoId(player: ClassDef): PlayerVid
  * before a listener is handed its sign-out flag: one such method, the hook going in at that read
  * with the session's register, and nothing jumping onto it.
  */
-private fun BytecodePatchContext.findSessionEnd(sessionClass: ClassDef): SessionEnd {
+private fun findSessionEnd(sessionClass: ClassDef): SessionEnd {
     sessionClass.methods.singleOrNull {
         it.name == RESUME_END_SESSION && it.parameterTypes.isEmpty() && it.returnType == "V" &&
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
@@ -426,7 +428,7 @@ private fun List<Instruction>.handsSignOut(at: Int): Boolean {
  * IgVideoSource's log ([SOURCE_DUMP]) and the source, its one parameter: one method holding every
  * label, or this throws.
  */
-private fun BytecodePatchContext.findSourceDump(): Pair<Method, ClassDef> {
+private fun findSourceDump(): Pair<Method, ClassDef> {
     val dumps = mutableListOf<Method>()
     classesHolding(*SOURCE_DUMP.toTypedArray()).forEach { classDef ->
         classDef.methods.filterTo(dumps) { it.strings().containsAll(SOURCE_DUMP) }
@@ -476,7 +478,7 @@ private fun Method.labelledReads(source: String): Map<String, List<FieldReferenc
  * moved along. Exactly one labelled flag, one such constructor parameter and one source flag, or
  * this throws.
  */
-private fun BytecodePatchContext.findSponsored(source: ClassDef): FieldReference {
+private fun findSponsored(source: ClassDef): FieldReference {
     val copies = classesHolding(IS_SPONSORED).flatMap { it.methods }.flatMap { method ->
         val code = method.code()
         code.indices.filter { code[it].loadsString(IS_SPONSORED) }.mapNotNull { code.flagReadBefore(it) }
@@ -667,7 +669,7 @@ private class ResumeStubs(
         val player = found.player.type
         // Hooks only ever hand it the player. Left alone, the stub answers that it couldn't tell.
         found.reelsLogger?.let { logger ->
-            reelsViewer.addInstructionsWithLabels(
+            reelsViewer.addInstructions(
                 0,
                 """
                     check-cast p0, $player
@@ -678,7 +680,7 @@ private class ResumeStubs(
             )
         }
         listOf(position to found.position, duration to found.length).forEach { (stub, reader) ->
-            stub.addInstructionsWithLabels(
+            stub.addInstructions(
                 0,
                 """
                     check-cast p0, $player
@@ -689,7 +691,7 @@ private class ResumeStubs(
             )
         }
         // Answers an Object, so its ways out may meet at one return.
-        videoSource.addInstructionsWithLabels(
+        videoSource.addInstructions(
             0,
             """
                 check-cast p0, $player
@@ -702,7 +704,7 @@ private class ResumeStubs(
         )
         val source = found.source.type
         listOf(videoId to found.mediaId, productType to found.productType).forEach { (stub, field) ->
-            stub.addInstructionsWithLabels(
+            stub.addInstructions(
                 0,
                 """
                     check-cast p0, $source
@@ -711,7 +713,7 @@ private class ResumeStubs(
                 """,
             )
         }
-        sponsored.addInstructionsWithLabels(
+        sponsored.addInstructions(
             0,
             """
                 check-cast p0, $source
@@ -719,7 +721,7 @@ private class ResumeStubs(
                 return p0
             """,
         )
-        playerSession.addInstructionsWithLabels(
+        playerSession.addInstructions(
             0,
             """
                 check-cast p0, $player
@@ -727,7 +729,7 @@ private class ResumeStubs(
                 return-object p0
             """,
         )
-        sessionUserId.addInstructionsWithLabels(
+        sessionUserId.addInstructions(
             0,
             """
                 check-cast p0, $RESUME_SESSION
@@ -735,7 +737,7 @@ private class ResumeStubs(
                 return-object p0
             """,
         )
-        sessionLoggedOut.addInstructionsWithLabels(
+        sessionLoggedOut.addInstructions(
             0,
             """
                 check-cast p0, $RESUME_SESSION
@@ -745,7 +747,7 @@ private class ResumeStubs(
         )
         // The stub's own registers are its four parameters, p0 to p3, all below v16, so the
         // plain invoke names them.
-        seekPlayer.addInstructionsWithLabels(
+        seekPlayer.addInstructions(
             0,
             """
                 check-cast p0, $player
@@ -757,7 +759,7 @@ private class ResumeStubs(
     }
 }
 
-private fun BytecodePatchContext.resumeStubs(): ResumeStubs {
+private fun resumeStubs(): ResumeStubs {
     val extension = mutableClassDefBy(RESUME_PLAYBACK)
     fun stub(name: String, parameters: List<String>, returns: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&

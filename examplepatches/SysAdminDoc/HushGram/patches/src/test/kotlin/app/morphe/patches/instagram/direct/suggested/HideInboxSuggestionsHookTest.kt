@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.direct.suggested
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -118,7 +118,7 @@ class HideInboxSuggestionsHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = listOf(PREFETCHED, FOLLOW_REQUESTS).flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
         val context = PatchContexts.of(classes)
-        val site = context.findInboxUnitsSet()
+        val site = findInboxUnitsSet()
         val stock = context.mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
         }
@@ -253,7 +253,7 @@ class HideInboxSuggestionsHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

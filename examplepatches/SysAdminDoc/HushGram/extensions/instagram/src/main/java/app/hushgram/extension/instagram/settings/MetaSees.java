@@ -23,18 +23,21 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import app.hushgram.extension.shared.L10n;
-import app.hushgram.extension.shared.settings.BooleanSetting;
+import app.hushgram.extension.shared.settings.Setting;
 
 /**
  * The red "!" on a switch Meta can see, with a red last line under it that says so (Matt,
  * 2026-12-03). A switch gets it only when its hook stops, holds back, fakes or adds something
  * Instagram sends to Meta's servers. One that only changes what this phone shows (hiding ads or
- * rows, the layout, colours, saving media already loaded) gets nothing.
+ * rows, the layout, colours, saving media already loaded) gets nothing. A choice gets it the same
+ * way when one of its values does, and its first value is the one that sends nothing (#1136).
  *
  * <p>Painted as the row binds, in the leading icon's place, so the row's own summary and the words
  * a search looks through stay as they were: a search for "suspended" finds the section on what to
@@ -50,8 +53,8 @@ final class MetaSees {
      */
     static final String WHERE = "hushgram_meta_sees_where";
 
-    /** The switches Meta can see, by setting key. */
-    static final Set<String> KEYS = keys(
+    /** The switches Meta can see, in the order the diagnostic report names them (#1208, #1252). */
+    static final List<Setting<?>> SETTINGS = Collections.unmodifiableList(Arrays.<Setting<?>>asList(
             // Each holds back a seen, viewed or watched record Instagram would send.
             Settings.VIEW_STORIES_ANONYMOUSLY,
             Settings.VIEW_LIVE_ANONYMOUSLY,
@@ -66,6 +69,7 @@ final class MetaSees {
             Settings.HIDE_SCREENSHOTS,
             Settings.HIDE_BLEND_VISITS,
             Settings.DONT_SAVE_RECENT_SEARCHES,
+            Settings.SEARCH_ON_SUBMIT,
             // View-once media asked for again as if it were kept.
             Settings.KEEP_IN_CHAT,
             // A made-up location, screen size or decoder list in what Instagram sends.
@@ -87,7 +91,12 @@ final class MetaSees {
             Settings.SPLIT_NOTES_ROW,
             Settings.SHOW_REELS_FRIENDS_TAB,
             Settings.REELS_START_ON_FOLLOWING,
-            Settings.INTERESTED_EVERYWHERE);
+            Settings.INTERESTED_EVERYWHERE,
+            // A GIF you favorite from a comment, put in Instagram's favorites on Meta's servers (#1136).
+            Settings.FAVORITE_GIFS_PLACE));
+
+    /** The switches Meta can see, by setting key. */
+    static final Set<String> KEYS = keys(SETTINGS);
 
     /** The red on the dark looks: Material's error tone 60, which reads on the black and charcoal pages. */
     static final int DARK_RED = 0xFFFF5449;
@@ -95,9 +104,9 @@ final class MetaSees {
     private MetaSees() {
     }
 
-    private static Set<String> keys(BooleanSetting... settings) {
+    private static Set<String> keys(List<Setting<?>> settings) {
         Set<String> keys = new HashSet<>();
-        for (BooleanSetting setting : settings) keys.add(setting.key);
+        for (Setting<?> setting : settings) keys.add(setting.key);
         return Collections.unmodifiableSet(keys);
     }
 
@@ -110,7 +119,7 @@ final class MetaSees {
     /** Whether [row] is a switch Meta can see. */
     static boolean marked(Preference row) {
         String key = row.getKey();
-        if (key != null && KEYS.contains(key)) return true;
+        if (key != null && (KEYS.contains(key) || RegisteredFamily.metaSeesKey(key))) return true;
         Bundle extras = row.peekExtras();
         return extras != null && extras.getBoolean(EXTRA, false);
     }

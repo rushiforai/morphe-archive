@@ -47,6 +47,9 @@ buildscript {
             classpath("com.google.code.gson:gson:2.15.0")
             classpath("com.google.errorprone:error_prone_annotations:2.54.0")
             classpath("com.google.jimfs:jimfs:1.3.2")
+            // AGP host architecture checks only; leave Gradle distribution and Android payload untouched.
+            classpath("net.java.dev.jna:jna:5.19.1")
+            classpath("net.java.dev.jna:jna-platform:5.19.1")
             classpath("com.google.protobuf:protobuf-java:3.25.9")
             classpath("com.google.protobuf:protobuf-java-util:3.25.9")
             classpath("com.squareup:javawriter:2.5.1")

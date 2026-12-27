@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.tab
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -60,7 +60,7 @@ class HideHomeTabHookTest {
     fun allThreeAsk() {
         val context = PatchContexts.of(classes())
 
-        context.hideHomeTab(context.findHomeTab(context.findReelsTab()))
+        hideHomeTab(findHomeTab(findReelsTab()))
 
         assertRootAsked("the root", context.method(lists, "rootTab"), tab)
         assertRestoreAsked("the saved stack", context.method(navigation, "<init>"), tab)
@@ -78,7 +78,7 @@ class HideHomeTabHookTest {
     fun aRootFoldedIntoTheHomeTabIsTheRoot() {
         val context = PatchContexts.of(classes(rootInHomeTab = true))
 
-        context.hideHomeTab(context.findHomeTab(context.findReelsTab()))
+        hideHomeTab(findHomeTab(findReelsTab()))
 
         assertRootAsked("the home tab as the root", context.method(lists, "homeTab"), tab)
         assertRestoreAsked("the saved stack", context.method(navigation, "<init>"), tab)
@@ -105,7 +105,7 @@ class HideHomeTabHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(PatchException::class.java) {
-                context.hideHomeTab(context.findHomeTab(context.findReelsTab()))
+                hideHomeTab(findHomeTab(findReelsTab()))
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -146,8 +146,8 @@ class HideHomeTabHookTest {
         val made = FixtureDex.classes(bundle, madeTypes).values
         val context = PatchContexts.of((enums + hosts + builders + made).distinctBy { it.type })
 
-        val found = context.findHomeTab(context.findReelsTab())
-        context.hideHomeTab(found)
+        val found = findHomeTab(findReelsTab())
+        hideHomeTab(found)
 
         val tabType = found.tabType
         val asking = (builders + made).map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -372,7 +372,7 @@ class HideHomeTabHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

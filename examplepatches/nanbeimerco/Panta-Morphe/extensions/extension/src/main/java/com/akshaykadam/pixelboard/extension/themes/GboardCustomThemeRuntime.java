@@ -165,6 +165,7 @@ public final class GboardCustomThemeRuntime {
             return;
         }
         Context context = view.getContext();
+        GlassThemeSection.onBind(getAddTileLabel(tile), view);
         ImageView iconView = findFirstImageView(view);
         if (iconView == null) {
             return;
@@ -211,6 +212,10 @@ public final class GboardCustomThemeRuntime {
 
     /** Called at the start of AddThemeItem.f(Peer, Adapter, pos). */
     public static boolean onImportTileClicked(Object tile, Object peer) {
+        if (tile != null && peer != null
+                && GlassThemeSection.onClick(getAddTileLabel(tile), getPeerContext(peer))) {
+            return true;
+        }
         if (tile == null || peer == null || !isImportTile(tile)) {
             return false;
         }
@@ -310,6 +315,7 @@ public final class GboardCustomThemeRuntime {
         if (context == null || peer == null) {
             return;
         }
+        GlassThemeSection.sync(context, peer);
         try {
             Object categoryAdapter = getCategoryAdapter(peer);
             if (categoryAdapter == null) {

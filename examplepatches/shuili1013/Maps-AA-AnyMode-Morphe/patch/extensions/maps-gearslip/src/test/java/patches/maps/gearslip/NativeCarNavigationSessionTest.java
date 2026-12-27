@@ -19,7 +19,7 @@ public final class NativeCarNavigationSessionTest {
         final List<Integer> calls = new ArrayList<>();
         int minimum = 1, maximum = 1;
         boolean failStart;
-        protected boolean y(int code, Parcel data, Parcel reply) {
+        protected boolean z(int code, Parcel data, Parcel reply) {
             calls.add(code);
             if (code == 1) {
                 Bundle versions = new Bundle();

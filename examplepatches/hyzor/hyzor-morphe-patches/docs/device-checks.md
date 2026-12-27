@@ -8,6 +8,7 @@ about sign-in, phones and leaving the build installed are in [AGENTS.md](../AGEN
 1. **Check the device** with `tools/check-device.sh` (`--wait 300` polls for five minutes). If there is none, ask
    the user to start one.
 2. **Build and apply** with `--validate` ([command](../AGENTS.md#morphe-cli-and-signing)).
+   `tools/device_test.py <patched.apk>` then [automates](#automated-checks) steps 3 and 5 and part of step 6.
 3. **Install.** The same signer updates in place and keeps data; use `adb install-multiple` for split output:
 
    ```bash
@@ -40,6 +41,30 @@ about sign-in, phones and leaving the build installed are in [AGENTS.md](../AGEN
 
 If the user asks for an uninstall, reinstall the stock build, grant its runtime permissions again and force-stop it.
 
+## Automated checks
+
+```bash
+python3 tools/device_test.py .tmp/<app>/<version>/out/<patched>.apk   # a phone also needs --serial and --physical
+```
+
+It installs over the existing app, cold-starts it and checks the version, crashes, ad permissions and the Analytics
+log line. Then it runs the app's flow from `tools/device_flows/<app>.py`, which walks the screens and checks what the
+patches change. Screenshots and logs go to `.tmp/<app>/<version>/`.
+
+| Exit code | Meaning | What to do |
+|---|---|---|
+| 0 | all checks passed | do the checks the flow doesn't cover |
+| 1 | a check failed or the app crashed | fix the patch |
+| 2 | the test could not run | read the error (device, APK or tools) |
+| 3 | a screen isn't where the flow expects it | look at `device-test-flow-changed.png` and update the flow |
+
+**Writing a flow:** copy an existing one. Move with `ui.tap` and `ui.require`, and record a patch's effect with
+`ui.check`. Prefer a resource ID (`#pro_badge`) or a visible text. Use `ui.tap_at` only for icons without either, and
+follow it with a `ui.require`, so a moved button is noticed. Never sign in, buy anything or leave a setting changed,
+except permissions the first run asks for. Set `DISABLES_ANALYTICS = True` if the default patches turn Google
+Analytics off.
+An app without a flow only gets the shared checks, so add one the next time you work on that app.
+
 ## Per-app checks
 
 Update the table when adding an app or changing a patched surface. For every *Disable tracking* or
@@ -52,7 +77,7 @@ permission-removing patch, "the ad permissions are gone" means `adb shell dumpsy
 | 1Weather | Onboarding's “You're now a premium member!” icon sheet appears; the drawer shows the gold-badged 1Weather Premium row and its screen reports `Current Plan: Lifetime Plan`; Today and News feeds show no Shorts card and no ad banner; the drawer has no Skyla entry. Editorial article pages can still render a server-provided “AI summary by Skyla” card (not gated by the remote-config flag; known gap). With *Disable tracking*: no consent dialog anywhere in the flow (stock shows Google's UMP dialog), `logcat` has zero `AppsFlyer`/Swish/`FA-SVC` lines and shows `App measurement deactivated via the manifest`; the InMobi SingleHandshake compliance activity still runs quietly in the background (kept — killing it makes the app show a fake-EEA privacy dialog; see the app page). |
 | atvTools | Cold start without a fatal exception; no premium banner and every Pro feature (*Apps control*, *Screen mirror*, *Permissions*, …) opens its tool instead of `PremiumActivity` (which finishes immediately); the restore path reports success; `logcat` shows no native certificate/runtime kill and requests to Firebase Installations carry `X-Android-Cert: 0C60FB639390B7F5CFABE85F9873CE943DB7948D` (the stock signer SHA-1). With *Disable tracking*: no UMP consent dialog or request, `logcat` shows Analytics deactivated, `FirebaseSessions: Sessions SDK disabled through data collection` and the Crashlytics `automatic data collection DISABLED by … manifest flag` line, has no `MobileAds`/`AdService`/consent-SDK requests, and the ad permissions are gone. |
 | Calm | Sign in with a free account; Home, Sleep and Discover have no “Special Offer”/“Unlock everything with Calm Premium” `BannerPromo` card, while the subscriber-only “Set a Bedtime Reminder” remains on Sleep; premium sleep stories/meditations and locked guide sessions play instead of opening the upsell; the player's free-access banner is gone. Daily Move video returns HTTP 401 from `content.calm.com` (server-side; cannot be patched locally). Purchase/restore is untouched (client-side patch only). |
-| Chess.com | hyzor's Patches row appears; only selected patches are listed; ads gone; Arrows draws on the board; Stockfish analyses offline (after the patch-time download, on an ABI the app has an engine for — arm64-v8a or armeabi-v7a on a phone, x86_64 on an x86_64 emulator or WSA); optionally clone installs as `com.chess.hyzor` alongside the stock app. With *GmsCore support* (off by default) and Morphe MicroG 8 installed, **Continue with Google** opens MicroG's account picker and gets past Google. |
+| Chess.com | hyzor's Patches row appears; only selected patches are listed; ads gone; Arrows draws on the board; Stockfish analyses offline (after the patch-time download, on an ABI the app has an engine for — arm64-v8a or armeabi-v7a on a phone, x86_64 on an x86_64 emulator or WSA); with *Disable tracking*, `app-measurement.com` and AppsFlyer hosts are not contacted, and a clean first run still gets a push token ([how to see it](apps/chess-com.md#push-registration-on-a-re-signed-build)); optionally clone installs as `com.chess.hyzor` alongside the stock app. With *GmsCore support* (off by default) and Morphe MicroG 8 installed, **Continue with Google** opens MicroG's account picker and gets past Google. |
 | Duolingo | Fresh install + email login works; Super Dashboard and profile badge; debug options open; one launcher icon; RampUp timer only if the account has a challenge. With *Disable tracking*: cold start leaves no `Sentry` lines in `logcat` and shows `App measurement deactivated via the manifest`, the ad permissions are gone, and home/lessons still work. With *GmsCore support* (off by default) and Morphe MicroG 8 installed, **SIGN IN WITH GOOGLE** opens MicroG's account sheet and gets past Google. |
 | FolderSync | About / settings report the Premium version; no ads on the dashboard; the folder-pair webhook and Automation options are unlocked; more than two accounts and folder pairs can be created. With *Disable tracking*: no Google consent dialog on first start, Settings → Privacy shows **Crash reporting** and **Usage Analytics** off, and the package declares no `AD_ID` permission. |
 | IMDb | Cold start without a fatal exception; browse, search and a title page render logged out, and IMDb-account sign-in shows the signed-in Profile/Home; no "Sponsored" banner on home/title/search and no ad before a trailer. Under *Block tracking*: `logcat` has no comScore, Branch, Pinpoint, ClickStream or install-referrer activity. Under *Remove unneeded permissions*: `dumpsys package com.imdb.mobile` shows none of `AD_ID`, `ACCESS_ADSERVICES_*`, `BIND_GET_INSTALL_REFERRER_SERVICE`, `READ_PHONE_STATE` or `amazon.permission.COLLECT_METRICS`. Under *GmsCore support*: the manifest carries the `app.morphe.android.gms` queries/meta-data; on a fresh install with cleared app data (ask the operator before clearing) and no genuine Morphe MicroG installed, the one-time missing-MicroG toast appears. *Hide rating prompt*: no "Like the IMDb app?" dialog. *Disable Braze* (optional): Braze does not start. |

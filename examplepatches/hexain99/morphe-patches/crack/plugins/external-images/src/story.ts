@@ -6,7 +6,7 @@
 //   - The story's wiki main page (lib/story-wiki.ts), where authors list their characters. A
 //     failure leaves the wiki out.
 import { dataOf, readWikiPage as readPage, wikiPageOf } from '../../lib/story-wiki.ts';
-import { isRecord } from '../../lib/util.ts';
+import { isRecord, text } from '../../lib/util.ts';
 import { urlsIn } from './comments.ts';
 import type { CrackGet } from './comments.ts';
 
@@ -24,7 +24,6 @@ export interface StoryInfo {
 const TEXT_LIMIT = 20_000;
 
 const clip = (text: string) => (text.length > TEXT_LIMIT ? text.slice(0, TEXT_LIMIT) : text);
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
 /** One page of a story's wiki. Rejects when it cannot be read. */
 export async function readWikiPage(

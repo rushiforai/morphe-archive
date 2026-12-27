@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- The heap of the patch process is the app's; the attribute exists for whole apps only. -->
+    <application android:largeHeap="true">
+        <!-- dataSync is the type Android documents for local file processing. -->
+        <service
+            android:name="tw.pamogug.runner.PatcherService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:process=":patcher" />
+    </application>
+</manifest>

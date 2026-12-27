@@ -2,7 +2,6 @@
 import { exportPack, listPacks, packFileName, removePack, renamePack } from '../../lore/library.ts';
 import { buildEmbeddingOpts, cleanupStaleEmbeddings } from '../../providers/embed.ts';
 import { apiMissingReason } from '../../providers/generate.ts';
-import type { UserFiles } from '../../../../lib/user-files.ts';
 import { chatKeyOf } from '../../types.ts';
 import type { Pack } from '../../types.ts';
 import { errorMessage } from '../../../../lib/util.ts';
@@ -33,12 +32,10 @@ function PackCard(props: { ui: Ui; pack: Pack; onChanged(): void }) {
     }
     setProgress('...');
     try {
-      const opts = buildEmbeddingOpts(
-        store.settings.config,
-        app.ai.resolve,
-        { model: embeddingModel() },
-        { feature: 'embed', chatKey: 'global' },
-      );
+      const opts = buildEmbeddingOpts(store.settings.config, app.ai.resolve, {
+        feature: 'embed',
+        chatKey: 'global',
+      });
       const count = await app.embeddings.embedPack(pack.name, opts, (done, total) =>
         setProgress(`${done}/${total}`),
       );
@@ -49,7 +46,7 @@ function PackCard(props: { ui: Ui; pack: Pack; onChanged(): void }) {
     }
   }
 
-  async function exportToFile(userFiles: UserFiles) {
+  async function exportToFile() {
     const text = exportPack(store, pack.name);
     if (!text) {
       ui.alert('항목 없음.');
@@ -67,7 +64,6 @@ function PackCard(props: { ui: Ui; pack: Pack; onChanged(): void }) {
   return (
     <Section title={`${pack.name} (${pack.entryCount}개)`}>
       <Switch
-        accessibilityLabel="이 채팅에서 사용"
         label="이 채팅에서 사용"
         value={state.activePacks(chatKey).includes(pack.name)}
         onValueChange={(enabled) => {
@@ -110,14 +106,12 @@ function PackCard(props: { ui: Ui; pack: Pack; onChanged(): void }) {
           label="로어 추가"
           onPress={() => ui.open(importScreen(pack.name))}
         />
-        {userFiles ? (
-          <Button
-            variant="outline"
-            size="small"
-            label="내보내기"
-            onPress={() => void exportToFile(userFiles)}
-          />
-        ) : null}
+        <Button
+          variant="outline"
+          size="small"
+          label="내보내기"
+          onPress={() => void exportToFile()}
+        />
         <Button
           variant="outline"
           size="small"

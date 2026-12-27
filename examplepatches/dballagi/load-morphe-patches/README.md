@@ -1,4 +1,10 @@
-# Load patches
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme-banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme-banner-light.svg">
+  <img src="assets/readme-banner-light.svg" alt="Load patches — Keep the app. Change the experience. Less tracking, fewer ads, more control.">
+</picture>
+
+<br>
 
 A focused collection of [Morphe](https://morphe.software/) patches for the BBC
 News Android app and Evie Launcher. Apply individual fixes to original app
@@ -61,6 +67,9 @@ Patches are grouped by app and purpose, matching their categories in Morphe.
 | Appearance | **Fix icon search** | Fixes case-sensitive icon searches and adds a full-screen Search all icon packs picker when multiple packs are installed, with results grouped by pack. |
 | Appearance | **Per-app icon size** | Adds a 50-125% artwork-size slider, preview and reset under App options. Labels, grid cells and touch targets are unchanged. |
 | Appearance | **Folder icon colour** | Adds colour, opacity and independent 50-125% size controls under Settings > Folders, with closed- and native open-folder previews over the system wallpaper. |
+
+Menu themes uses numeric Android palette references to support both older Morphe
+resource libraries and Patcher 2.9.1 without relying on renamed library types.
 
 ## Building locally
 

@@ -1,0 +1,9 @@
+# Kept byte for byte as published.
+patch/patches/src/main/resources/tw_speed_cameras/cameras.csv -text
+patch/patches/src/main/resources/tw_speed_cameras/directions.csv text eol=lf
+patch/patches/src/main/resources/tw_speed_cameras/SOURCE.txt text eol=lf
+patch/patches/src/main/resources/tw_tech_enforcement/* text eol=lf
+patch/patches/src/main/resources/tw_points/official.points binary
+
+# The archived version does not count in the language statistics.
+archive/** linguist-vendored

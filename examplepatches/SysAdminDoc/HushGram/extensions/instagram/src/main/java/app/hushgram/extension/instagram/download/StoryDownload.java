@@ -28,10 +28,13 @@ import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryCopyText;
+import app.hushgram.extension.instagram.stories.StoryFullReel;
+import app.hushgram.extension.instagram.stories.StoryHighlight;
 import app.hushgram.extension.instagram.stories.StoryMentions;
 import app.hushgram.extension.instagram.stories.StorySeenButton;
 import app.hushgram.extension.instagram.stories.StoryListHold;
 import app.hushgram.extension.instagram.reels.StoryWhole;
+import app.hushgram.extension.instagram.stories.StoryLinks;
 import app.hushgram.extension.instagram.stories.StoryLoop;
 import app.hushgram.extension.instagram.stories.StoryPriority;
 import app.hushgram.extension.instagram.stories.StorySpeed;
@@ -73,6 +76,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * after that, whatever the Download switch says, and a tap on it copies the words Instagram read in
  * the story, or opens Google Lens on it, through {@link StoryCopyText} (#789).
  *
+ * <p>With Links in the story menu on, the menu of a story with a link sticker gets Links after
+ * that, whatever the Download switch says, and a tap on it lists the story's links through {@link
+ * StoryLinks}. The story stays paused until that list closes.
+ *
  * <p>With Details in a post's menu on, the menu of a story whose account it can read gets Copy
  * username after that, whatever the Download switch says, and a tap puts the poster's username on
  * the clipboard, as Details does for a post (#839).
@@ -81,6 +88,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Stories priority last, whatever the switches say, and a tap on it puts that account on the list
  * through {@link StoryPriority} and turns the switch on (#641). The row reads Remove from Stories
  * priority once the account is there. Your own highlights' menu doesn't get it.
+ *
+ * <p>With Highlight cover and details on, the menu of a highlight gets View the cover, whatever the
+ * Download switch says, and a tap opens the highlight's cover full screen through
+ * {@link StoryHighlight} (#1035).
  *
  * <p>Every hook fails open: until the settings are ready, while HushGram is paused, with the switch
  * off, or when something throws, the menu is Instagram's own.
@@ -163,8 +174,8 @@ public final class StoryDownload {
             HookStatus.invoked(FamilyNames.STORY_DOWNLOAD);
             if (labels == null) return labels;
             Object menu = building.get();
-            return MenuItems.orderStory(atTop(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(
-                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu)), menu), menu);
+            return MenuItems.orderStory(atTop(withFullReel(withCover(withWhole(withPriority(withUsername(withLinks(withCopyText(withSpeed(withLoop(
+                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu), menu)), menu), menu), menu), menu);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
             return labels;
@@ -192,6 +203,20 @@ public final class StoryDownload {
         return plus(labels, copy);
     }
 
+    /** [labels] with Links at the end when the story [menu] is open on has a link sticker. */
+    private static CharSequence[] withLinks(CharSequence[] labels, Object menu) {
+        String links = linksLabel(menu);
+        if (links == null || has(Arrays.asList(labels), links)) return labels;
+        return plus(labels, links);
+    }
+
+    /** Links for the story [menu] is open on, or null when its menu doesn't get the row. */
+    @Nullable
+    private static String linksLabel(Object menu) {
+        if (menu == null || MenuItems.hidesOwn("STORY_LINKS")) return null;
+        return StoryLinks.menuLabel(InstagramMedia.storyMedia(menu));
+    }
+
     /** [labels] with Copy username at the end when the story [menu] is open on gets it (#839). */
     private static CharSequence[] withUsername(CharSequence[] labels, Object menu) {
         String copy = usernameLabel(menu);
@@ -214,6 +239,41 @@ public final class StoryDownload {
         String whole = StoryWhole.menuLabel(Utils.getActivity());
         if (whole == null || MenuItems.hidesOwn("STORY_WHOLE") || hasWhole(Arrays.asList(labels))) return labels;
         return plus(labels, whole);
+    }
+
+    /**
+     * [labels] with View the cover at the end when [menu] opened on a highlight and Highlight cover
+     * and details is on (#1035).
+     */
+    private static CharSequence[] withCover(CharSequence[] labels, Object menu) {
+        String cover = StoryHighlight.menuLabel(menu);
+        if (cover == null || MenuItems.hidesOwn("HIGHLIGHT_COVER") || hasCover(Arrays.asList(labels))) return labels;
+        return plus(labels, cover);
+    }
+
+    /**
+     * [labels] with Watch full reel at the end when the story [menu] is open on shares a reel whose
+     * line Watch full reel in the menu took off the story (#1067).
+     */
+    private static CharSequence[] withFullReel(CharSequence[] labels, Object menu) {
+        String row = fullReelLabel(menu);
+        if (row == null || has(Arrays.asList(labels), row)) return labels;
+        return plus(labels, row);
+    }
+
+    /** Watch full reel for the story [menu] is open on, or null when its menu doesn't get the row. */
+    @Nullable
+    private static String fullReelLabel(Object menu) {
+        if (menu == null || MenuItems.hidesOwn("FULL_REEL")) return null;
+        return StoryFullReel.menuLabel(InstagramMedia.storyMedia(menu));
+    }
+
+    /** Whether [labels] has View the cover already. */
+    private static boolean hasCover(List<?> labels) {
+        for (Object label : labels) {
+            if (label instanceof CharSequence && StoryHighlight.isMenuLabel((CharSequence) label)) return true;
+        }
+        return false;
     }
 
     /** Whether [labels] has Show the whole story or Fill the screen already. */
@@ -307,8 +367,14 @@ public final class StoryDownload {
             if (speed != null && !MenuItems.hidesOwn("PLAYBACK_SPEED") && !hasSpeed(labels)) labels.add(speed);
             String copy = copyTextLabel(menu);
             if (copy != null && !MenuItems.hidesOwn("COPY_TEXT") && !hasCopyText(labels)) labels.add(copy);
+            String links = linksLabel(menu);
+            if (links != null && !has(labels, links)) labels.add(links);
             String whole = StoryWhole.menuLabel(Utils.getActivity());
             if (whole != null && !MenuItems.hidesOwn("STORY_WHOLE") && !hasWhole(labels)) labels.add(whole);
+            String cover = StoryHighlight.menuLabel(menu);
+            if (cover != null && !MenuItems.hidesOwn("HIGHLIGHT_COVER") && !hasCover(labels)) labels.add(cover);
+            String fullReel = fullReelLabel(menu);
+            if (fullReel != null && !has(labels, fullReel)) labels.add(fullReel);
             labels.addAll(0, topRows(menu, labels));
             inMenuOrder(labels, menu);
         } catch (Throwable t) {
@@ -341,9 +407,12 @@ public final class StoryDownload {
         if (hasLoop(one)) return "STORY_LOOP";
         if (hasSpeed(one)) return "PLAYBACK_SPEED";
         if (hasCopyText(one)) return "COPY_TEXT";
+        if (StoryLinks.isMenuLabel(label)) return "STORY_LINKS";
         if (hasUsername(one)) return "COPY_USERNAME";
         if (hasPriority(one)) return "PRIORITY";
         if (hasWhole(one)) return "STORY_WHOLE";
+        if (hasCover(one)) return "HIGHLIGHT_COVER";
+        if (StoryFullReel.isMenuLabel(label)) return "FULL_REEL";
         Object media = menu == null ? null : InstagramMedia.storyMedia(menu);
         if (media != null && (StorySeenButton.isMenuLabel(label, media) || StoryMentions.isMenuLabel(label, media))) {
             return MenuItems.STAYS;
@@ -586,6 +655,7 @@ public final class StoryDownload {
                 StoryCopyText.copy(InstagramMedia.storyMedia(menu));
                 return true;
             }
+            if (StoryLinks.isMenuLabel(label) && StoryLinks.fromMenu(media)) return true;
             if (StoryWhole.offersRow() && StoryWhole.isMenuLabel(label)) {
                 StoryWhole.toggle(Utils.getActivity());
                 return true;
@@ -594,6 +664,8 @@ public final class StoryDownload {
                 copyUsername(menu);
                 return true;
             }
+            if (StoryHighlight.isMenuLabel(label) && StoryHighlight.fromMenu(menu, media)) return true;
+            if (StoryFullReel.isMenuLabel(label) && StoryFullReel.fromMenu(media)) return true;
             if (!on()) return false;
             Choice choice = choice(label);
             if (choice == null) return false;
@@ -620,13 +692,14 @@ public final class StoryDownload {
             DialogInterface.OnDismissListener dismiss = (DialogInterface.OnDismissListener) listener;
             if (StorySpeed.afterList(() -> dismissed(dismiss))) return;
             if (StoryMentions.afterList(() -> dismissed(dismiss))) return;
+            if (StoryLinks.afterList(() -> dismissed(dismiss))) return;
             dismiss.onDismiss(null);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu closed", t);
         }
     }
 
-    /** Runs [dismiss] after the speed list, or the mentions list, closed. Never throws. */
+    /** Runs [dismiss] after the speed list, the mentions list or the links list closed. Never throws. */
     private static void dismissed(DialogInterface.OnDismissListener dismiss) {
         try {
             dismiss.onDismiss(null);
@@ -837,9 +910,14 @@ public final class StoryDownload {
                 InstagramMedia.dashManifest(media), details(media));
     }
 
-    /** A story has a numeric story URL, not a public post shortcode. */
+    /**
+     * A story has a numeric story URL, not a public post shortcode, and seldom a caption. Without one
+     * the words Instagram read in it stand in (#1172), the ones Copy text in its menu copies.
+     */
     static PostDetails details(Object media) {
-        return ReelDownload.details(media).withPostId(null);
+        PostDetails details = ReelDownload.details(media).withPostId(null).withFrom(SaveLog.Kind.STORY);
+        if (media == null || details.hasCaption()) return details;
+        return details.withCaption(StoryCopyText.words(InstagramMedia.accessibilityCaption(media)));
     }
 
     /** The sizes [media] lists for its picture, with the size each states. Never null. */

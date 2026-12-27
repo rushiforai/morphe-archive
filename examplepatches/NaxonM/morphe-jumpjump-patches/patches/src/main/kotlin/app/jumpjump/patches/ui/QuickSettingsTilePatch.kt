@@ -1,5 +1,6 @@
 package app.jumpjump.patches.ui
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.jumpjump.patches.shared.methodRef
@@ -44,7 +45,7 @@ private val TILE_DRAWABLE_XML = """
 @Suppress("unused")
 val quickSettingsTilePatch = patch(
     name = "Quick Settings tile",
-    description = "Adds a monochrome J Quick Settings tile (\"JumpJump MOD\") that reflects real VPN state and connects/disconnects even when the app is closed.",
+    description = "Connect or disconnect from Android Quick Settings. Add the JumpJump MOD tile from the tile editor.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -190,5 +191,6 @@ val quickSettingsTilePatch = patch(
             ExternalLabel("cond_skip_mp_disconnect", insns[targetIdx]),
         )
         connectFinished.removeInstruction(ifIdx + 1)
+        recordFeature("tile")
     }
 }

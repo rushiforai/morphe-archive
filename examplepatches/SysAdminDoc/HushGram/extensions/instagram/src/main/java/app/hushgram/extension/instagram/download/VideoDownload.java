@@ -738,7 +738,9 @@ public final class VideoDownload {
         return PostDetails.of(id != null ? id : InstagramMedia.mediaId(post), user == null ? null : InstagramMedia.username(user),
                 takenAt == null || takenAt <= 0 ? null : new Date(takenAt * 1000L))
                 .withPostId(InstagramMedia.mediaId(post)).onPage(pageOf(shown, post))
-                .withCaption(caption != null ? caption : ReelDownload.captionText(shown));
+                .withCaption(caption != null ? caption : ReelDownload.captionText(shown))
+                .withDisplayName(user == null ? null : InstagramMedia.fullName(user))
+                .withFrom(SaveLog.Kind.ofMedia(post));
     }
 
     /** Which page of [post]'s carousel [shown] is, counted from 1, or 0 when it isn't one of them. */
@@ -802,7 +804,7 @@ public final class VideoDownload {
         return picture && photos ? Save.PHOTO : Save.NONE;
     }
 
-    private static boolean videos() {
+    static boolean videos() {
         return on(Settings.DOWNLOAD_VIDEOS);
     }
 

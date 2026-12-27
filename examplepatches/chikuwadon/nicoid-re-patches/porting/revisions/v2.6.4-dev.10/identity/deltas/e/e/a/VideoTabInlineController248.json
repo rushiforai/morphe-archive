@@ -1,0 +1,227 @@
+[
+  [
+    6300,
+    6370,
+    [
+      "    iget-object v0,p1,Le/e/a/VideoTabInlineController248$Return248;->data:Le/e/a/SavedTabs227;\n",
+      "    iget-object v1,v0,Le/e/a/SavedTabs227;->selected:Ljava/lang/String;\n",
+      "    iget-object v3,p1,Le/e/a/VideoTabInlineController248$Return248;->id:Ljava/lang/String;\n",
+      "    const/4 v4,0\n",
+      "    invoke-static {v0,v1,v3,v4}, Le/e/a/VideoTabInlineController248;->matchingSlot310(Le/e/a/SavedTabs227;Ljava/lang/String;Ljava/lang/String;I)Le/e/a/SavedTabs227$Tab;\n",
+      "    move-result-object v6\n"
+    ]
+  ],
+  [
+    6914,
+    6914,
+    [
+      "    iget-object v0, p0, Le/e/a/VideoTabInlineController248;->host:Le/e/a/MultiTabs227$Host;\n",
+      "    invoke-static {v0}, Le/e/a/TabPreview309;->park(Le/e/a/MultiTabs227$Host;)V\n"
+    ]
+  ],
+  [
+    8464,
+    8472,
+    [
+      "    const/4 v1, 0\n",
+      "    if-nez p1, :request\n",
+      "    invoke-static {}, Le/e/a/MultiTabs227;->data()Le/e/a/SavedTabs227;\n",
+      "    move-result-object v5\n",
+      "    iget-object v6,v5,Le/e/a/SavedTabs227;->selected:Ljava/lang/String;\n",
+      "    invoke-direct {p0}, Le/e/a/VideoTabInlineController248;->mountedVideo()Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :lookup\n",
+      "    iget-object v1, p0, Le/e/a/VideoTabInlineController248;->active:Le/e/a/SavedTabs227$Tab;\n",
+      "    invoke-static {v1}, Le/e/a/VideoTabPersistence248;->valid(Le/e/a/SavedTabs227$Tab;)Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :lookup\n",
+      "    invoke-virtual {v5,v6}, Le/e/a/SavedTabs227;->find(Ljava/lang/String;)Le/e/a/SavedTabs227$Tab;\n",
+      "    move-result-object v0\n",
+      "    if-ne v0, v1, :lookup\n",
+      "    goto :request\n",
+      "    :lookup\n",
+      "    invoke-static {v5,v6,p2,p4}, Le/e/a/VideoTabInlineController248;->matchingSlot310(Le/e/a/SavedTabs227;Ljava/lang/String;Ljava/lang/String;I)Le/e/a/SavedTabs227$Tab;\n",
+      "    move-result-object v1\n",
+      "    if-eqz v1, :request\n",
+      "    if-nez p5, :request\n",
+      "    if-nez p6, :request\n",
+      "    iget-object v0,v1,Le/e/a/SavedTabs227$Tab;->videoHistory248:Le/e/a/VideoTabHistory248;\n",
+      "    invoke-virtual {v0}, Le/e/a/VideoTabHistory248;->current()Le/e/a/VideoTabHistory248$Entry;\n",
+      "    move-result-object v0\n",
+      "    invoke-direct {p0,v1,v0}, Le/e/a/VideoTabInlineController248;->requestSelection248(Le/e/a/SavedTabs227$Tab;Le/e/a/VideoTabHistory248$Entry;)Z\n",
+      "    move-result v0\n",
+      "    return v0\n",
+      "    :request\n"
+    ]
+  ],
+  [
+    8473,
+    8474,
+    []
+  ],
+  [
+    8475,
+    8476,
+    []
+  ],
+  [
+    8477,
+    8478,
+    []
+  ],
+  [
+    8479,
+    8480,
+    []
+  ],
+  [
+    8481,
+    8482,
+    [
+      "    const/4 v6, 0\n"
+    ]
+  ],
+  [
+    8483,
+    8484,
+    []
+  ],
+  [
+    8485,
+    8606,
+    [
+      "    move-result v0\n",
+      "    return v0\n",
+      ".end method\n"
+    ]
+  ],
+  [
+    9232,
+    9232,
+    [
+      "    iget-object v2, p0, Le/e/a/VideoTabInlineController248;->host:Le/e/a/MultiTabs227$Host;\n",
+      "    invoke-static {v2}, Le/e/a/TabPreview309;->park(Le/e/a/MultiTabs227$Host;)V\n"
+    ]
+  ],
+  [
+    9416,
+    9422,
+    [
+      "    sget-object v1, Le/e/a/TabRoutes228;->foreground:Ljava/lang/ref/WeakReference;\n",
+      "    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;\n",
+      "    move-result-object v1\n",
+      "    iget-object v2, p0, Le/e/a/VideoTabInlineController248;->owner:Landroid/app/Activity;\n",
+      "    if-ne v1,v2,:cond_28\n",
+      "    iget-object v1, p1, Le/e/a/VideoTabInlineController248$Request;->data:Le/e/a/SavedTabs227;\n",
+      "    iget-object p0, p0, Le/e/a/VideoTabInlineController248;->host:Le/e/a/MultiTabs227$Host;\n",
+      "    iget-object p0,p0,Le/e/a/MultiTabs227$Host;->currentId:Ljava/lang/String;\n",
+      "    if-eqz p0,:cond_28\n",
+      "    iget-object v2,v1,Le/e/a/SavedTabs227;->selected:Ljava/lang/String;\n",
+      "    invoke-virtual {p0,v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n"
+    ]
+  ],
+  [
+    9423,
+    9448,
+    [
+      "    if-eqz v2,:cond_28\n",
+      "    invoke-virtual {v1,p0}, Le/e/a/SavedTabs227;->find(Ljava/lang/String;)Le/e/a/SavedTabs227$Tab;\n",
+      "    move-result-object v1\n",
+      "    if-eqz v1,:cond_28\n",
+      "    iput-object p0,v0,Le/e/a/SavedTabs227$Tab;->opener257:Ljava/lang/String;\n"
+    ]
+  ],
+  [
+    11905,
+    11911,
+    [
+      ".method private static matchesSlot310(Le/e/a/SavedTabs227$Tab;Ljava/lang/String;I)Z\n",
+      "    .locals 2\n",
+      "    if-eqz p0, :miss\n",
+      "    iget-object v0, p0, Le/e/a/SavedTabs227$Tab;->item:Ljava/lang/String;\n",
+      "    invoke-virtual {p1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :miss\n",
+      "    invoke-static {p0}, Le/e/a/VideoTabPersistence248;->valid(Le/e/a/SavedTabs227$Tab;)Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :miss\n",
+      "    iget-object v0, p0, Le/e/a/SavedTabs227$Tab;->videoHistory248:Le/e/a/VideoTabHistory248;\n",
+      "    invoke-virtual {v0}, Le/e/a/VideoTabHistory248;->current()Le/e/a/VideoTabHistory248$Entry;\n"
+    ]
+  ],
+  [
+    11912,
+    11967,
+    [
+      "    iget v0, v0, Le/e/a/VideoTabHistory248$Entry;->page:I\n",
+      "    if-ne v0, p2, :miss\n",
+      "    const/4 v0, 0x1\n",
+      "    return v0\n",
+      "    :miss\n",
+      "    const/4 v0, 0\n",
+      "    return v0\n",
+      ".end method\n",
+      "\n",
+      ".method static matchingSlot310(Le/e/a/SavedTabs227;Ljava/lang/String;Ljava/lang/String;I)Le/e/a/SavedTabs227$Tab;\n",
+      "    .locals 3\n",
+      "    if-eqz p2, :miss\n",
+      "    if-eqz p1, :scan\n",
+      "    invoke-virtual {p0,p1}, Le/e/a/SavedTabs227;->find(Ljava/lang/String;)Le/e/a/SavedTabs227$Tab;\n"
+    ]
+  ],
+  [
+    11968,
+    11972,
+    [
+      "    invoke-static {v2,p2,p3}, Le/e/a/VideoTabInlineController248;->matchesSlot310(Le/e/a/SavedTabs227$Tab;Ljava/lang/String;I)Z\n"
+    ]
+  ],
+  [
+    11973,
+    12023,
+    [
+      "    if-nez v0, :found\n",
+      "    :scan\n",
+      "    iget-object v0, p0, Le/e/a/SavedTabs227;->tabs:Ljava/util/ArrayList;\n",
+      "    invoke-virtual {v0}, Ljava/util/ArrayList;->size()I\n",
+      "    move-result v1\n",
+      "    :next\n",
+      "    add-int/lit8 v1, v1, -0x1\n",
+      "    if-ltz v1, :miss\n",
+      "    invoke-virtual {v0,v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;\n",
+      "    move-result-object v2\n",
+      "    check-cast v2, Le/e/a/SavedTabs227$Tab;\n",
+      "    invoke-static {v2,p2,p3}, Le/e/a/VideoTabInlineController248;->matchesSlot310(Le/e/a/SavedTabs227$Tab;Ljava/lang/String;I)Z\n",
+      "    move-result p1\n",
+      "    if-eqz p1, :next\n",
+      "    :found\n",
+      "    return-object v2\n",
+      "    :miss\n",
+      "    const/4 v2, 0x0\n",
+      "    return-object v2\n",
+      ".end method\n"
+    ]
+  ],
+  [
+    15586,
+    15586,
+    [
+      "\n",
+      ".method static rememberInfo310(Le/e/a/MultiTabs227$Host;)V\n",
+      "    .registers 5\n",
+      "    const/4 v0, 0x0\n",
+      "    invoke-static {p0, v0}, Le/e/a/VideoTabInlineController248;->of(Le/e/a/MultiTabs227$Host;Z)Le/e/a/VideoTabInlineController248;\n",
+      "    move-result-object v0\n",
+      "    if-eqz v0, :done310\n",
+      "    invoke-virtual {v0}, Le/e/a/VideoTabInlineController248;->splitInfoEntry265()Le/e/a/VideoTabHistory248$Entry;\n",
+      "    move-result-object v1\n",
+      "    if-eqz v1, :done310\n",
+      "    iget-object v2, v0, Le/e/a/VideoTabInlineController248;->active:Le/e/a/SavedTabs227$Tab;\n",
+      "    iget-object v3, v0, Le/e/a/VideoTabInlineController248;->column248:Landroid/widget/LinearLayout;\n",
+      "    invoke-static {p0, v2, v3}, Le/e/a/TabPreview309;->rememberInfo(Le/e/a/MultiTabs227$Host;Le/e/a/SavedTabs227$Tab;Landroid/view/View;)V\n",
+      "    :done310\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ]
+]

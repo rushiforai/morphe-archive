@@ -24,6 +24,7 @@ While a model is turned on, semantic search replaces word matching in automatic 
 
 ## Indexing, caching, and status
 
+- What a chat learned is encoded as soon as it is stored, whichever way the chat learned (standard, "에이전트 학습", or "지금 배우기") and whether or not its screen was opened. Learning only tells that the chat's memories changed; semantic search reads them and encodes those without a vector.
 - Only entries of a room's view are encoded (title and body). Anything the view omits has no vector and cannot be found.
 - Vectors are cached on the device:
   - Entries with identical text share one vector.
@@ -42,7 +43,7 @@ While a model is turned on, semantic search replaces word matching in automatic 
   - Unknown (not opened since app start): `"채팅을 열면 준비 상태를 확인"`
   - Error (red, with `"다시 시도"` button): `"오류 · <error>"`
   - Paused (red, such as a cloud model whose AI connection is gone, missing model files, or unavailable runtime; stays chosen meanwhile): `"멈춤 · <why>"`
-- The shared screen also counts other chats currently being encoded. A model that fails to encode retries when the player taps "다시 시도", and also at the room's next view or choice. When it fails for a chat the player has left, the chat they opened meanwhile still gets a try of its own.
+- The shared screen also counts other chats currently being encoded. A model that fails to encode retries when the player taps "다시 시도", opens the chat, comes back to it or to the app with the chat on screen, when the chat's memories change or a reply finishes, and when another model is chosen. When one of these happens while a request that then fails is still out, the chat is tried once more without an error shown. When it fails for a chat the player has left, the chat they opened meanwhile still gets a try of its own.
 - One chat is encoded at a time. An on-device model encodes one text at a time, and a cloud model is sent up to four requests at once. Crack's OkHttp client runs at most five requests to a host at a time, so one stays free for a draft.
 - When a cloud provider answers HTTP 429, the refused memories wait 5 seconds and are sent again. Refusals in a row wait 10, 20, and then 40 seconds, 75 seconds in all, which outlasts a quota counted by the minute. From the first refusal on, one request is sent at a time until nothing is left to encode. The status stays "준비 중" meanwhile, and a fifth refusal in a row shows as the model's error. A draft that is refused is not sent again.
 - Typing and Send never block on encoding (Send waits at most 2 s for a pending recall; see [Recall](recall.md)). Only the newest draft waiting is encoded.
@@ -53,7 +54,8 @@ While a room's entries are encoded, Hyperthymesia shows an Android notification 
 
 - Names the chat being encoded and shows progress (entries with vectors out of total). Tapping opens that chat.
 - Dismisses once nothing remains to encode (last room finishes, model fails, or model/entries change with nothing else waiting).
-- Entries already cached show no notification.
+- Learning's end and encoding's start overlap: the notification shows from the moment learning stores a batch, as `"준비할 기억 확인 중"` until the chat's memories are read, so Android never sees the app without a task between the two. It goes away at once when every memory has its vector.
+- Otherwise entries already cached show no notification.
 - When learning runs at the same time, each shows its own notification.
 - Android allows starting the background service that keeps the app running only while the app is in the foreground (unless learning or another task already holds the service), and from Android 15 stops the service after six hours per day.
 

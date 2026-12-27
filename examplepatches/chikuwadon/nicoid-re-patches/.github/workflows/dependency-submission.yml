@@ -14,6 +14,11 @@ on:
       - '.github/workflows/dependency-submission.yml'
       - '.github/workflows/actions.lock'
       - '.github/scripts/report-junit-dependencies.py'
+      - '.github/scripts/audit_maven_versions.py'
+      - '.github/scripts/test_audit_maven_versions.py'
+      - '.github/scripts/host-jna/**'
+      # The portable registry tool pins two jars already furnished by the Gradle distribution.
+      - 'porting/revisions/**/registry_asm.py'
   schedule:
     - cron: '17 20 * * 0' # Monday 05:17 JST
   workflow_dispatch:
@@ -36,6 +41,8 @@ jobs:
     name: Generate and submit Gradle dependency graph
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    outputs:
+      jna_changed: ${{ steps.jna.outputs.changed }}
     env:
       GITHUB_ACTOR: ${{ github.actor }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -44,6 +51,31 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Select native host checks only for JNA changes
+        id: jna
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        shell: bash
+        env:
+          PREVIOUS_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          changed=false
+          if [[ ! "$PREVIOUS_SHA" =~ ^[a-f0-9]{40}$ || "$PREVIOUS_SHA" =~ ^0+$ ]]; then
+            changed=true
+          elif ! git cat-file -e "$PREVIOUS_SHA^{commit}" 2>/dev/null &&
+               ! git fetch --no-tags --depth=1 origin "$PREVIOUS_SHA"; then
+            changed=true
+          else
+            # Avoid paid matrix time for unrelated Gradle, docs or version changes.
+            if ! git diff --quiet "$PREVIOUS_SHA" "$GITHUB_SHA" -- .github/scripts/host-jna; then
+              changed=true
+            else
+              settings=$(git diff --no-ext-diff --unified=0 "$PREVIOUS_SHA" "$GITHUB_SHA" -- settings.gradle.kts)
+              if grep -Eq '^[-+][^+-].*net[.]java[.]dev[.]jna:' <<< "$settings"; then changed=true; fi
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
       - name: Set up Java 25
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -63,7 +95,10 @@ jobs:
           cache-provider: basic
           dependency-graph: generate-and-submit
           dependency-graph-continue-on-failure: false
-          additional-arguments: --no-daemon
+          # Only observe the configurations this graph run already resolves.
+          additional-arguments: >-
+            --no-daemon
+            ${{ steps.jna.outputs.changed == 'true' && '-I .github/scripts/host-jna/observe.init.gradle' || '' }}
 
       - name: Report resolved JUnit dependencies
         run: python3 .github/scripts/report-junit-dependencies.py
@@ -95,39 +130,8 @@ jobs:
 
       - name: Compare resolved graph with official Maven registries
         run: |
-          python3 - <<'PY'
-          import json,csv,urllib.request,xml.etree.ElementTree as ET,re
-          from pathlib import Path
-          from concurrent.futures import ThreadPoolExecutor
-          coords=set()
-          for p in Path('dependency-graph-reports').glob('*.json'):
-              for m in json.loads(p.read_text())['manifests'].values():
-                  for x in m['resolved'].values():
-                      u=x.get('package_url','')
-                      if u.startswith('pkg:maven/'):
-                          from urllib.parse import unquote
-                          ga,v=unquote(u[10:]).split('@',1)
-                          g,a=ga.split('/',1)
-                          coords.add((g,a,v.split('?')[0]))
-          assert coords, 'No Maven coordinates resolved'
-          def check(c):
-              g,a,v=c
-              errors=[]
-              for base in ('https://repo.maven.apache.org/maven2','https://dl.google.com/dl/android/maven2'):
-                  url=f'{base}/{g.replace(".","/")}/{a}/maven-metadata.xml'
-                  try:
-                      with urllib.request.urlopen(url,timeout=12) as f: root=ET.fromstring(f.read())
-                      stable=[e.text for e in root.findall('./versioning/versions/version') if e.text and not re.search(r'(?i)(alpha|beta|rc|snapshot|preview|milestone|dev|[-.]m[0-9])',e.text)]
-                      release=root.findtext('./versioning/release')
-                      latest=release if release in stable else (stable[-1] if stable else '')
-                      if latest:return (*c,latest,url,'')
-                  except Exception as e: errors.append(str(e))
-              return (*c,'','','; '.join(errors))
-          with ThreadPoolExecutor(max_workers=8) as pool: rows=list(pool.map(check,sorted(coords)))
-          with open('dependency-graph-reports/maven-version-audit.csv','w',newline='') as f:
-              w=csv.writer(f);w.writerow(['group','artifact','resolved','latest_stable_candidate','source','error']);w.writerows(rows)
-          print('Resolved coordinates:',len(rows),'Metadata found:',sum(bool(r[3]) for r in rows))
-          PY
+          python3 -B .github/scripts/test_audit_maven_versions.py
+          python3 -B .github/scripts/audit_maven_versions.py
       - name: Save Maven version audit
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -135,3 +139,40 @@ jobs:
           path: dependency-graph-reports/maven-version-audit.csv
           if-no-files-found: error
           retention-days: 3
+
+  host-jna:
+    name: Verify AGP native host compatibility (${{ matrix.os }})
+    needs: submit
+    if: github.ref == 'refs/heads/dev' && needs.submit.outputs.jna_changed == 'true'
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    env:
+      JAVA_TOOL_OPTIONS: '-XX:-UseBASE64Intrinsics'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/scripts/verify-java25-cspu.py
+            /.github/scripts/host-jna/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          check-latest: true
+      - name: Compare old and candidate with actual AGP consumers
+        shell: bash
+        run: |
+          set -euo pipefail
+          py=python3
+          if [[ "$RUNNER_OS" = Windows ]]; then py=python; fi
+          "$py" .github/scripts/verify-java25-cspu.py
+          "$py" .github/scripts/host-jna/verify.py --cache "${RUNNER_TEMP}/jna-host-pair" --prepare
+          "$py" .github/scripts/host-jna/verify.py --cache "${RUNNER_TEMP}/jna-host-pair"

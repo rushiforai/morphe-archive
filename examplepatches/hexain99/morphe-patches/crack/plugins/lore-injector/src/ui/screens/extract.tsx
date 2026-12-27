@@ -8,7 +8,7 @@ import type { BatchOptions, BatchReport, ExtractProgress } from '../../lore/extr
 import { listPacks } from '../../lore/library.ts';
 import { chatKeyOf } from '../../types.ts';
 import type { ChatRef } from '../../types.ts';
-import { errorMessage } from '../../../../lib/util.ts';
+import { errorMessage, toggled } from '../../../../lib/util.ts';
 import { Fields, note, number, toggle } from '../fields.tsx';
 import type { Field, FieldSection } from '../fields.tsx';
 import { crack } from '../../../../lib/crack.ts';
@@ -20,8 +20,10 @@ import {
   useEffect,
   useRef,
   useState,
+  useStored,
   useSyncExternalStore,
 } from '../../../../lib/react.ts';
+import { useEverySecond } from '../ui.ts';
 import type { Screen, Ui } from '../ui.ts';
 
 const TOPICS: Array<[key: ExtractTopic, label: string]> = [
@@ -64,13 +66,11 @@ function extractSections(): {
           '이 채팅에 켜진 로어팩이 있을 때만 자동 삽입과 자동 추출을 실행함. 새 채팅은 수동 추출로 로어팩을 만들면 시작됨.',
           'autoOnlyWithPacks',
         ),
-        {
-          kind: 'toggle',
-          label: '자동 추출에서 중요 장면 정밀 분석',
-          desc: '중요 장면을 선택한 경우 전용 API 호출을 한 번 더 실행함. 시간과 생성 API 사용량이 늘어남.',
-          get: (config) => config.temporalExtractAutoEnabled,
-          set: (config, value) => void (config.temporalExtractAutoEnabled = value),
-        },
+        toggle(
+          '자동 추출에서 중요 장면 정밀 분석',
+          '중요 장면을 선택한 경우 전용 API 호출을 한 번 더 실행함. 시간과 생성 API 사용량이 늘어남.',
+          'temporalExtractAutoEnabled',
+        ),
         ...topicFields('autoExtractTopics'),
         number('실행 주기(턴)', 'autoExtTurns'),
         number('읽을 대화(턴)', 'autoExtScanRange'),
@@ -143,14 +143,7 @@ function useExtractProgress(app: App): ExtractProgress | null {
     (onChange) => app.onStatus(onChange),
     () => app.extractor.progress(),
   );
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!progress) {
-      return undefined;
-    }
-    const timer = setTimeout(() => setTick(tick + 1), 1000);
-    return () => clearTimeout(timer);
-  }, [progress, tick]);
+  useEverySecond(!!progress);
   return progress;
 }
 
@@ -219,7 +212,6 @@ function BatchExtract(props: { ui: Ui; running: boolean; onDone(): void }) {
         onChange={(value) => ui.change((target) => void (target.batchExtMaxAttempts = value))}
       />
       <Switch
-        accessibilityLabel="전체 추출에서 중요 장면 정밀 분석"
         label="전체 추출에서 중요 장면 정밀 분석"
         description="중요 장면 항목을 선택한 경우 각 대화 구간마다 전용 API 호출을 추가함."
         value={config.temporalExtractBatchEnabled}
@@ -274,10 +266,7 @@ function BatchExtract(props: { ui: Ui; running: boolean; onDone(): void }) {
 
 /** The conversion going, or the last one. Renders again when it changes. */
 const useConversion = (app: App): Conversion | null =>
-  useSyncExternalStore(
-    (onChange) => app.converter.onChange(onChange),
-    () => app.converter.conversion(),
-  );
+  useStored(app.converter, () => app.converter.conversion());
 
 /** Whether a conversion is going, which holds every convert button. */
 const useConverting = (app: App): boolean => {
@@ -291,15 +280,7 @@ function ConversionNote(props: { ui: Ui; from: ConvertSource }) {
   const last = useConversion(ui.app);
   const conversion =
     last?.source === props.from && last.chatKey === chatKeyOf(ui.chat.chatId) ? last : null;
-  const running = !!conversion && !conversion.outcome;
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!running) {
-      return undefined;
-    }
-    const timer = setTimeout(() => setTick(tick + 1), 1000);
-    return () => clearTimeout(timer);
-  }, [running, tick]);
+  useEverySecond(!!conversion && !conversion.outcome);
   if (!conversion) {
     return null;
   }
@@ -450,7 +431,6 @@ function Wiki(props: { ui: Ui }) {
         {pages.length ? null : <Note text="위키에 변환할 글이 없음." />}
         {pages.length > 1 ? (
           <Switch
-            accessibilityLabel="모두 고르기"
             label="모두 고르기"
             disabled={converting}
             value={chosen.length === pages.length}
@@ -462,20 +442,11 @@ function Wiki(props: { ui: Ui }) {
           return (
             <Switch
               key={page.id}
-              accessibilityLabel={title}
               label={title}
               description={`${wikiText([page]).length.toLocaleString()}자`}
               disabled={converting}
               value={picked.has(page.id)}
-              onValueChange={(on) => {
-                const next = new Set(picked);
-                if (on) {
-                  next.add(page.id);
-                } else {
-                  next.delete(page.id);
-                }
-                setPicked(next);
-              }}
+              onValueChange={() => setPicked(toggled(picked, page.id))}
             />
           );
         })}

@@ -1,0 +1,28 @@
+package nl.johninnl.soundcloud;
+
+/**
+ * Feature flags rewritten at patch time by each configurable patch.
+ * Bodies intentionally read System.nanoTime() so d8 never constant-folds or inlines them.
+ */
+@SuppressWarnings("unused")
+public final class MorpheSettingsRegistry {
+
+    private MorpheSettingsRegistry() {
+    }
+
+    public static boolean isVisualizerEnabled() {
+        return System.nanoTime() == 0L;
+    }
+
+    public static boolean isLiquidGlassEnabled() {
+        return System.nanoTime() == 0L;
+    }
+
+    public static boolean isLyricsEnabled() {
+        return System.nanoTime() == 0L;
+    }
+
+    public static boolean isAdvancedAudioEnabled() {
+        return System.nanoTime() == 0L;
+    }
+}

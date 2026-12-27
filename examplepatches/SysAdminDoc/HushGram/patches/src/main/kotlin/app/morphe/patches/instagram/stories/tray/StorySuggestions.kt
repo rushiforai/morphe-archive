@@ -4,10 +4,10 @@
  */
 package app.morphe.patches.instagram.stories.tray
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -74,7 +74,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * reads are what get guarded. Fails before anything changes when any of it isn't so, since that's an
  * update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryNetegoCheck(): NetegoCheck {
+internal fun findStoryNetegoCheck(): NetegoCheck {
     val mappers = classesLoadingString(UNSUPPORTED_NETEGO).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, UNSUPPORTED_NETEGO) }
     }
@@ -119,7 +119,7 @@ internal fun BytecodePatchContext.findStoryNetegoCheck(): NetegoCheck {
  * tested for null straight after, nothing jumping to that test. Empty when none does; a method that
  * reads it another way stops the patch.
  */
-private fun BytecodePatchContext.inlinedReads(reader: Method): List<InlinedRead> =
+private fun inlinedReads(reader: Method): List<InlinedRead> =
     callersOf(reader).filter { loadsString(it, INVALID_NETEGO) }.map { asker ->
         val askerAt = "${asker.definingClass}->${asker.name}"
         val code = asker.implementation!!.instructions.toList()
@@ -148,14 +148,14 @@ private fun BytecodePatchContext.inlinedReads(reader: Method): List<InlinedRead>
  * A yes answers the check no, so the viewer leaves the item out the way it leaves out one that
  * isn't valid. A no runs Instagram's own check. At the top no local is live yet, so v0 is free.
  */
-internal fun BytecodePatchContext.hideStorySuggestions(check: NetegoCheck) {
+internal fun hideStorySuggestions(check: NetegoCheck) {
     if (check.inlined.isNotEmpty()) return check.inlined.forEach { hideInlinedRead(it, check) }
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION, TRAY_ITEM_INTF)
     }
     method.requireLocals(PATCH, 1)
     val item = method.parameterRegisterNumber(1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-interface/range { v$item .. v$item }, ${check.typeGetter}
@@ -176,13 +176,13 @@ internal fun BytecodePatchContext.hideStorySuggestions(check: NetegoCheck) {
  * the netego again, as Instagram did. Only the read's own register is used, and the item is still in
  * the register the read took.
  */
-private fun BytecodePatchContext.hideInlinedRead(read: InlinedRead, check: NetegoCheck) {
+private fun hideInlinedRead(read: InlinedRead, check: NetegoCheck) {
     val method = mutableClassDefBy(read.type).methods.single {
         it.name == read.name && it.parameterTypes.map(CharSequence::toString) == read.parameters
     }
     val item = (method.getInstruction(read.at) as FiveRegisterInstruction).registerC
     val answer = (method.getInstruction(read.at + 1) as OneRegisterInstruction).registerA
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         read.at + 2,
         """
             if-eqz v$answer, :instagram
@@ -202,7 +202,7 @@ private fun BytecodePatchContext.hideInlinedRead(read: InlinedRead, check: Neteg
 }
 
 /** The methods outside the extension calling [target], by its class, name and parameters. */
-private fun BytecodePatchContext.callersOf(target: Method): List<Method> =
+private fun callersOf(target: Method): List<Method> =
     classesCalling(target.definingClass, target.name).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.calls().any {

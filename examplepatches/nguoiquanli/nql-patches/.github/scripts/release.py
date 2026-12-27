@@ -12,7 +12,7 @@ feed = Path("patches-bundle.json")
 previous = json.loads(feed.read_text())
 if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
     sys.exit("Expected a version like 1.0.0")
-if previous["version"] and tuple(map(int, version.split("."))) <= tuple(map(int, previous["version"].split("."))):
+if previous["version"] and not (os.getenv("REPLACE_CURRENT") == "yes" and version == previous["version"]) and tuple(map(int, version.split("."))) <= tuple(map(int, previous["version"].split("."))):
     sys.exit("Version must increase")
 if sys.argv[1] == "configure":
     path = Path("gradle.properties")

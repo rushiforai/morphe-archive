@@ -31,6 +31,17 @@ public final class BrowsingHistory {
     private static final Map<Object,Map<String,List<?>>> foldSources=new java.util.WeakHashMap<>();
     private static final ThreadLocal<Boolean> folding=new ThreadLocal<>();
     private static final ThreadLocal<Object> projectedNotification=new ThreadLocal<>();
+    private static final Map<Object, SearchDisplay> searchDisplays=new java.util.WeakHashMap<>();
+    private static final Map<Object, ModernSearchDisplay> modernSearchDisplays=new java.util.WeakHashMap<>();
+    private static final Map<Object, List<?>> notificationRows=new java.util.WeakHashMap<>();
+    private static final class SearchDisplay {
+        final String query; final List<?> rows;
+        SearchDisplay(String query,List<?> rows){this.query=query;this.rows=new ArrayList<>(rows);}
+    }
+    private static final class ModernSearchDisplay {
+        final String query; final List<?> rows;
+        ModernSearchDisplay(String query,List<?> rows){this.query=query;this.rows=rows;}
+    }
     private static final LinkedHashMap<String,DeletedHistory> deletedHistory=new LinkedHashMap<>();
     private static final LinkedHashMap<String,DeletedHistory> archivedThreads=new LinkedHashMap<>();
     private static final ThreadLocal<HistoryDelete> HISTORY_DELETE=new ThreadLocal<>();
@@ -41,17 +52,18 @@ public final class BrowsingHistory {
     }
     private static final class Display {
         final WeakReference<List<Object>> output;List<?> source,expanded;final int mode;
-        final int orderRevision;
-        Display(List<Object> o,List<?> s,int m,int orderRevision){
+        final int orderRevision; final String query;
+        Display(List<Object> o,List<?> s,int m,int orderRevision,String query){
             output=new WeakReference<>(o);source=s;mode=m;this.orderRevision=orderRevision;
+            this.query=query;
             expanded=HomeThreadOrder.expandedForDisplay();
         }
     }
     private static final class DisplayRows extends ArrayList<Object> {
         final Display display;
-        DisplayRows(List<?> rows, List<?> source, int mode, int revision) {
+        DisplayRows(List<?> rows, List<?> source, int mode, int revision,String query) {
             super(rows);
-            display = new Display(this, source, mode, revision);
+            display = new Display(this, source, mode, revision,query);
         }
     }
     private static final class DeletedHistory {
@@ -65,7 +77,7 @@ public final class BrowsingHistory {
     private BrowsingHistory() { }
     static void initialize(Context value) { context = value.getApplicationContext(); }
     static boolean enabled() { return context != null && prefs().getBoolean("groupBrowsingHistoryByBoard", true); }
-    static int days() { return context == null ? 2 : Math.max(0, Math.min(36500, prefs().getInt("browsingHistoryDays", 2))); }
+    static int days() { return context == null ? 0 : Math.max(0, Math.min(36500, prefs().getInt("browsingHistoryDays", 0))); }
     private static SharedPreferences prefs() { return context.getSharedPreferences(PREFS, 0); }
     private static Field field(Object owner, String name) throws Exception {
         Field value = owner.getClass().getDeclaredField(name); value.setAccessible(true); return value;
@@ -244,7 +256,8 @@ public final class BrowsingHistory {
         List<?> result=transformValues(input,mode);
         if(input==null)return result;
         // A display-owned copy lets ON/OFF refresh without editing the native model.
-        DisplayRows copy=new DisplayRows(result,input,mode,revision);
+        String query=GlobalSearchHome.isModernSearchResult(input)?GlobalSearchHome.queryInRows(input):null;
+        DisplayRows copy=new DisplayRows(result,input,mode,revision,query);
         synchronized(displays){
             displays.removeIf(d->d.output.get()==null);
             if(displays.size()>=32)displays.remove(0);
@@ -257,15 +270,17 @@ public final class BrowsingHistory {
     }
 
     private static List<?> transformValues(List<?> input,int mode,HomeThreadOrder.ProjectionBatch batch,boolean legacy){
-        boolean search = GlobalSearchHome.isModernSearchResult(input);
+        boolean search = legacy ? GlobalSearchHome.hasQueryRows(input,null) : GlobalSearchHome.isModernSearchResult(input);
         input=withoutArchivedThreads(GlobalSearchHome.rows(input),mode,legacy);
         if(HiddenDroppedThreads.historyMode(mode))input=withoutRecentlyDeleted(input);
         input=HiddenDroppedThreads.filter(input,mode);
+        // HOME search can publish thread rows too. Apply the same per-list
+        // visibility scope before taking the search ordering shortcut.
+        input=UnreadThreadVisibility.filter(input, mode);
         if (search) return HomeThreadOrder.applyModernSearch(input, mode);
-        input = UnreadThreadVisibility.filter(input, mode);
-        // Native HOME IDs: 101 = unread, 103 = browsing history, 104 = posted.
+        // Native HOME IDs: 100 = browsing history, 101 = unread, 104 = posted.
         // Never override unread sorting (including its native board-sort option).
-        if (input == null || Math.abs(mode) != 103 || !enabled()) return HomeThreadOrder.apply(input,mode,batch);
+        if (input == null || !HiddenDroppedThreads.historyMode(mode) || !enabled()) return HomeThreadOrder.apply(input,mode,batch);
         try {
             BrowsingHistoryOrder.Access<Object> access = new BrowsingHistoryOrder.Access<Object>() {
                 @Override public String board(Object row) throws Exception {
@@ -287,8 +302,9 @@ public final class BrowsingHistory {
                 }
             };
             long cutoff = BrowsingHistoryOrder.cutoff(System.currentTimeMillis(), days(), TimeZone.getDefault());
-            List<?> ordered = legacy ? BrowsingHistoryOrder.arrange(input, access, cutoff)
-                    : groupWithinTimeHeadings(input, access, cutoff);
+            // Keep ChMate's native relative-time headings on 191/226 too. The
+            // flat legacy path used to drop those rows on every refresh.
+            List<?> ordered = groupWithinTimeHeadings(input, access, cutoff);
             return HomeThreadOrder.apply(ordered, mode);
         } catch (Exception error) {
             Log.w("Haiagaru", "Browsing history grouping left native list unchanged", error);
@@ -429,7 +445,7 @@ public final class BrowsingHistory {
             Object adapter = field(fragment, legacy191 ? "e" : "i").get(fragment);
             if (!(adapter instanceof BaseAdapter) || (notified != null && !notified.add(adapter))) return;
             boolean repeatProjection = true;
-            try{repeatProjection = !filterLegacyAdapter(adapter, mode, true);}
+            try{repeatProjection = !filterLegacyAdapter(adapter, fragment, mode, true);}
             catch(Exception error){Log.w("Haiagaru","Normal history rows could not be rebuilt after refresh",error);}
             finally{notifyLegacy((BaseAdapter) adapter, repeatProjection);}
             // Legacy HOME can replace the ListView after the fragment has resumed.
@@ -467,8 +483,26 @@ public final class BrowsingHistory {
             legacyFragments.add(new Legacy(fragment,mode));
         }
     }
-    private static boolean filterLegacyAdapter(Object adapter,int mode,boolean group) throws Exception {
+    private static boolean sameRows(List<?> a,List<?> b){
+        if(a==null||b==null||a.size()!=b.size())return false;
+        java.util.Iterator<?> it=b.iterator();for(Object row:a)if(row!=it.next())return false;
+        return true;
+    }
+    private static boolean filterLegacyAdapter(Object adapter,Object fragment,int mode,boolean group) throws Exception {
             boolean legacy191 = adapter.getClass().getName().equals("o.r8lambdaXZREaGE4vvLAA2ZOtsKBd3knAPA");
+            String visibleField=legacy191?"j":"d";
+            Object visible=field(adapter,visibleField).get(adapter);
+            if(!group && visible instanceof List<?> && sameRows((List<?>)visible,notificationRows.get(adapter)))return true;
+            String query=GlobalSearchHome.visibleQuery(fragment);
+            SearchDisplay saved=searchDisplays.get(adapter);
+            if(query==null || saved!=null&&!query.equals(saved.query))searchDisplays.remove(adapter);
+            if(query!=null && saved!=null && query.equals(saved.query) && visible instanceof List<?>
+                    && !GlobalSearchHome.hasQueryRows((List<?>)visible,query)){
+                // HOME sorting can publish the unfiltered model before the native search
+                // filter finishes. Keep the last matching display until it publishes.
+                field(adapter,visibleField).set(adapter,visible.getClass().getConstructor(List.class).newInstance(saved.rows));
+                return true;
+            }
             // 191 getItem/getCount read j. Native b() and Filter.publishResults replace j later.
             String[] fields = legacy191 ? new String[]{"g", "i", "j"} : new String[]{"g", "d"};
             Object[] replacements = new Object[fields.length];
@@ -502,7 +536,9 @@ public final class BrowsingHistory {
                     ordered=withoutArchivedThreads(GlobalSearchHome.rows(ordered),mode,true);
                     if(HiddenDroppedThreads.historyMode(mode))ordered=withoutRecentlyDeleted(ordered);
                     ordered = UnreadThreadVisibility.filter(ordered, mode);
-                    ordered=HomeThreadOrder.apply(ordered,mode,batch);
+                    ordered=GlobalSearchHome.hasQueryRows(ordered,null)
+                            ? HomeThreadOrder.applyModernSearch(ordered,mode)
+                            : HomeThreadOrder.apply(ordered,mode,batch);
                 }
                 List<?> expanded=HomeThreadOrder.expandedForDisplay();
                 if(expanded!=null)expandedCopies.put(original,expanded);
@@ -513,6 +549,17 @@ public final class BrowsingHistory {
                 processed.put(original,replacements[i]);
             }
             for (int i = 0; i < fields.length; i++) field(adapter, fields[i]).set(adapter, replacements[i]);
+            Object displayed=field(adapter,visibleField).get(adapter);
+            if(displayed instanceof List<?>){
+                List<?> rows=(List<?>)displayed;
+                if(query!=null && GlobalSearchHome.hasQueryRows(rows,query))searchDisplays.put(adapter,new SearchDisplay(query,rows));
+                // Notifications commonly arrive several times in one main-loop turn.
+                // Expire this identity snapshot on the next turn so later updates are processed.
+                List<?> snapshot=new ArrayList<>(rows);
+                notificationRows.put(adapter,snapshot);
+                WeakReference<Object> ref=new WeakReference<>(adapter);
+                MAIN.post(()->{Object key=ref.get();if(key!=null&&notificationRows.get(key)==snapshot)notificationRows.remove(key);});
+            }
             // This flag is consumed only by the notification immediately following the full pass.
             return alreadyProjected && ordinaryLegacyThreadList(mode);
     }
@@ -525,13 +572,23 @@ public final class BrowsingHistory {
             try {
                 boolean v191=fragment.getClass().getName().equals("o.r8lambdaTb_p0z6z2AqSZIga1YhmAVmiTPk");
                 if(field(fragment,v191?"e":"i").get(fragment)!=adapter)continue;
-                filterLegacyAdapter(adapter,entry.mode,false);return;
+                filterLegacyAdapter(adapter,fragment,entry.mode,false);return;
             }catch(Exception error){Log.w("Haiagaru","HOME notification filter unavailable",error);}
         }
     }
     /** Observe submissions and rerun projections that were created before a completed drag. */
     public static List<?> modernSubmitted(Object differ, List<?> rows) {
         Display display = displayFor(rows);
+        if(display!=null && android.os.Looper.myLooper()==android.os.Looper.getMainLooper()){
+            String query=display.query;
+            ModernSearchDisplay saved=modernSearchDisplays.get(differ);
+            if(query!=null && GlobalSearchHome.isVisibleQuery(query)){
+                modernSearchDisplays.put(differ,new ModernSearchDisplay(query,rows));
+            }else if(query==null && saved!=null && GlobalSearchHome.isVisibleQuery(saved.query)){
+                rows=saved.rows;
+                display=displayFor(rows);
+            }else modernSearchDisplays.remove(differ);
+        }else if(display==null)modernSearchDisplays.remove(differ);
         if (display != null && display.orderRevision != orderRevision(display.mode)) {
             rows = projectModern(display.source, display.mode);
             display = displayFor(rows);
@@ -605,7 +662,7 @@ public final class BrowsingHistory {
                 submission = projectModern(current.source, mode);
             } else {
                 List<?> rows = HomeThreadOrder.refold(expanded, mode);
-                DisplayRows folded = new DisplayRows(rows, current.source, mode, revision);
+                DisplayRows folded = new DisplayRows(rows, current.source, mode, revision,current.query);
                 folded.display.expanded = expanded;
                 submission = folded;
             }
@@ -678,9 +735,10 @@ public final class BrowsingHistory {
                 adapter=view.getClass().getMethod("getAdapter").invoke(view);break;
             }
             if(adapter instanceof android.widget.WrapperListAdapter)adapter=((android.widget.WrapperListAdapter)adapter).getWrappedAdapter();
-            if (adapter instanceof BaseAdapter) {
-                if (notified.add(adapter)) ((BaseAdapter) adapter).notifyDataSetChanged();
-            } else if (adapter != null && notified.add(adapter)) {
+            // Legacy HOME adapters were handled by applyLegacy above. Notifying every
+            // adapter in the window also refreshes unrelated screens and reenters filters.
+            if (!(adapter instanceof BaseAdapter) && adapter != null
+                    && adapter.getClass().getName().equals("o.ModuleInstallStatusCodes") && notified.add(adapter)) {
                 Display display = modernDisplay(adapter, null);
                 if (display != null) {
                     List<?> next = projectModern(display.source, display.mode);
@@ -691,8 +749,6 @@ public final class BrowsingHistory {
                         submit.setAccessible(true);
                         submit.invoke(differ, next, null);
                     }
-                } else if (!adapter.getClass().getName().equals("o.ModuleInstallStatusCodes")) {
-                    adapter.getClass().getMethod("notifyDataSetChanged").invoke(adapter);
                 }
             }
         }catch(Exception error){Log.w("Haiagaru","HOME adapter notification unavailable",error);}

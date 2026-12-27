@@ -16,8 +16,8 @@ import dalvik.system.PathClassLoader;
 /**
  * The app's own glyph rasterizer, used for icons and characters the system font cannot draw.
  *
- * The replacement takes the name X.0ei, so the original is loaded again from the app's secondary dex,
- * in a PathClassLoader whose parent hides only X.0ei. Every other class it uses resolves through the
+ * The replacement takes the name X.0eI, so the original is loaded again from the app's secondary dex,
+ * in a PathClassLoader whose parent hides only X.0eI. Every other class it uses resolves through the
  * app's class loader, so it shares the atlas classes with the rest of the app.
  *
  * The secondary dex is unpacked either as one prog-hash.dex per dex (first launch) or as a z-sha.zip,
@@ -26,7 +26,7 @@ import dalvik.system.PathClassLoader;
  */
 public final class OriginalRasterizer {
     private static final String TAG = "FbLiteFeedFont";
-    private static final String RASTERIZER = "X.0ei";
+    private static final String RASTERIZER = "X.0eI";
     private static final long RETRY_INTERVAL_MS = 2000;
     private static final int MAX_ATTEMPTS = 30;
 
@@ -58,7 +58,7 @@ public final class OriginalRasterizer {
         }
     }
 
-    /** Returns the X.1HK the original A03 returns, or null. */
+    /** Returns the X.17b the original A03 returns, or null. */
     public Object rasterize(byte[] data, char c) {
         try {
             return rasterize.invoke(instance, data, c);
@@ -88,7 +88,7 @@ public final class OriginalRasterizer {
         for (String path : candidates(app)) {
             try {
                 Class<?> original = new PathClassLoader(path, hideReplacement).loadClass(RASTERIZER);
-                Class<?> atlasHolder = Class.forName("X.0eT", false, app);
+                Class<?> atlasHolder = Class.forName("X.0e3", false, app);
                 Class<?> windowManager = Class.forName("com.moblica.common.xmob.ui.WindowManager", false, app);
                 Constructor<?> ctor = original.getConstructor(atlasHolder, windowManager, int.class, int.class,
                         int.class, int.class, boolean.class, boolean.class, boolean.class);
@@ -108,7 +108,7 @@ public final class OriginalRasterizer {
 
     /** The app's class loader class, its static instance field and its dex file array field, */
     private static final String[][] APP_LOADERS = {
-            {"X.09V", "A08", "A01"},
+            {"X.083", "A08", "A01"},
     };
 
     /** Secondary dex files the app has loaded, then any others in its dex directory. */
@@ -116,7 +116,7 @@ public final class OriginalRasterizer {
         Set<String> paths = new LinkedHashSet<>();
         try {
             // The app's class loader, its static instance and its dex files (null slots included), by version:
-            // 536.0.0.11.107: X.09V, A08, A01.
+            // 544.0.0.11.106: X.083, A08, A01.
             for (String[] names : APP_LOADERS) {
                 Class<?> loaderClass;
                 try {

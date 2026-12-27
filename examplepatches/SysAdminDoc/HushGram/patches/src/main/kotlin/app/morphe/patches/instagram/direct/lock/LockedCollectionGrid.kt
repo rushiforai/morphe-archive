@@ -4,11 +4,11 @@
  */
 package app.morphe.patches.instagram.direct.lock
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -50,7 +50,7 @@ internal const val READ_COLLECTION = "$LOCKED_ITEMS->read(Ljava/lang/Object;)V"
 internal const val LEAVE_OUT_POST = "$LOCKED_ITEMS->leaveOut(Ljava/lang/Object;Ljava/lang/Object;)I"
 
 internal const val SAVED_COLLECTION_TYPE = "Lcom/instagram/save/model/SavedCollection;"
-internal val BytecodePatchContext.SAVED_GRID_MEDIA: String get() = modelMedia
+internal val SAVED_GRID_MEDIA: String get() = modelMedia
 
 /** The keys of a collection's id and name in the JSON Instagram reads collections from. */
 internal const val COLLECTION_ID_KEY = "collection_id"
@@ -142,18 +142,18 @@ internal class LockedGridTargets(
 )
 
 /**
- * [findLockedGrid], or null with a warning in the patch log when this build's Saved has moved: the
+ * [findLockedGrid], or null with a note in the patch log when this build's Saved has moved: the
  * collection stays locked on its own page, and only its posts show in All and Posts as before.
  */
-internal fun BytecodePatchContext.findLockedGridOrSkip(): LockedGridTargets? = try {
+internal fun findLockedGridOrSkip(): LockedGridTargets? = try {
     findLockedGrid()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. Posts saved into a locked collection still show in Saved's All and Posts, and the rest of the lock goes on.")
+    patchLog.info("${e.message}. Posts saved into a locked collection still show in Saved's All and Posts, and the rest of the lock goes on.")
     null
 }
 
 /** Everything the grid needs, proved before anything changes. */
-internal fun BytecodePatchContext.findLockedGrid(): LockedGridTargets {
+internal fun findLockedGrid(): LockedGridTargets {
     val reader = findCollectionReader()
     val savedIn = findSavedIn()
     val rows = findSavedGridRows()
@@ -172,13 +172,13 @@ internal fun BytecodePatchContext.findLockedGrid(): LockedGridTargets {
     val reels = try {
         findSavedReelsBatch()
     } catch (e: PatchException) {
-        patchLog.warning("${e.message}. Reels saved into a locked collection still show in Saved's Reels, and the rest of the lock goes on.")
+        patchLog.info("${e.message}. Reels saved into a locked collection still show in Saved's Reels, and the rest of the lock goes on.")
         null
     }
     val search = try {
         findSavedSearchResults()
     } catch (e: PatchException) {
-        patchLog.warning("${e.message}. Saved's search still finds posts saved into a locked collection, and the rest of the lock goes on.")
+        patchLog.info("${e.message}. Saved's search still finds posts saved into a locked collection, and the rest of the lock goes on.")
         null
     }
     return LockedGridTargets(reader, rows, savedIn, bridges, reels, search)
@@ -196,7 +196,7 @@ internal fun BytecodePatchContext.findLockedGrid(): LockedGridTargets {
  * than showing an empty grid. Nothing jumps there, and nothing changes either register before the
  * empty page is decided on.
  */
-internal fun BytecodePatchContext.findSavedSearchResults(): SavedSearchResults {
+internal fun findSavedSearchResults(): SavedSearchResults {
     val screens = classesLoadingString(SAVED_SEARCH_MODULE).filter { owner ->
         owner.methods.any { it.name == "getModuleName" && it.parameterTypes.isEmpty() && loadsString(it, SAVED_SEARCH_MODULE) }
     }
@@ -255,7 +255,7 @@ private fun searchResultsCheck(method: Method, code: List<Instruction>, at: Int,
  * instance-of of it after the code past [at] fetches [screen]'s empty page. Answers that index and
  * the one instance of that state, its own static field.
  */
-private fun BytecodePatchContext.searchEmptyCheck(code: List<Instruction>, at: Int, state: Int, screen: String): Pair<Int, FieldReference> {
+private fun searchEmptyCheck(code: List<Instruction>, at: Int, state: Int, screen: String): Pair<Int, FieldReference> {
     val page = (at + 1 until minOf(code.size, at + 80)).firstOrNull { i ->
         val field = (code[i] as? ReferenceInstruction)?.reference as? FieldReference
         code[i].opcode == Opcode.IGET_OBJECT && field?.definingClass == screen && field.type == EMPTY_STATE_VIEW
@@ -300,7 +300,7 @@ private fun List<Instruction>.storesFoundPosts(at: Int, screen: String, name: St
  * own cast, where nothing jumps. The batch is the List the method took, still in a register of
  * v0 to v15 there.
  */
-internal fun BytecodePatchContext.findSavedReelsBatch(): SavedReelsBatch {
+internal fun findSavedReelsBatch(): SavedReelsBatch {
     val owners = classesLoadingString(SAVED_REELS_FETCHER)
     val screens = owners.filter { owner ->
         owner.fields.count { it.type == SAVED_COLLECTION_TYPE && !AccessFlags.STATIC.isSet(it.accessFlags) } == 1
@@ -377,7 +377,7 @@ private fun ClassDef.reelMediaField(post: String): FieldReference? = methods
  * [COLLECTION_NAME_KEY], with the String fields of the collection each key's value goes to, the
  * first written after the key loads. Every return of the collection it made is outside any try block.
  */
-internal fun BytecodePatchContext.findCollectionReader(): CollectionReader {
+internal fun findCollectionReader(): CollectionReader {
     val readers = classesLoadingString(COLLECTION_NAME_KEY).flatMap { owner ->
         owner.methods.filter { method ->
             method.name == "unsafeParseFromJson" && method.returnType == "Ljava/lang/Object;" &&
@@ -423,7 +423,7 @@ private fun Instruction.collectionStringWrite(collection: Int): FieldReference? 
 }
 
 /** A post's getter of its collections: the one no-argument method of Media answering a List that loads [SAVED_COLLECTION_IDS_KEY]. */
-internal fun BytecodePatchContext.findSavedIn(): MethodReference {
+internal fun findSavedIn(): MethodReference {
     val media = classDefByOrNull(SAVED_GRID_MEDIA) ?: refuseGrid("found no $SAVED_GRID_MEDIA")
     val getters = media.methods.filter {
         it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/List;" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -439,7 +439,7 @@ internal fun BytecodePatchContext.findSavedIn(): MethodReference {
  * then hands it to its own row maker. The hook goes between the two, where nothing jumps; the list
  * it took is read by nothing after that, so the hook borrows it.
  */
-internal fun BytecodePatchContext.findSavedGridRows(): List<SavedGridRows> {
+internal fun findSavedGridRows(): List<SavedGridRows> {
     val sites = classesLoadingString(SAVED_POSTS_FEED).flatMap { owner ->
         val fields = owner.fields.filter { it.type == SAVED_COLLECTION_TYPE && !AccessFlags.STATIC.isSet(it.accessFlags) }
         val field = fields.singleOrNull() ?: return@flatMap emptyList()
@@ -494,7 +494,7 @@ private fun Instruction.makesRowOf(owner: String, media: Int, post: String): Boo
         registers.registerCount == 2 && registers.registerD == media
 }
 
-private fun BytecodePatchContext.gridSite(method: MutableMethod, field: Field): SavedGridRows {
+private fun gridSite(method: MutableMethod, field: Field): SavedGridRows {
     val where = "${method.definingClass}->${method.name}"
     val code = method.implementation!!.instructions.toList()
     val get = method.makesRows(SAVED_GRID_MEDIA)!!
@@ -538,7 +538,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
         reader.method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v${reader.collection} .. v${reader.collection} }, $READ_COLLECTION")
     }
     targets.rows.forEach { rows ->
-        rows.method.addInstructionsWithLabels(
+        rows.method.addInstructions(
             rows.at,
             """
                 iget-object v${rows.scratch}, v${rows.screen}, ${rows.collection}
@@ -549,7 +549,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             ExternalLabel("instagram_next_post", rows.method.getInstruction(rows.next)),
         )
     }
-    targets.bridges.getValue("savedIn").addInstructionsWithLabels(
+    targets.bridges.getValue("savedIn").addInstructions(
         0,
         """
             check-cast p0, ${targets.savedIn.definingClass}
@@ -558,7 +558,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             return-object p0
         """.trimIndent(),
     )
-    targets.bridges.getValue("idOf").addInstructionsWithLabels(
+    targets.bridges.getValue("idOf").addInstructions(
         0,
         """
             check-cast p0, $SAVED_COLLECTION_TYPE
@@ -566,7 +566,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             return-object p0
         """.trimIndent(),
     )
-    targets.bridges.getValue("nameOf").addInstructionsWithLabels(
+    targets.bridges.getValue("nameOf").addInstructions(
         0,
         """
             check-cast p0, $SAVED_COLLECTION_TYPE
@@ -576,7 +576,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
     )
     targets.search?.let { search ->
         // After the write first, so search.at still names the write for the hook in front of it.
-        search.method.addInstructionsWithLabels(
+        search.method.addInstructions(
             search.at + 1,
             """
                 invoke-static { v${search.posts} }, $LEFT_NOTHING
@@ -603,7 +603,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             move-result-object v${reels.reels}
         """.trimIndent(),
     )
-    targets.bridges.getValue("mediaOf").addInstructionsWithLabels(
+    targets.bridges.getValue("mediaOf").addInstructions(
         0,
         """
             check-cast p0, ${reels.media.definingClass}
@@ -611,7 +611,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             return-object p0
         """.trimIndent(),
     )
-    targets.bridges.getValue("collectionOf").addInstructionsWithLabels(
+    targets.bridges.getValue("collectionOf").addInstructions(
         0,
         """
             check-cast p0, ${reels.collection.definingClass}

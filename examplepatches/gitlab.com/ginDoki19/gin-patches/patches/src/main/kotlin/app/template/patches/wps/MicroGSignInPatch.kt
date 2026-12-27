@@ -43,18 +43,16 @@ import org.w3c.dom.Element
 // always the ORIGINAL one, hard-coded below, never the package name the app
 // currently runs under.
 //
-// Verified against:
-//   MicroG RE 7.3.0 (app.revanced.android.gms,
-//     sha256 67b794fd5221512a11d5950ec214fc0af0e3a8f72840d01235920729c7e73f5e)
-//     - org.microg.gms.common.PackageSpoofUtils reads exactly these two keys via
-//       getPackageInfo(pkg, GET_META_DATA) -> applicationInfo.metaData;
-//     - the signature value is hex-decoded two characters at a time, so it is a
-//       bare 40-character SHA-1, no colons, no spaces;
-//     - the account type is `app.revanced`;
-//     - it exports the `app.revanced.*` service actions, permissions and provider
-//       authorities this patch routes to (checked one by one in its manifest).
-//   WPS Office 26.12.1 b1661, APK sha256-verified against the audited stock
-//     bundle; the signing certificate SHA-256 matches WPS_OFFICE_SIGNER_SHA256.
+// Verified against Morphe MicroG RE 8.0.0 (package app.morphe.android.gms):
+//   - package-spoof metadata is read by PackageSpoofUtils and accepts the
+//     original package name plus the bare 40-character signer SHA-1;
+//   - services, permissions and provider authorities use the `app.morphe.*`
+//     namespace;
+//   - the legacy-named `app.revanced.MICROG_PACKAGE_NAME` metadata key remains
+//     part of MicroG's app-discovery/migration compatibility path, so its key is
+//     intentionally retained while its value points at the new package.
+// WPS Office 26.12.1 b1661, APK sha256-verified against the audited stock
+// bundle; the signing certificate SHA-256 matches WPS_OFFICE_SIGNER_SHA256.
 // ============================================================================
 
 /** Package the stock app installs as. Never change: it is the registered identity. */
@@ -71,8 +69,8 @@ private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 
 /**
  * Package visibility for the sign-in hub. WPS declares neither package in its stock manifest, so on
- * Android 11+ it cannot resolve the Play services process by name. Both are listed because a build
- * can be pointed at real Play services or at MicroG RE (app.revanced.android.gms).
+ * Android 11+ it cannot resolve the Play services process by name. The MicroG entry is pinned to
+ * Morphe MicroG 8+; legacy `app.revanced.android.gms` is intentionally not supported.
  */
 internal val PLAY_SERVICES_PACKAGES = listOf(
     "com.google.android.gms",
@@ -87,39 +85,41 @@ internal val spoofOriginalIdentityOption = booleanOption(
     key = "spoofOriginalIdentity",
     default = true,
     title = "Use WPS identity for sign-in",
-    description = "Lets Google recognize WPS during sign-in through MicroG RE.",
+    description = "Lets Google recognize WPS during sign-in through Morphe MicroG RE 8+.",
 )
 
 internal val routeGoogleServicesOption = booleanOption(
     key = "routeGoogleServices",
     default = true,
     title = "Route Google services through MicroG",
-    description = "Sends WPS Google service requests through MicroG RE.",
+    description = "Routes WPS Google service requests through Morphe MicroG RE 8+.",
 )
 
 internal val forceAvailabilityOption = booleanOption(
     key = "forceGmsAvailability",
     default = true,
     title = "Enable Google services availability",
-    description = "Lets WPS treat MicroG RE as available Google services.",
+    description = "Lets WPS treat Morphe MicroG RE 8+ as available Google services.",
 )
 
 internal val routePushOption = booleanOption(
     key = "routePush",
     default = true,
     title = "Route notifications through MicroG",
-    description = "Sends WPS push notifications through MicroG RE.",
+    description = "Routes WPS push notifications through Morphe MicroG RE 8+.",
 )
 
 internal val addMicrogQueriesOption = booleanOption(
     key = "addMicrogQueries",
     default = true,
     title = "Allow WPS to find MicroG",
-    description = "Lets WPS find Google services and MicroG on Android 11 and later.",
+    description = "Lets WPS find Morphe MicroG RE 8+ on Android 11 and later.",
 )
 
-private const val WPS_MICROG_MARKER = "ginWpsMicrog1661Options"
-private const val WPS_MICROG_MANIFEST_MARKER = "app.ginarena.wps.MICROG_OPTIONS"
+private const val WPS_MICROG_MARKER = "ginWpsMorpheMicrog8Options1661"
+private const val WPS_MICROG_LEGACY_MARKER = "ginWpsMicrog1661Options"
+private const val WPS_MICROG_MANIFEST_MARKER = "app.ginarena.wps.MORPHE_MICROG8_OPTIONS"
+private const val WPS_MICROG_LEGACY_MANIFEST_MARKER = "app.ginarena.wps.MICROG_OPTIONS"
 private const val WPS_MICROG_OWNER = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;"
 private fun wpsMicrogOptionBits() = "v" + listOf(spoofOriginalIdentityOption.value, routeGoogleServicesOption.value,
     forceAvailabilityOption.value, routePushOption.value, addMicrogQueriesOption.value)
@@ -137,6 +137,18 @@ internal val wpsMicroGManifestPatch = resourcePatch {
             )
             val application = document.getElementsByTagName("application").item(0) as? Element
                 ?: throw PatchException("WPS MicroG patch: AndroidManifest.xml has no <application>")
+
+            val legacyMarkerPresent = (0 until application.childNodes.length).any { index ->
+                val entry = application.childNodes.item(index) as? Element
+                entry?.tagName == "meta-data" &&
+                    entry.getAttributeNS(ANDROID_NS, "name") == WPS_MICROG_LEGACY_MANIFEST_MARKER
+            }
+            if (legacyMarkerPresent) {
+                throw PatchException(
+                    "WPS MicroG 7.x patch detected; this patch targets Morphe MicroG 8+. " +
+                        "Start from the verified stock APK.",
+                )
+            }
 
             val markerEntries = (0 until application.childNodes.length).mapNotNull { index ->
                 val entry = application.childNodes.item(index) as? Element ?: return@mapNotNull null
@@ -175,8 +187,8 @@ internal val wpsMicroGManifestPatch = resourcePatch {
                 mapOf(
                     "$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME" to WPS_ORIGINAL_PACKAGE,
                     "$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE" to WPS_ORIGINAL_SIGNER_SHA1,
-                    // How a Morphe extension or the app can look for MicroG; harmless if unread.
-                    "$MICROG_VENDOR.MICROG_PACKAGE_NAME" to MICROG_PACKAGE,
+                    // MicroG 8 still reads this legacy-named key for app discovery/migration.
+                    "app.revanced.MICROG_PACKAGE_NAME" to MICROG_PACKAGE,
                 ).forEach { (name, value) ->
                     if (name in present) return@forEach
                     val entry = document.createElement("meta-data")
@@ -301,10 +313,10 @@ private fun MutableClass.forceBody(method: MutableMethod, body: String, label: S
 
 internal val wpsMicroGSignInPatch = bytecodePatch(
     name = "Google sign-in through MicroG RE",
-    description = "Enables Google sign-in in WPS through MicroG RE. A Google account is required.",
+    description = "Enables Google sign-in in WPS through Morphe MicroG RE 8+. A Google account is required.",
     // Off by default on purpose: on a device with real Google Play Services this
-    // routing would break sign-in. The crash-hardening below is independent of the
-    // default and applies whenever the patch is selected.
+    // routing would break sign-in. This patch targets Morphe MicroG 8+ only; legacy
+    // app.revanced MicroG 7.x is deliberately unsupported.
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WPS_OFFICE)
@@ -318,9 +330,16 @@ internal val wpsMicroGSignInPatch = bytecodePatch(
     addMicrogQueriesOption()
 
     execute {
-        val existingMarkers = classDefByOrNull(WPS_MICROG_OWNER)?.methods
-            ?.filter { it.name.startsWith(WPS_MICROG_MARKER) }?.map { it.name }?.toList()
+        val ownerMethods = classDefByOrNull(WPS_MICROG_OWNER)?.methods
             ?: throw PatchException("WPS MicroG option guard anchor missing; patch the stock APK.")
+        if (ownerMethods.any { it.name.startsWith(WPS_MICROG_LEGACY_MARKER) }) {
+            throw PatchException(
+                "WPS MicroG 7.x patch detected; this patch targets Morphe MicroG 8+. " +
+                    "Start from the verified stock APK.",
+            )
+        }
+        val existingMarkers = ownerMethods
+            .filter { it.name.startsWith(WPS_MICROG_MARKER) }.map { it.name }
         val expectedMarker = WPS_MICROG_MARKER + wpsMicrogOptionBits()
         val optionMarker = if (existingMarkers.isNotEmpty()) {
             if (existingMarkers != listOf(expectedMarker))

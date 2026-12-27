@@ -57,7 +57,7 @@ internal object DatabaseMethods {
     )
 
     /** 2^53: the whole numbers below it are the ones a JavaScript number holds exactly. */
-    private const val MAX_SAFE_INTEGER = 9007199254740992.0
+    const val MAX_SAFE_INTEGER = 9007199254740992.0
 
     private val open = HashMap<String, Database>()
     private var driver: BundledSQLiteDriver? = null
@@ -175,7 +175,6 @@ internal object DatabaseMethods {
         abandon(database)
         exec(database.connection, "BEGIN IMMEDIATE")
         database.transaction = ++database.lastTransaction
-        database.failed = false
         return database.transaction.toDouble()
     }
 
@@ -216,14 +215,12 @@ internal object DatabaseMethods {
     /** Runs the statements in a transaction of their own. */
     private fun execute(connection: SQLiteConnection, sql: Array<String>, args: Array<Array<Any?>>): Double {
         exec(connection, "BEGIN IMMEDIATE")
-        var committed = false
         try {
             val changes = run(connection, sql, args)
             exec(connection, "COMMIT")
-            committed = true
             return changes
         } finally {
-            if (!committed && connection.inTransaction()) exec(connection, "ROLLBACK")
+            if (connection.inTransaction()) exec(connection, "ROLLBACK")
         }
     }
 

@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Nome dell\'app</string>
   <string name="morphe_custom_branding_name_ai_hint">Il nome mostrato sotto l\'icona dell\'app nel launcher</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Sfondo del tema scuro</string>
+  <string name="morphe_theme_colors_title">Colori del tema</string>
+  <string name="morphe_theme_colors_summary">Colori di sfondo, del testo e di accento dell\'app</string>
+  <string name="morphe_theme_colors_dark">Tema scuro</string>
+  <string name="morphe_theme_colors_light">Tema chiaro</string>
+  <string name="morphe_theme_colors_background">Sfondo</string>
+  <string name="morphe_theme_colors_foreground">Testo e icone</string>
+  <string name="morphe_theme_colors_accent">Accento</string>
+  <string name="morphe_theme_colors_system">Colore di sistema</string>
   <string name="morphe_theme_color_dark_entry_2">Nero assoluto</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Nero puro)</string>
   <string name="morphe_theme_color_dark_entry_9">YouTube classico</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Giallo scuro</string>
   <string name="morphe_theme_color_dark_entry_14">Arancione scuro</string>
   <string name="morphe_theme_color_dark_entry_15">Rosso scuro</string>
-  <string name="morphe_theme_color_dark_custom_title">Sfondo scuro personalizzato</string>
   <string name="morphe_theme_color_entry_1">Predefinito dell\'app</string>
   <string name="morphe_theme_color_entry_4">Material You (Neutro)</string>
   <string name="morphe_theme_color_entry_5">Material You (Primario)</string>
@@ -118,6 +124,8 @@ Per cambiare l'icona ovunque, esegui di nuovo la patch e modifica l'opzione dell
   <string name="morphe_spoof_video_streams_summary">"Risolve i problemi di riproduzione per la maggior parte degli utenti richiedendo uno streaming video compatibile.
 
 Se sei un utente YouTube Premium, questa impostazione potrebbe non essere necessaria."</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Per usare questa funzione, disattiva \'Simulazione dei flussi di Morphe MicroG\'</string>
   <string name="morphe_spoof_video_streams_ai_hint">Risolve i problemi dei video che non vengono riprodotti, che continuano a caricare o a fare buffering, oppure che mostrano un errore di riproduzione o \"contenuto non disponibile\"</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Impossibile recuperare il flusso da qualsiasi client</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,23 +188,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Scriptlet della pagina del sito web non riusciti: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google ha bloccato la pagina del client web per traffico insolito (google.com/sorry). Questo non è il controllo bot di YouTube. Utilizzo di un altro client</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">\"Accesso con Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' richiede un accesso separato. Tocca qui per continuare</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Accesso effettuato a \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Per utilizzare questa funzione, cambia \"Client predefinito\" in \"Android VR\"</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Controllato da MicroG-RE
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Controllato da MicroG
 
-Per utilizzare il flusso di accesso legacy, disabilita \"Accedi alle app di Google\""</string>
+Per utilizzare il flusso di accesso legacy, disattiva \"Accedi alle app di Google\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Accedi a \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"L'accesso a \"Android VR\" potrebbe risolvere i problemi di riproduzione per alcuni utenti
 
 Per accedere, premi su Continua di seguito"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Disconnettiti</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Istruzioni</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Codice attivazione: %s
 
 1. Premi 'Apri sito web' qui di seguito per aprire il sito 'Connetti ad un dispositivo'
@@ -249,9 +258,12 @@ Per accedere, premi continua qui sotto"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Nasconde i pulsanti Precedente e Successivo nelle notifiche multimediali, nella schermata di blocco e per i controlli delle cuffie</string>
   <string name="morphe_disable_notification_media_seekbar_title">Disattiva barra di avanzamento</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Impedisce di trascinare la barra di avanzamento sulla schermata di blocco e nel pannello delle notifiche</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Cerca con pulsanti Precedente e Successivo</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Rendi i pulsanti delle notifiche e della schermata di blocco in grado di saltare avanti e indietro invece di cambiare traccia</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">I controlli della notifica multimediale, della schermata di blocco e delle cuffie cercano invece di cambiare video</string>
+  <string name="morphe_notification_media_prev_next_title">Pulsanti Precedente e Successivo</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Fai in modo che i pulsanti della notifica e della schermata di blocco saltino avanti e indietro invece di cambiare traccia</string>
+  <string name="morphe_notification_media_prev_next_summary">Per la notifica multimediale, la schermata di blocco e i controlli delle cuffie</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Cambia video</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Riavvolgi e avanza veloce</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Nascondi</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Durata riavvolgimento</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Secondi da retrocedere con il pulsante Precedente</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Durata avanzamento rapido</string>
@@ -361,29 +373,18 @@ Tuttavia, questo registrerà anche alcuni dati dell'utente, come l'indirizzo IP"
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Rimuovi l\'avviso sui contenuti sensibili</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Questo non aggira la restrizione di età. Le accetta solo automaticamente</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">Provider di PoToken</string>
-  <string name="morphe_potoken_provider_screen_summary">Configura il provider di PoToken per evitare problemi di riproduzione</string>
-  <string name="morphe_external_potoken_provider_title">Provider esterno di PoToken</string>
-  <string name="morphe_external_potoken_provider_summary">"Risolve problemi di riproduzione utilizzando un minter PoToken esterno (Sperimentale)
-
-Se sei un utente YouTube Premium, questa impostazione potrebbe non essere necessaria"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Risolve i problemi di riproduzione utilizzando un minter PoToken esterno (Sperimentale)
-
-Per utilizzare questa funzione, disattiva 'Spoof dei flussi video'"</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Se non funziona, prova a forzare la chiusura di MicroG</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Apri le impostazioni di PotHelper</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Questa funzione è attualmente in sviluppo e potrebbe non funzionare
-
-Tocca qui per scaricare PotHelper"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper non funziona più</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Simulazione dei flussi di Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Disattivato</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Spoofing locale di Morphe MicroG (consigliato)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Spoofing API di Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">Aggiorna MicroG. La versione installata non supporta la simulazione dei flussi</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">La simulazione dei flussi di Morphe MicroG non funziona</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"Il token integrato in questa versione di PotHelper non funziona più
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG non è riuscito a ottenere ciò che serve per riprodurre i video
 
-Attiva 'Simula flussi video' per correggere la riproduzione"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Attiva</string>
+Attiva 'Simula flussi video' per risolvere la riproduzione"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Attiva</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Simula la versione dell\'app</string>
   <string name="morphe_spoof_app_version_ai_hint">Ripristina un aspetto e un layout precedente dell\'app</string>
@@ -504,6 +505,10 @@ L'ID del video che guardi viene inviato all'API di Return YouTube Dislike, e i t
   <string name="morphe_glass_category_title">Vetro</string>
   <string name="morphe_cancel">Annulla</string>
   <string name="morphe_comments_screen_summary">Scegli quali componenti mostrare nella sezione commenti</string>
+  <string name="morphe_comment_translate_title">Traduci commenti</string>
+  <string name="morphe_comment_translate_summary">Traduce i commenti una volta visualizzati sullo schermo</string>
+  <string name="morphe_comment_translate_style_title">Stile di traduzione</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Originale (tradotto)</string>
   <string name="morphe_copy_code">Copia codice</string>
   <string name="morphe_corner_radius_title">Raggio d\'angolo</string>
   <string name="morphe_do_not_show_again">Non mostrare più</string>
@@ -544,7 +549,9 @@ L'ID del video che guardi viene inviato all'API di Return YouTube Dislike, e i t
   <string name="morphe_private_user_id_title">Il tuo ID utente privato</string>
   <string name="morphe_rename">Rinomina</string>
   <string name="morphe_show_settings_button_title">Mostra il pulsante Impostazioni</string>
-  <string name="morphe_show_settings_button_type_title">Azione pulsante Impostazioni</string>
+  <string name="morphe_settings_button_entry_off">Spento</string>
+  <string name="morphe_settings_button_entry_morphe">Tocca per aprire le impostazioni di Morphe, tieni premuto per aprire le impostazioni dell\'app</string>
+  <string name="morphe_settings_button_entry_app">Tocca per aprire le impostazioni dell\'app, tieni premuto per aprire le impostazioni di Morphe</string>
   <string name="morphe_show_video_effect_menu_title">Mostra menu effetti video</string>
   <string name="morphe_submit">Invia</string>
   <string name="morphe_time_adjustment_step_title">Passo di regolazione del tempo</string>

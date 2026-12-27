@@ -1,5 +1,7 @@
 # Antigravity microG patch testing
 
+[v0.4.0](#v040) lowers the minimum SDK requirement to Android 13 (API 33) with generic API 34 framework shims, Material 3 dynamic color remapping, and live verification on an Android 13 emulator plus Android 16 physical-device regression checks.
+
 [v0.3.1](#v031) covers Morphe MicroG dynamic update notifications (without hardcoded version numbers), legacy microG RE exclusion, unit/DEX checks, and emulator + physical arm64 device verification.
 
 [v0.3.0](#v030) covers automatic selection between Morphe MicroG 8.0+ and legacy microG RE 7.x, account migration, real-account sign-in and cold startup on a physical arm64 Android device, plus build, DEX and ART checks.
@@ -12,7 +14,9 @@ For regression tests, keep the original app installed for comparison. For each m
 
 ## What the patch changes
 
-- **Version selection.** Morphe Manager offers only the Antigravity version listed in `AppTarget` for Android 14 and later. Omitting `versionCodes` lets the same patch handle all ABIs and version codes of that release, including standalone APKs and merged split sets.
+- **Version selection.** Morphe Manager offers only the Antigravity version listed in `AppTarget` for Android 13 and later. Omitting `versionCodes` lets the same patch handle all ABIs and version codes of that release, including standalone APKs and merged split sets.
+- **Android 13 compatibility.** The patch sets the manifest minimum to API 33 and redirects exact framework signatures to `Api33Compat`. Android 14 and later use the original APIs. The patch preserves the original `TextView.setLineHeight` super call and guards the class loads for handwriting gestures. On Android 13, synthesized motion events use the default display because the public overload lacks both display ID and classification.
+- **Material 3 colors.** The original APK uses Android 14 color IDs in its default resources. The patch replaces these references in place with public tonal palette IDs or literal ARGB error colors. This affects XML on all Android versions. Direct `getColor` and `getColorStateList` calls use the same mapping only below API 34.
 - **Dynamic hook resolution.** The patch matches DEX strings from `config/hook-discovery.tsv`, method signatures and instruction patterns. It stops on missing or ambiguous matches. It writes the resolved names, including the two receiver classes from the manifest, into the 39 getters in `extension/ResolvedSymbols.kt`.
 - **Runtime selection.** At each app start, an `attachBaseContext` hook calls `Accounts.initialize` to detect enabled packages. Morphe MicroG 8.0+ (`app.morphe.android.gms`) takes priority over microG RE 7.x (`app.revanced.android.gms`). `Accounts.rewriteGmsString` redirects GMS strings and content URIs to the selected package at runtime. Switching requires no patch options or repatching.
 - **Manifest and resources.** The patch renames the app and resource table to `com.google.android.apps.antigravity.morphe`, removes split requirements and redirects app-specific authorities and permissions. For both providers, the manifest declares package and signature spoofing metadata, the corresponding `EXTENDED_ACCESS` permission and a package entry in `<queries>`.
@@ -20,6 +24,28 @@ For regression tests, keep the original app installed for comparison. For each m
 - **Morphe MicroG update notifications.** `MicrogUpdateNotifier` checks Morphe MicroG's official `microg-release.json` feeds (`main` for stable builds; `main` + `dev` for pre-release builds) after a 2.5 s startup delay on a background daemon thread, comparing against the installed `app.morphe.android.gms` version using SemVer. When a newer release exists, it shows a localized in-app dialog that opens Morphe MicroG's built-in updater (`MainSettingsActivity` with `extra_check_update=true`, falling back to GitHub Releases). Legacy microG RE 7.x environments return immediately with zero network requests or UI.
 - **Legacy broadcasts.** When microG RE 7.x is active, `LegacyPushReceiver` and `LegacyPhenotypeReceiver` delegate to the app's original receivers. Broadcast state operations use the manifest receiver's `PendingResult`.
 - **Fast startup.** `RuntimeBoot.startAsync` queues QuickJS initialization first on the existing single-threaded `agy-engine` queue and returns control to the UI. Later requests run in order after initialization. `AangBridge` caches account IDs and batches lookups for missing IDs over a shared connection.
+
+## v0.4.0
+
+Tested on 2026-12-27 with the arm64 split set for Antigravity `2026.12.18.1048586977` (`1000000144`) and Morphe MicroG `8.0.0`.
+
+- `scripts/patch.sh` applied one patch. The merged APK requires API 34 and the patched APK requires API 33. Both target API 37.
+- `CheckRuntimeDexKt` found zero Kotlin runtime references in the packaged extension. The update notifier tests and native binding build checks passed.
+- `TestApi33CompatKt` matched 91 redirected calls, including 39 color lookups and `JobScheduler.forNamespace`, and one guarded `TextView` override. The input method guard skips the seven gesture class loads and both handwriting setters on API 33.
+- The same test matched six static field reads across five fields, with no direct reads left outside the extension. It checked the SDK guards, destination registers and Camera2 branches. On API 33, the accessibility constructor receives `null` and builds the action from its ID. Camera2 skips lookups and collection operations that require unavailable keys.
+- `aapt2 dump resources` confirmed that all 188 references across 74 system colors were replaced. 172 now refer to palette colors and 16 contain literal ARGB values. The input DEX uses 66 distinct system color IDs. Neither the resource table nor the DEX constants use IDs in `0x0106007c..0x01060088` or `0x010600a7..0x010600b3`.
+- The default and `-Xmx512m` patch runs produced identical `resources.arsc`, `AndroidManifest.xml` and all six DEX files.
+- Android 13 and 14 arm64 `dex2oat64 --compiler-filter=verify --abort-on-hard-verifier-error` under QEMU accepted the patched APK. Both reported the existing lock verification warning in `tst.c`.
+
+### Live Android 13 (API 33) emulator & Android 16 physical-device checks
+
+| Test | Result |
+| --- | --- |
+| Android 13 emulator: Light mode cold start + UIAutomator accessibility query | Launched in **413 ms** to Welcome / Sign In. UIAutomator tree dump completed with 0 crashes (`ACTION_SCROLL_IN_DIRECTION` resolved cleanly). |
+| Android 13 emulator: Sign In with Morphe MicroG `8.0.0` | Restored a real Google account in Morphe MicroG `8.0.0`. Express Sign-In displayed the account card (**376 ms** cold start); tapping **Continue** issued OAuth2 tokens (`GmsAuthManagerSvc`), completed sign-in, and reached onboarding and the main screen. |
+| Android 13 emulator: Cold relaunch after sign-in | Preserved the signed-in session directly to the main screen in **341 ms** with scrolling, accessibility queries, and 0 crashes or `SERVICE_INVALID` errors. |
+| Android 13 emulator: Dark mode + portrait/landscape rotation | Cold started in **417 ms** and survived rotation and accessibility dumps with 0 crashes or `InflateException` errors. |
+| Physical arm64 device (Android 16 / API 36, in-place update) | Preserved the signed-in session. Cold start `Displayed` in **0.61 s** with 0 crashes or errors. |
 
 ## v0.3.1
 

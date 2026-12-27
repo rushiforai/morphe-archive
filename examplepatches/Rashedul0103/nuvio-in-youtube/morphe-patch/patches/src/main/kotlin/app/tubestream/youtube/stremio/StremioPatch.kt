@@ -22,7 +22,7 @@ internal val stremioResourcePatch = resourcePatch(
                 ?: return@use
             val doc = appNode.ownerDocument
 
-            fun addActivity(className: String, configChanges: String, theme: String) {
+            fun addActivity(className: String, configChanges: String, theme: String, pip: Boolean = false) {
                 val exists = (0 until appNode.childNodes.length).any { idx ->
                     val node = appNode.childNodes.item(idx)
                     node.attributes?.getNamedItem("android:name")?.nodeValue == className
@@ -35,6 +35,7 @@ internal val stremioResourcePatch = resourcePatch(
                 activity.setAttribute("android:hardwareAccelerated", "true")
                 activity.setAttribute("android:configChanges", configChanges)
                 activity.setAttribute("android:theme", theme)
+                if (pip) activity.setAttribute("android:supportsPictureInPicture", "true")
                 appNode.appendChild(activity)
             }
 
@@ -46,7 +47,8 @@ internal val stremioResourcePatch = resourcePatch(
             addActivity(
                 "app.tubestream.extension.stremio.YouTubeStyledPlayerActivity",
                 "orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode",
-                "@android:style/Theme.Black.NoTitleBar.Fullscreen"
+                "@android:style/Theme.Black.NoTitleBar.Fullscreen",
+                pip = true
             )
         }
 
@@ -71,7 +73,7 @@ internal val stremioResourcePatch = resourcePatch(
 @Suppress("unused")
 val stremioIntegrationPatch = bytecodePatch(
     name = "Stremio inside YouTube",
-    description = "Update-safe (~4.9 MB) Stremio addon browser with Nuvio UI, Media3 ExoPlayer, caching, and backup/restore.",
+    description = "Stremio addon browser with Nuvio UI, Media3 ExoPlayer, caching, and backup/restore.",
     default = true
 ) {
     compatibleWith(

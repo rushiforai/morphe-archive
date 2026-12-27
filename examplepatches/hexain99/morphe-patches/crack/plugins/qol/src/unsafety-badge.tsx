@@ -20,7 +20,7 @@ import {
   createContext,
   h,
   isElement,
-  isFunctionComponent,
+  wrapFunction,
   native,
   replaceElement,
   useContext,
@@ -56,7 +56,7 @@ const ON_VIDEO = { right: 36, bottom: 4 };
 
 function UnsafetyBadge({ at }: { at: Style }): Node {
   const design = findDesignSystem();
-  if (!design?.ThemedIcon) {
+  if (!design) {
     return null;
   }
   const { View, ThemedIcon } = design;
@@ -98,10 +98,7 @@ export function installUnsafetyBadge({ onCleanup }: PalacePluginApi) {
     }),
   );
   onCleanup(
-    palace.react.wrapComponent<Component<HeroProps>>('ContentDetailHero', (Hero) => {
-      if (!isFunctionComponent<HeroProps>(Hero)) {
-        return Hero;
-      }
+    wrapFunction<HeroProps>('ContentDetailHero', (Hero) => {
       return function UnsafetyBadgeHero(props: HeroProps) {
         // Crack's hero renders as part of this component, hooks and all, so its cover can be wrapped.
         const hero = Hero(props);
@@ -121,10 +118,7 @@ export function installUnsafetyBadge({ onCleanup }: PalacePluginApi) {
     }),
   );
   onCleanup(
-    palace.react.wrapComponent<Component<StoryBadgeProps>>('StoryBadge', (Badge) => {
-      if (!isFunctionComponent<StoryBadgeProps>(Badge)) {
-        return Badge;
-      }
+    wrapFunction<StoryBadgeProps>('StoryBadge', (Badge) => {
       return function UnsafetyBadgeStoryBadge(props: StoryBadgeProps) {
         const unsafety = useContext(UnsafetyCard);
         const badge = Badge(unsafety ? { ...props, isAdult: true } : props);
@@ -146,10 +140,7 @@ export function installUnsafetyBadge({ onCleanup }: PalacePluginApi) {
     }),
   );
   onCleanup(
-    palace.react.wrapComponent<Component<object>>('SimilarStoriesSection', (Section) => {
-      if (!isFunctionComponent(Section)) {
-        return Section;
-      }
+    wrapFunction('SimilarStoriesSection', (Section) => {
       return function UnsafetyBadgeSimilarStories(props: object) {
         // As with the hero, so the section's list can be changed: its cards are not exported.
         const section = Section(props);

@@ -1,11 +1,25 @@
 # Last backup manifest
 
-- Backup (UTC): 2026-11-15T04:50:51Z
-- Sandbox root: /home/z/my-project
-- Mirror: 16 files, 17M (filtered; see decisions/0002)
-- Trigger: last step of every execution plan (see AGENTS.md)
+- Backup (UTC) 2026-12-26T13:58:38Z
+- Base commit `9b837b60ae3cd685e52c0e1c4af7141c2feae612`
+- Public mirror at `harness/backup/sandbox` with 16 tracked files
+- Transport `connector`
 
-## Changed since the previous backup (first 60)
+## Changed paths (first 60)
+
 ```
-A	harness/memory/episodes/2026-11-15-v8-embedded-system-wide-free-vpn.md
+M	harness/AGENTS.md
+M	harness/README.md
+M	harness/bin/backup.sh
+A	harness/bin/connector.py
+A	harness/bin/credential.sh
+A	harness/bin/git-auth.sh
+M	harness/bin/install.sh
+M	harness/bin/restore.sh
+A	harness/bin/snapshot.py
+M	harness/memory/MEMORY.md
+M	harness/state/LATEST.md
+M	harness/state/MANIFEST.txt
+M	harness/state/NEXT_SESSION.md
+A	harness/tests/test_backup.py
 ```

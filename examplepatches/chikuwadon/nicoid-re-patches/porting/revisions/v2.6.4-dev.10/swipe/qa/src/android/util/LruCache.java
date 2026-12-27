@@ -1,0 +1,1 @@
+package android.util;import java.util.*;public class LruCache<K,V>{public final LinkedHashMap<K,V> data=new LinkedHashMap<>(16,.75f,true);public V get(K k){return data.get(k);}public V put(K k,V v){return data.put(k,v);}public V remove(K k){return data.remove(k);}public void evictAll(){data.clear();}}

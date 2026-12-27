@@ -18,13 +18,14 @@ mkdir -p "$stage/dex" "$stage/tree/extensions"
 # 本体の難読化された Kotlin 標準ライブラリに依存しないよう、実行時の検査呼び出しを抑止する。
 tools/kotlinc/bin/kotlinc -jvm-target 1.8 -Xno-param-assertions -Xno-call-assertions -Xno-receiver-assertions \
   -cp "$sdk" -d "$stage/runtime.jar" extension/*.kt
-java -cp tools/r8.jar com.android.tools.r8.D8 --min-api 34 --lib "$sdk" \
+java -cp tools/r8.jar com.android.tools.r8.D8 --min-api 33 --lib "$sdk" \
   --output "$stage/dex" "$stage/runtime.jar"
 tools/kotlinc/bin/kotlinc scripts/BuildPatchIndex.kt scripts/CheckRuntimeDex.kt -cp "$api" -d "$stage/index"
 java -cp "$stage/index:$api:tools/kotlinc/lib/kotlin-stdlib.jar" CheckRuntimeDexKt "$stage/dex/classes.dex"
 cp "$stage/dex/classes.dex" "$stage/tree/extensions/accounts.bin"
 cp config/hook-discovery.tsv "$stage/tree/extensions/"
-tools/kotlinc/bin/kotlinc src -cp "$api" -d "$stage/classes.jar"
+# 色の対応表はパッチ側にも同じソースを組み込む。
+tools/kotlinc/bin/kotlinc src extension/SystemColors.kt -cp "$api" -d "$stage/classes.jar"
 mkdir -p "$stage/tree/META-INF/morphe"
 unzip -q "$stage/classes.jar" -d "$stage/tree"
 java -cp "$stage/index:$api:tools/kotlinc/lib/kotlin-stdlib.jar" BuildPatchIndexKt \
@@ -34,7 +35,7 @@ java -cp tools/r8.jar com.android.tools.r8.D8 --release --min-api 26 \
 cat > "$stage/manifest" <<'MANIFEST'
 Manifest-Version: 1.0
 Name: Antigravity microG patches
-Version: 0.3.1
+Version: 0.4.0
 Author: ryuya0124
 Source: https://github.com/ryuya0124/antigravity-microg-patches
 Patcher-Version: 2.5.0

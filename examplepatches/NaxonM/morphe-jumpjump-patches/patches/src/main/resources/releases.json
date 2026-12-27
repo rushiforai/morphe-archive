@@ -1,0 +1,40 @@
+{
+  "1.5.0": {
+    "en": [
+      "Added a silent v2rayNG-style VPN status notification with localized location, real exit IP, protocol, timer, and Stop / Restart.",
+      "Routing now supports an ad-block toggle, custom direct/blocked domains, and duplicate-safe sing-box rules.",
+      "Android 13+ excludes CGNAT/Tailscale (100.64/10), link-local (169.254/16), and multicast/mDNS (224/4) alongside LAN.",
+      "Quick Settings tile is localized in 6 languages, upgrades safely merge missing Iranian apps, and Mod Info adds GitHub/Telegram icons."
+    ],
+    "fa": [
+      "اعلان دائمی بی‌صدای وضعیت VPN (شبیه v2rayNG) با نمایش کشور/شهر به زبان اپ، IP خروجی واقعی، پروتکل، تایمر و دکمه‌های توقف و راه‌اندازی مجدد اضافه شد.",
+      "در مسیریابی، کلید مسدودسازی تبلیغات، دامنه‌های مستقیم/مسدود دلخواه و جلوگیری از قواعد تکراری sing-box اضافه شد.",
+      "در اندروید ۱۳+ محدوده‌های CGNAT/Tailscale، لینک‌لوکال و multicast/mDNS هم کنار شبکهٔ محلی خارج از تونل می‌مانند.",
+      "کاشی تنظیمات سریع به ۶ زبان بومی‌سازی شد، آپدیت اپ‌های جدید را ایمن ادغام می‌کند و آیکون‌های گیت‌هاب و تلگرام اضافه شدند."
+    ],
+    "ar": [
+      "تمت إضافة إشعار VPN دائم صامت على غرار v2rayNG يعرض الموقع المترجم وIP الخروج الحقيقي والبروتوكول والمؤقت وأزرار الإيقاف وإعادة التشغيل.",
+      "يدعم التوجيه الآن خيار حجب الإعلانات ونطاقات مخصصة مباشرة أو محجوبة ومنع تكرار قواعد sing-box.",
+      "في أندرويد ١٣+ تُستثنى نطاقات CGNAT/Tailscale وlink-local وmulticast/mDNS مع الشبكة المحلية.",
+      "تمت ترجمة زر الإعدادات السريعة إلى ٦ لغات، ويدمج التحديث التطبيقات الإيرانية الناقصة مع أيقونات GitHub وTelegram."
+    ],
+    "ru": [
+      "Добавлено тихое постоянное уведомление VPN в стиле v2rayNG с переведённой локацией, реальным выходным IP, протоколом, таймером и кнопками Стоп / Перезапуск.",
+      "В маршрутизацию добавлены переключатель блокировки рекламы, свои прямые/блокируемые домены и защита от дублей в sing-box.",
+      "На Android 13+ вместе с LAN исключаются CGNAT/Tailscale (100.64/10), link-local (169.254/16) и multicast/mDNS (224/4).",
+      "Плитка быстрых настроек переведена на 6 языков, обновление дополняет список приложений, добавлены значки GitHub и Telegram."
+    ],
+    "tr": [
+      "v2rayNG tarzı sessiz ve kalıcı VPN bildirimi eklendi: yerelleştirilmiş konum, gerçek çıkış IP’si, protokol, sayaç ve Durdur / Yeniden başlat.",
+      "Yönlendirme artık reklam engelleme anahtarını, özel doğrudan/engelli alan adlarını ve yinelenmeyen sing-box kurallarını destekliyor.",
+      "Android 13+ üzerinde LAN ile birlikte CGNAT/Tailscale (100.64/10), link-local (169.254/16) ve multicast/mDNS (224/4) dışlanır.",
+      "Hızlı ayarlar 6 dile çevrildi, güncellemede eksik uygulamalar güvenle eklenir ve GitHub/Telegram simgeleri eklendi."
+    ],
+    "zh": [
+      "新增类似 v2rayNG 的静音常驻 VPN 通知，显示本地化位置、真实出口 IP、协议、时长以及停止/重启按钮。",
+      "分流路由现支持广告拦截开关、自定义直连/拦截域名以及 sing-box 规则去重。",
+      "Android 13+ 现随局域网一并排除 CGNAT/Tailscale（100.64/10）、链路本地（169.254/16）和多播/mDNS（224/4）。",
+      "快捷设置已支持 6 种语言，升级会安全补齐预设应用，并加入 GitHub 与 Telegram 图标。"
+    ]
+  }
+}

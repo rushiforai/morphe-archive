@@ -1,0 +1,9 @@
+*.apkm
+*.apk
+analysis/
+tools/
+!patch/tools/
+.gradle/
+**/build/
+__pycache__/
+local.properties

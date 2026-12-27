@@ -10,7 +10,7 @@ import java.nio.ByteBuffer;
 import java.util.List;
 
 /**
- * Reads a small video file's frames as ClipJudge grids (Prism's ClipDecode): each decoded frame's
+ * Reads a small video file's frames as ClipJudge grids: each decoded frame's
  * brightness plane, averaged down to 32 x 18 cells, with its time in the video (ms).
  */
 final class ClipFrames {

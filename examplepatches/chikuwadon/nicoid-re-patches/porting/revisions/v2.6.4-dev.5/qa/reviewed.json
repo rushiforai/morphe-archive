@@ -1,0 +1,9 @@
+{
+  "candidate_sha256": "fa4c6717d4cfacb886ba06e43d6856cfb0d165a23b6b7bf6481c5b7947e03f19",
+  "helper_sha256": "240672d550770b6ef871aada1e3205cb0f93a94230076dcba92d0e37466d9784",
+  "changed": {
+    "Le/e/a/PatchVersion237;": "4c8b3320630b2e1bc3f80063d3ff0473a42c0aa0133d2efb6b0cdf1d083b9c62",
+    "Le/e/a/SelectionSurface263;": "450afcbf92a779b48053be31b96efac69025efffc35f1ca0d41db0bc2437986f"
+  },
+  "added": {}
+}

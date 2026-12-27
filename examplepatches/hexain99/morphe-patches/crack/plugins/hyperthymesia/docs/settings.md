@@ -18,6 +18,7 @@ The chat page shows what belongs to that chat alone:
 - **"기억 관리"**:
   - **"이 채팅이 기억하는 것"**: searchable with the same search as `@` mentions. Each entry opens to its kind, how it was learned, what it links to, the excerpt it cites, its cues, and its revision, with "수정" and "삭제". Editing a learned entry changes its text, cues, and a promise's phase or a state's holder or place (whose name the sentence then follows, without adjusting Korean particles) as one checkpoint of the room's chain, so a rewind to before it takes the edit back. When learning, a rewind, or a deleted message changed the entry after the page read it, "저장" and "삭제" store nothing and say that the memory changed; a change to other entries does not stop them. A rule opens the rule editor.
     "전체" lists everything and "지금 상태" only [what still holds](#what-still-holds).
+    "늘 붙는 기억" on top holds the memories that go with every message ([The always-on list](recall.md#the-always-on-list)), in the order they get space, each with who put it there: "직접 붙임" or "AI가 붙임". They are not repeated below. "목록에서 빼기" on one of them and "늘 붙이기" on any other learned memory move it, and the learning model leaves what the player decided alone. Rules have neither button. "기억 변경 기록" tells every change of the list, and the chat those the player made ([Memory changelog](#memory-changelog)).
   - **"기억에 대해 묻기"**: questions about the chat's memories, answered by an AI model (see [Asking about the memories](#asking-about-the-memories)). An app without the `ai` plugin does not show it.
   - **"기억 그래프"**: the chat's people and things, each of which expands to its memories (see [Memory graph](#memory-graph)).
   - **"기억 변경 기록"**: the chat's change history (see [Memory changelog](#memory-changelog)).
@@ -91,7 +92,7 @@ The shared screen manages everything chats have in common:
 | "학습 프롬프트" | What to report and when a line restates a known fact, for standard and agentic learning alike | How the input reads, the answer's format, the types and roles, the use of the tools, and for an edited prompt the lengths the checks take |
 | "연결된 기억 확인 프롬프트" | The criteria of the link check | A yes-or-no question about the memory and the draft |
 | "답변 대조 프롬프트" | The criteria of the continuity check | A yes-or-no question about the memory, the sentence, and what is around it |
-| "기억 안내 문구" | The note a message's `[OOC 기억]` block starts with, up to 300 code points with what is added, on one line | The marks `[OOC 기억: ` … `]` and `[/OOC 기억]` |
+| "기억 안내 문구" | The note a message's `[OOC 기억]` block starts with, up to 300 code points with what is added, on one line | The marks `[OOC 기억: ` … `]` and `[/OOC 기억]`, and the note above the always-on list |
 
 - **Unedited:** each request is the plugin's own, and an app update may change it. A text the player wrote stays as written through updates.
 - **Back to the default:** "기본 문구로 되돌리기" puts the default in the field, and "저장" stores it. An empty text, or one equal to the default, is stored as no text. What was added stays until it is cleared.
@@ -105,11 +106,11 @@ Not offered: the descriptions of the agentic tools and the texts of their errors
 **"채팅별 기억 관리"** on the shared screen lists the chats whose chain holds a learned memory or a change to one, last changed first. A chat that only uses rules is not listed: rules belong to their collections.
 
 - **Row:** the chat's name, how many learned memories it holds, when they last changed, and the titles of its three newest ones, which tell chats of one story apart. A chat whose memories are all gone but whose change history is not says so.
-- **Actions:** pressing a row opens the chat's memories, or its change history when that is all it has left. Its ⋮ button opens a menu with "변경 기록 보기" and a red "기억 초기화", which confirms once. A Crack without the menu component shows both as buttons under the row.
+- **Actions:** pressing a row opens the chat's memories, or its change history when that is all it has left. Under the row are "변경 기록 보기" and a red "이 채팅의 기억 초기화", which confirms once.
 - **No learning starts here:** the list reads only this device and asks Crack only for names. After a reset here, a chat that learns starts from its first message when it is opened again, not before.
 - **Names:** the list shows at once with the names kept on the device, then asks Crack for each chat (`GET /v3/chats/<chatId>`), four at a time. A name is kept when the list shows and whenever the learner changes a chat's memories, because Crack cannot name a deleted chat. A chat never named says "이름을 모르는 채팅".
 - **Gone or not loaded:** only HTTP 404 means Crack does not have the chat, which then moves to "크랙에서 찾을 수 없는 채팅". That also covers a chat of another account, so the screen does not claim it was deleted. Any other error or an unreadable answer leaves the chat in the main list, counts it in a note, and offers "다시 확인".
-- **Removing a gone chat:** "기억 삭제" takes the place of the reset in the menu (see [Removing a chat Crack no longer has](storage-and-backups.md#removing-a-chat-crack-no-longer-has)).
+- **Removing a gone chat:** "이 채팅의 기억 삭제" takes the place of the reset (see [Removing a chat Crack no longer has](storage-and-backups.md#removing-a-chat-crack-no-longer-has)).
 
 ## Importing a story's wiki
 
@@ -133,10 +134,10 @@ Each row, newest first, shows:
 
 - When it happened.
 - What caused it: 자동 학습 or 지금 배우기 (with the messages read), 직접 고침, 삭제, 되돌리기, 규칙 모음 (a collection turned on, off, or to a new version), 대화 되감기, 지운 메시지 반영, or 기억 초기화.
-- How many entries it added, changed, and removed.
+- How many entries it added, changed, and removed, and how many it put on the always-on list or took off it. A step of the player's that changed the list alone is named "늘 붙이기" or "목록에서 빼기".
 - For a learned batch that stored something, the learning model's short Korean summary (one or two sentences written in the same answer as its observations).
 
-Opening a row lists those entries with a changed entry's former text. An entry the chat still remembers opens alone and expanded on the memory page. The history shows only what the memory page could show: an entry hidden now appears in no row, and a player step that changed only hidden entries has no row.
+Opening a row lists those entries with a changed entry's former text, and under "늘 붙는 기억" those that came onto the list or were taken off it. A memory on the list that changed or was deleted is told as that change alone. An entry the chat still remembers opens alone and expanded on the memory page. The history shows only what the memory page could show: an entry hidden now appears in no row, and a player step that changed neither an entry nor the list has no row.
 
 ### Resetting to a change
 
@@ -152,7 +153,7 @@ An open row other than the newest ends with a red "이 시점으로 초기화". 
 
 A chat that uses Hyperthymesia also shows each change under the message it followed, in the novel and the bubble layout: 직접 고침, 삭제, 되돌리기, 규칙 모음, 대화 되감기, 지운 메시지 반영, and 기억 초기화. Learning runs, 자동 학습 and 지금 배우기 alike, show only in "기억 변경 기록".
 
-- **Line:** one small line per change, such as "기억 · 직접 고침 · 첫눈", with the counts when it changed more than one entry. More than three after one message fold into "기억 변경 N번", which a tap unfolds.
+- **Line:** one small line per change, such as "기억 · 직접 고침 · 첫눈", with the counts when it changed more than one entry. A change of the list reads "기억 · 늘 붙이기 · 서연". The model's changes of the list come from learning runs, so they show only in "기억 변경 기록". More than three after one message fold into "기억 변경 N번", which a tap unfolds.
 - **Tap:** opens "기억 변경 기록" at that change alone, already open. "모든 변경 기록 보기" shows the rest.
 - **Place:** most changes are about no message, so each goes after the newest message there was when it happened, by the phone's clock. A rewind shows where the chat was when it happened, not at the message it goes back to. A change after a message deleted since moves to the message before it.
 - **Taken back:** the changes a rewind or a reset took back leave the chat as they leave the history. The line of the rewind or "기억 초기화" stays; "이 시점으로 초기화" leaves none.

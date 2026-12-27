@@ -1,6 +1,6 @@
 {
     "NOTE": "Generated locally from the built MPP with :patches:generatePatchCatalog. Do not edit by hand.",
-    "version": "0.34.0",
+    "version": "0.35.0",
     "patches": [
         {
             "name": "Allow chat bubbles",
@@ -1089,7 +1089,7 @@
                 {
                     "key": "iconPicture",
                     "title": "Your own picture",
-                    "description": "A square .png or .jpg, at least 108 by 108 pixels and 1 MB or smaller, that fills the whole icon in place of the style. Leave it empty to use the style.",
+                    "description": "A square .png or .jpg, at least 108 by 108 pixels and 10 MB or smaller, that fills the whole icon in place of the style. One over 1 MB goes in shrunk to 512 by 512. Leave it empty to use the style.",
                     "required": false,
                     "type": "kotlin.String",
                     "default": null,

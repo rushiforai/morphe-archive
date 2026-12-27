@@ -10,8 +10,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.reandroid.apk.AndroidFrameworks
-import com.reandroid.arsc.coder.ValueCoder
-import com.reandroid.arsc.value.ValueType
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -301,7 +299,7 @@ private val menuResourcesPatch = resourcePatch {
                     val resource = requireNotNull(framework.getLocalResource(framework.pickOne(), "color", name)) {
                         "Missing Android 12 palette colour: $name"
                     }
-                    ValueCoder.decodeUnknownResourceId(ValueType.REFERENCE, resource.resourceId)
+                    "@0x${resource.resourceId.toUInt().toString(16).padStart(8, '0')}"
                 })
             }
         }

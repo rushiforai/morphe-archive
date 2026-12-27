@@ -65,6 +65,6 @@ internal object StepsAppRelease {
             settingsType = "Lm9h;", tier = "Lzsf;", proType = "Lvic;", continuation = "Ldn3;",
             tierGetter = "M", purchaseGetter = "L", writers = listOf("Lprc;" to "b", "Lwah;" to "w"),
         ),
-        sdkSpecs = StepsAppSymbols.sdkSpecs,
+        sdkSpecs = SdkCallbacks.specs,
     )
 }

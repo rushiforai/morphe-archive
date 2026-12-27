@@ -130,6 +130,7 @@ public final class KeyboardNote {
         t.setText(text);
         t.setTextColor(color);
         t.setTextSize(14);
+        Fonts.applyLikeKeys(t);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setPadding((int) (16 * dp), (int) (10 * dp), (int) (16 * dp), (int) (10 * dp));
         return t;

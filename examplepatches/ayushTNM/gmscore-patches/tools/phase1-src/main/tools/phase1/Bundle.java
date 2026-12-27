@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.ApkFileType;
 import app.morphe.patcher.patch.AppTarget;
 import app.morphe.patcher.patch.Compatibility;
 import app.morphe.patcher.patch.FormFactor;
+import app.morphe.patcher.patch.Option;
 import app.morphe.patcher.patch.Patch;
 import app.morphe.patcher.patch.PatchKt;
 import app.morphe.patcher.patch.SupportedAbi;
@@ -30,7 +31,7 @@ import java.util.zip.ZipFile;
 final class Bundle {
     private Bundle() {}
 
-    enum Profile { BASE, FULL, HUAWEI }
+    enum Profile { BASE, FULL, HUAWEI, LOGIN, PLAIN, ALONE }
 
     /** Unnamed dependencies execute first, followed by each selected root, in order. */
     record Selection(List<Patch> roots, List<Patch> dependencies) {}
@@ -50,11 +51,13 @@ final class Bundle {
 
     /** Also used to verify the declarations discovered by the isolated JVM fixture host. */
     static Selection selectDeclarations(Set<Patch> patches, Profile profile) throws Mg1 {
-        if (patches.size() != 3) throw new Mg1("bundle", "selection", 3, patches.size());
+        if (patches.size() != 4) throw new Mg1("bundle", "selection", 4, patches.size());
         Patch entry = named(patches, Pins.PATCH_NAME, Pins.PATCH_DESCRIPTION, true);
         Patch accounts = named(patches, Pins.ACCOUNTS_NAME, Pins.ACCOUNTS_DESCRIPTION, true);
         Patch huawei = named(patches, Pins.HUAWEI_NAME, Pins.HUAWEI_DESCRIPTION, false);
-        Mg1.require(entry.getAvailability() != null && accounts.getAvailability() == null && huawei.getAvailability() == null, "bundle", "metadata");
+        Patch theme = named(patches, Pins.THEME_NAME, Pins.THEME_DESCRIPTION, true);
+        checkOption(theme);
+        Mg1.require(entry.getAvailability() != null, "bundle", "metadata");
 
         // A linear chain of unnamed dependencies without declarations of their own.
         List<Patch> chain = new ArrayList<>();
@@ -69,23 +72,36 @@ final class Bundle {
         }
         Mg1.require(chain.size() == Pins.DEPENDENCY_DEPTH, "bundle", "metadata");
         Collections.reverse(chain);
-        // The accounts add one unnamed stage, on top of the same companion.
-        List<Patch> added = accounts.getDependencies().stream().filter(patch -> patch != entry).toList();
-        Mg1.require(accounts.getDependencies().size() == 2 && added.size() == 1, "bundle", "metadata");
-        Patch share = added.get(0);
-        Mg1.require(share.getName() == null && share.getDependencies().equals(entry.getDependencies()), "bundle", "metadata");
-        if (profile == Profile.BASE) return new Selection(List.of(entry), List.copyOf(chain));
-        chain.add(share);
-        // Huawei sign-in adds no stage of its own.
-        Mg1.require(huawei.getDependencies().equals(Set.of(entry)), "bundle", "metadata");
-        return new Selection(profile == Profile.HUAWEI ? List.of(entry, accounts, huawei) : List.of(entry, accounts), List.copyOf(chain));
+        // The other patches need only the check of the input, and edit after everything else.
+        for (Patch extra : List.of(accounts, huawei, theme)) {
+            Mg1.require(extra.getAvailability() != null && extra.getDependencies().equals(Set.of(chain.get(0)))
+                    && extra.getFinalizeBlock$morphe_patcher() != null, "bundle", "metadata");
+        }
+        List<Patch> roots = switch (profile) {
+            case BASE -> List.of(entry, theme);
+            case FULL, LOGIN -> List.of(entry, theme, accounts);
+            case HUAWEI -> List.of(entry, theme, accounts, huawei);
+            case PLAIN -> List.of(entry, accounts);
+            // The accounts patch has to leave the app alone here.
+            case ALONE -> List.of(theme, huawei, accounts);
+        };
+        if (profile == Profile.LOGIN) theme.getOptions().set(Pins.OPTION_KEY, true);
+        return new Selection(roots, profile == Profile.ALONE ? List.of(chain.get(0)) : List.copyOf(chain));
+    }
+
+    /** The only option of the bundle: one that is off by default. */
+    private static void checkOption(Patch theme) throws Mg1 {
+        Mg1.require(theme.getOptions().keySet().equals(Set.of(Pins.OPTION_KEY)), "bundle", "metadata");
+        Option<?> option = theme.getOptions().get(Pins.OPTION_KEY);
+        Mg1.require(Boolean.FALSE.equals(option.getDefault()) && Boolean.FALSE.equals(option.getValue()), "bundle", "metadata");
+        Mg1.require(Pins.OPTION_TITLE.equals(option.getTitle()) && Pins.OPTION_DESCRIPTION.equals(option.getDescription()), "bundle", "metadata");
     }
 
     private static Patch named(Set<Patch> patches, String name, String description, boolean byDefault) throws Mg1 {
         Patch patch = patches.stream().filter(p -> name.equals(p.getName())).findFirst()
                 .orElseThrow(() -> new Mg1("bundle", "selection", 1, 0));
         Mg1.require(description.equals(patch.getDescription()), "bundle", "metadata");
-        Mg1.require(patch.getDefault() == byDefault && patch.getOptions().isEmpty(), "bundle", "metadata");
+        Mg1.require(patch.getDefault() == byDefault && (patch.getOptions().isEmpty() || name.equals(Pins.THEME_NAME)), "bundle", "metadata");
         Mg1.require(patch.getCategory() == null, "bundle", "metadata");
         Mg1.require(patch.getCompatibility() != null && patch.getCompatibility().size() == 1, "bundle", "metadata");
         Mg1.require(compatibilityMatches(patch.getCompatibility().get(0)), "bundle", "metadata");
@@ -181,7 +197,8 @@ final class Bundle {
             }
             // The JVM loader alone would not notice a missing Android entry point.
             Mg1.require(manifest && dex && indexed && names.contains(holder + ".class"), "bundle", "metadata");
-            Mg1.require(getters.equals(Set.of("getCompanion", "getShareAccounts", "getMicrogCompanion", "getAccounts", "getHuaweiSignIn")), "bundle", "metadata");
+            Mg1.require(getters.equals(Set.of("getCompanion", "getMicrogCompanion", "getAccounts", "getHuaweiSignIn",
+                    "getSignInTheme")), "bundle", "metadata");
         }
     }
 

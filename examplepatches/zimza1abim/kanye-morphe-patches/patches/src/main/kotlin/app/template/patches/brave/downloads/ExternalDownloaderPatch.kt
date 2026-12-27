@@ -13,6 +13,7 @@ import app.template.patches.brave.ANDROID_NS
 import app.template.patches.brave.PreferenceSetSummaryFingerprint
 import app.template.patches.brave.BRAVE_PACKAGE_NAME
 import app.template.patches.brave.addStrings
+import app.template.patches.brave.braveVersionsFrom
 import app.template.patches.brave.ensureActivity
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -37,12 +38,15 @@ private const val CONTEXT_MENU_PARAMS =
     "Lorg/chromium/components/embedder_support/contextmenu/ContextMenuParams;"
 private const val JNI_NATIVES = "LJ/N;"
 
-/** This patch is verified only against Brave 1.102.72. Other Brave patches keep the shared list. */
+/** The download classes this patch hooks were first verified in this release. */
+private const val FIRST_VERSION = "1.102.72"
+
+/** Supported Brave releases from [FIRST_VERSION] on, so a release the compat check adds is included. */
 private fun braveExternalDownloaderCompatibility() = Compatibility(
     name = "Brave Browser",
     packageName = BRAVE_PACKAGE_NAME,
     apkFileType = ApkFileType.APK,
-    targets = listOf(AppTarget(version = "1.102.72")),
+    targets = braveVersionsFrom(FIRST_VERSION).map { AppTarget(version = it) },
 )
 
 private object DownloadCreatedFingerprint : Fingerprint(

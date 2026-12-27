@@ -11,7 +11,6 @@ import {
 } from './credentials.ts';
 import type { Credential, Provider } from './credentials.ts';
 import { decides, decisionProviderOf, defaultDecisionModel } from './decide.ts';
-import type { DecisionProvider } from './decide.ts';
 import { embeds } from './embed.ts';
 import { defaultModel, describeModel, modelDescriptors, providerModels } from './models.ts';
 import type { AiModel, CustomModel } from './models.ts';
@@ -72,31 +71,15 @@ export type AiResolution =
   | { ok: true; connection: AiConnection }
   | { ok: false; code: AiResolutionCode; reason: string; connection?: AiConnection };
 
-const KEY_NEEDED: Record<DecisionProvider, string> = {
-  gemini: 'Gemini API 키 필요.',
-  openrouter: 'OpenRouter API 키 필요.',
-  'openai-api': 'OpenAI API 키 필요.',
-  openai: 'OpenAI 호환 API 키 필요.',
-};
-
 function availabilityOf(credential: Credential): Record<AiOperation, string> {
-  const decide = !decides(credential)
-    ? '판단 모델 API가 없는 연결.'
-    : credential.provider === 'openai' && !credential.baseUrl
-      ? 'OpenAI 호환 URL 필요.'
-      : credential.key
-        ? ''
-        : KEY_NEEDED[credential.provider];
-  const embed = !embeds(credential)
-    ? '임베딩 API가 없는 연결.'
-    : credential.provider === 'openai'
-      ? credential.baseUrl
-        ? ''
-        : 'OpenAI 호환 URL 필요.'
-      : credential.key
-        ? ''
-        : KEY_NEEDED[credential.provider];
-  return { generate: missingCredential(credential, credential.provider), decide, embed };
+  const generate = missingCredential(credential);
+  // A compatible server may embed without a key.
+  const embed = credential.provider === 'openai' && credential.baseUrl ? '' : generate;
+  return {
+    generate,
+    decide: decides(credential) ? generate : '판단 모델 API가 없는 연결.',
+    embed: embeds(credential) ? embed : '임베딩 API가 없는 연결.',
+  };
 }
 
 /** A credential as other plugins see it. */

@@ -122,12 +122,3 @@ Rules:
       Replace with a structural anchor from the method body if the body stays uniquely
       matchable. (`patches/src/main/kotlin/dev/hyzor/patches/atvtools/tracking/Fingerprints.kt`;
       CodeRabbit review `6489346744`, Minor)
-
-## Deferred from PR #185 (Chess.com 4.10.38 bump)
-
-- [ ] Move the version-specific puzzle descriptors in
-      `patches/src/main/kotlin/dev/hyzor/patches/chesscom/lichesspuzzle/LichessPuzzlesPatch.kt`
-      (the classic state/rating history/rating point, puzzle settings/stats events, path stats
-      and hub state constants) into `patches/src/main/kotlin/dev/hyzor/patches/chesscom/shared/Constants.kt`
-      and reference them from the patch, per the descriptor-placement path instruction.
-      (CodeRabbit review `6472504805`, Minor, maintainability)

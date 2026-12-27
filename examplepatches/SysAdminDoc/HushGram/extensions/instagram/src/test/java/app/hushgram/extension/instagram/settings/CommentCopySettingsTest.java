@@ -50,6 +50,8 @@ public class CommentCopySettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         PatchFamily.commentAuthorForTests = null;
+        PatchFamily.commentSendForTests = null;
+        Settings.COMMENT_MENU_SEND.resetToDefault();
         Settings.COPY_COMMENTS.resetToDefault();
         Settings.COPY_COMMENT_AUTHORS.resetToDefault();
         Settings.COPY_COMMENTS_WITHOUT_MENTIONS.resetToDefault();
@@ -171,6 +173,57 @@ public class CommentCopySettingsTest {
         List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.COMMENT_COPY), false);
         assertTrue(report.toString(), report.contains("  View the commenter's profile and Translate from a comment's menu: "
                 + "not in this build (the comment menu's label or the comment's author didn't match)"));
+    }
+    /** #1244: Send in a chat has its own switch beside View profile, off to start. */
+    @Test public void sendInAChatSitsWithViewProfileAndStartsOff() throws Exception {
+        open(true);
+        SwitchPreference profile = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_PROFILE.key);
+        SwitchPreference send = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_SEND.key);
+        assertNotNull(send);
+        assertEquals("Send a comment in a chat", send.getTitle().toString());
+        assertSame(profile.getParent(), send.getParent());
+        assertFalse(send.isChecked());
+        assertFalse(Settings.COMMENT_MENU_SEND.get());
+        assertTrue(PatchFamily.COMMENT_COPY.switches.contains(Settings.COMMENT_MENU_SEND));
+        page.searchSettings("send a comment");
+        assertNotNull("search finds it", send.getParent());
+        page.searchSettings("");
+    }
+    /** #1244: a build whose Share or share sheet moved keeps the other rows, without this switch, and says why. */
+    @Test public void aBuildWithoutSendInAChatLeavesOutOnlyItsSwitch() throws Exception {
+        PatchFamily.commentSendForTests = false;
+        open(true);
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_PROFILE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_SEND.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.COMMENT_COPY), false);
+        assertTrue(report.toString(), report.contains("  Send a comment in a chat: not in this build "
+                + "(the comment menu's Share or the share sheet didn't match)"));
+    }
+    /** #1243: Save comments sits with Copy username, off to start, with the row that opens the list. */
+    @Test public void saveCommentsSitsWithCopyUsernameAndStartsOff() throws Exception {
+        open(true);
+        SwitchPreference author = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COPY_COMMENT_AUTHORS.key);
+        SwitchPreference save = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SAVE_COMMENTS.key);
+        assertNotNull(save);
+        assertEquals("Save comments", save.getTitle().toString());
+        assertSame(author.getParent(), save.getParent());
+        assertFalse(save.isChecked());
+        assertFalse(Settings.SAVE_COMMENTS.get());
+        assertTrue(PatchFamily.COMMENT_COPY.switches.contains(Settings.SAVE_COMMENTS));
+        android.preference.Preference list = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.SAVED_COMMENTS_ROW);
+        assertNotNull(list);
+        assertSame(save.getParent(), list.getParent());
+        ShadowLooper.idleMainLooper();
+        assertEquals("Nothing saved yet. With Save comments on, hold a comment and tap Save comment.", list.getSummary().toString());
+        controller.close();
+        controller = null;
+        PatchFamily.commentAuthorForTests = false;
+        open(true);
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SAVE_COMMENTS.key));
+        assertNull(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.SAVED_COMMENTS_ROW));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.COMMENT_COPY), false);
+        assertTrue(report.toString(), report.contains("  Save comments: not in this build "
+                + "(the comment menu's label or the comment's author didn't match)"));
     }
     @Test public void aBuildCopyingUsernamesReportsNothingMissing() throws Exception {
         open(true);

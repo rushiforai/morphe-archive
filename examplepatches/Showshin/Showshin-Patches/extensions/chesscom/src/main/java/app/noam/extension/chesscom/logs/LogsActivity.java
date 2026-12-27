@@ -126,7 +126,7 @@ public final class LogsActivity extends Activity {
     }
 
     private void load() {
-        text.setText("Reading...");
+        text.setText(Strings.t("Reading..."));
         new Thread(() -> {
             String read = AppLog.text();
             runOnUiThread(() -> {
@@ -147,7 +147,7 @@ public final class LogsActivity extends Activity {
         send.setType("text/plain");
         send.putExtra(Intent.EXTRA_SUBJECT, "Chess.com logs");
         send.putExtra(Intent.EXTRA_TEXT, value);
-        startActivity(Intent.createChooser(send, "Share the log"));
+        startActivity(Intent.createChooser(send, Strings.t("Share the log")));
     }
 
     private int dp(int value) {

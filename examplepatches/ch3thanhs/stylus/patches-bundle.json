@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-25T02:46:26",
-  "description": "## [1.14.0](https://github.com/ch3thanhs/stylus/compare/v1.13.3...v1.14.0) (2026-12-25)\n\n### ✨ New Features\n\n* **VLC:** Add `Custom subtitle font` patch ([9a1885e](https://github.com/ch3thanhs/stylus/commit/9a1885e59639e77eeb7551d1f3b49095a8fc0263))\n* **VLC:** Add `Decouple subtitle scaling` patch ([57ba8f7](https://github.com/ch3thanhs/stylus/commit/57ba8f760dfb657ead69d7c6a5f6f95aadce9f25))\n\n### 🐛 Bug Fixes\n\n* **VLC:** Show the file picker for `Custom subtitle font` ([a113b34](https://github.com/ch3thanhs/stylus/commit/a113b34caa33d3e256ebfe8afb0378f808f6bcd9))",
-  "download_url": "https://github.com/ch3thanhs/stylus/releases/download/v1.14.0/patches-1.14.0.mpp",
+  "created_at": "2026-12-26T18:37:41",
+  "description": "## [1.14.1](https://github.com/ch3thanhs/stylus/compare/v1.14.0...v1.14.1) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* **VLC:** Use architecture-specific build codes for APK downloads ([df95baf](https://github.com/ch3thanhs/stylus/commit/df95baf9dc3d886e778cd4e0b24fdf17745585b5))\n\n### 🚀 Updated App Support\n\n* **ChatGPT:** Update app support to 1.2026.356 ([a9283c2](https://github.com/ch3thanhs/stylus/commit/a9283c2fd702d9265d60ddda7df4cdc8737abff5))",
+  "download_url": "https://github.com/ch3thanhs/stylus/releases/download/v1.14.1/patches-1.14.1.mpp",
   "signature_download_url": "",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "public_key": "cWGf3WaVbkfbXxmHi+zYBAhD/stTunPUMpe/xsR7TdM="
 }

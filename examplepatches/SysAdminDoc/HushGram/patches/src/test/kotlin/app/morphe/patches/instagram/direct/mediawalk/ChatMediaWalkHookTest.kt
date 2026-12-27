@@ -67,7 +67,7 @@ class ChatMediaWalkHookTest {
 
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(MEDIA_WALK))).findMediaWalk() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(MEDIA_WALK))).let { _ -> findMediaWalk() } }
         assertTrue(refused.message, refused.message!!.contains(MEDIA_VIEWER))
     }
 
@@ -92,7 +92,7 @@ class ChatMediaWalkHookTest {
     private fun hooks(bundle: File, label: String) {
         val MEDIA = FixtureDex.models(bundle).media
         val context = PatchContexts.of(load(bundle) + ExtensionDex.classDef(MEDIA_WALK))
-        val site = context.findMediaWalk()
+        val site = findMediaWalk()
 
         val open = { context.mutableClassDefBy(MEDIA_VIEWER).methods.single { it.name == site.open.name && it.parameterTypes.map(Any::toString) == site.open.parameterTypes.map(Any::toString) } }
         val hold = { context.mutableClassDefBy(site.hold.definingClass).methods.single { it.name == site.hold.name && it.parameterTypes.map(Any::toString) == site.hold.parameterTypes.map(Any::toString) } }
@@ -119,7 +119,7 @@ class ChatMediaWalkHookTest {
         assertTrue("$label: the pager's readied in the opener", site.open.code()[site.pagerWrite].fieldText()!!.startsWith("$REBOUND_VIEW_PAGER->"))
         assertTrue("$label: the opener reads that mode itself", site.open.code().any { it.opcode == Opcode.SGET_OBJECT && it.fieldText() == site.albumMode })
 
-        context.applyMediaWalk(site)
+        applyMediaWalk(site)
 
         // The opener: the chat's pages go in the list, the tapped slot in the index, the album mode in the mode.
         val steps = open().code()
@@ -219,7 +219,7 @@ class ChatMediaWalkHookTest {
         assertTrue("$label: messages reads the store", calls("messages").last().endsWith("($THREAD_KEY" + "Z)Ljava/util/List;"))
         assertEquals("$label: the viewer's session", 1, calls("session").count { it.endsWith(":Lcom/instagram/common/session/UserSession;") })
         assertTrue("$label: factory takes the viewer's activity", calls("factory").any { it.endsWith(":Landroidx/fragment/app/FragmentActivity;") })
-        assertTrue("$label: itemId reads the page's media id", calls("itemId").last() == "${context.mediaIdGetter()}")
+        assertTrue("$label: itemId reads the page's media id", calls("itemId").last() == "${PatchContexts.on(context) { mediaIdGetter() }}")
         assertTrue("$label: scroll names a direction", calls("scroll").any { it.contains("->valueOf(Ljava/lang/String;)") })
         assertTrue("$label: scroll sets it", calls("scroll").last().startsWith("$REBOUND_VIEW_PAGER->setScrollDirection("))
         assertEquals("$label: forward turns the pager's reverse layout off", "$REBOUND_VIEW_PAGER->setReverseLayout(Z)V", calls("forward").last())
@@ -254,7 +254,30 @@ class ChatMediaWalkHookTest {
         assertEquals("$label: not the small round page", 0, flags[set[0] - 1])
         assertEquals("$label: the flags run to five", listOf("Z", "Z", "Z", "Z", "Z"), handed.subList(set[0] - 1, set[1] + 1))
         assertTrue("$label: the media goes in as the stub was handed it", shared.any { it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerA == SHARED_ITEM_BASE + handed.indexOf(MEDIA) && it.registerB == 4 })
-        if (!previewing) attachmentPage(bundle, label, stub("attachmentItem").code(), shared, called, attachmentType, MEDIA)
+        if (!previewing) {
+            val parts = attachmentPage(bundle, label, stub("attachmentItem").code(), shared, called, attachmentType, MEDIA)
+            // Which post such a page shows: the id its image is made with, read where the attachment shows a preview.
+            val post = calls("postId")
+            assertEquals("$label: postId reads the attachment's preview first", listOf(attachmentType, parts.url.toString()), post.take(2))
+            assertTrue("$label: then a long of the attachment", post.last().startsWith("$attachmentType->") && post.last().endsWith(":J"))
+            val make = FixtureDex.classes(bundle, setOf(parts.image.definingClass)).getValue(parts.image.definingClass).methods.single { method ->
+                method.name == parts.image.name && method.parameterTypes.map(Any::toString) == parts.image.parameterTypes.map(Any::toString)
+            }.code()
+            assertTrue("$label: the page's image is made with that id as its own", make.indices.any { at ->
+                make[at].referenceText() == "Ljava/lang/String;->valueOf(J)Ljava/lang/String;" && origin(make, at, registers(make[at]).first())?.referenceText() == post.last()
+            })
+            val product = calls("postType")
+            assertTrue("$label: postType asks the attachment its product type", product[1].startsWith("$attachmentType->") && product[1].endsWith("()$PRODUCT_TYPE"))
+            assertEquals("$label: by the type's name", "Ljava/lang/Enum;->name()Ljava/lang/String;", product.last())
+            val image = calls("itemImage").last()
+            assertEquals("$label: itemImage reads the page's own image", "${called.returnType}:${parts.image.returnType}", "${image.substringBefore("->")}:${image.substringAfterLast(":")}")
+            // A shared album's photos: the list of entries its attachment holds, and the attachment each entry holds.
+            val entries = calls("albumEntries").last()
+            assertTrue("$label: albumEntries reads a list of the attachment: $entries", entries.startsWith("$attachmentType->") && entries.endsWith(":Ljava/util/List;"))
+            val child = calls("childAttachment")
+            assertTrue("$label: childAttachment reads the attachment an entry holds: $child", child.last().endsWith(":$attachmentType") && !child.last().startsWith("$attachmentType->"))
+            assertEquals("$label: childAttachment checks the entry's class first", child.last().substringBefore("->"), child.first())
+        }
 
         // A shared post's tap reads the delegate's own key, session and lookup, and opens through the delegate's photo opener.
         val delegate = site.tap.definingClass
@@ -374,9 +397,9 @@ class ChatMediaWalkHookTest {
             val MEDIA = FixtureDex.models(bundle).media
             val classes = load(bundle)
             val context = PatchContexts.of(classes + ExtensionDex.classDef(MEDIA_WALK))
-            val site = context.findMediaWalk()
+            val site = findMediaWalk()
             if (site.stubs.any { it.name == "previewMedia" }) continue
-            context.applyMediaWalk(site)
+            applyMediaWalk(site)
             val walk = context.mutableClassDefBy(MEDIA_WALK)
             fun code(name: String) = walk.methods.single { it.name == name }.code()
             val shared = code("sharedItem")
@@ -394,7 +417,7 @@ class ChatMediaWalkHookTest {
                 ?: error("${bundle.name}: no maker of the pager's page to plant a second make with: ${pageMakers.map { it.definingClass }}")
 
             val second = PatchContexts.of(classes + ExtensionDex.classDef(MEDIA_WALK) + secondPager(attachment, parts, pageMaker))
-            val twice = assertThrows(PatchException::class.java) { second.findMediaWalk() }
+            val twice = assertThrows(PatchException::class.java) { findMediaWalk() }
             assertTrue("${bundle.name}: ${twice.message}", twice.message!!.contains("no one page of a shared post's attachment"))
             assertTrue("${bundle.name}: both makes are named: ${twice.message}", twice.message!!.contains(SECOND_IMAGE) && twice.message!!.contains(parts.image.definingClass))
 
@@ -406,7 +429,7 @@ class ChatMediaWalkHookTest {
                 )
             }
             val none = PatchContexts.of(unmade + ExtensionDex.classDef(MEDIA_WALK))
-            val missing = assertThrows(PatchException::class.java) { none.findMediaWalk() }
+            val missing = assertThrows(PatchException::class.java) { findMediaWalk() }
             assertTrue("${bundle.name}: ${missing.message}", missing.message!!.contains("no one page of a shared post's attachment"))
             checked++
         }
@@ -543,8 +566,16 @@ class ChatMediaWalkHookTest {
         val typing = FixtureDex.classes(bundle, FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == MEDIA_TYPE } }) { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == MEDIA_TYPE && method.parameterTypes.size == 1
         }.map { it.definingClass }.toSet())
+        // A shared album's photos: every class loading "children", the singletons they read, and what those touch.
+        val childrenReaders = FixtureDex.classesLoading(bundle, CHILDREN)
+        val singletons = FixtureDex.classes(bundle, childrenReaders.flatMap { classDef ->
+            classDef.methods.flatMap { method ->
+                method.code().filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { ((it as ReferenceInstruction).reference as FieldReference).takeIf { field -> field.type == field.definingClass }?.type }
+            }
+        }.toSet())
+        val entries = FixtureDex.classes(bundle, singletons.values.flatMap { classDef -> classDef.methods.flatMap { it.typesTouched() } }.toSet())
         val loaded = (named.values + held.values + typing.values + anchored + reached.values + convertersOwners.values + fromAnchors.values + fieldsOwners.values +
-            tapOwners.values + tapReached.values + opensShared + pagers + pagersReach.values).distinctBy { it.type }
+            tapOwners.values + tapReached.values + opensShared + pagers + pagersReach.values + childrenReaders + singletons.values + entries.values).distinctBy { it.type }
         return FixtureDex.withStringPools(bundle, (loaded + supers(bundle, loaded)).distinctBy { it.type }).distinctBy { it.type }
     }
 
@@ -592,10 +623,11 @@ class ChatMediaWalkHookTest {
         val STUBS = setOf(
             "session", "factory", "messages", "kind", "time", "expiring", "plainItem", "legacyMedia", "attachment",
             "previewId", "preview", "previewMedia", "attachmentItem", "sharedItem", "itemMedia", "itemId", "scroll", "forward",
-            "mediaType", "tapSession", "tapKey", "maker", "lookup", "messageId", "showPage",
+            "mediaType", "tapSession", "tapKey", "maker", "lookup", "messageId", "showPage", "postId", "postType", "itemImage",
+            "albumEntries", "childAttachment",
         )
         val PREVIEW_STUBS = setOf("previewId", "preview", "previewMedia")
-        val PAGED_STUBS = setOf("attachmentItem")
+        val PAGED_STUBS = setOf("attachmentItem", "postId", "postType", "itemImage", "albumEntries", "childAttachment")
 
         /** The stubs calling the page builder with a row of its arguments, which takes more than a small frame. */
         val BUILDER_ROWS = setOf("sharedItem", "attachmentItem")
@@ -606,6 +638,7 @@ class ChatMediaWalkHookTest {
         const val MEDIA_TYPE = "Lcom/instagram/model/mediatype/MediaType;"
         const val IMAGE_INFO = "Lcom/instagram/model/mediasize/ImageInfo;"
         const val PREVIEW_IMAGE = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"
+        const val PRODUCT_TYPE = "Lcom/instagram/model/mediatype/ProductType;"
         const val SECOND_PAGER = "Lfixture/SecondPager;"
         const val SECOND_IMAGE = "Lfixture/SecondImage;"
         val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)

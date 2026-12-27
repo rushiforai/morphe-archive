@@ -559,7 +559,7 @@ module.exports = [
         }
         return { out };
       }, [k, on]);
-      for (const [k, on, kind] of [["morphe_niconico_comments", false, "lock"], ["morphe_niconico_comments", true, "count"], ["morphe_enhanced_ambient_mode", false, "lock"]]) {
+      for (const [k, on, kind] of [["morphe_live_chat_translate", false, "lock"], ["morphe_live_chat_translate", true, "count"], ["morphe_enhanced_ambient_mode", false, "lock"]]) {
         const r = await watch(k, on); ok(!r.err, "setup: " + r.err);
         for (const s of r.out) {
           ok(s.kind === kind, `setup: ${k} ${on ? "On" : "Off"} shows a ${s.kind} pill, expected a ${kind} pill`);
@@ -1219,7 +1219,7 @@ module.exports = [
     report: "Nov 29 (14:01): the snackbar colours were locked while Custom snackbar was off, with only \"Parent setting must be On\"",
     async run() {
       const { p, ctx } = await open();
-      const t = await p.evaluate(async () => { setPicker(false); setPref("morphe_custom_snackbar_theme", false); commit(); goToSetting("morphe_custom_snackbar_color_light"); await new Promise(r => setTimeout(r, 1500)); return document.querySelector('[data-row="morphe_custom_snackbar_color_light"]')?.textContent || ""; });
+      const t = await p.evaluate(async () => { setPicker(false); setPref("morphe_custom_snackbar_theme", false); commit(); goToSetting("morphe_custom_snackbar_color_dark"); await new Promise(r => setTimeout(r, 1500)); return document.querySelector('[data-row="morphe_custom_snackbar_color_dark"]')?.textContent || ""; });
       ok(/Custom snackbar/.test(t) && !/Parent setting must be/.test(t), `the lock does not name Custom snackbar: ${t.slice(0, 200)}`);
       await ctx.close();
     },

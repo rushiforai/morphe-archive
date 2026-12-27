@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.misc.theme
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -48,9 +49,9 @@ internal class ReelTextSite(val method: Method, val at: Int, val register: Int)
  * `A0A`, and either tag may come from a string pool; the `A00` one has a second look, behind a server test,
  * that writes that color into a text style instead: the int field set from the color a theme attribute
  * resolves to, two calls back. A tag with no such method, or a method with no such place, keeps
- * Instagram's color with a warning. Refuses when the extension lacks the hook.
+ * Instagram's color with a note. Refuses when the extension lacks the hook.
  */
-internal fun BytecodePatchContext.findReelTextColors(): List<ReelTextSite> {
+internal fun findReelTextColors(): List<ReelTextSite> {
     val hook = classDefByOrNull(ACCENT_THEME)?.methods?.any {
         "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == REEL_TEXT_COLOR &&
             AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
@@ -61,7 +62,7 @@ internal fun BytecodePatchContext.findReelTextColors(): List<ReelTextSite> {
         val builders = classesLoadingString(tag).flatMap { it.methods }.filter { method ->
             method.code().any { it.textColorArgument() != null } && loadsString(method, tag)
         }
-        if (builders.isEmpty()) patchLog.warning("$PATCH: no method builds $what's text, so it keeps Instagram's color")
+        if (builders.isEmpty()) patchLog.info("$PATCH: no method builds $what's text, so it keeps Instagram's color")
         for (builder in builders) {
             val code = builder.code()
             val found = code.indices.mapNotNull { at ->
@@ -69,10 +70,10 @@ internal fun BytecodePatchContext.findReelTextColors(): List<ReelTextSite> {
             }
             val usable = found.filter { site ->
                 (site.register <= 255).also { fits ->
-                    if (!fits) patchLog.warning("$PATCH: ${builder.definingClass}->${builder.name} keeps $what's color in v${site.register}")
+                    if (!fits) patchLog.info("$PATCH: ${builder.definingClass}->${builder.name} keeps $what's color in v${site.register}")
                 }
             }
-            if (usable.isEmpty()) patchLog.warning("$PATCH: ${builder.definingClass}->${builder.name} sets no color for $what, so it keeps Instagram's")
+            if (usable.isEmpty()) patchLog.info("$PATCH: ${builder.definingClass}->${builder.name} sets no color for $what, so it keeps Instagram's")
             sites += usable
         }
     }
@@ -128,7 +129,7 @@ private fun Method.code(): List<Instruction> = readOnly().implementation?.instru
  * and captions in the accent color on (#1005). Leaves the text as it is where [findReelTextColors]
  * finds nothing.
  */
-internal fun BytecodePatchContext.tintReelText() {
+internal fun tintReelText() {
     for ((found, sites) in findReelTextColors().groupBy { it.method }) {
         val method = mutableClassDefBy(found.definingClass).methods.single {
             it.name == found.name && it.returnType == found.returnType &&

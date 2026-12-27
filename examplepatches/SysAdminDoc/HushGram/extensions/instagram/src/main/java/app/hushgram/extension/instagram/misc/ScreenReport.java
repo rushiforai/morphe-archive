@@ -24,6 +24,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import app.hushgram.extension.instagram.direct.ChatHeader;
+import app.hushgram.extension.instagram.reels.ReelPinchReport;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
@@ -35,11 +37,13 @@ import app.hushgram.extension.shared.settings.preference.LogBufferManager;
  * the ones the person was looking at.
  *
  * <p>It names the activity, the tab buttons with the selected one marked, the glass pill's size and what
- * sized it when the bar wears the glass (#987), and then each view that
+ * sized it when the bar wears the glass (#987), which chat header the open chat has, old or centered, or else the
+ * last chat had ({@link ChatHeader#reportLine}, #1214), and then each view that
  * covers most of the window, outermost first: its class, id, size, place in the window, and whatever
  * isn't plain about it (hidden, faded, moved, scaled, margins, a solid background, no children, a
  * video view without its surface). Only shown views are walked into, so a hidden tab's page is one
- * line. No text, no images and nothing about an account is read.
+ * line. Before the views, the Reels viewer and its pinch listener as this account has them
+ * ({@link ReelPinchReport}, #1234). No text, no images and nothing about an account is read.
  */
 public final class ScreenReport {
     /** A view covering at least this share of the window gets a line. */
@@ -75,6 +79,7 @@ public final class ScreenReport {
         List<String> lines = new ArrayList<>();
         if (activity == null) {
             lines.add("activity: none");
+            lines.addAll(ReelPinchReport.lines(null));
             return lines;
         }
         Window window = activity.getWindow();
@@ -83,6 +88,7 @@ public final class ScreenReport {
                 + (decor != null && decor.hasWindowFocus() ? ", focused" : ""));
         if (decor == null) {
             lines.add("window: no views");
+            lines.addAll(ReelPinchReport.lines(null));
             return lines;
         }
         lines.add("window: " + decor.getWidth() + "x" + decor.getHeight());
@@ -90,6 +96,9 @@ public final class ScreenReport {
         if (tabs != null) lines.add("tabs: " + tabs);
         String pill = glassPill(decor);
         if (pill != null) lines.add(pill);
+        lines.addAll(ReelPinchReport.lines(decor));
+        String chatHeader = ChatHeader.reportLine(activity);
+        if (chatHeader != null) lines.add(chatHeader);
         lines.add("views covering most of the window, outermost first:");
         long area = (long) decor.getWidth() * decor.getHeight();
         int before = lines.size();

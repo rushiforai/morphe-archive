@@ -3,9 +3,9 @@
 import type { Ai } from '../../../ai/src/api.ts';
 import { combineMerged, findMergeCandidates } from '../core/consolidate.ts';
 import type { MergeCandidates } from '../core/consolidate.ts';
-import { embeddingSourceHash } from '../core/embedding-text.ts';
 import { read } from '../core/read.ts';
 import { entryDraft } from '../core/read-entry.ts';
+import { isCurrent } from '../core/search.ts';
 import { buildEmbeddingOpts } from '../providers/embed.ts';
 import type { Embeddings } from '../providers/embed.ts';
 import { apiMissingReason, buildGenerationOpts } from '../providers/generate.ts';
@@ -108,15 +108,8 @@ export function createConsolidator(deps: ConsolidatorDeps): Consolidator {
       const byId = new Map(entries.map((entry) => [entry.id, entry]));
       const vectors = new Map<number, Array<number>>();
       db.embeddings.all().forEach((row) => {
-        if (row.field !== 'summary') {
-          return;
-        }
         const entry = byId.get(row.entryId);
-        if (!entry || (row.packName && row.packName !== entry.packName)) {
-          return;
-        }
-        // A vector made from text the entry no longer has says nothing about it.
-        if ((row.sourceHash || row.hash) === embeddingSourceHash(entry, 'summary')) {
+        if (entry && row.field === 'summary' && isCurrent(row, entry)) {
           vectors.set(entry.id, row.vector);
         }
       });
@@ -216,12 +209,7 @@ export function createConsolidator(deps: ConsolidatorDeps): Consolidator {
         return `검색 준비 생략: ${missing}`;
       }
       try {
-        const opts = buildEmbeddingOpts(
-          config,
-          resolve,
-          { model: config.embeddingModel || 'gemini-embedding-001' },
-          { feature: 'embed', chatKey: 'global' },
-        );
+        const opts = buildEmbeddingOpts(config, resolve, { feature: 'embed', chatKey: 'global' });
         let count = 0;
         for (const packName of packs) {
           onProgress?.(`검색 준비 중: ${packName}`);

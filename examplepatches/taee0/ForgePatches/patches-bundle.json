@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-26T19:32:32+00:00",
+  "description": "Rebuilt indefinite pause using AdGuard's timed-pause state.",
+  "download_url": "https://github.com/taee0/ForgePatches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "signature_download_url": "",
+  "version": "1.1.0"
+}

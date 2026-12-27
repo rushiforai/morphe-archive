@@ -28,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
+import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -86,6 +87,7 @@ final class StickerPanel {
         KeyboardHost.Frame frame = frameOver(anchor);
         if (frame == null) return;
         KeyboardHost.hideChips();
+        TypingHints.hide();
         Context context = anchor.getContext();
         KeyboardTheme theme = KeyboardTheme.current(context);
 
@@ -134,10 +136,20 @@ final class StickerPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         StickerGrid adapter = new StickerGrid(context, cell, dp(anchor, 8), theme);
+        Typed typed = Typed.read();
+        adapter.words = typed == null ? null : typed.words;
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((parent, v, position, id) ->
-                KeyboardHost.attempt("send", () -> send(adapter.getItem(position))));
+                KeyboardHost.attempt("send", () -> {
+                    int look = adapter.lookAt(position);
+                    if (look < 0) send(adapter.getItem(position), null);
+                    else sendWords(typed, look);
+                }));
         grid.setOnItemLongClickListener((parent, v, position, id) -> {
+            if (adapter.lookAt(position) >= 0) {
+                keepWords(context, typed.words, adapter.lookAt(position), adapter);
+                return true;
+            }
             open(context, new Intent(context, GboardStickerManagerActivity.class)
                     .putExtra(GboardStickerManagerActivity.EXTRA_SELECT, adapter.getItem(position)));
             return true;
@@ -255,7 +267,87 @@ final class StickerPanel {
 
     // Sending
 
-    private static void send(String id) {
+    /** What is written in the text field, if it is short enough to be a sticker itself. */
+    private static final class Typed {
+        final String words;
+        final String before;
+        final String after;
+
+        private Typed(String words, String before, String after) {
+            this.words = words;
+            this.before = before;
+            this.after = after;
+        }
+
+        static Typed read() {
+            InputMethodService service = KeyboardHost.lastService();
+            EditorInfo info = service == null ? null : service.getCurrentInputEditorInfo();
+            InputConnection connection =
+                    service == null ? null : service.getCurrentInputConnection();
+            if (connection == null || !KeyboardHost.isPlainText(info)
+                    || !StickerStore.acceptsImages(info.contentMimeTypes)) {
+                return null;
+            }
+            int most = TextSticker.MOST_LETTERS * 2;
+            CharSequence before = connection.getTextBeforeCursor(most, 0);
+            CharSequence after = connection.getTextAfterCursor(most, 0);
+            if (before == null || after == null) return null;
+            String words = TextSticker.usable(before.toString() + after);
+            return words == null ? null : new Typed(words, before.toString(), after.toString());
+        }
+
+        /** The sticker says it now. */
+        void remove(InputMethodService service) {
+            Typed now = read();
+            if (now == null || !now.before.equals(before) || !now.after.equals(after)) return;
+            InputConnection connection = service.getCurrentInputConnection();
+            connection.finishComposingText();
+            connection.deleteSurroundingText(before.length(), after.length());
+        }
+    }
+
+    private static void sendWords(Typed typed, int look) {
+        InputMethodService service = KeyboardHost.lastService();
+        if (service == null) return;
+        EditorInfo target = service.getCurrentInputEditorInfo();
+        WORKER.execute(() -> {
+            String made = null;
+            try {
+                made = StickerStore.add(service, TextSticker.draw(typed.words, look, 512), true);
+            } catch (IOException e) {
+                Log.e(TAG, "words not drawn", e);
+            }
+            String id = made;
+            MAIN.post(() -> KeyboardHost.attempt("send words", () -> {
+                if (id == null) {
+                    toast(service, "Gửi sticker lỗi");
+                } else if (KeyboardHost.sameField(service.getCurrentInputEditorInfo(), target)) {
+                    send(id, () -> {
+                        typed.remove(service);
+                        closePanel();
+                    });
+                }
+            }));
+        });
+    }
+
+    private static void keepWords(
+            Context context, String words, int look, StickerGrid adapter) {
+        WORKER.execute(() -> {
+            try {
+                StickerStore.add(context, TextSticker.draw(words, look, 512), false);
+                MAIN.post(() -> {
+                    adapter.reload();
+                    toast(context, "Đã lưu vào bộ sticker");
+                });
+            } catch (IOException e) {
+                Log.e(TAG, "words not kept", e);
+            }
+        });
+    }
+
+    /** {@code sent} runs once the app has taken it. */
+    static void send(String id, Runnable sent) {
         InputMethodService service = KeyboardHost.lastService();
         if (service == null) return;
         EditorInfo target = service.getCurrentInputEditorInfo();
@@ -281,7 +373,7 @@ final class StickerPanel {
                         return;
                     }
                     if (error != null) throw error;
-                    commit(service, id, name, variant);
+                    if (commit(service, id, name, variant) && sent != null) sent.run();
                 } catch (Exception e) {
                     Log.e(TAG, "send failed as " + variant.mime, e);
                     toast(service, "Gửi sticker lỗi");
@@ -290,7 +382,7 @@ final class StickerPanel {
         });
     }
 
-    private static void commit(InputMethodService service, String id, String name,
+    private static boolean commit(InputMethodService service, String id, String name,
             StickerStore.Variant variant) {
         InputConnection connection = service.getCurrentInputConnection();
         InputContentInfo content = new InputContentInfo(
@@ -301,6 +393,7 @@ final class StickerPanel {
         Log.i(TAG, "commitContent " + variant.mime + " accepted=" + accepted);
         if (accepted) StickerStore.markUsed(service, id);
         else toast(service, "App này từ chối sticker");
+        return accepted;
     }
 
     private static int clamp(int value, int min, int max) {

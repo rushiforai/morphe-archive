@@ -36,8 +36,9 @@ import {
   childrenOf,
   h,
   isElement,
-  isFunctionComponent,
+  wrapFunction,
   native,
+  replaceElement,
   useEffect,
   useRef,
   useState,
@@ -45,38 +46,13 @@ import {
 } from '../../lib/react.ts';
 import type { ScrollView } from 'react-native';
 import type { Component, Element, Node } from '../../lib/react.ts';
-import { markdownOf } from '../../lib/crack-chat.ts';
+import { isReply, markdownOf } from '../../lib/crack-chat.ts';
+import type { GetChatMessageList, StoryMessage as Message } from '../../lib/crack-chat.ts';
 import { crack, findDesignSystem } from '../../lib/crack.ts';
 import { crackExport } from '../../lib/modules.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
 import { cursorTrail, isRecord, sleep } from '../../lib/util.ts';
-
-/** A message of a chat, as far as extracting reads it. */
-interface Message {
-  _id?: string;
-  role: string;
-  content?: string;
-  parentTurnId?: string;
-  /** "eventDirection" and "eventEntry" for a Plot event's messages. Replies have none of the two. */
-  kind?: string;
-  /** The event of a direction message. */
-  event?: { direction?: { markdown?: string } | null } | null;
-  /** The direction message of the event entered after this message. */
-  directionMessage?: Message | null;
-}
-
-interface MessagePage {
-  messages?: Array<Message | null>;
-  nextCursor?: string | null;
-}
-
-type GetChatMessageList = (params: {
-  chatId: string;
-  cursor: string | undefined;
-  limit: number;
-  sortOrder: 'desc';
-}) => Promise<MessagePage | null | undefined>;
 
 /** What the row and the extractor's screen use of Crack's chat code, besides its design system. */
 interface ChatParts {
@@ -174,15 +150,6 @@ function stopIfCancelled(job: Job): void {
   if (job.cancelled) {
     throw CANCELLED;
   }
-}
-
-function isReply(message: Message): boolean {
-  return (
-    message.role === 'assistant' &&
-    !!message.parentTurnId &&
-    message.kind !== 'eventDirection' &&
-    message.kind !== 'eventEntry'
-  );
 }
 
 /** The turn of each message, for messages oldest first. */
@@ -578,20 +545,11 @@ function ExtractorScreen(
  * Crack's rows. Undefined for a screen without an element whose children are such rows.
  */
 function withAddedRows(node: Node, Row: unknown, added: Array<Node>): Element | undefined {
-  if (!isElement(node)) {
-    return undefined;
-  }
-  const children = childrenOf(node);
-  if (children.some((child) => isElement(child) && child.type === Row)) {
-    return withChildren(node, ...children, ...added);
-  }
-  for (let at = 0; at < children.length; at++) {
-    const changed = withAddedRows(children[at], Row, added);
-    if (changed) {
-      return withChildren(node, ...children.slice(0, at), changed, ...children.slice(at + 1));
-    }
-  }
-  return undefined;
+  return replaceElement(
+    node,
+    (element) => childrenOf(element).some((child) => isElement(child) && child.type === Row),
+    (group) => withChildren(group, ...childrenOf(group), ...added),
+  );
 }
 
 palace.plugin({
@@ -606,10 +564,7 @@ palace.plugin({
     });
     onCleanup(extractor.register());
     onCleanup(
-      palace.react.wrapComponent<unknown>('EpisodeChatSettingScreen', (Screen) => {
-        if (!isFunctionComponent(Screen)) {
-          return Screen;
-        }
+      wrapFunction('EpisodeChatSettingScreen', (Screen) => {
         return function ChatTextExtractorSettingScreen(props: { route?: { params?: unknown } }) {
           // Crack's screen renders as part of this component, hooks and all, so the row can go among its rows.
           const screen = Screen(props);

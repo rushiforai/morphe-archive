@@ -2,6 +2,7 @@
 /*
 !/.gitignore
 !/.github/
+!/assets/
 !/src/
 !/build-patches.ps1
 !/bundle.json

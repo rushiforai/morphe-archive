@@ -40,7 +40,9 @@ import { AbortError } from '@azure/abort-controller';
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { timeoutSignal } from '../../lib/timeout.ts';
 import type { CredentialOf } from './credentials.ts';
-import { isRecord } from '../../lib/util.ts';
+import { toBase64Url } from '../../lib/binary.ts';
+import { isRecord, text } from '../../lib/util.ts';
+import { parse } from './util.ts';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 /** Antigravity's page that shows the authorization code, registered for the library's OAuth client. */
@@ -48,7 +50,7 @@ const REDIRECT_URI = 'https://antigravity.google/oauth-callback';
 /** Content goes to the daily host first, then production, as the CLI's do. */
 export const ANTIGRAVITY_ENDPOINTS = ANTIGRAVITY_ENDPOINT_FALLBACKS;
 /** The agy CLI the requests present themselves as: the library's version of it, on the Mac the library's captures are from. */
-export const AGY_USER_AGENT = buildAntigravityHarnessUserAgent(undefined, 'darwin', 'arm64');
+const AGY_USER_AGENT = buildAntigravityHarnessUserAgent(undefined, 'darwin', 'arm64');
 
 /**
  * The models, as [label, model]: the library's catalog. A model's thinking level is part of its
@@ -164,35 +166,14 @@ export interface Crypto {
   sha256(text: string): Promise<string>;
 }
 
-const text = (value: unknown): string => (typeof value === 'string' ? value : '');
-export const base64Url = (base64: string): string =>
-  base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-type QuotaSummaryAnswer = Parameters<typeof aggregateQuotaSummary>[0];
-
-/** Whether every group of an answer lists its buckets, which is all the library expects of it. */
-const isQuotaSummary = (value: unknown): value is QuotaSummaryAnswer =>
-  isRecord(value) &&
-  Array.isArray(value.groups) &&
-  value.groups.every((group: unknown) => isRecord(group) && Array.isArray(group.buckets));
-
-function parse(body: string): Record<string, unknown> {
-  try {
-    const parsed: unknown = JSON.parse(body);
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 /**
  * The Google sign-in page, with a PKCE challenge only this sign-in knows. The state is there because
  * the agy CLI sends one: the page that shows the code leaves it out, so nothing can check it.
  */
 export async function authorize(crypto: Crypto): Promise<Authorization> {
-  const verifier = base64Url(await crypto.randomBytes(32));
-  const state = base64Url(await crypto.randomBytes(16));
-  const challenge = base64Url(await crypto.sha256(verifier));
+  const verifier = toBase64Url(await crypto.randomBytes(32));
+  const state = toBase64Url(await crypto.randomBytes(16));
+  const challenge = toBase64Url(await crypto.sha256(verifier));
   const query = encode({
     client_id: CLIENT_ID,
     response_type: 'code',
@@ -220,8 +201,8 @@ function codeFrom(pasted: string): string {
   return code;
 }
 
-/** What loadCodeAssist and onboardUser are sent with (fingerprint.ts). */
-const bootstrapHeaders = (accessToken: string): Record<string, string> => ({
+/** What every JSON request to Antigravity is sent with (fingerprint.ts). */
+export const bootstrapHeaders = (accessToken: string): Record<string, string> => ({
   'User-Agent': AGY_USER_AGENT,
   Authorization: `Bearer ${accessToken}`,
   'Content-Type': 'application/json',
@@ -302,13 +283,11 @@ export async function completeLogin(
   options: {
     signal?: AbortSignalLike | null;
     wait: (ms: number) => Promise<void>;
-    now?: () => number;
   },
 ): Promise<AntigravityTokens> {
   const { signal, wait } = options;
-  const now = options.now || Date.now;
   const code = codeFrom(pasted);
-  const started = now();
+  const started = Date.now();
   const r = await fetch(TOKEN_URL, {
     method: 'POST',
     headers: {
@@ -401,8 +380,8 @@ export type RenewedTokens = Pick<
 export async function refreshAntigravityTokens(
   fetch: typeof globalThis.fetch,
   credential: Pick<CredentialOf<'antigravity'>, 'refreshToken'>,
-  now = Date.now(),
 ): Promise<RenewedTokens> {
+  const started = Date.now();
   const r = await fetch(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -422,7 +401,7 @@ export async function refreshAntigravityTokens(
   return {
     accessToken: text(answer.access_token),
     refreshToken: text(answer.refresh_token) || credential.refreshToken,
-    expiresAt: calculateTokenExpiry(now, answer.expires_in),
+    expiresAt: calculateTokenExpiry(started, answer.expires_in),
   };
 }
 
@@ -479,17 +458,15 @@ export async function fetchAntigravityQuota(
       continue;
     }
     // The library reads each bucket's fields with care, but expects every group to list its buckets.
-    const list = (value: unknown): Array<Record<string, unknown>> =>
-      Array.isArray(value) ? (value as Array<unknown>).filter(isRecord) : [];
-    const summary: unknown = {
-      groups: list(parse(await r.text()).groups).map((group) => ({
+    const list = <T>(value: unknown): Array<T> =>
+      Array.isArray(value) ? value.filter((each): each is T => isRecord(each)) : [];
+    type Group = Parameters<typeof aggregateQuotaSummary>[0]['groups'][number];
+    const summary = {
+      groups: list<Group>(parse(await r.text()).groups).map((group) => ({
         ...group,
-        buckets: list(group.buckets),
+        buckets: list<Group['buckets'][number]>(group.buckets),
       })),
     };
-    if (!isQuotaSummary(summary)) {
-      continue;
-    }
     const { groups } = aggregateQuotaSummary(summary);
     const readings: Array<QuotaReading> = [];
     for (const pool of Object.keys(groups).filter(

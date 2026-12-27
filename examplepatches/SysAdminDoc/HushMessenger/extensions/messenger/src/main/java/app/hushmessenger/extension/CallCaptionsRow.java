@@ -73,6 +73,10 @@ final class CallCaptionsRow {
                 return;
             }
             if (refused != null) say(sheet, "call_captions_cant_hear", CallCaptions.name(refused));
+            // Detect the language only shows with two of the recognizer's languages, and nothing said so (#311).
+            if (Build.VERSION.SDK_INT >= 34 && installed.size() < 2 && more != null && !more.isEmpty()) {
+                say(sheet, "call_captions_detect_needs_two");
+            }
             String now = saved(CallCaptions.HEARD_LANGUAGE);
             RadioGroup group = group("call_captions_heard_choices");
             String phone = java.util.Locale.getDefault().toLanguageTag();

@@ -6,14 +6,19 @@ microG itself changed, see [ADR 0012](adr/0012-several-versions.md).
 
 ## Structure
 
-`Entry.kt` has three visible patches on top of small internal ones:
+`Entry.kt` has four visible patches on top of small internal ones:
 
-- **microG companion** is required. It renames microG's identities, adds the service actions the Morphe apps ask for,
+- **microG companion** is on by default. It renames microG's identities, adds the service actions the Morphe apps ask for,
   handles their push registration and raises the target SDK from 29 to 34.
 - **Accounts in YouTube and YouTube Music** changes one method, `AuthManager.accountClient`. Without this patch it always
   answers "no such client", so YouTube and YouTube Music are treated like any unknown app.
 - **Huawei sign-in** is off by default. It adds two default settings to the manifest, the same ones as microG's own `-hw`
   build. [ADR 0011](adr/0011-huawei-sign-in.md) explains why that is all it takes from that build.
+- **Sign-in page theme** is on by default and has one option, see [Sign-in](#sign-in).
+
+The last two also work without the companion, for people who use microG itself. The accounts patch then leaves the app
+alone and says so in the log. All three edit in the patcher's `finalize`
+step. That runs after every other patch, so the companion's exact checks always see the official code and manifest.
 
 The input is checked before anything is written: package, version, claimed signer, components, and the exact
 instructions of every method that gets edited. A mismatch stops the run without output.
@@ -63,6 +68,27 @@ when a trusted client or Android's own account screen asks to add an account. Th
 from the caller, so an app can't inject an account or a token. Every other start closes it at once, including the "add
 account" buttons in microG's sign-in screens for other apps. All open requests share one ticket, so when two apps ask at
 the same time only the first login screen opens.
+
+The patch **Sign-in page theme** gives the screen the looks of microG's settings. Upstream still gives it an old theme with fixed blue and gray, light only.
+It now has the application's own theme, `Theme.App`, which follows dark mode and, since Android 12, the wallpaper. The
+layout lost its fixed colors and takes its buttons from that theme, so the patches choose no color themselves. The form
+is Google's page. In dark mode the web view asks for a dark one: a page with its own dark theme uses that, Android 10
+and later darken the others.
+
+Google's page starts with a decorative blue strip of 24 dp, in light and dark. Google's own app shows the page behind the
+status bar, which covers that strip. microG starts the page below the status bar, so the patch moves the web view up by
+the same 24 dp and draws the strip in the status bar, stretched to the height of that bar. Its bottom stays in place and the page isn't changed. microG's own buttons on the step before sit at the
+height of the buttons on Google's page and have the same side margin.
+
+While Google's page shows, the status bar shows that strip, or the color at the top of a page without one, and the navigation bar that of its bottom edge.
+The patch reads one pixel for each, four times a second, because Google's page changes without loading again. When the
+page closes, the bars get the look of the theme back. This needs Android 8.1.
+
+The option **Ask Google for its dark page** is for phones on which that darkening doesn't work well. In dark mode it adds
+`OcIdWebView` with `isDarkTheme` to the browser name, as Google's own sign-in does. Google then sends its own dark page,
+which is black. Without it the web view darkens the light page to a dark gray.
+
+No patch puts code or styles in Google's page, because people type their password there.
 
 ## Push notifications
 

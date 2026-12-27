@@ -84,6 +84,8 @@ final class ChatGroups {
     }
 
     /** Puts the summary up, or refreshes it, once the group holds two chats with the one on its way. */
+    // Lint reads the extension's own manifest; the summary groups notifications Messenger already showed, so the grant is there.
+    @android.annotation.SuppressLint("NotificationPermission")
     static void summary(Context context, Notification newest) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;

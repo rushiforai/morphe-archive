@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="runner_channel">修補進度</string>
+    <string name="runner_running">正在修補地圖</string>
+    <string name="runner_loading">正在檢查檔案</string>
+    <string name="runner_merging">正在合併安裝檔</string>
+    <string name="runner_patching">正在套用修補（%1$d/%2$d）</string>
+    <string name="runner_writing">正在寫入安裝檔</string>
+    <string name="runner_signing">正在簽署</string>
+    <string name="runner_cancel">取消</string>
+    <string name="runner_done">修補完成，點一下回到 App 安裝</string>
+    <string name="runner_failed">修補失敗，點一下查看原因</string>
+
+    <string name="runner_fail_unreadable">這個檔案不是完整的 APK 或 APKM，請重新下載。</string>
+    <string name="runner_fail_not_maps">這個檔案不是 Google 地圖（%1$s）。</string>
+    <string name="runner_fail_not_google">這個檔案不是 Google 簽署的原版，可能被改過或已損壞。</string>
+    <string name="runner_fail_version">不支援地圖 %1$s，請改用 %2$s。</string>
+    <string name="runner_fail_parts">檔案缺少這支手機需要的部分（%1$s），請下載完整的 APKM。</string>
+    <string name="runner_fail_bundle">App 內的修補檔不完整，請重新安裝本 App。</string>
+    <string name="runner_fail_key">簽署金鑰無法讀取，請匯入備份的金鑰。原本的金鑰檔沒有被更動。</string>
+    <string name="runner_fail_space">儲存空間不足，還需要約 %1$s MB。</string>
+    <string name="runner_fail_patch">修補時發生錯誤：%1$s</string>
+    <string name="runner_fail_heap">記憶體不足，修補中斷。這支手機給 App 的記憶體上限可能不夠，請分享紀錄檔。</string>
+    <string name="runner_fail_low_memory">系統因記憶體不足結束了修補。請關閉其他 App 再試一次。</string>
+    <string name="runner_fail_killed">修補程序被系統結束了，請再試一次。</string>
+    <string name="runner_fail_crashed">修補程序意外當掉，請分享紀錄檔以便找出原因。</string>
+    <string name="runner_fail_start">Android 不允許開始修補，請回到 App 畫面再試一次。</string>
+</resources>

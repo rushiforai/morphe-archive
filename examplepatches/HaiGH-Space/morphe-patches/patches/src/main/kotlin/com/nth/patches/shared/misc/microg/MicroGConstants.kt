@@ -58,6 +58,9 @@ internal val MICROG_APP_CONFIGS = mapOf(
     ),
     "com.tiimo.androidappreactnative" to MicroGAppConfig(
         signerSha1 = "16d3a65005286e97948f2ca55de6ac5ce215c3f8"
+    ),
+    "com.wikiloc.wikilocandroid" to MicroGAppConfig(
+        signerSha1 = "47806ea32299db8bbb3a6f80a44067c626d1d8d4"
     )
 )
 

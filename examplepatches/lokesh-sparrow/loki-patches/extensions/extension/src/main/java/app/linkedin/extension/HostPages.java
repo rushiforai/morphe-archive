@@ -86,6 +86,12 @@ final class HostPages {
         imoToggle(context, page, "app.loki.menu.gboardclipboard", "Delete copied passwords after 1 hour",
                 "Passwords and codes copied from password managers or bank apps leave the clipboard after an hour, whatever the keep setting.",
                 app.loki.extension.GboardClipboard.SENSITIVE, true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Keep copied text in one piece",
+                "One copy makes one clip. Off: Gboard also saves each number, link, date and address in it as its own clip.",
+                app.loki.extension.GboardClipboard.WHOLE, true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Search in the clipboard",
+                "A search button at the top of the clipboard. Tap a result to copy it, then paste. Copied passwords are left out.",
+                app.loki.extension.ClipSearchActivity.SWITCH, true);
         imoToggle(context, page, "app.loki.menu.gboardclipboard", "Clean links when copied",
                 "Removes trackers (utm_, fbclid, si, X's s and t, Amazon ref) from links you copy, using ClearURLs' rules. "
                         + "Works while Gboard (Loki) is your keyboard.", app.loki.extension.GboardLinks.SWITCH, true);
@@ -155,7 +161,7 @@ final class HostPages {
     private static SettingsActivity.Page chatgptPrivacy(Context context) {
         SettingsActivity.Page page = new SettingsActivity.Page("Privacy", IconDrawable.SHIELD);
         imoToggle(context, page, "app.loki.menu.hideads", "Hide ads",
-                "Removes sponsored cards under answers and in search.", "chatgpt_ads", true);
+                "Removes sponsored cards under answers and in search, and the pop-up introducing ads.", "chatgpt_ads", true);
         imoToggle(context, page, "app.loki.menu.telemetry", "Block telemetry",
                 "Stops crash reports, usage tracking and app events being sent.",
                 "chatgpt_telemetry", true);
@@ -170,6 +176,17 @@ final class HostPages {
         imoToggle(context, page, "app.loki.menu.promos", "Hide upgrade prompts",
                 "Hides Try Plus and trial pop-ups and the Upgrade rows and banners.",
                 "chatgpt_promos", true);
+        imoToggle(context, page, "app.loki.menu.promos", "Hide side menu upgrade",
+                "Hides the upgrade item in the side menu.", "chatgpt_promo_sidebar", true);
+        imoToggle(context, page, "app.loki.menu.promos", "Hide Work mode offers",
+                "Hides the Chat/Work toggle that only opens an offer, and the offer for locked models.",
+                "chatgpt_promo_work", true);
+        imoToggle(context, page, "app.loki.menu.promos", "Hide upgrade cards in chats",
+                "Hides the upgrade cards shown inside a chat.", "chatgpt_promo_cards", true);
+        imoToggle(context, page, "app.loki.menu.promos", "Hide free trial notices",
+                "Hides the claim trial and trial started pop-ups.", "chatgpt_promo_trials", true);
+        imoToggle(context, page, "app.loki.menu.promos", "Hide Library upgrade pop-up",
+                "Hides the upgrade pop-up in Library.", "chatgpt_promo_library", true);
         imoToggle(context, page, "app.loki.menu.followups", "Hide follow-up suggestions",
                 "Hides the suggested next questions under answers.", "chatgpt_followups", true);
         imoToggle(context, page, "app.loki.menu.plaincopy", "Copy as plain text",
@@ -506,7 +523,7 @@ final class HostPages {
                 IconDrawable.KEY);
         page.info("Google sign-in", () -> "Through MicroG-RE");
         if (truecaller) page.info("Google Drive backup", () -> "Through MicroG-RE");
-        page.info("How to use it", () -> "Install MicroG-RE, add your Google account there, then sign in here.");
+        page.info("How to use it", () -> "Install MicroG-RE 8 or newer, add your Google account there, then sign in here.");
         return page;
     }
 

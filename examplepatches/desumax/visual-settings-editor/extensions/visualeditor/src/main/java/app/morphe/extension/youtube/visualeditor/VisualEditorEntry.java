@@ -215,6 +215,12 @@ public final class VisualEditorEntry {
                 box.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 box.setLayoutParams(new android.widget.AbsListView.LayoutParams(
                         android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+                // The entry it copies may be a section header, whose title has more room above than below:
+                // the same room on both sides centers it beside the switch.
+                if (row.findViewById(android.R.id.title) instanceof android.widget.TextView title) {
+                    int room = (title.getPaddingTop() + title.getPaddingBottom()) / 2;
+                    title.setPadding(title.getPaddingLeft(), room, title.getPaddingRight(), room);
+                }
                 box.setMinimumHeight(row.getMinimumHeight());
                 box.addView(row, new android.widget.LinearLayout.LayoutParams(0,
                         android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

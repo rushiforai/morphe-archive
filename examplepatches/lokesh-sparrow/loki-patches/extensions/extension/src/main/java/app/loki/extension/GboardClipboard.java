@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.net.Uri;
 
+import java.util.List;
+
 /**
  * Gboard: names the longer "keep clipboard history" choices Loki adds to Gboard's slider. Gboard labels each choice
  * with its "N hours" text; 168, 720 and 876000 hours read better as 7 days, 30 days and Forever.
@@ -68,6 +70,23 @@ public final class GboardClipboard {
         } catch (Throwable error) {
             LokiLog.error(null, "Gboard sensitive clip clean-up failed", error);
         }
+    }
+
+    /** Switch: a copied text is saved as one clip, without extra clips for the numbers, links and dates in it. */
+    public static final String WHOLE = "gboard_clip_whole";
+
+    /**
+     * Called with the clips Gboard is about to save for one copy: the full text first, then each number, link, date
+     * or address it found inside. Keeps the full text. The paste suggestions above the keyboard were filled before
+     * this, so a code or link can still be pasted from there.
+     */
+    public static List<?> whole(List<?> clips) {
+        return clips == null || clips.size() < 2 || !LokiSwitches.imo(WHOLE, true) ? clips : clips.subList(0, 1);
+    }
+
+    /** The clipboard screen asks for the pieces of a clip it saves itself; null is Gboard's own "nothing found". */
+    public static Object pieces(Object found) {
+        return LokiSwitches.imo(WHOLE, true) ? null : found;
     }
 
     /** Called by Gboard's clipboard list: how many separate copies to show (Gboard's own number is 5). */

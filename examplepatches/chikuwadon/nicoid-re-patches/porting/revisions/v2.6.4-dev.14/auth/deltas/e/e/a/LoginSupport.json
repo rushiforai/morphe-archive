@@ -1,0 +1,74 @@
+[
+  [
+    691,
+    693,
+    []
+  ],
+  [
+    694,
+    695,
+    [
+      "    const/4 v5, 0x0\n"
+    ]
+  ],
+  [
+    696,
+    817,
+    [
+      "    invoke-static {p0}, Le/e/a/SessionCookies194;->logoutExplicit314(Landroid/content/Context;)V\n",
+      "    invoke-static {}, Le/e/a/VideoDetails;->clearSessionDetails314()V\n",
+      "    invoke-static {}, Le/e/a/PageCache;->refresh()V\n",
+      "\n"
+    ]
+  ],
+  [
+    833,
+    837,
+    []
+  ],
+  [
+    840,
+    850,
+    []
+  ],
+  [
+    854,
+    858,
+    []
+  ],
+  [
+    862,
+    863,
+    []
+  ],
+  [
+    876,
+    877,
+    []
+  ],
+  [
+    1059,
+    1062,
+    [
+      "    .registers 2\n"
+    ]
+  ],
+  [
+    1063,
+    1066,
+    [
+      "        value = {Ljava/lang/Exception;}\n"
+    ]
+  ],
+  [
+    1067,
+    1197,
+    [
+      "    invoke-static {p0,p1}, Le/e/a/SessionCookies194;->saveExplicit314(Landroid/content/Context;Ljava/lang/String;)V\n",
+      "    invoke-static {}, Le/e/a/VideoDetails;->clearSessionDetails314()V\n",
+      "    invoke-static {}, Le/e/a/PageCache;->refresh()V\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ]
+]

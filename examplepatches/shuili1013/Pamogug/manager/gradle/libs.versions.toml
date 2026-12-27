@@ -1,0 +1,34 @@
+[versions]
+agp = "9.5.3"
+kotlin = "2.4.21"
+patcher = "2.9.1"
+arsclib = "07bc67108b"
+coroutines = "1.11.0"
+compose-bom = "2026.09.00"
+activity = "1.13.1"
+core-ktx = "1.20.0"
+lifecycle = "2.11.1"
+shizuku = "13.1.5"
+
+[libraries]
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "patcher" }
+arsclib = { module = "com.github.MorpheApp:ARSCLib", version.ref = "arsclib" }
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
+lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
+shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version = "1.79" }
+androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
+androidx-test-junit = { module = "androidx.test.ext:junit", version = "1.3.0" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

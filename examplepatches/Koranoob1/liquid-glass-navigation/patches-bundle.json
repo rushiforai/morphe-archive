@@ -1,11 +1,11 @@
 {
-  "version": "3.0.269",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.269/patches-3.0.269.mpp",
-  "created_at": "2026-12-26T02:06:18+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass of the player buttons uses less battery: the picture of the video is smaller where that is not seen, a video that does not change is looked at less often, and nothing is copied for buttons that are hidden or left alone at the top\n\n---\n\nUnofficial Liquid Glass Navigation build from 3f5f8156100fbf5099ab6cf7334baf1b55e33e96; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.272",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.272/patches-3.0.272.mpp",
+  "created_at": "2026-12-26T11:17:21+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass of the Shorts buttons uses less battery: only the column of the buttons is drawn again instead of the whole screen, and a video that hardly changes behind the buttons is copied half as often and not drawn again\n\n---\n\nUnofficial Liquid Glass Navigation build from a68693429ba9c90ecf9d438fa0aba82ab600bd39; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.8.0",
   "upstream_commit": "8a75ee32c0dbe64e1172174682c547ba483f0a77",
-  "source_commit": "3f5f8156100fbf5099ab6cf7334baf1b55e33e96"
+  "source_commit": "a68693429ba9c90ecf9d438fa0aba82ab600bd39"
 }

@@ -1,0 +1,1800 @@
+{
+ "sources": {
+  "178143": {
+   "agency": "嘉義縣警察局",
+   "title": "嘉義縣警察局固定式測速照相設置地點",
+   "updated": "2026-12-03",
+   "url": "https://data.gov.tw/dataset/178143"
+  },
+  "ntpc-fixed-1141224": {
+   "agency": "新北市政府警察局",
+   "title": "固定式照相取締設備設置地點一覽表（1141224 修訂）",
+   "updated": "2025-12-24",
+   "url": "https://www.traffic.police.ntpc.gov.tw/cp-3313-134643-27.html"
+  }
+ },
+ "rows": [
+  {
+   "list": "county",
+   "status": "official",
+   "datasets": [
+    "178143"
+   ],
+   "cells": {
+    "CityName": "嘉義縣",
+    "RegionName": "太保市",
+    "Address": "台18線1.5K",
+    "DeptNm": "",
+    "BranchNm": "",
+    "Longitude": "120.329332",
+    "Latitude": "23.472706",
+    "direct": "東向西",
+    "limit": "70"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "南投縣",
+    "RegionName": "埔里鎮",
+    "Address": "和平東路與中正路口",
+    "DeptNm": "南投縣政府警察局",
+    "BranchNm": "埔里分局",
+    "Longitude": "120.97403",
+    "Latitude": "23.956371",
+    "direct": "東西雙向",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "南投縣",
+    "RegionName": "草屯鎮",
+    "Address": "富林路一段579號",
+    "DeptNm": "南投縣政府警察局",
+    "BranchNm": "草屯分局",
+    "Longitude": "120.69073",
+    "Latitude": "23.971088",
+    "direct": "東西雙向",
+    "limit": "40"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "南投縣",
+    "RegionName": "竹山鎮",
+    "Address": "社寮產業運輸道路2.15公里處",
+    "DeptNm": "南投縣政府警察局",
+    "BranchNm": "竹山分局",
+    "Longitude": "120.705376",
+    "Latitude": "23.808374",
+    "direct": "南北雙向",
+    "limit": "40"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "南投縣",
+    "RegionName": "竹山鎮",
+    "Address": "社寮產業運輸道路4.5公里處",
+    "DeptNm": "南投縣政府警察局",
+    "BranchNm": "竹山分局",
+    "Longitude": "120.72166",
+    "Latitude": "23.82349",
+    "direct": "南北雙向",
+    "limit": "40"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "南投縣",
+    "RegionName": "集集鎮",
+    "Address": "臺16線2.37公里處",
+    "DeptNm": "南投縣政府警察局",
+    "BranchNm": "集集分局",
+    "Longitude": "120.730965",
+    "Latitude": "23.834896",
+    "direct": "東西雙向",
+    "limit": "70"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "南投縣",
+    "RegionName": "仁愛鄉",
+    "Address": "臺14甲線7.95公里處",
+    "DeptNm": "南投縣政府警察局",
+    "BranchNm": "仁愛分局",
+    "Longitude": "121.15568",
+    "Latitude": "24.045826",
+    "direct": "北向南",
+    "limit": "30"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "雲林縣",
+    "RegionName": "大埤鄉",
+    "Address": "台1線公路246k+400m處(豐田段)",
+    "DeptNm": "雲林縣警察局",
+    "BranchNm": "斗南分局",
+    "Longitude": "120.47123",
+    "Latitude": "23.647614",
+    "direct": "北向南",
+    "limit": "70"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "嘉義縣",
+    "RegionName": "太保市",
+    "Address": "太保市159線與嘉64線路口",
+    "DeptNm": "嘉義縣警察局",
+    "BranchNm": "嘉縣警局交通隊",
+    "Longitude": "120.38451",
+    "Latitude": "23.496267",
+    "direct": "雙向",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "嘉義縣",
+    "RegionName": "水上鄉",
+    "Address": "水上鄉168線25.5K(大堀尾)",
+    "DeptNm": "嘉義縣警察局",
+    "BranchNm": "嘉縣警局交通隊",
+    "Longitude": "120.38417",
+    "Latitude": "23.439129",
+    "direct": "雙向",
+    "limit": "70"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "屏東縣",
+    "RegionName": "萬巒鄉",
+    "Address": "185線39.43K",
+    "DeptNm": "屏東縣政府警察局",
+    "BranchNm": "內埔分局",
+    "Longitude": "120.62042",
+    "Latitude": "22.598347",
+    "direct": "雙向",
+    "limit": "60"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "屏東縣",
+    "RegionName": "新埤鄉",
+    "Address": "185線50.56K",
+    "DeptNm": "屏東縣政府警察局",
+    "BranchNm": "潮州分局",
+    "Longitude": "120.36012",
+    "Latitude": "22.30444",
+    "direct": "雙向",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "屏東縣",
+    "RegionName": "新埤鄉",
+    "Address": "189線31.85K",
+    "DeptNm": "屏東縣政府警察局",
+    "BranchNm": "潮州分局",
+    "Longitude": "120.54937",
+    "Latitude": "22.48785",
+    "direct": "南向60北向50",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "臺東縣",
+    "RegionName": "卑南鄉",
+    "Address": "臺11線152.58K(莿桐段)",
+    "DeptNm": "臺東縣警察局",
+    "BranchNm": "臺東分局",
+    "Longitude": "121.185974",
+    "Latitude": "22.828314",
+    "direct": "南北雙向",
+    "limit": "60"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "臺東縣",
+    "RegionName": "太麻里鄉",
+    "Address": "臺9線388.24K (太麻里街口)",
+    "DeptNm": "臺東縣警察局",
+    "BranchNm": "大武分局",
+    "Longitude": "121.00136",
+    "Latitude": "22.60339",
+    "direct": "南北雙向兼闖紅燈",
+    "limit": "60"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "新竹市",
+    "RegionName": "東區",
+    "Address": "高峰路168號旁",
+    "DeptNm": "新竹市警察局",
+    "BranchNm": "第三分局",
+    "Longitude": "120.97511",
+    "Latitude": "24.788465",
+    "direct": "往市區",
+    "limit": "40"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "新竹市",
+    "RegionName": "東區",
+    "Address": "高翠路292巷口",
+    "DeptNm": "新竹市警察局",
+    "BranchNm": "第三分局",
+    "Longitude": "120.98529",
+    "Latitude": "24.788721",
+    "direct": "往高峰路",
+    "limit": "40"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "新竹市",
+    "RegionName": "北區",
+    "Address": "公道五路三段700號",
+    "DeptNm": "新竹市警察局",
+    "BranchNm": "第一分局",
+    "Longitude": "120.98121",
+    "Latitude": "24.821245",
+    "direct": "往西",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "新竹市",
+    "RegionName": "北區",
+    "Address": "新竹市北區經國路1段176號",
+    "DeptNm": "新竹市警察局",
+    "BranchNm": "第二分局",
+    "Longitude": "120.98728",
+    "Latitude": "24.815268",
+    "direct": "往南",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "新竹市",
+    "RegionName": "香山區",
+    "Address": "台1線79公里",
+    "DeptNm": "新竹市警察局",
+    "BranchNm": "第三分局",
+    "Longitude": "120.9357",
+    "Latitude": "24.790733",
+    "direct": "往南",
+    "limit": "60"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "新竹市",
+    "RegionName": "香山區",
+    "Address": "景觀大道4.7公里",
+    "DeptNm": "新竹市警察局",
+    "BranchNm": "第三分局",
+    "Longitude": "120.9583",
+    "Latitude": "24.761814",
+    "direct": "往茄苳交流道",
+    "limit": "70"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "臺中市",
+    "RegionName": "南屯區",
+    "Address": "永春南路888巷口方向",
+    "DeptNm": "臺中市政府警察局",
+    "BranchNm": "",
+    "Longitude": "120.59219",
+    "Latitude": "24.142576",
+    "direct": "西往東",
+    "limit": "40"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "臺中市",
+    "RegionName": "沙鹿區",
+    "Address": "沙鹿區向上路六段752號前(龍井交流道)",
+    "DeptNm": "臺中市政府警察局",
+    "BranchNm": "",
+    "Longitude": "120.56995",
+    "Latitude": "24.201292",
+    "direct": "東向西",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "臺中市",
+    "RegionName": "龍井區",
+    "Address": "環港南路009至010燈桿間(西門子公司北側)",
+    "DeptNm": "臺中港警總隊",
+    "BranchNm": "",
+    "Longitude": "120.47343",
+    "Latitude": "24.222109",
+    "direct": "北向南",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "臺中市",
+    "RegionName": "太平區",
+    "Address": "中彰快速道路東平路匝道口",
+    "DeptNm": "臺中市政府警察局",
+    "BranchNm": "太平分局",
+    "Longitude": "120.70977",
+    "Latitude": "24.1347",
+    "direct": "南向北",
+    "limit": "40"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "桃園市",
+    "RegionName": "中壢區",
+    "Address": "環西路二段185之2號前",
+    "DeptNm": "桃園市政府警察局",
+    "BranchNm": "",
+    "Longitude": "121.21087",
+    "Latitude": "24.964502",
+    "direct": "往西",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "桃園市",
+    "RegionName": "大溪區",
+    "Address": "台七乙線12.1k至8.2k",
+    "DeptNm": "桃園市政府警察局",
+    "BranchNm": "桃市警局交通大隊",
+    "Longitude": "121.33443",
+    "Latitude": "24.84832",
+    "direct": "雙向(區間測速)",
+    "limit": "40"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "桃園市",
+    "RegionName": "桃園市大園區",
+    "Address": "國際路二段與中央路路口",
+    "DeptNm": "桃園市政府警察局",
+    "BranchNm": "桃市警局交通大隊",
+    "Longitude": "121.244095",
+    "Latitude": "25.107386",
+    "direct": "往北",
+    "limit": "70"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "桃園市",
+    "RegionName": "龜山區",
+    "Address": "青山路二段(青山路一段200號-青山路二段文青路)",
+    "DeptNm": "桃園市政府警察局",
+    "BranchNm": "桃市警局交通大隊",
+    "Longitude": "121.39822",
+    "Latitude": "25.031464",
+    "direct": "雙向(區間測速)",
+    "limit": "50"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "桃園市",
+    "RegionName": "觀音區",
+    "Address": "台61線41.5K至46.9K(高架)",
+    "DeptNm": "桃園市政府警察局",
+    "BranchNm": "",
+    "Longitude": "121.060905",
+    "Latitude": "25.035498",
+    "direct": "雙向(區間測速)",
+    "limit": "90"
+   }
+  },
+  {
+   "list": "earlier",
+   "status": "pending",
+   "note": "只在警政署查詢網頁的匯出檔裡，開放資料的最新檔和縣市警察局的名單都沒有。可能已移除、改名或更正過位置",
+   "datasets": [
+    "7320"
+   ],
+   "cells": {
+    "CityName": "桃園市",
+    "RegionName": "觀音區",
+    "Address": "台66線3k至14.8k",
+    "DeptNm": "桃園市政府警察局",
+    "BranchNm": "",
+    "Longitude": "121.07962",
+    "Latitude": "25.015636",
+    "direct": "東向",
+    "limit": "80"
+   }
+  },
+  {
+   "list": "county",
+   "status": "maybe_removed",
+   "items": [
+    "red"
+   ],
+   "note": "新北市警察局 2025-12-24 的公告有，2026-02-26 起的公告沒有了。公告沒有座標，位置為人工標定",
+   "datasets": [
+    "ntpc-fixed-1141224"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "民生路1段與三民路2段正隆巷口（往板橋）",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "Longitude": "121.476045",
+    "Latitude": "25.0128495",
+    "direct": "往板橋",
+    "limit": ""
+   }
+  }
+ ],
+ "elsewhere": [
+  {
+   "address": "建國北路農安街口",
+   "Longitude": "121.52277",
+   "Latitude": "25.054731",
+   "at": [
+    25.06500011,
+    121.5365678
+   ],
+   "metres": 1797,
+   "dataset": "130111"
+  },
+  {
+   "address": "市民大道8段東南街口",
+   "Longitude": "121.61222",
+   "Latitude": "25.05411",
+   "at": [
+    25.05418829,
+    121.6132704
+   ],
+   "metres": 106,
+   "dataset": "130111"
+  },
+  {
+   "address": "市民大道8段500號前",
+   "Longitude": "121.613174",
+   "Latitude": "25.053974",
+   "at": [
+    25.05393791,
+    121.6123379
+   ],
+   "metres": 84,
+   "dataset": "130111"
+  },
+  {
+   "address": "新北環河快速道路7公里處（往三重）",
+   "Longitude": "121.451836",
+   "Latitude": "25.00651",
+   "at": [
+    25.025955,
+    121.48416
+   ],
+   "metres": 3907,
+   "dataset": "146357"
+  },
+  {
+   "address": "台65線快速公路7公里（往新莊）",
+   "Longitude": "121.48416",
+   "Latitude": "25.025955",
+   "at": [
+    25.006509,
+    121.451836
+   ],
+   "metres": 3908,
+   "dataset": "146357"
+  },
+  {
+   "address": "公園路同榮國民小學附幼側門（往明志路）",
+   "Longitude": "121.42733",
+   "Latitude": "25.055",
+   "at": [
+    25.055083,
+    121.426687
+   ],
+   "metres": 65,
+   "dataset": "146359"
+  },
+  {
+   "address": "崁頂路1401巷仁德公園旁",
+   "Longitude": "121.26659",
+   "Latitude": "24.95334",
+   "at": [
+    24.984825,
+    121.2134
+   ],
+   "metres": 6400,
+   "dataset": "25935"
+  },
+  {
+   "address": "大竹北路386號旁",
+   "Longitude": "121.24809",
+   "Latitude": "25.034035",
+   "at": [
+    25.04252,
+    121.236725
+   ],
+   "metres": 1482,
+   "dataset": "25935"
+  },
+  {
+   "address": "縣道124丙線8.4公里處",
+   "Longitude": "120.94552",
+   "Latitude": "24.67302",
+   "at": [
+    24.6727377,
+    120.9461748
+   ],
+   "metres": 73,
+   "dataset": "172174"
+  },
+  {
+   "address": "台3線111.8公里處",
+   "Longitude": "120.916466",
+   "Latitude": "24.52958",
+   "at": [
+    24.556395,
+    120.927369
+   ],
+   "metres": 3168,
+   "dataset": "172174"
+  },
+  {
+   "address": "台3線113.1公里處(獅潭國中旁)",
+   "Longitude": "120.921745",
+   "Latitude": "24.5422",
+   "at": [
+    24.544379,
+    120.922968
+   ],
+   "metres": 271,
+   "dataset": "172174"
+  },
+  {
+   "address": "台3線113.5公里處",
+   "Longitude": "120.916466",
+   "Latitude": "24.52958",
+   "at": [
+    24.5422,
+    120.921745
+   ],
+   "metres": 1496,
+   "dataset": "172174"
+  },
+  {
+   "address": "台3線121.9公里處",
+   "Longitude": "120.8961",
+   "Latitude": "24.481611",
+   "at": [
+    24.4614439,
+    120.8859088
+   ],
+   "metres": 2461,
+   "dataset": "172174"
+  },
+  {
+   "address": "西區五權西一街與五權西路一段",
+   "Longitude": "120.65723",
+   "Latitude": "24.14296",
+   "at": [
+    24.14012,
+    120.66409
+   ],
+   "metres": 765,
+   "dataset": "83881"
+  },
+  {
+   "address": "北區進化路與興進路口",
+   "Longitude": "120.69441",
+   "Latitude": "24.156155",
+   "at": [
+    24.15529,
+    120.69432
+   ],
+   "metres": 96,
+   "dataset": "83881"
+  },
+  {
+   "address": "東區環中東路四段近東義街口",
+   "Longitude": "120.712036",
+   "Latitude": "24.14412",
+   "at": [
+    24.13171,
+    120.70705
+   ],
+   "metres": 1465,
+   "dataset": "83881"
+  },
+  {
+   "address": "南區五權南路與忠明南路口",
+   "Longitude": "120.66175",
+   "Latitude": "24.11858",
+   "at": [
+    24.11753,
+    120.65827
+   ],
+   "metres": 372,
+   "dataset": "83881"
+  },
+  {
+   "address": "南屯區中彰快速道路4.8K",
+   "Longitude": "120.619804",
+   "Latitude": "24.129442",
+   "at": [
+    24.13168,
+    120.62032
+   ],
+   "metres": 253,
+   "dataset": "83881"
+  },
+  {
+   "address": "南屯區環中路四段643號前",
+   "Longitude": "120.62967",
+   "Latitude": "24.12745",
+   "at": [
+    24.13112,
+    120.62593
+   ],
+   "metres": 556,
+   "dataset": "83881"
+  },
+  {
+   "address": "文心南路近三民西路",
+   "Longitude": "120.64623",
+   "Latitude": "24.126032",
+   "at": [
+    24.12549,
+    120.64674
+   ],
+   "metres": 79,
+   "dataset": "83881"
+  },
+  {
+   "address": "南屯區永春東路與益豐路口",
+   "Longitude": "120.628395",
+   "Latitude": "24.140207",
+   "at": [
+    24.14005,
+    120.62901
+   ],
+   "metres": 65,
+   "dataset": "83881"
+  },
+  {
+   "address": "北屯區軍功路二段571號前",
+   "Longitude": "120.71834",
+   "Latitude": "24.188057",
+   "at": [
+    24.18864,
+    120.71821
+   ],
+   "metres": 66,
+   "dataset": "83881"
+  },
+  {
+   "address": "北屯區北屯路與松竹路口(往市區方向)",
+   "Longitude": "120.748215",
+   "Latitude": "24.197582",
+   "at": [
+    24.1816,
+    120.70176
+   ],
+   "metres": 5039,
+   "dataset": "83881"
+  },
+  {
+   "address": "西屯區環中路三段龍洋巷50-15號前",
+   "Longitude": "120.63082",
+   "Latitude": "24.167393",
+   "at": [
+    24.1685,
+    120.6312
+   ],
+   "metres": 129,
+   "dataset": "83881"
+  },
+  {
+   "address": "西屯區臺灣大道四段近東大路一段(側門慢車道)",
+   "Longitude": "120.60272",
+   "Latitude": "24.182938",
+   "at": [
+    24.19256,
+    120.6068
+   ],
+   "metres": 1143,
+   "dataset": "83881"
+  },
+  {
+   "address": "西屯區臺灣大道四段2088號前(往市區)",
+   "Longitude": "120.5978",
+   "Latitude": "24.1819",
+   "at": [
+    24.18198,
+    120.59718
+   ],
+   "metres": 64,
+   "dataset": "83881"
+  },
+  {
+   "address": "西屯區中彰快速道路13.3K(往中清路方向)",
+   "Longitude": "120.650085",
+   "Latitude": "24.197182",
+   "at": [
+    24.19432,
+    120.64403
+   ],
+   "metres": 692,
+   "dataset": "83881"
+  },
+  {
+   "address": "西屯區中彰快速道路12.7K(往烏日方向)",
+   "Longitude": "120.644775",
+   "Latitude": "24.194983",
+   "at": [
+    24.19427,
+    120.64369
+   ],
+   "metres": 136,
+   "dataset": "83881"
+  },
+  {
+   "address": "西屯區西屯路三段與遠東街口",
+   "Longitude": "120.61391",
+   "Latitude": "24.18044",
+   "at": [
+    24.19009,
+    120.65649
+   ],
+   "metres": 4454,
+   "dataset": "83881"
+  },
+  {
+   "address": "豐原區豐原大道八段(愛心紀念公園前)",
+   "Longitude": "120.706635",
+   "Latitude": "24.24755",
+   "at": [
+    24.25644,
+    120.70613
+   ],
+   "metres": 986,
+   "dataset": "83881"
+  },
+  {
+   "address": "豐原區國豐路一段501號",
+   "Longitude": "120.71295",
+   "Latitude": "24.277452",
+   "at": [
+    24.27778,
+    120.72178
+   ],
+   "metres": 897,
+   "dataset": "83881"
+  },
+  {
+   "address": "豐原大道與西勢路口",
+   "Longitude": "120.70353",
+   "Latitude": "24.238495",
+   "at": [
+    24.24632,
+    120.71133
+   ],
+   "metres": 1174,
+   "dataset": "83881"
+  },
+  {
+   "address": "中山路與豐原大道",
+   "Longitude": "120.71054",
+   "Latitude": "24.237238",
+   "at": [
+    24.24499,
+    120.7144
+   ],
+   "metres": 944,
+   "dataset": "83881"
+  },
+  {
+   "address": "豐原區圓環北路一段與豐洲路口",
+   "Longitude": "120.72477",
+   "Latitude": "24.25743",
+   "at": [
+    24.245,
+    120.73102
+   ],
+   "metres": 1516,
+   "dataset": "83881"
+  },
+  {
+   "address": "潭子區中彰快速道路19.4K(往太平方向)",
+   "Longitude": "120.70982",
+   "Latitude": "24.200447",
+   "at": [
+    24.20046,
+    120.71087
+   ],
+   "metres": 107,
+   "dataset": "83881"
+  },
+  {
+   "address": "潭子區中彰快速道路19.4K(往太平方向)",
+   "Longitude": "120.70982",
+   "Latitude": "24.200447",
+   "at": [
+    24.2006,
+    120.71106
+   ],
+   "metres": 127,
+   "dataset": "83881"
+  },
+  {
+   "address": "大雅區雅潭路三段與雅潭路三段400巷口(橋上)",
+   "Longitude": "120.67085",
+   "Latitude": "24.215734",
+   "at": [
+    24.21614,
+    120.6757
+   ],
+   "metres": 494,
+   "dataset": "83881"
+  },
+  {
+   "address": "霧峰區環河路一段702號",
+   "Longitude": "120.65812",
+   "Latitude": "24.087242",
+   "at": [
+    24.08686,
+    120.65702
+   ],
+   "metres": 120,
+   "dataset": "83881"
+  },
+  {
+   "address": "環河路一段638號",
+   "Longitude": "120.65899",
+   "Latitude": "24.085323",
+   "at": [
+    24.07509,
+    120.69996
+   ],
+   "metres": 4316,
+   "dataset": "83881"
+  },
+  {
+   "address": "烏日區環河路二段(近春源鋼鐵公司)",
+   "Longitude": "120.637",
+   "Latitude": "24.09453",
+   "at": [
+    24.09387,
+    120.6401
+   ],
+   "metres": 323,
+   "dataset": "83881"
+  },
+  {
+   "address": "龍井區中華路一段(台1線175.5k)",
+   "Longitude": "120.54362",
+   "Latitude": "24.178783",
+   "at": [
+    24.17715,
+    120.54377
+   ],
+   "metres": 181,
+   "dataset": "83881"
+  },
+  {
+   "address": "龍井區向上路六段(中136線10.2K)",
+   "Longitude": "120.57916",
+   "Latitude": "24.176645",
+   "at": [
+    24.20065,
+    120.57022
+   ],
+   "metres": 2809,
+   "dataset": "83881"
+  },
+  {
+   "address": "臺灣大道五段與遊園南路口",
+   "Longitude": "120.586006",
+   "Latitude": "24.186035",
+   "at": [
+    24.18645,
+    120.58521
+   ],
+   "metres": 93,
+   "dataset": "83881"
+  },
+  {
+   "address": "清水區中山路553號前",
+   "Longitude": "120.58764",
+   "Latitude": "24.291664",
+   "at": [
+    24.29084,
+    120.58719
+   ],
+   "metres": 102,
+   "dataset": "83881"
+  },
+  {
+   "address": "港埠路三段與中社路口(港埠路上、P171)",
+   "Longitude": "120.56591",
+   "Latitude": "24.320395",
+   "at": [
+    24.27555,
+    120.54719
+   ],
+   "metres": 5317,
+   "dataset": "83881"
+  },
+  {
+   "address": "沙鹿區向上路七段近321號",
+   "Longitude": "120.559746",
+   "Latitude": "24.210121",
+   "at": [
+    24.20953,
+    120.55998
+   ],
+   "metres": 70,
+   "dataset": "83881"
+  },
+  {
+   "address": "沙鹿區中清路七段(台10線6.7K)",
+   "Longitude": "120.58471",
+   "Latitude": "24.25025",
+   "at": [
+    24.25014,
+    120.58639
+   ],
+   "metres": 171,
+   "dataset": "83881"
+  },
+  {
+   "address": "中清路五段435巷口",
+   "Longitude": "120.619026",
+   "Latitude": "24.242786",
+   "at": [
+    24.24342,
+    120.61696
+   ],
+   "metres": 221,
+   "dataset": "83881"
+  },
+  {
+   "address": "梧棲區中華路一段(台1線168.5K)",
+   "Longitude": "120.548325",
+   "Latitude": "24.236662",
+   "at": [
+    24.25798,
+    120.5396
+   ],
+   "metres": 2522,
+   "dataset": "83881"
+  },
+  {
+   "address": "臺灣大道八段與港埠路口",
+   "Longitude": "120.422226",
+   "Latitude": "24.250887",
+   "at": [
+    24.24954,
+    120.53626
+   ],
+   "metres": 11575,
+   "dataset": "83881"
+  },
+  {
+   "address": "大甲區中山路一段近東安路處",
+   "Longitude": "120.608826",
+   "Latitude": "24.32607",
+   "at": [
+    24.32634,
+    120.60807
+   ],
+   "metres": 82,
+   "dataset": "83881"
+  },
+  {
+   "address": "后里區三豐路三段與枋寮路口",
+   "Longitude": "120.723434",
+   "Latitude": "24.29135",
+   "at": [
+    24.28978,
+    120.72327
+   ],
+   "metres": 175,
+   "dataset": "83881"
+  },
+  {
+   "address": "后科路三段與二圳路口(G6281BA14燈桿)",
+   "Longitude": "120.710976",
+   "Latitude": "24.319153",
+   "at": [
+    24.31954,
+    120.71176
+   ],
+   "metres": 90,
+   "dataset": "83881"
+  },
+  {
+   "address": "太平區中彰快速道路27.5K(往大里方向)",
+   "Longitude": "120.70988",
+   "Latitude": "24.136902",
+   "at": [
+    24.13369,
+    120.73392
+   ],
+   "metres": 2468,
+   "dataset": "83881"
+  },
+  {
+   "address": "太平區中彰快速道路25.9K(往潭子方向)",
+   "Longitude": "120.71485",
+   "Latitude": "24.149885",
+   "at": [
+    24.14788,
+    120.71965
+   ],
+   "metres": 536,
+   "dataset": "83881"
+  },
+  {
+   "address": "長龍路四段25巷",
+   "Longitude": "120.78538",
+   "Latitude": "24.107172",
+   "at": [
+    24.10813,
+    120.78156
+   ],
+   "metres": 402,
+   "dataset": "83881"
+  },
+  {
+   "address": "長龍路四段35.5K",
+   "Longitude": "120.80873",
+   "Latitude": "24.09579",
+   "at": [
+    24.09572,
+    120.80812
+   ],
+   "metres": 62,
+   "dataset": "83881"
+  },
+  {
+   "address": "石岡區豐勢路與廣華街口",
+   "Longitude": "120.78272",
+   "Latitude": "24.275433",
+   "at": [
+    24.27465,
+    120.78332
+   ],
+   "metres": 106,
+   "dataset": "83881"
+  },
+  {
+   "address": "土庫鎮158縣道18k處",
+   "Longitude": "120.35221",
+   "Latitude": "23.701073",
+   "at": [
+    23.701317,
+    120.353135
+   ],
+   "metres": 98,
+   "dataset": "178358"
+  },
+  {
+   "address": "元長鄉160縣道20k+947m處(子茂段)",
+   "Longitude": "120.337105",
+   "Latitude": "23.658632",
+   "at": [
+    23.658913,
+    120.335692
+   ],
+   "metres": 147,
+   "dataset": "178358"
+  },
+  {
+   "address": "麥寮鄉台17線公路與工業路口",
+   "Longitude": "120.271",
+   "Latitude": "23.788769",
+   "at": [
+    23.796311,
+    120.278653
+   ],
+   "metres": 1143,
+   "dataset": "178358"
+  },
+  {
+   "address": "東勢鄉153縣道與158甲縣道路口",
+   "Longitude": "120.25655",
+   "Latitude": "23.721605",
+   "at": [
+    23.720883,
+    120.25662
+   ],
+   "metres": 80,
+   "dataset": "178358"
+  },
+  {
+   "address": "旗山區中華路與延平一路口",
+   "Longitude": "120.483376",
+   "Latitude": "22.892141",
+   "at": [
+    22.88167,
+    120.4847189
+   ],
+   "metres": 1168,
+   "dataset": "176549"
+  },
+  {
+   "address": "國泰路二段與南京路口",
+   "Longitude": "120.346664",
+   "Latitude": "22.620205",
+   "at": [
+    22.622242,
+    120.344934
+   ],
+   "metres": 287,
+   "dataset": "176549"
+  },
+  {
+   "address": "鳳頂路與過埤路口",
+   "Longitude": "120.35902",
+   "Latitude": "22.593834",
+   "at": [
+    22.590568,
+    120.358733
+   ],
+   "metres": 363,
+   "dataset": "176549"
+  },
+  {
+   "address": "白樹路175號對面",
+   "Longitude": "120.301926",
+   "Latitude": "22.757471",
+   "at": [
+    22.757953,
+    120.302545
+   ],
+   "metres": 83,
+   "dataset": "176549"
+  },
+  {
+   "address": "鳳澄路7之32號前",
+   "Longitude": "120.36395",
+   "Latitude": "22.758595",
+   "at": [
+    22.756254,
+    120.363547
+   ],
+   "metres": 263,
+   "dataset": "176549"
+  },
+  {
+   "address": "台2線133k+769ｍ港口段南下",
+   "Longitude": "121.83554",
+   "Latitude": "24.871765",
+   "at": [
+    24.828067,
+    121.835544
+   ],
+   "metres": 4840,
+   "dataset": "128438"
+  },
+  {
+   "address": "宜16線9ｋ+500ｍ美福段東向",
+   "Longitude": "121.80265",
+   "Latitude": "24.719269",
+   "at": [
+    24.71887,
+    121.80213
+   ],
+   "metres": 69,
+   "dataset": "128438"
+  },
+  {
+   "address": "縣道203線與東衛岔路口(兼闖紅燈)",
+   "Longitude": "119.59909",
+   "Latitude": "23.569069",
+   "at": [
+    23.568989,
+    119.598471
+   ],
+   "metres": 64,
+   "dataset": "156415"
+  },
+  {
+   "address": "縣道204線與新店路岔路口(兼闖紅燈)",
+   "Longitude": "119.58779",
+   "Latitude": "23.564676",
+   "at": [
+    23.564965,
+    119.587255
+   ],
+   "metres": 63,
+   "dataset": "156415"
+  },
+  {
+   "address": "縣道203線通梁段20.77K",
+   "Longitude": "119.555",
+   "Latitude": "23.658247",
+   "at": [
+    23.555,
+    119.65828
+   ],
+   "metres": 15551,
+   "dataset": "156415"
+  }
+ ],
+ "delisted": [
+  {
+   "address": "中正路1段與大同路口（往復興路）",
+   "Longitude": "121.37187",
+   "Latitude": "24.92668"
+  },
+  {
+   "address": "中正路3段262號前（雙向）",
+   "Longitude": "121.3376",
+   "Latitude": "24.897879"
+  },
+  {
+   "address": "大埔路台7乙線7.37公里處（往桃園）",
+   "Longitude": "121.36074",
+   "Latitude": "24.860182"
+  },
+  {
+   "address": "大義路與學林路口（雙向）",
+   "Longitude": "121.37678",
+   "Latitude": "24.948078"
+  },
+  {
+   "address": "添福路107之15號旁（往插角）",
+   "Longitude": "121.373344",
+   "Latitude": "24.90294"
+  },
+  {
+   "address": "溪東路（市道110號30K+500M往三峽）",
+   "Longitude": "121.407265",
+   "Latitude": "24.932316"
+  },
+  {
+   "address": "中山高架橋上（往新莊）",
+   "Longitude": "121.48877",
+   "Latitude": "25.059223"
+  },
+  {
+   "address": "新北環河快速道路3.2公里處（往中和）",
+   "Longitude": "121.49154",
+   "Latitude": "25.05026"
+  },
+  {
+   "address": "新北環河快速道路新北大橋旁（往中和）",
+   "Longitude": "121.48569",
+   "Latitude": "25.047054"
+  },
+  {
+   "address": "水漾路1段300號前（雙向）",
+   "Longitude": "121.48048",
+   "Latitude": "25.059704"
+  },
+  {
+   "address": "環河北路3段166號前（往三重或蘆洲）",
+   "Longitude": "121.494255",
+   "Latitude": "25.088356"
+  },
+  {
+   "address": "環河南路17號前（雙向）",
+   "Longitude": "121.50368",
+   "Latitude": "25.06275"
+  },
+  {
+   "address": "重新堤外道8.9公里處（往新莊）",
+   "Longitude": "121.46705",
+   "Latitude": "25.040998"
+  },
+  {
+   "address": "台64線快速公路23公里（往西）",
+   "Longitude": "121.48208",
+   "Latitude": "25.009008"
+  },
+  {
+   "address": "台64線快速公路9.5公里（往西）",
+   "Longitude": "121.45219",
+   "Latitude": "25.099508"
+  },
+  {
+   "address": "新五路2段347號前（往新莊或往五股）",
+   "Longitude": "121.44341",
+   "Latitude": "25.086546"
+  },
+  {
+   "address": "中山路3段與下罟子漁港路口（往八里）",
+   "Longitude": "121.38151",
+   "Latitude": "25.14027"
+  },
+  {
+   "address": "中華路1段與中山路口（往臺北）",
+   "Longitude": "121.42318",
+   "Latitude": "25.15862"
+  },
+  {
+   "address": "中華路2段165巷（往龍米路3段）",
+   "Longitude": "121.40706",
+   "Latitude": "25.15087"
+  },
+  {
+   "address": "中華路3段236號長坑國小前（往八里）",
+   "Longitude": "121.39088",
+   "Latitude": "25.12536"
+  },
+  {
+   "address": "龍米路2段與渡船頭街口（往中山路）",
+   "Longitude": "121.43468",
+   "Latitude": "25.158133"
+  },
+  {
+   "address": "龍米路3段48-51號（往中山路）",
+   "Longitude": "121.42531",
+   "Latitude": "25.15932"
+  },
+  {
+   "address": "中央路3段與中興路口（往三峽）",
+   "Longitude": "121.42565",
+   "Latitude": "24.962936"
+  },
+  {
+   "address": "中央路3段與大安路（往土城交流道）",
+   "Longitude": "121.43192",
+   "Latitude": "24.965427"
+  },
+  {
+   "address": "台65線快速公路10.4公里（往土城）",
+   "Longitude": "121.438095",
+   "Latitude": "24.980164"
+  },
+  {
+   "address": "台65線快速公路10.4公里（往板橋）",
+   "Longitude": "121.438286",
+   "Latitude": "24.980099"
+  },
+  {
+   "address": "金城路1段62號（雙向）",
+   "Longitude": "121.44263",
+   "Latitude": "24.971012"
+  },
+  {
+   "address": "台9線38.4公里（往坪林）",
+   "Longitude": "121.70954",
+   "Latitude": "24.932625"
+  },
+  {
+   "address": "台9線42.2公里（往宜蘭或坪林）",
+   "Longitude": "121.716805",
+   "Latitude": "24.910906"
+  },
+  {
+   "address": "中興路2段39號前（往碧潭或景美）",
+   "Longitude": "121.54622",
+   "Latitude": "24.96975"
+  },
+  {
+   "address": "北宜路1段105巷口（往新店）",
+   "Longitude": "121.53945",
+   "Latitude": "24.95511"
+  },
+  {
+   "address": "北宜路1段246號前（往坪林）",
+   "Longitude": "121.544846",
+   "Latitude": "24.95302"
+  },
+  {
+   "address": "北宜路2段348號對面（往新店）",
+   "Longitude": "121.56291",
+   "Latitude": "24.953762"
+  },
+  {
+   "address": "北新路3段與順安街口（往新店）",
+   "Longitude": "121.54082",
+   "Latitude": "24.984812"
+  },
+  {
+   "address": "台9甲線新烏路2段與屈尺路（往烏來）",
+   "Longitude": "121.54944",
+   "Latitude": "24.922884"
+  },
+  {
+   "address": "溪園路375號前（往環河路或中安大橋方向）",
+   "Longitude": "121.52311",
+   "Latitude": "24.98002"
+  },
+  {
+   "address": "中正路879號（雙向）",
+   "Longitude": "121.41754",
+   "Latitude": "25.025896"
+  },
+  {
+   "address": "中正路與思源路口（往桃園）",
+   "Longitude": "121.4609",
+   "Latitude": "25.03921"
+  },
+  {
+   "address": "中環路2段台65線高架下（新泰路401巷29號對面）",
+   "Longitude": "121.44227",
+   "Latitude": "25.043478"
+  },
+  {
+   "address": "重新堤外道9.06公里處（往三重）",
+   "Longitude": "121.46555",
+   "Latitude": "25.040173"
+  },
+  {
+   "address": "台64線快速公路20.24公里（往東）",
+   "Longitude": "121.46512",
+   "Latitude": "25.02822"
+  },
+  {
+   "address": "台65線快速公路7公里（往新莊）",
+   "Longitude": "121.48416",
+   "Latitude": "25.025955"
+  },
+  {
+   "address": "新北環河快速道路7公里處（往三重）",
+   "Longitude": "121.451836",
+   "Latitude": "25.00651"
+  },
+  {
+   "address": "溪城路與金門街369巷口（往樹林）",
+   "Longitude": "121.428314",
+   "Latitude": "24.981302"
+  },
+  {
+   "address": "環河西路4段002597號燈桿旁（往三重）",
+   "Longitude": "121.48293",
+   "Latitude": "25.0294"
+  },
+  {
+   "address": "環河西路4段與華江六路口（往土城或三重）",
+   "Longitude": "121.47103",
+   "Latitude": "25.036417"
+  },
+  {
+   "address": "環河西路5段00640燈桿（往板橋或土城）",
+   "Longitude": "121.4514",
+   "Latitude": "25.025661"
+  },
+  {
+   "address": "環河西路5段「歡仔園防汛陸橋」前（往土城）",
+   "Longitude": "121.44137",
+   "Latitude": "25.005367"
+  },
+  {
+   "address": "華江橋下坡處（往板橋）",
+   "Longitude": "121.478935",
+   "Latitude": "25.035913"
+  },
+  {
+   "address": "中山路562號（往文化三路2段方向）",
+   "Longitude": "121.37815",
+   "Latitude": "25.083605"
+  },
+  {
+   "address": "仁愛路1段691號前與竹林路口（往林口）",
+   "Longitude": "121.38603",
+   "Latitude": "25.076376"
+  },
+  {
+   "address": "文化二路與仁愛二路口（往八里）",
+   "Longitude": "121.37033",
+   "Latitude": "25.07316"
+  },
+  {
+   "address": "文化北路1段390號（雙向）",
+   "Longitude": "121.363235",
+   "Latitude": "25.075266"
+  },
+  {
+   "address": "三興路61號前（往樹林）",
+   "Longitude": "121.39537",
+   "Latitude": "25.014334"
+  },
+  {
+   "address": "中山路高架橋頭（往樹林）",
+   "Longitude": "121.38427",
+   "Latitude": "24.967121"
+  },
+  {
+   "address": "八德街與堤外道路（往鶯歌方向）",
+   "Longitude": "121.39196",
+   "Latitude": "24.968607"
+  },
+  {
+   "address": "大安路537巷口（往新莊）",
+   "Longitude": "121.4128",
+   "Latitude": "24.984459"
+  },
+  {
+   "address": "樹林陸橋樹林端（板橋往樹林方向）",
+   "Longitude": "121.426765",
+   "Latitude": "24.999968"
+  },
+  {
+   "address": "新北環河高架保生路匝道處（往中和）",
+   "Longitude": "121.50474",
+   "Latitude": "25.013285"
+  },
+  {
+   "address": "公園路同榮國民小學附幼側門（往明志路）",
+   "Longitude": "121.42733",
+   "Latitude": "25.055"
+  },
+  {
+   "address": "中正東路與八勢路口（往淡水）",
+   "Longitude": "121.45938",
+   "Latitude": "25.153019"
+  },
+  {
+   "address": "台2線8.1公里與埤島里（往臺北）",
+   "Longitude": "121.44629",
+   "Latitude": "25.193409"
+  },
+  {
+   "address": "台2線與正德國中賢孝校區前（往臺北）",
+   "Longitude": "121.4519",
+   "Latitude": "25.224241"
+  },
+  {
+   "address": "台2線與紅樹林捷運站前（往臺北）",
+   "Longitude": "121.459366",
+   "Latitude": "25.154762"
+  },
+  {
+   "address": "文化路與中正路口（往漁人碼頭）",
+   "Longitude": "121.43577",
+   "Latitude": "25.173384"
+  },
+  {
+   "address": "106乙線0.5公里（往深坑）",
+   "Longitude": "121.60344",
+   "Latitude": "24.999569"
+  },
+  {
+   "address": "文山路1段與北深路1段229巷口（往臺北方向）",
+   "Longitude": "121.63132",
+   "Latitude": "25.006111"
+  },
+  {
+   "address": "文山路1段與旺躭路45巷口（往石碇方向）",
+   "Longitude": "121.62762",
+   "Latitude": "25.002403"
+  },
+  {
+   "address": "文山路2段30巷口（往臺北）",
+   "Longitude": "121.61671",
+   "Latitude": "24.99896"
+  },
+  {
+   "address": "深南路與風格街口（往南港或深坑方向）",
+   "Longitude": "121.62563",
+   "Latitude": "25.016525"
+  },
+  {
+   "address": "楓仔瀨路瑞楓陸橋前台2丁線5.95k（往基隆方向）",
+   "Longitude": "121.77507",
+   "Latitude": "25.10357"
+  },
+  {
+   "address": "106乙線碇坪路2段與華梵路口（往石碇）",
+   "Longitude": "121.68707",
+   "Latitude": "24.971546"
+  },
+  {
+   "address": "中正三路193巷口（往大溪）",
+   "Longitude": "121.33557",
+   "Latitude": "24.939499"
+  },
+  {
+   "address": "中正二路204463號燈桿旁（往鶯歌）",
+   "Longitude": "121.34403",
+   "Latitude": "24.949121"
+  },
+  {
+   "address": "西湖街191號前（往樹林）",
+   "Longitude": "121.33839",
+   "Latitude": "24.963926"
+  }
+ ],
+ "delisted_note": "警政署名單還有，但新北市警察局 2026-12-04 修訂的公告已經沒有這一支"
+}

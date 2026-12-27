@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v3.5.4** (`main`) · **58 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v4.2.5** (`main`) · **61 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -24,11 +24,12 @@
 
 | Patch | Details |
 |---|---|
-| **Add Extra languages** | Adds selected UI languages and translates known server labels without changing track or user names.<br><sub>Options: Tiếng Việt, Русский</sub> |
-| **Advanced audio settings** | Adds a studio audio panel to track menus with a 10-band EQ, real-time logarithmic FFT spectrum, preset carousel, independent Speed &amp; Pitch, stereo/reverb DSP, overlapping crossfade, loudness normalization, resampling, enhancement chain, and A/B comparison. |
+| **Add Extra languages** | Adds selected UI languages and translates known server labels without changing track or user names.<br><sub>Options: Tiếng Việt, 日本語, Русский</sub> |
+| **Advanced audio settings** | Adds a studio audio panel to track menus with a 10-band EQ, real-time logarithmic FFT spectrum, preset carousel, independent Speed &amp; Pitch, stereo/reverb DSP, overlapping crossfade, A-B loop with waveform handles, loudness normalization, enhancement chain, and A/B comparison. |
 | **Disable analytics** | Stops SoundCloud's TrackingHandler from storing and dispatching analytics events. Other tracking SDKs and online services remain active. |
 | **Disable consent popup** | Uses SoundCloud's no-op consent controller to skip the OneTrust popup. Does not grant consent or disable tracking; select Disable analytics separately. |
-| **Download tracks from anywhere** | Adds offline controls to artist and profile lists and opens public track links in Lucida via Download file. |
+| **Download tracks from anywhere** | Adds offline controls and a native Download file dialog for Original, WAV, FLAC and MP3 without playback effects. |
+| **Dynamic cover theme** | Dynamically themes SoundCloud's Compose design system, tab headers, tablet RailTabBar, track menus, dividers, scrims, and window-space gradients smoothly from the playing track's cover art. |
 | **Enable SoundCloud Go** | Enables the client-side Go/Go+ plan flags, offline synchronization and ad-free playback. Server-side entitlements such as HQ audio may still be enforced. |
 | **Glass player widget** | Redesigns SoundCloud's home screen player widget with dark glassmorphism, rounded artwork, minimalist controls, and adaptive colors extracted from the current track cover. |
 | **Hide Cast icon** | Hide SoundCloud Cast menu and player controls |
@@ -40,13 +41,14 @@
 | **Hide settings items** | Choose which rows to hide in SoundCloud Settings from Patch Menu. |
 | **Home in Android Auto** | Fills the car Home tab with regular cover tiles from the phone's Home, using the app's existing account. Tracks, mixes and artists play; playlists and albums open. Publishes the real playback queue for Up next, with queue item selection. Falls back to SoundCloud's original car Home if the phone Home cannot load. |
 | **Home title** | Set a custom Home toolbar title in Patch Menu or use the localized default. |
-| **Liquid glass tab bar** | Replaces SoundCloud's bottom navigation bar and mini-player with a full-width Liquid Glass bar featuring real-time backdrop blur, refraction and RGB dispersion. |
+| **Liquid glass tab bar** | Replaces SoundCloud's bottom navigation bar and mini-player with a full-width Liquid Glass bar featuring real-time backdrop blur, refraction, RGB dispersion, swipe-down Play Next and long-press track menu. |
 | **Patch Menu** | Adds a separate group at the top of Settings for configuring installed SoundCloud patches. |
-| **Realtime miniplayer audio visualizer** | Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm. |
+| **Realtime miniplayer audio visualizer** | Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm. Works standalone on the stock mini-player and integrated with Liquid glass tab bar. |
 | **Reduce UI lag** | Reduces player and Feed transition work, skips decorative Feed backgrounds and removes the Send to strip and Share heading from track and playlist menus. |
 | **Remove ads and upsells** | Stops SoundCloud from requesting audio/display ads and hides Go upsell prompts. Does not change the account's plan, features or entitlements. |
 | **Sleep timer in track menu** | Adds a customizable sleep timer to SoundCloud with a circular time selector, fade-out timer, saved presets, and one-tap controls to start, stop, or extend playback time. |
-| **Smooth Waveform** | Fixes 2 FPS waveform stuttering during playback by keeping 60 FPS ProgressAnimator active across power-saving/animation scales and increasing ExoPlayer progress polling from 500ms to 100ms. |
+| **Smooth Waveform** | Fixes 2 FPS waveform stuttering (60 FPS ProgressAnimator + 100ms polling), stops landscape waveform jumping between 0:00 and playhead during sheet expand/collapse, and promotes the sliding player to a GPU layer with layout/status-bar deduplication. |
+| **Swipe down to hide miniplayer** | Swipe down to dismiss the miniplayer and stop playback. The miniplayer returns when playback starts again. |
 | **Synced Lyrics Overlay** | Swipe up on the player to open interactive synced lyrics (LRCLIB + Lyrically) with cover blur, waveform animation, Google romanization, 0.1s sync offset, slowed/speed-up sync, and built-in LRC editor. |
 | **Theme** | Choose a dark surface color in Patch Menu, including AMOLED black or a custom hex color. |
 
@@ -66,6 +68,7 @@
 | **Disable Tuya analytics** | Turns off analytics and tracking. |
 | **GmsCore support** | Makes "Sign in with Google" work by signing in through microG RE (GmsCore) instead of Google Play services. Needs microG RE installed and signed in to a Google account. |
 | **Hide AI ask bar** | Removes the "How can I help?" Tuya AI bar above the navigation bar and at the bottom of device panels. |
+| **Hide AI reminders** | Filters Weekly Task Reminder and promotional notifications about Tuya AI. |
 | **Hide Explore tab** | Removes the Explore tab from the navigation bar. |
 | **Hide My Orders** | Removes the "My Orders" row from the Me tab. |
 | **Hide Nearby Devices popup** | Removes the "Access to Nearby Devices" popup that comes up when you open a device, and opens the panel without asking for the permission. It stays off until its switch in Settings is turned on. |

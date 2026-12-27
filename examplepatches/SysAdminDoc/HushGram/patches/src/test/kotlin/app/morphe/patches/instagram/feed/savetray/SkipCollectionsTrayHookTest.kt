@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.savetray
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -71,7 +71,7 @@ class SkipCollectionsTrayHookTest {
     @Test
     fun aBuildWithoutTheCheckFailsThePatch() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(emptyList()).findTrayCheck()
+            PatchContexts.of(emptyList()).let { _ -> findTrayCheck() }
         }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("expected exactly one $TRAY_CHECK"))
     }
@@ -82,7 +82,7 @@ class SkipCollectionsTrayHookTest {
             classDef(CHECK_OWNER, trayMethod(CHECK_OWNER, "A04")),
             classDef(HELPER_OWNER, trayMethod(HELPER_OWNER, "A00", static = true)),
         ))
-        val found = context.findTrayCheck()
+        val found = findTrayCheck()
         assertEquals("$CHECK_OWNER->A04", "${found.definingClass}->${found.name}")
     }
 
@@ -92,7 +92,7 @@ class SkipCollectionsTrayHookTest {
             classDef(CHECK_OWNER, trayMethod(CHECK_OWNER, "A04")),
             classDef(HELPER_OWNER, trayMethod(HELPER_OWNER, "A00")),
         ))
-        val message = assertThrows(PatchException::class.java) { context.findTrayCheck() }.message.orEmpty()
+        val message = assertThrows(PatchException::class.java) { findTrayCheck() }.message.orEmpty()
         assertTrue(message, "$CHECK_OWNER->A04" in message && "$HELPER_OWNER->A00" in message)
     }
 
@@ -141,7 +141,7 @@ class SkipCollectionsTrayHookTest {
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 
@@ -153,7 +153,7 @@ class SkipCollectionsTrayHookTest {
         val holders = FixtureDex.classesLoading(bundle, TRAY_COUNT).distinctBy { it.type }
         val patch = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
         val found = try {
-            patch.findTrayCheck()
+            findTrayCheck()
         } catch (refusal: PatchException) {
             throw AssertionError("$label: ${refusal.message}", refusal)
         }

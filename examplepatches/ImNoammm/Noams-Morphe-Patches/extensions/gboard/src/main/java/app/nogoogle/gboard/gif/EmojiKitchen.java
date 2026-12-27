@@ -2,6 +2,7 @@ package app.nogoogle.gboard.gif;
 
 import android.content.Context;
 import android.net.Uri;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -9,7 +10,10 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -23,13 +27,15 @@ import app.nogoogle.gboard.NoGoogleSettings;
 /**
  * Emoji Kitchen: the row above Gboard's emojis with stickers that mix the ones typed last. Gboard asks Tenor for
  * them; here a list inside the keyboard (made by gboard/emojikitchen/make.py, which describes it) says which
- * emojis mix, and only the pictures come from Google, through the network helper app.
+ * emojis mix, and only the pictures come from Google, through the network helper app. The page behind the row's
+ * button, for picking two emojis or searching, works with a list of Google's that it downloads the same way.
  */
 @SuppressWarnings("unused")
 public final class EmojiKitchen {
     static final String ID = "kitchen";
     private static final String LIST = "nogoogle/emoji-kitchen.bin";
     private static final String PICTURES = "https://www.gstatic.com/android/keyboard/emojikitchen/";
+    private static final String PAGE_LIST = "https://www.gstatic.com/android/keyboard/modelpack/emoji_kitchen/"; // 4 MB
     private static final int SIZE = 534; // of every picture
     private static final int COUNT = 8; // stickers for a single emoji
     /** What a single emoji is shown mixed with: the ones Gboard starts Emoji Kitchen with. */
@@ -69,21 +75,61 @@ public final class EmojiKitchen {
         return !NoGoogleSettings.bool(NoGoogleSettings.EMOJI_KITCHEN);
     }
 
+    /**
+     * Patched into the start of the downloader that gets the page's list, among other things.
+     * @return its future, or null for what Gboard has to get itself
+     */
+    public static Object download(Object downloader, Object request) {
+        try {
+            String url = null;
+            for (Field f : request.getClass().getDeclaredFields()) {
+                if (f.getType() != String.class) continue;
+                f.setAccessible(true);
+                url = (String) f.get(request);
+            }
+            if (url == null || !url.startsWith(PAGE_LIST)) return null;
+            Context c = NoGoogleSettings.context();
+            // android://<package>/files/<where in the app's files>
+            Path to = c.getFilesDir().toPath().resolve(GifBridge.uriOf(request).getPath().substring("/files/".length()));
+            String from = url;
+            return GifBridge.later(downloader, request, () -> {
+                if (off() || HelperApk.state(c) != HelperApk.READY || HelperApk.older(c, 5)) throw new IOException("not now");
+                GifBridge.Result list = GifBridge.fetch(from);
+                if (!list.ok()) throw new IOException("HTTP " + list.code);
+                Files.createDirectories(to.getParent());
+                Files.write(to, list.body);
+                return null;
+            });
+        } catch (Exception e) {
+            Log.w("NoGoogleGif", "Emoji Kitchen's list not downloaded", e);
+            return null;
+        }
+    }
+
     /** This Tenor request is for Emoji Kitchen stickers. */
     static boolean asked(Uri tenor) {
         String collection = tenor.getQueryParameter("collection");
         return collection != null && collection.startsWith("emoji_kitchen");
     }
 
-    /** The mix of "a_b", mixes of a single emoji, or for "curated_ek" some to start with: Gboard shows a few of them. */
-    static GifBridge.Result answer(Uri tenor) throws Exception {
+    /** This is a sticker's picture: Gboard asks for them itself once it has the page's list. */
+    static boolean picture(String url) {
+        return url.startsWith(PICTURES);
+    }
+
+    /** The helper app is there to get the pictures; a note on the keyboard says so if it isn't. */
+    static boolean ready() {
         Context c = NoGoogleSettings.context();
         int helper = HelperApk.state(c);
-        if (helper != HelperApk.READY || HelperApk.outdated(c)) {
-            GifBridge.notice(helper == HelperApk.READY ? "Emoji Kitchen needs a newer network helper app"
-                    : "Emoji Kitchen needs the network helper app", ModMenuActivity.SECTION_GIF);
-            return new GifBridge.Result(503, null);
-        }
+        if (helper == HelperApk.READY && !HelperApk.older(c, 4)) return true;
+        GifBridge.notice(helper == HelperApk.READY ? "Emoji Kitchen needs a newer network helper app"
+                : "Emoji Kitchen needs the network helper app", ModMenuActivity.SECTION_GIF);
+        return false;
+    }
+
+    /** The mix of "a_b", mixes of a single emoji, or for "curated_ek" some to start with: Gboard shows a few of them. */
+    static GifBridge.Result answer(Uri tenor) throws Exception {
+        if (!ready()) return new GifBridge.Result(503, null);
         String q = String.valueOf(tenor.getQueryParameter("q"));
         String[] emojis = q.split("_");
         EmojiKitchen list = list();

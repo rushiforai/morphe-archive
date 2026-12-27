@@ -56,7 +56,7 @@ internal fun commentGif(classes: Map<String, ClassDef>): CommentGifPlan {
 internal fun commentGifOrNull(classes: Map<String, ClassDef>): CommentGifPlan? = try {
     commentGif(classes)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in for photos, and a comment's GIF gets no Save.")
+    patchLog.info("${unknown.message}. Save comment photo goes in for photos, and a comment's GIF gets no Save.")
     null
 }
 
@@ -73,7 +73,7 @@ internal const val GIF_NAME_STATUS = "commentGifName"
 internal fun commentGifNameOrNull(classes: Map<String, ClassDef>): MethodReference? = try {
     gifGetters(classes, GIPHY, "title" to STRING).single()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in without the name of a comment's GIF.")
+    patchLog.info("${unknown.message}. Save comment photo goes in without the name of a comment's GIF.")
     null
 }
 
@@ -83,7 +83,7 @@ internal fun commentGifNameOrNull(classes: Map<String, ClassDef>): MethodReferen
  * the hash of the key, and the parsed class's getter of the same name returns a field of its own
  * and nothing else, a different field for each key.
  */
-private fun gifGetters(classes: Map<String, ClassDef>, model: String, vararg keys: Pair<String, String>): List<MethodReference> {
+internal fun gifGetters(classes: Map<String, ClassDef>, model: String, vararg keys: Pair<String, String>): List<MethodReference> {
     val type = classes[model] ?: refuse("missing native class $model")
     if (!AccessFlags.INTERFACE.isSet(type.accessFlags)) refuse("$model is no longer an interface")
     requirePublic(type)

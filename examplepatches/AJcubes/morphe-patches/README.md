@@ -19,7 +19,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.40.0](https://github.com/AJcubes/morphe-patches/releases/tag/v1.40.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;10 patches total
+> **[v2.0.0](https://github.com/AJcubes/morphe-patches/releases/tag/v2.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;10 patches total
 <details open>
 <summary>📦 Cricbuzz&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -46,7 +46,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Inject Location Presets](#inject-location-presets) | Adds preset lat/lng/radius locations into saved location lists for repatch-based setup. | • Location presets |
+| [Inject Location Presets](#inject-location-presets) | Adds preset lat/lng/radius locations into saved location lists for repatch-based setup  (always up to date with latest version!) | • Location presets |
 | [Unlock Premium](#unlock-premium) | Dynamically injects a return-early bypass into the main license gate and enables debugging (always up to date with latest version!) |  |
 
 </details>
@@ -64,7 +64,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Unlock Pro](#unlock-pro) | Unlocks Pro and Smart Launcher Pro status flags and closes the paywall activity. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks Pro and Smart Launcher Pro status flags and closes the paywall activity (always up to date with latest version!) |  |
 
 </details>
 

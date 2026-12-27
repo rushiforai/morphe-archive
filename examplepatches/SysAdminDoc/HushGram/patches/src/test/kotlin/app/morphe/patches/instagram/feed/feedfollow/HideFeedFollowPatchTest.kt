@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.feedfollow
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -226,7 +226,7 @@ class HideFeedFollowPatchTest {
             val context = PatchContexts.of(helperMadeSubscribe(spoiled) + ExtensionDex.classDef(FEED_BUTTON))
             fun bind() = context.mutableClassDefBy(HELPER_HEADER).methods.single { it.name == "bind" }.code()
             val stock = bind()
-            val found = runCatching { context.findFeedSubscribe() }
+            val found = runCatching { PatchContexts.on(context) { findFeedSubscribe() } }
             if (spoiled) {
                 assertEquals("a boolean read off something else", "Hide Follow on feed posts: expected one native eligibility branch omitting only Subscribe",
                     found.exceptionOrNull()?.message)
@@ -235,7 +235,7 @@ class HideFeedFollowPatchTest {
             }
             val site = found.getOrThrow() ?: error("no site")
             assertEquals("the part's boolean", "$HELPER_PART->eligible:Z", site.field)
-            context.hideFeedSubscribe(site)
+            PatchContexts.on(context) { hideFeedSubscribe(site) }
             val code = bind()
             val branch = stock.indexOfFirst { it.opcode == Opcode.IF_EQZ }
             assertEquals("filtered before its branch", "$FEED_BUTTON->showSubscribe(I)Z", code[branch].referenceText())
@@ -252,7 +252,7 @@ class HideFeedFollowPatchTest {
         fun method(owner: String, name: String, parameters: List<String>, result: String, registers: Int, flags: Int, body: String) =
             MutableMethod(ImmutableMethod(owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, result, flags,
                 null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body.trimIndent())
+                addInstructions(0, body.trimIndent())
             }.let(ImmutableMethod::of)
         fun clazz(type: String, methods: List<Method>, fields: List<ImmutableField> = emptyList()) =
             ImmutableClassDef(type, public, "Ljava/lang/Object;", emptyList(), null, null, fields, methods)

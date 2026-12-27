@@ -10,6 +10,7 @@
 package app.morphe.patches.youtube.layout.player.icons
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
@@ -29,7 +30,9 @@ import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
+import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.misc.playercontrols.addPlayerTopButton
 import app.morphe.patches.youtube.misc.playservice.is_20_49_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
 import app.morphe.patches.youtube.misc.settings.PreferenceScreen
@@ -215,6 +218,20 @@ internal fun copyPlayerIconStyles(resourceDirectory: String, vararg baseNames: S
     baseNames.forEach { styledPlayerIcons[it] = resourceDirectory }
 }
 
+/**
+ * @param hasCustomIcons If the list also has the style of the icons that were added when patching.
+ */
+internal fun iconStylePreference(key: String, hasCustomIcons: Boolean): ListPreference {
+    val entriesPrefix = if (hasCustomIcons) "${key}_custom" else key
+
+    return ListPreference(
+        key = key,
+        tag = "app.morphe.extension.youtube.settings.preference.PlayerIconStyleListPreference",
+        entriesKey = "${entriesPrefix}_entries",
+        entryValuesKey = "${entriesPrefix}_entry_values"
+    )
+}
+
 internal fun customIconsOptionDescription(example: String) = """
     Zip file with icons to use as the 'Custom' icon style.
 
@@ -230,11 +247,13 @@ internal fun customIconsOptionDescription(example: String) = """
  * @param styleIcon Base name of the style icons.
  * @param originalIcon The app icon under its new name, which the default style shows.
  * @param shortsSize Size in dp of a Shorts icon, or null for a player icon.
+ * @param likedHeart If this is the liked heart of the Shorts player, which can be filled with a picked photo.
  */
 internal class AppIconWrapper(
     val styleIcon: String,
     val originalIcon: String,
     val shortsSize: Int? = null,
+    val likedHeart: Boolean = false,
 ) {
     /**
      * @param disabled Draws the icon faded, for the disabled item of an app selector.
@@ -246,6 +265,7 @@ internal class AppIconWrapper(
         put("originalIcon", originalIcon)
         shortsSize?.let { put("shortsSize", it.toString()) }
         if (disabled) put("disabled", "true")
+        if (likedHeart) put("likedHeart", "true")
         appIcon?.let { put("android:drawable", it) }
     }
 
@@ -365,6 +385,9 @@ private const val MDX_ENTRY_POINT_BUTTON_CLASS =
 private const val EXTENSION_PLAYER_BUTTON_ICONS =
     "Lapp/morphe/extension/youtube/videoplayer/PlayerButtonIcons;"
 
+private const val EXTENSION_PLAYER_ICON_TINT =
+    "Lapp/morphe/extension/youtube/videoplayer/PlayerIconTint;"
+
 // The extension takes an ImageView, so only calls on these classes can be redirected to it.
 private val imageViewClasses = listOf(
     "Landroid/widget/ImageView;",
@@ -379,6 +402,7 @@ private val drawableLoaderClasses = listOf(
 /**
  * Routes the icons a class sets by resource id through the extension, which swaps in the style icon.
  * Calls with other icons keep their original behavior.
+ * The white these classes color their icons with is also replaced, if the icons are tinted.
  */
 private fun MutableClass.hookIconsSetFromCode() {
     methods.filter { it.implementation != null }.forEach { method ->
@@ -396,6 +420,21 @@ private fun MutableClass.hookIconsSetFromCode() {
                         index,
                         "invoke-static { ${fiveRegisters(index)} }, " +
                                 "$EXTENSION_PLAYER_BUTTON_ICONS->setImageResource(Landroid/widget/ImageView;I)V"
+                    )
+                }
+
+                findInstructionIndicesReversed(
+                    methodCall(
+                        opcode = Opcode.INVOKE_VIRTUAL,
+                        definingClass = imageViewClass,
+                        name = "setColorFilter",
+                        parameters = listOf("I")
+                    )
+                ).forEach { index ->
+                    replaceInstruction(
+                        index,
+                        "invoke-static { ${fiveRegisters(index)} }, " +
+                                "$EXTENSION_PLAYER_ICON_TINT->setColorFilter(Landroid/widget/ImageView;I)V"
                     )
                 }
             }
@@ -439,7 +478,7 @@ private fun MutableClass.hookIconsSetFromCode() {
 }
 
 /**
- * Applies the style to the app's player buttons that get their icons from code.
+ * Applies the style and the tint to the app's player buttons that get their icons from code.
  */
 private val playerButtonIconStylePatch = patch {
     dependsOn(sharedExtensionPatch, versionCheckPatch)
@@ -449,10 +488,22 @@ private val playerButtonIconStylePatch = patch {
         PlayerOverlayControlsFingerprint.classDef.hookIconsSetFromCode()
         // Older targets do not have this loader.
         if (is_20_49_or_greater) {
-            PlayerControlIconLoaderFingerprint.classDef.hookIconsSetFromCode()
+            PlayerControlIconLoaderFingerprint.let {
+                it.classDef.hookIconsSetFromCode()
+                // The app draws this color into the icon, so the extension does not tint these buttons again.
+                it.method.addInstructions(
+                    0,
+                    """
+                        invoke-static/range { p4 .. p4 }, $EXTENSION_PLAYER_ICON_TINT->getSkipIconColor(I)I
+                        move-result p4
+                    """
+                )
+            }
         }
         PlayerCaptionsButtonFingerprint.classDef.hookIconsSetFromCode()
         mutableClassDefBy(MDX_ENTRY_POINT_BUTTON_CLASS).hookIconsSetFromCode()
+
+        addPlayerTopButton(EXTENSION_PLAYER_ICON_TINT, "initialize")
 
         PlayPauseButtonStateFingerprint.let {
             val imageViewField = it.instructionMatches.first().instruction.getReference<FieldReference>()
@@ -470,11 +521,11 @@ private val playerButtonIconStylePatch = patch {
 
 /**
  * Adds the player icon style picker, shared by the player buttons and the swipe controls,
- * and applies the style to the app's own player buttons.
+ * and applies the style and the tint to the app's own player buttons.
  */
 val playerIconStylePatch = patch(
     name = "Player icon style",
-    description = "Adds an option to change the style of the player button icons.",
+    description = "Adds options to change the style and the color of the player button icons.",
 ) {
     dependsOn(
         sharedExtensionPatch,
@@ -495,19 +546,8 @@ val playerIconStylePatch = patch(
         customPlayerIcons = customIcons?.takeIf { it.isNotBlank() }?.let(::CustomIcons)
 
         PreferenceScreen.PLAYER.addPreferences(
-            if (customPlayerIcons == null) {
-                ListPreference(
-                    key = "morphe_player_icon_style",
-                    tag = "app.morphe.extension.youtube.settings.preference.PlayerIconStyleListPreference"
-                )
-            } else {
-                ListPreference(
-                    key = "morphe_player_icon_style",
-                    tag = "app.morphe.extension.youtube.settings.preference.PlayerIconStyleListPreference",
-                    entriesKey = "morphe_player_icon_style_custom_entries",
-                    entryValuesKey = "morphe_player_icon_style_custom_entry_values"
-                )
-            }
+            iconStylePreference("morphe_player_icon_style", hasCustomIcons = customPlayerIcons != null),
+            SwitchPreference("morphe_tint_player_icons", summary = true)
         )
 
         // The base icons are the Thin style, the app has no thin fullscreen icon of its own.

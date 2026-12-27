@@ -12,11 +12,19 @@ import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
+
+import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.PlayerType;
 
 @SuppressWarnings("unused")
@@ -26,6 +34,21 @@ public final class FixPagePaddingPatch {
      * The panel container shown above the page instead of on the watch page.
      */
     private static final int APP_ENGAGEMENT_PANEL_ID = ResourceUtils.getIdIdentifier("app_engagement_panel");
+
+    /**
+     * The query text field of the search results toolbar.
+     */
+    private static final int SEARCH_QUERY_ID = ResourceUtils.getIdIdentifier("search_query");
+
+    /**
+     * Feed list scrolls deferred until the window of the list is visible. Accessed on the main thread only.
+     */
+    private static final Map<View, DeferredFeedScroll> deferredFeedScrolls = new WeakHashMap<>();
+
+    /**
+     * Lists of the pages laid out behind the navigation bar. Accessed on the main thread only.
+     */
+    private static final Set<View> pageLists = Collections.newSetFromMap(new WeakHashMap<>());
 
     private static volatile boolean keyboardMarginRemoved;
 
@@ -52,15 +75,18 @@ public final class FixPagePaddingPatch {
      * The original margin is also kept while the page hides the navigation bar, such as a conversation
      * of the direct messages, as there is no navigation bar to keep behind the keyboard, and the text
      * fields at the bottom of such a page rely on the margin to stay above the keyboard.
-     * Except for the text fields of a panel shown above the page, as above.
+     * Except for the search page (input or results), which also hides the navigation bar but has
+     * no bottom text field, and must keep the full height so its closing animation is not clipped
+     * at the keyboard height.
+     * And except for the text fields of a panel shown above the page, as above.
      *
      * @param original The keyboard height the app computed for the margin.
      * @return 0 to keep the layout at the bottom, or the keyboard height if the watch page,
-     *         a page without the navigation bar or the legacy miniplayer is shown.
+     *         a page without the navigation bar (other than search) or the legacy miniplayer is shown.
      */
     public static int getKeyboardMargin(int original) {
         try {
-            final PlayerType playerType = PlayerType.getCurrent();
+            PlayerType playerType = PlayerType.getCurrent();
             if (playerType.isMaximizedOrFullscreen() && !isFocusInAppEngagementPanel()) {
                 return original;
             }
@@ -72,7 +98,8 @@ public final class FixPagePaddingPatch {
                     ? null
                     : activity.findViewById(NavigationBarPatch.PIVOT_BAR);
             if (navigationBar != null && navigationBar.getVisibility() == View.GONE
-                    && !isFocusInAppEngagementPanel()) {
+                    && !isFocusInAppEngagementPanel()
+                    && !isSearchShown(activity)) {
                 return original;
             }
 
@@ -95,6 +122,24 @@ public final class FixPagePaddingPatch {
     }
 
     /**
+     * @return If the search page (input or results) is shown, including while it is closing.
+     */
+    private static boolean isSearchShown(Activity activity) {
+        // The search bar is set as closing before the exit animation, while its page is still shown.
+        return NavigationBar.isSearchBarActive()
+                || isViewShown(activity, SEARCH_QUERY_ID)
+                || isViewShown(activity, NavigationBarPatch.SEARCH_EDIT_TEXT);
+    }
+
+    private static boolean isViewShown(Activity activity, int id) {
+        if (id == 0) {
+            return false;
+        }
+        View view = activity.findViewById(id);
+        return view != null && view.isShown();
+    }
+
+    /**
      * @return If the focused view is in the panel container shown above the page.
      */
     private static boolean isFocusInAppEngagementPanel() {
@@ -114,6 +159,18 @@ public final class FixPagePaddingPatch {
 
     /**
      * Injection point.
+     *
+     * @param list         The RecyclerView of a page.
+     * @param withoutRoom  If the app never makes room for the navigation bar in this page.
+     */
+    public static void onPageListCreated(View list, boolean withoutRoom) {
+        if (!withoutRoom) {
+            pageLists.add(list);
+        }
+    }
+
+    /**
+     * Injection point.
      * <p>
      * When a feed or browse list is laid out behind the navigation bar or window insets are applied,
      * the bottom padding of the list holds the bottom window inset. With the soft keyboard open,
@@ -127,13 +184,19 @@ public final class FixPagePaddingPatch {
      * The app clips the items when that padding is none, and then sets the bottom padding of a list laid out
      * behind the navigation bar without changing the clipping, such as after closing the comments
      * and the player, so the items stopped above the navigation bar, and the page showed behind it.
+     * <p>
+     * The pages are always laid out behind the glass navigation bar, but if it does not cover the system
+     * navigation buttons, the app can leave no room for it in the padding, and the last item of the list
+     * stays under the bar (<a href="https://github.com/MorpheApp/morphe-patches/issues/6766">...</a>).
      *
      * @param view The RecyclerView of the feed/browse list.
      * @param bottomPadding The computed bottom padding before adjustment.
      * @return The adjusted bottom padding with keyboard height subtracted if applicable.
      */
     public static int getAdjustedFeedListBottomPadding(View view, int bottomPadding) {
-        final int adjustedPadding = getFeedListBottomPaddingWithoutKeyboard(view, bottomPadding);
+        final int adjustedPadding = bottomPadding == 0 && pageLists.contains(view)
+                ? YouTubeGlassNavigationBar.getPageRoom()
+                : getBottomRoomWithoutKeyboard(view, bottomPadding);
         if (adjustedPadding > 0 && view instanceof ViewGroup list && list.getClipToPadding()) {
             list.setClipToPadding(false);
         }
@@ -148,25 +211,105 @@ public final class FixPagePaddingPatch {
      * the list back by the filter bar height, but it does so before the padding is set, while the list
      * is still at the top, so the scroll does nothing and the first row stays under the filter bar.
      * The list is scrolled back by the growth of the top padding when it is at the top, as the app does
-     * when it sets that padding itself.
+     * when it sets that padding itself. If the window is not visible yet, such as on cold start,
+     * the scroll is done before the window is first drawn.
      *
      * @param view The RecyclerView of the feed/browse list.
      */
     public static void setFeedListPadding(View view, int left, int top, int right, int bottom) {
-        final int topPaddingGrowth = top - view.getPaddingTop();
-        // A list of a tab that is not on screen keeps its padding, and scrolling it moves the
-        // first row of that other feed, so only the feed on screen is scrolled.
-        final boolean scrollToTop = topPaddingGrowth > 0 && !view.canScrollVertically(-1)
-                && view.isShown() && view.getWindowVisibility() == View.VISIBLE;
+        final int previousTop = view.getPaddingTop();
+        final int topPaddingGrowth = top - previousTop;
+
+        DeferredFeedScroll deferred = deferredFeedScrolls.get(view);
+        if (deferred != null && (topPaddingGrowth <= 0 || deferred.topPadding != previousTop)) {
+            // The padding shrank or was set elsewhere, so the deferred scroll no longer applies.
+            deferred.cancel();
+            deferred = null;
+        }
+
+        // A list with a deferred scroll is no longer at the top because of the padding that grew,
+        // but it was at the top before, and it cannot be scrolled before it is shown.
+        final boolean scrollToTop = topPaddingGrowth > 0
+                && (deferred != null || !view.canScrollVertically(-1));
 
         view.setPadding(left, top, right, bottom);
+        RenderNextLoggingPatch.checkEmptySpaces();
 
-        if (scrollToTop) {
-            view.scrollBy(0, -topPaddingGrowth);
+        if (!scrollToTop) {
+            return;
+        }
+
+        final int scrollPixels = deferred == null
+                ? topPaddingGrowth
+                : deferred.scrollPixels + topPaddingGrowth;
+
+        if (view.getWindowVisibility() == View.VISIBLE) {
+            if (deferred != null) {
+                deferred.cancel();
+            }
+            // A list of a tab that is not on screen keeps its padding, and scrolling it moves the
+            // first row of that other feed, so only the feed on screen is scrolled.
+            if (view.isShown()) {
+                view.scrollBy(0, -scrollPixels);
+            }
+        } else if (deferred != null) {
+            deferred.topPadding = top;
+            deferred.scrollPixels = scrollPixels;
+        } else if (view.isAttachedToWindow()) {
+            // On cold start the padding can grow before the window is visible,
+            // so the scroll is done before the list is first drawn on screen.
+            deferredFeedScrolls.put(view, new DeferredFeedScroll(view, top, scrollPixels));
         }
     }
 
-    private static int getFeedListBottomPaddingWithoutKeyboard(View view, int bottomPadding) {
+    /**
+     * Scroll of a feed list deferred until the window of the list is visible.
+     */
+    private static final class DeferredFeedScroll implements ViewTreeObserver.OnPreDrawListener {
+        private final WeakReference<View> viewRef;
+        private final ViewTreeObserver observer;
+        private int topPadding;
+        private int scrollPixels;
+
+        DeferredFeedScroll(View view, int topPadding, int scrollPixels) {
+            this.viewRef = new WeakReference<>(view);
+            this.topPadding = topPadding;
+            this.scrollPixels = scrollPixels;
+            observer = view.getViewTreeObserver();
+            observer.addOnPreDrawListener(this);
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            try {
+                View view = viewRef.get();
+                final boolean attached = view != null && view.isAttachedToWindow();
+                if (attached && view.getWindowVisibility() != View.VISIBLE) {
+                    return true;
+                }
+
+                cancel();
+                if (attached && view.isShown() && view.getPaddingTop() == topPadding) {
+                    view.scrollBy(0, -scrollPixels);
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "onPreDraw failure", ex);
+            }
+            return true;
+        }
+
+        void cancel() {
+            View view = viewRef.get();
+            if (view != null) {
+                deferredFeedScrolls.remove(view);
+            }
+            if (observer.isAlive()) {
+                observer.removeOnPreDrawListener(this);
+            }
+        }
+    }
+
+    static int getBottomRoomWithoutKeyboard(View view, int bottomPadding) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             return bottomPadding;
         }

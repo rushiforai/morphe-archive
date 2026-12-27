@@ -43,7 +43,13 @@ public final class VerifyThumbnailRebind242 {
   for(int n=0;n<original.size();n++){
    var a=original.get(n);var b=bound.get(n);
    if(shape(a).equals(shape(b)))continue;
-   if(!(a instanceof ReferenceInstruction ar)||!(ar.getReference() instanceof MethodReference am)||!am.getName().equals("setImageLinks2")||!(b instanceof ReferenceInstruction br)||!(br.getReference() instanceof MethodReference bm)||!bm.getName().equals("haiagaruBindImageLinks"))throw new AssertionError("Unexpected native edit "+n);
+   if(a instanceof ReferenceInstruction ar && ar.getReference() instanceof MethodReference am && am.getName().equals("setOverlayDrawable")
+      && b instanceof ReferenceInstruction br && br.getReference() instanceof MethodReference bm && bm.getName().equals("haiagaruBindOverlay")){
+    var x=(FiveRegisterInstruction)a;var y=(FiveRegisterInstruction)b;
+    if(x.getRegisterC()!=y.getRegisterC()||x.getRegisterD()!=y.getRegisterD())throw new AssertionError("Overlay operands changed");
+    continue;
+   }
+   if(!(a instanceof ReferenceInstruction ar)||!(ar.getReference() instanceof MethodReference am)||!am.getName().equals("setImageLinks2")||!(b instanceof ReferenceInstruction br)||!(br.getReference() instanceof MethodReference bm)||!bm.getName().equals("haiagaruBindImageLinks"))throw new AssertionError("Unexpected native edit "+n+" "+shape(a)+" / "+shape(b));
    var x=(FiveRegisterInstruction)a;var y=(FiveRegisterInstruction)b;
    if(x.getRegisterC()!=y.getRegisterC()||x.getRegisterD()!=y.getRegisterD()||x.getRegisterE()!=y.getRegisterE()||x.getRegisterF()!=y.getRegisterF())throw new AssertionError("Operands changed");changed++;
   }

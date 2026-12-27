@@ -104,8 +104,11 @@ public final class BoardDownloads {
     /** Rewritten to build a menu with the same label, the given rows and the given handler. */
     private static Object menuCopy(Object menu, List<?> items, Object handler) { return null; }
 
-    /** Rewritten to build a row like Pinterest's own: the title resource with [text] put in it, at [index]. */
-    private static Object menuRow(int title, int index, String text) { return null; }
+    /**
+     * Rewritten to build a row like Pinterest's own: the title resource with [text] put in it, at
+     * [index], in the text size of Pinterest's row [like] when it's one.
+     */
+    private static Object menuRow(Object like, int title, int index, String text) { return null; }
 
     /** Rewritten to answer Pinterest's own "%1$s" string resource, which the row's title fills in. */
     private static int titleResource() { return 0; }
@@ -154,7 +157,7 @@ public final class BoardDownloads {
             if (!PinMedia.isNumericId(board)) return menu;
             WeakReference<Object> owner = new WeakReference<>(screen);
             Object list = shuffle ? BoardShuffle.list(screen, board) : null;
-            return add(menu, board, download ? () -> chosen(owner.get(), board) : null, list, () -> close(owner.get()),
+            return add(menu, board, download ? () -> chosen(owner.get(), board) : null, list, false, () -> close(owner.get()),
                     "board menu");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DOWNLOAD_BOARD, "add board menu row", failure);
@@ -187,7 +190,8 @@ public final class BoardDownloads {
      * Injected right after the board page builds its menu. Adds the rows {@link #menu} adds, for the
      * board {@link #pageBoard} just read; a row's tap closes the menu through the page's event [bus].
      * Shuffle finds the board's list through the board's grid on screen, since the page keeps it
-     * out of reach.
+     * out of reach. Its row comes whenever its switch is on, like Download board's: when the list
+     * isn't found yet, a tap looks again.
      */
     public static Object pageMenu(Object menu, Object bus) {
         HookStatus.invoked(FamilyNames.DOWNLOAD_BOARD);
@@ -205,7 +209,7 @@ public final class BoardDownloads {
                 close.run();
                 start(board, printed);
             };
-            return add(menu, board, download ? save : null, list, close, "board page menu");
+            return add(menu, board, download ? save : null, list, shuffle, close, "board page menu");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DOWNLOAD_BOARD, "add board page menu row", failure);
             return menu;
@@ -214,22 +218,26 @@ public final class BoardDownloads {
 
     /**
      * A copy of [menu] with rows of ours at the end, Download board running [save] when there's one
-     * and Shuffle for [list] when there's one, each at an index no row of Pinterest's uses. The
-     * copy's handler takes those indexes itself and passes every other one to Pinterest's handler
-     * unchanged. [menu] itself when nothing could be added. [where] names the menu in the counts.
+     * and Shuffle for [list] when there's one, or [always], each at an index no row of Pinterest's
+     * uses and in the text size of Pinterest's last row. The copy's handler takes those indexes
+     * itself and passes every other one to Pinterest's handler unchanged. [menu] itself when nothing
+     * could be added. [where] names the menu in the counts.
      */
-    private static Object add(Object menu, String board, Runnable save, Object list, Runnable close, String where) {
+    private static Object add(Object menu, String board, Runnable save, Object list, boolean always, Runnable close, String where) {
         List<?> items = menuItems(menu);
         Object handler = menuHandler(menu);
         int title = title();
         if (items == null || items.isEmpty() || handler == null || title == 0) return menu;
         List<Object> rows = new ArrayList<>(items);
+        Object like = items.get(items.size() - 1);
         Map<Integer, Runnable> ours = new HashMap<>();
-        boolean saving = save != null && row(rows, ours, title, L10n.t("Download board"), save);
+        boolean saving = save != null && row(rows, ours, like, title, L10n.t("Download board"), save);
         WeakReference<Object> pins = new WeakReference<>(list);
-        boolean mixing = list != null && row(rows, ours, title, BoardShuffle.label(list), () -> {
+        String mix = list != null ? BoardShuffle.label(list) : always ? L10n.t("Shuffle") : null;
+        boolean mixing = mix != null && row(rows, ours, like, title, mix, () -> {
             close.run();
-            BoardShuffle.chosen(pins.get(), board);
+            if (always) BoardShuffle.pageChosen(pins.get(), board);
+            else BoardShuffle.chosen(pins.get(), board);
         });
         Object routed = ours.isEmpty() ? null : route(handler, ours);
         if (routed == null) return menu;
@@ -240,10 +248,10 @@ public final class BoardDownloads {
         return copy;
     }
 
-    /** Adds a row reading [text] at the menu's next index, whose tap runs [action]. False when it can't be built. */
-    private static boolean row(List<Object> rows, Map<Integer, Runnable> ours, int title, String text, Runnable action) {
+    /** Adds a row like [like] reading [text] at the menu's next index, whose tap runs [action]. False when it can't be built. */
+    private static boolean row(List<Object> rows, Map<Integer, Runnable> ours, Object like, int title, String text, Runnable action) {
         int index = rows.size();
-        Object row = menuRow(title, index, text);
+        Object row = menuRow(like, title, index, text);
         if (row == null) return false;
         rows.add(row);
         ours.put(index, action);
@@ -326,6 +334,14 @@ public final class BoardDownloads {
         synchronized (LOADED) {
             LinkedHashMap<String, Kept> loaded = board == null ? null : LOADED.get(board);
             return loaded == null ? 0 : loaded.size();
+        }
+    }
+
+    /** Whether the pin [id] is kept for [board]. */
+    static boolean holds(String board, String id) {
+        synchronized (LOADED) {
+            LinkedHashMap<String, Kept> loaded = board == null || id == null ? null : LOADED.get(board);
+            return loaded != null && loaded.containsKey(id);
         }
     }
 

@@ -8,7 +8,7 @@ import {
   h,
   isElement,
   isFragment,
-  isFunctionComponent,
+  wrapFunction,
   native,
   withChildren,
 } from './react.ts';
@@ -134,10 +134,7 @@ function addRow(
  */
 export function registerSettingRow(title: string, onPress: () => void, after?: string): PalaceUndo {
   let registered = true;
-  const unwrap = palace.react.wrapComponent<unknown>('SettingList', (SettingList) => {
-    if (!isFunctionComponent(SettingList)) {
-      return SettingList;
-    }
+  const unwrap = wrapFunction('SettingList', (SettingList) => {
     return function PluginSettingList(props: object) {
       const list = SettingList(props);
       return registered && findDesignSystem()

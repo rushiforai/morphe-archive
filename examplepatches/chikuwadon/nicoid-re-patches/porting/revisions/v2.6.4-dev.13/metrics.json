@@ -1,0 +1,94 @@
+[
+  {
+    "reference": "dev.12",
+    "mpp_bytes": 11839804,
+    "apk_bytes": 15474229,
+    "mpp_sha256": "2f3aab138c9d77179c8b984d13762150c5295ade2b9bf876eb2a7a2157fa463b",
+    "apk_sha256": "16c23018e10fc2dee54ec88d6836954adebf2c264d68e66a5084ec10906affc7",
+    "outer_entries": 140,
+    "helper_B_classes_methodrefs": [
+      9105488,
+      6915,
+      56021
+    ],
+    "material_B_classes_methodrefs": [
+      903464,
+      659,
+      5966
+    ],
+    "root_B_classes_methodrefs": [
+      575156,
+      31,
+      752
+    ],
+    "appliedDex": [
+      [
+        10517016,
+        8562,
+        65514
+      ],
+      [
+        2665044,
+        2062,
+        18666
+      ],
+      [
+        9967176,
+        7304,
+        65496
+      ],
+      [
+        3761680,
+        3320,
+        28673
+      ]
+    ],
+    "appliedDexBytes": 26910916
+  },
+  {
+    "reference": "dev.13",
+    "mpp_bytes": 11841440,
+    "apk_bytes": 15477457,
+    "mpp_sha256": "b38febaa9dec333c40d988fc9caacbcc33336f86f0112c3673d94d762cda5782",
+    "apk_sha256": "c26e400cbb838b22e689a639d5f14ae81a087d38dbb42cbcb2430a31983c134b",
+    "outer_entries": 140,
+    "helper_B_classes_methodrefs": [
+      9109576,
+      6915,
+      56044
+    ],
+    "material_B_classes_methodrefs": [
+      903464,
+      659,
+      5966
+    ],
+    "root_B_classes_methodrefs": [
+      575156,
+      31,
+      752
+    ],
+    "appliedDex": [
+      [
+        10520472,
+        8561,
+        65534
+      ],
+      [
+        2665384,
+        2063,
+        18666
+      ],
+      [
+        9967176,
+        7304,
+        65496
+      ],
+      [
+        3761680,
+        3320,
+        28673
+      ]
+    ],
+    "appliedDexBytes": 26914712
+  }
+]

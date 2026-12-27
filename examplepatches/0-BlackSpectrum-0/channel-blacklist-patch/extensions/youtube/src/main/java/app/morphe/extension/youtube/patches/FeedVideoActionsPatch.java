@@ -42,9 +42,11 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -54,14 +56,17 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.StringRef;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.innertube.queue.PlaylistQueueRenderer;
 import app.morphe.extension.shared.innertube.utils.AuthUtils;
 import app.morphe.extension.shared.patches.ElementHostsPatch;
-import app.morphe.extension.shared.spoof.SpoofAppVersionPatch;
+import app.morphe.extension.shared.patches.RenderNextElementsPatch;
+import app.morphe.extension.shared.ui.DrawableContainer;
 import app.morphe.extension.shared.ui.TranslucentDrawable;
 import app.morphe.extension.shared.ui.ViewDirection;
+import app.morphe.extension.shared.ui.ViewParents;
 import app.morphe.extension.youtube.innertube.PlaylistEdit;
-import app.morphe.extension.shared.innertube.queue.PlaylistQueueRenderer;
 import app.morphe.extension.youtube.patches.queue.NativePlaylistQueuePatch;
+import app.morphe.extension.youtube.patches.spoof.SpoofAppVersionPatch;
 import app.morphe.extension.youtube.patches.utils.EntityKeys;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import app.morphe.extension.youtube.patches.utils.FlyoutUtils;
@@ -109,14 +114,6 @@ public final class FeedVideoActionsPatch {
         return QUEUE_BUTTON_ENABLED && AddToQueuePatch.isNativeQueueEnabled();
     }
 
-    private static final boolean USE_EXPERIMENTAL_ICONS = VersionCheckPatch.IS_20_31_OR_GREATER
-            && !SpoofAppVersionPatch.isSpoofingToLessThan("20.31.00");
-
-    /**
-     * A video must be as wide as a video of a grid of up to three columns, such as the feed in landscape.
-     * Shelves are not changed.
-     */
-    private static final float MIN_WIDTH_OF_SCREEN = 0.3f;
     private static final float THUMBNAIL_RATIO = 9f / 16f;
     private static final int MIN_WIDTH_DP = 240;
     /** Minimum height of the video details below the thumbnail. */
@@ -249,6 +246,18 @@ public final class FeedVideoActionsPatch {
      * Number of changes of the saved videos, to not replace a change with an older list of the videos.
      */
     private static final AtomicInteger savedVideosChanges = new AtomicInteger();
+    /** If the saved videos of the account are loaded. Used only on the main thread. */
+    private static boolean savedVideosLoaded;
+    /**
+     * Videos of the feed cards with a save button, whose saved state is set when the saved videos are loaded,
+     * with the key of their entity. Used only on the main thread.
+     */
+    private static final Map<String, String> pendingSaveButtons = new HashMap<>();
+    /**
+     * Videos whose saved state is set on the save button of their feed cards. The app keeps the state for the
+     * app session, and changes it itself when the video is saved or removed. Used only on the main thread.
+     */
+    private static final Set<String> saveButtonVideos = new HashSet<>();
 
     @SuppressWarnings("SameReturnValue")
     public static boolean isPatchIncluded() {
@@ -260,8 +269,7 @@ public final class FeedVideoActionsPatch {
      * as the related videos below the player are shown on top of the page they were opened from.
      */
     private static boolean isOnPlaylistPage(View view) {
-        for (View current = view; current != null;
-             current = current.getParent() instanceof View parent ? parent : null) {
+        for (View current = view; current != null; current = ViewParents.parentOf(current)) {
             if (current.getTag(FRAGMENT_VIEW_TAG) instanceof NavigationBar.BrowsePage page) {
                 String browseId = page.patch_getBrowseId();
                 return browseId != null && browseId.startsWith(PLAYLIST_BROWSE_ID_PREFIX);
@@ -278,15 +286,13 @@ public final class FeedVideoActionsPatch {
             if (unit == null) {
                 rect.set(0, 0, view.getWidth(), view.getHeight());
             } else {
-                rect.set(ElementHostsPatch.getBounds(view, unit));
+                rect.set(RenderNextElementsPatch.getBounds(view, unit));
             }
-            if (view != root) {
-                root.offsetDescendantRectToMyCoords(view, rect);
-            }
+            root.offsetDescendantRectToMyCoords(view, rect);
         }
 
         boolean isShown() {
-            return view.isAttachedToWindow() && (unit == null || ElementHostsPatch.isDrawnBy(view, unit));
+            return view.isAttachedToWindow() && (unit == null || RenderNextElementsPatch.isDrawnBy(view, unit));
         }
 
         /**
@@ -297,7 +303,7 @@ public final class FeedVideoActionsPatch {
                 view.performClick();
                 return;
             }
-            Rect bounds = ElementHostsPatch.getBounds(view, unit);
+            Rect bounds = RenderNextElementsPatch.getBounds(view, unit);
             final long now = SystemClock.uptimeMillis();
             MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN,
                     bounds.exactCenterX(), bounds.exactCenterY(), 0);
@@ -356,7 +362,7 @@ public final class FeedVideoActionsPatch {
 
     /** Owns the thumbnail overlay and places its buttons in local coordinates. */
     private static final class ThumbnailButtonContainer extends TranslucentDrawable
-            implements Drawable.Callback, View.OnAttachStateChangeListener {
+            implements DrawableContainer, View.OnAttachStateChangeListener {
         final ThumbnailButton watchLater = new ThumbnailButton(false);
         final ThumbnailButton queueButton = new ThumbnailButton(true);
         final ThumbnailButton[] children = {watchLater, queueButton};
@@ -469,14 +475,11 @@ public final class FeedVideoActionsPatch {
             try {
                 ViewGroup host = hostRef.get();
                 // A pooled image must not carry a button belonging to its previous card.
-                for (View current = view; current != null;
-                     current = current.getParent() instanceof View parent ? parent : null) {
-                    if (current == host) {
-                        FeedVideoCardsPatch.requestUpdate(host);
-                        return;
-                    }
+                if (host != null && ViewParents.isInside(view, host)) {
+                    FeedVideoCardsPatch.requestUpdate(host);
+                } else {
+                    remove();
                 }
-                remove();
             } catch (Exception ex) {
                 Logger.printException(() -> "onViewAttachedToWindow failure", ex);
             }
@@ -535,21 +538,6 @@ public final class FeedVideoActionsPatch {
                 queueButton.draw(canvas, owner, originX, originY);
             }
             canvas.restoreToCount(saveCount);
-        }
-
-        @Override
-        public void invalidateDrawable(@NonNull Drawable who) {
-            invalidateSelf();
-        }
-
-        @Override
-        public void scheduleDrawable(@NonNull Drawable who, @NonNull Runnable what, long when) {
-            scheduleSelf(what, when);
-        }
-
-        @Override
-        public void unscheduleDrawable(@NonNull Drawable who, @NonNull Runnable what) {
-            unscheduleSelf(what);
         }
 
         /**
@@ -621,7 +609,7 @@ public final class FeedVideoActionsPatch {
     @Nullable
     private static Drawable getQueueIcon() {
         if (queueIcon == null) {
-            queueIcon = loadBadgeIcon(USE_EXPERIMENTAL_ICONS
+            queueIcon = loadBadgeIcon(SpoofAppVersionPatch.HAS_EXPERIMENTAL_ICONS
                     ? "yt_outline_experimental_queue_vd_theme_24" : "yt_outline_list_view_black_24");
         }
         return queueIcon;
@@ -631,13 +619,13 @@ public final class FeedVideoActionsPatch {
     private static Drawable getWatchLaterIcon(boolean saved) {
         if (saved) {
             if (checkIcon == null) {
-                checkIcon = loadBadgeIcon(USE_EXPERIMENTAL_ICONS
+                checkIcon = loadBadgeIcon(SpoofAppVersionPatch.HAS_EXPERIMENTAL_ICONS
                         ? "yt_outline_experimental_check_vd_theme_24" : "yt_outline_check_black_24");
             }
             return checkIcon;
         }
         if (clockIcon == null) {
-            clockIcon = loadBadgeIcon(USE_EXPERIMENTAL_ICONS
+            clockIcon = loadBadgeIcon(SpoofAppVersionPatch.HAS_EXPERIMENTAL_ICONS
                     ? "yt_outline_experimental_clock_vd_theme_24" : "yt_outline_clock_black_24");
         }
         return clockIcon;
@@ -670,9 +658,7 @@ public final class FeedVideoActionsPatch {
 
     private static boolean isVideoShaped(ViewGroup host) {
         final int width = host.getWidth();
-        final int screenWidth = host.getResources().getDisplayMetrics().widthPixels;
         return width >= dp(host, MIN_WIDTH_DP)
-                && width >= screenWidth * MIN_WIDTH_OF_SCREEN
                 && host.getHeight() >= width * THUMBNAIL_RATIO + dp(host, MIN_DETAILS_HEIGHT_DP);
     }
 
@@ -719,16 +705,33 @@ public final class FeedVideoActionsPatch {
      */
     private static boolean hasVideoBadge(ViewGroup root) {
         final int thumbnailBottom = Math.round(root.getWidth() * THUMBNAIL_RATIO) + dp(root, THUMBNAIL_OVERLAP_DP);
-        return hasVideoBadge(root, root, thumbnailBottom, new Rect());
+        return hasText(root, (view, text, bounds) -> {
+            String item = text.text().toString().trim();
+            return DURATION_PATTERN.matcher(item).matches()
+                    || (bounds.bottom <= thumbnailBottom && BADGE_PATTERN.matcher(item).matches());
+        });
     }
 
-    private static boolean hasVideoBadge(ViewGroup root, View view, int thumbnailBottom, Rect rect) {
+    private interface TextTest {
+        /**
+         * @param view   The view that draws the text.
+         * @param bounds Where the text is in the root. Changes with the next text.
+         */
+        boolean test(View view, ElementHostsPatch.DrawnText text, Rect bounds);
+    }
+
+    /**
+     * @return If a text that is drawn by the root or its visible children passes the test.
+     */
+    private static boolean hasText(ViewGroup root, TextTest test) {
+        return hasText(root, root, new Rect(), test);
+    }
+
+    private static boolean hasText(ViewGroup root, View view, Rect bounds, TextTest test) {
         for (ElementHostsPatch.DrawnText text : getDrawnTexts(view)) {
-            setRectInRoot(root, view, text, rect);
-            final boolean inThumbnail = rect.bottom <= thumbnailBottom;
-            String item = text.text().toString().trim();
-            if (DURATION_PATTERN.matcher(item).matches()
-                    || (inThumbnail && BADGE_PATTERN.matcher(item).matches())) {
+            bounds.set(text.bounds());
+            root.offsetDescendantRectToMyCoords(view, bounds);
+            if (test.test(view, text, bounds)) {
                 return true;
             }
         }
@@ -736,8 +739,7 @@ public final class FeedVideoActionsPatch {
         if (view instanceof ViewGroup group) {
             for (int i = 0, count = group.getChildCount(); i < count; i++) {
                 View child = group.getChildAt(i);
-                if (child.getVisibility() == View.VISIBLE
-                        && hasVideoBadge(root, child, thumbnailBottom, rect)) {
+                if (child.getVisibility() == View.VISIBLE && hasText(root, child, bounds, test)) {
                     return true;
                 }
             }
@@ -757,70 +759,30 @@ public final class FeedVideoActionsPatch {
         return ElementHostsPatch.getDrawnTexts(view);
     }
 
-    private static void setRectInRoot(ViewGroup root, View view, Rect rect) {
-        rect.set(0, 0, view.getWidth(), view.getHeight());
-        if (view != root) {
-            root.offsetDescendantRectToMyCoords(view, rect);
-        }
-    }
-
-    private static void setRectInRoot(ViewGroup root, View view, ElementHostsPatch.DrawnText text, Rect rect) {
-        rect.set(text.bounds());
-        if (view != root) {
-            root.offsetDescendantRectToMyCoords(view, rect);
-        }
-    }
-
     /**
      * @return The bottom of the lowest duration badge in the host, or -1 if none is shown.
      */
-    private static int findDurationBottom(ViewGroup root, View view, Rect rect) {
-        int bottom = -1;
-        for (ElementHostsPatch.DrawnText text : getDrawnTexts(view)) {
+    private static int findDurationBottom(ViewGroup root) {
+        int[] bottom = {-1};
+        hasText(root, (view, text, bounds) -> {
             if (DURATION_PATTERN.matcher(text.text().toString().trim()).matches()) {
                 // The bottom of the badge, as the duration is drawn inside its background.
-                rect.set(ElementHostsPatch.getTextBackgroundBounds(view, text));
-                if (view != root) {
-                    root.offsetDescendantRectToMyCoords(view, rect);
-                }
-                bottom = Math.max(bottom, rect.bottom);
+                bounds.set(ElementHostsPatch.getTextBackgroundBounds(view, text));
+                root.offsetDescendantRectToMyCoords(view, bounds);
+                bottom[0] = Math.max(bottom[0], bounds.bottom);
             }
-        }
-
-        if (view instanceof ViewGroup group) {
-            for (int i = 0, count = group.getChildCount(); i < count; i++) {
-                View child = group.getChildAt(i);
-                if (child.getVisibility() == View.VISIBLE) {
-                    bottom = Math.max(bottom, findDurationBottom(root, child, rect));
-                }
-            }
-        }
-        return bottom;
+            return false;
+        });
+        return bottom[0];
     }
 
     /**
      * @return If the host shows a text above the position, such as the header
      *         and the text of a post above its video.
      */
-    private static boolean hasTextAbove(ViewGroup root, View view, int y, Rect rect) {
-        for (ElementHostsPatch.DrawnText text : getDrawnTexts(view)) {
-            if (LETTERS_PATTERN.matcher(text.text()).find()) {
-                setRectInRoot(root, view, text, rect);
-                if (rect.bottom <= y) {
-                    return true;
-                }
-            }
-        }
-
-        if (view instanceof ViewGroup group) {
-            for (int i = 0, count = group.getChildCount(); i < count; i++) {
-                View child = group.getChildAt(i);
-                if (child.getVisibility() == View.VISIBLE && hasTextAbove(root, child, y, rect)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+    private static boolean hasTextAbove(ViewGroup root, int y) {
+        return hasText(root, (view, text, bounds) ->
+                bounds.bottom <= y && LETTERS_PATTERN.matcher(text.text()).find());
     }
 
     /**
@@ -855,18 +817,18 @@ public final class FeedVideoActionsPatch {
         }
 
         final int thumbnailHeight = Math.round(width * THUMBNAIL_RATIO);
-        Rect rect = new Rect();
-        final int durationBottom = findDurationBottom(host, host, rect);
+        final int durationBottom = findDurationBottom(host);
         if (durationBottom >= 0) {
             final int top = durationBottom + dp(host, DURATION_BOTTOM_MARGIN_DP) - thumbnailHeight;
-            return top > 0 && hasTextAbove(host, host, top, rect) ? top : 0;
+            return top > 0 && hasTextAbove(host, top) ? top : 0;
         }
 
         // Live videos have no duration. The thumbnail is above the menu button,
         // and at most as tall as it is wide.
+        Rect rect = new Rect();
         menuButton.getRect(host, rect);
         final int highestTop = rect.top - width - dp(host, MAX_MENU_BUTTON_BELOW_THUMBNAIL_DP);
-        return highestTop > 0 && hasTextAbove(host, host, highestTop, rect) ? -1 : 0;
+        return highestTop > 0 && hasTextAbove(host, highestTop) ? -1 : 0;
     }
 
     /**
@@ -1068,7 +1030,7 @@ public final class FeedVideoActionsPatch {
         }
 
         private void searchImages(View view) {
-            for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+            for (RenderNextElementsPatch.DrawnImage image : RenderNextElementsPatch.getDrawnImages(view)) {
                 MenuButton button = new MenuButton(view, image.unit());
                 button.getRect(root, rect);
                 if (!isMenuButtonShaped(root, rect, sideThumbnail, true)) {
@@ -1091,7 +1053,7 @@ public final class FeedVideoActionsPatch {
     }
 
     private static boolean isMenuIcon(Object imageUnit) {
-        for (String icon : ElementHostsPatch.getImageIcons(imageUnit)) {
+        for (String icon : RenderNextElementsPatch.getImageIcons(imageUnit)) {
             if (icon.contains(MENU_ICON_TYPE)) {
                 return true;
             }
@@ -1114,34 +1076,33 @@ public final class FeedVideoActionsPatch {
         }
         String learned = getLearnedPattern(root);
         Rect bounds = new Rect();
-        Rect rect = new Rect();
         // The root of RenderNext can draw the whole card itself, without node views.
-        SideCard card = findSideCardImage(root, root, learned, bounds, rect);
-        return card != null ? card : findSideCard(root, root, learned, bounds, rect);
+        SideCard card = findSideCardImage(root, root, learned, bounds);
+        return card != null ? card : findSideCard(root, root, learned, bounds);
     }
 
     @Nullable
-    private static SideCard findSideCard(ViewGroup root, ViewGroup group, String learned,
-                                         Rect bounds, Rect rect) {
+    private static SideCard findSideCard(ViewGroup root, ViewGroup group, String learned, Rect bounds) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             if (child.getVisibility() != View.VISIBLE) {
                 continue;
             }
             if (child instanceof ImageView && isSideThumbnailShaped(root, child.getHeight())) {
-                setRectInRoot(root, child, bounds);
-                SideCard card = findSideCard(root, child, new Rect(0, 0, child.getWidth(), child.getHeight()),
-                        learned, bounds, rect);
+                Rect thumbnail = new Rect(0, 0, child.getWidth(), child.getHeight());
+                bounds.set(thumbnail);
+                root.offsetDescendantRectToMyCoords(child, bounds);
+                SideCard card = findSideCard(root, child, thumbnail, learned, bounds);
                 if (card != null) {
                     return card;
                 }
             }
-            SideCard card = findSideCardImage(root, child, learned, bounds, rect);
+            SideCard card = findSideCardImage(root, child, learned, bounds);
             if (card != null) {
                 return card;
             }
             if (child instanceof ViewGroup children) {
-                card = findSideCard(root, children, learned, bounds, rect);
+                card = findSideCard(root, children, learned, bounds);
                 if (card != null) {
                     return card;
                 }
@@ -1154,14 +1115,12 @@ public final class FeedVideoActionsPatch {
      * RenderNext draws the thumbnail as an image of the view.
      */
     @Nullable
-    private static SideCard findSideCardImage(ViewGroup root, View view, String learned, Rect bounds, Rect rect) {
-        for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+    private static SideCard findSideCardImage(ViewGroup root, View view, String learned, Rect bounds) {
+        for (RenderNextElementsPatch.DrawnImage image : RenderNextElementsPatch.getDrawnImages(view)) {
             if (isSideThumbnailShaped(root, image.bounds().height())) {
                 bounds.set(image.bounds());
-                if (view != root) {
-                    root.offsetDescendantRectToMyCoords(view, bounds);
-                }
-                SideCard card = findSideCard(root, view, image.bounds(), learned, bounds, rect);
+                root.offsetDescendantRectToMyCoords(view, bounds);
+                SideCard card = findSideCard(root, view, image.bounds(), learned, bounds);
                 if (card != null) {
                     return card;
                 }
@@ -1180,35 +1139,17 @@ public final class FeedVideoActionsPatch {
      */
     @Nullable
     private static SideCard findSideCard(ViewGroup root, View thumbnail, Rect thumbnailBounds,
-                                         String learned, Rect bounds, Rect rect) {
+                                         String learned, Rect bounds) {
         // The thumbnail can be wider than half of the card, so it is known by the duration
         // or live badge on it, and the menu button beside it.
-        if (hasSideVideoBadge(root, root, bounds, rect)) {
+        if (hasText(root, (view, text, textBounds) -> Rect.intersects(bounds, textBounds)
+                && FeedVideoCardsPatch.isVideoBadgeText(text.text().toString().trim()))) {
             MenuButton menu = findMenuButton(root, learned, bounds);
             if (menu != null) {
                 return new SideCard(thumbnail, new Rect(thumbnailBounds), menu);
             }
         }
         return null;
-    }
-
-    private static boolean hasSideVideoBadge(ViewGroup root, View view, Rect thumbnail, Rect rect) {
-        for (ElementHostsPatch.DrawnText text : getDrawnTexts(view)) {
-            setRectInRoot(root, view, text, rect);
-            if (Rect.intersects(thumbnail, rect)
-                    && FeedVideoCardsPatch.isVideoBadgeText(text.text().toString().trim())) {
-                return true;
-            }
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                if (child.getVisibility() == View.VISIBLE && hasSideVideoBadge(root, child, thumbnail, rect)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     @Nullable
@@ -1260,7 +1201,7 @@ public final class FeedVideoActionsPatch {
         final boolean sameMenuButton = card.isMenuButton(menuButton);
         card.setMenuButton(menuButton);
         if (WATCH_LATER_BUTTON || QUEUE_BUTTON_ENABLED) {
-            final int[] thumbnailInset = new int[1];
+            int[] thumbnailInset = new int[1];
             final int thumbnailTop = sideThumbnail == null
                     ? findThumbnailTop(host, menuButton, thumbnailInset) : 0;
             // Litho mounts only the part of a card that is shown, so the duration badge
@@ -1271,7 +1212,7 @@ public final class FeedVideoActionsPatch {
             }
             if (card.thumbnailTop >= 0) {
                 card.buttons.place(host, sideThumbnail, sideThumbnailBounds, card.thumbnailTop, card.thumbnailInset);
-                final String videoId = findCardVideoId(host);
+                String videoId = findCardVideoId(host);
                 if (!TextUtils.equals(card.buttons.videoId, videoId)) {
                     card.buttons.videoId = videoId;
                     card.buttons.invalidateSelf();
@@ -1759,20 +1700,25 @@ public final class FeedVideoActionsPatch {
         if (savedVideosFetching || AuthUtils.isNotLoggedIn()) {
             return;
         }
-        final Map<String, String> requestHeader = AuthUtils.getRequestHeader();
+        Map<String, String> requestHeader = AuthUtils.getRequestHeader();
         final long now = System.currentTimeMillis();
         if (savedVideosFetchTime != 0 && requestHeader.equals(savedVideosRequestHeader)
                 && now - savedVideosFetchTime < SAVED_VIDEOS_REFRESH_INTERVAL_MS) {
             return;
         }
 
+        if (!requestHeader.equals(savedVideosRequestHeader)) {
+            // The saved state is of the videos of the previous account.
+            savedVideosLoaded = false;
+            saveButtonVideos.clear();
+        }
         savedVideosFetching = true;
         savedVideosFetchTime = now;
         savedVideosRequestHeader = requestHeader;
         final int changes = savedVideosChanges.get();
-        final String playlistId = getSavedVideosPlaylistId();
+        String playlistId = getSavedVideosPlaylistId();
         Utils.runOnBackgroundThread(() -> {
-            final Map<String, String> videos = GetPlaylistItemsRequest.fetchVideoIds(playlistId, requestHeader);
+            Map<String, String> videos = GetPlaylistItemsRequest.fetchVideoIds(playlistId, requestHeader);
             Utils.runOnMainThread(() -> {
                 savedVideosFetching = false;
                 if (changes != savedVideosChanges.get()) {
@@ -1780,10 +1726,60 @@ public final class FeedVideoActionsPatch {
                 } else if (videos != null) {
                     savedVideos.clear();
                     savedVideos.putAll(videos);
+                    savedVideosLoaded = true;
                     updateWatchLaterBadges();
+                    for (Map.Entry<String, String> entry : pendingSaveButtons.entrySet()) {
+                        setSaveButtonState(entry.getKey(), entry.getValue());
+                    }
+                    pendingSaveButtons.clear();
                 }
             });
         });
+    }
+
+    /**
+     * Called by {@link FeedCardLayoutPatch} when it adds a save button to a feed card.
+     *
+     * @param entityKey Key of the entity of the playlists that the video is saved to, which the button shows.
+     */
+    static void onCardSaveButton(String videoId, String entityKey) {
+        if (AuthUtils.isNotLoggedIn()) {
+            return;
+        }
+        Utils.runOnMainThread(() -> {
+            try {
+                if (saveButtonVideos.contains(videoId)) {
+                    return;
+                }
+                fetchSavedVideosIfNeeded();
+                if (savedVideosLoaded) {
+                    setSaveButtonState(videoId, entityKey);
+                } else {
+                    pendingSaveButtons.put(videoId, entityKey);
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "onCardSaveButton failure", ex);
+            }
+        });
+    }
+
+    /**
+     * The app knows the playlists of a video only after it's saved in the app session,
+     * so a saved video gets the Watch later playlist, the same as the app does when the video is saved.
+     */
+    private static void setSaveButtonState(String videoId, String entityKey) {
+        saveButtonVideos.add(videoId);
+        if (!savedVideos.containsKey(videoId)) {
+            return;
+        }
+
+        Logger.printDebug(() -> "Showing the save button of a saved video: " + videoId);
+        var command = SaveToWatchLaterPatch.saveButtonStateCommand(entityKey,
+                PlaylistQueueRenderer.SaveToPlaylistListEntityUpdateCommand.Action.ADD);
+        if (!CommandRouterPatch.executeCommand(command.toByteArray(), new HashMap<>())) {
+            // Set again when the card is shown.
+            saveButtonVideos.remove(videoId);
+        }
     }
 
     private static void updateWatchLaterBadges() {
@@ -1802,7 +1798,7 @@ public final class FeedVideoActionsPatch {
             return;
         }
         try {
-            final String savedPlaylistId = getSavedVideosPlaylistId();
+            String savedPlaylistId = getSavedVideosPlaylistId();
             final boolean isSavedPlaylist = savedPlaylistId.equals(playlistId);
             final boolean isWatchLater = SaveToWatchLaterPatch.WATCH_LATER_PLAYLIST_ID.equals(playlistId);
             if (!isSavedPlaylist && !isWatchLater) {
@@ -1853,7 +1849,7 @@ public final class FeedVideoActionsPatch {
             runVideoCommand(host, longPress);
             return;
         }
-        final String videoId = findCardVideoId(host);
+        String videoId = findCardVideoId(host);
         if (videoId == null) {
             Logger.printDebug(() -> "Video of the card not found");
             Utils.showSnackbarShort(VIDEO_ID_NOT_FOUND.toString());
@@ -1871,7 +1867,7 @@ public final class FeedVideoActionsPatch {
      *                       Otherwise, the video is saved to Watch later, or removed if it's saved.
      */
     private static void runVideoCommand(ViewGroup host, boolean saveToPlaylist) {
-        final String videoId = findCardVideoId(host);
+        String videoId = findCardVideoId(host);
         if (videoId == null) {
             Logger.printDebug(() -> "Video of the card not found");
             Utils.showSnackbarShort(VIDEO_ID_NOT_FOUND.toString());

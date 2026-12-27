@@ -5,6 +5,7 @@ import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.dex.NoOpDexVerifier
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchResult
+import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -34,7 +35,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import io.github.ayushtnm.microg.core.StandardInput
 import io.github.ayushtnm.microg.entry.companion
-import io.github.ayushtnm.microg.entry.shareAccounts
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.util.zip.ZipFile
@@ -71,7 +71,14 @@ internal object DexHarness {
     ): Method = input.getValue(type).second.methods.single { memberKey(it) == member }
 
     /** The code with accounts, before the target SDK edits, which have their own tests. */
-    val output: Output by lazy { run(shareAccounts) }
+    val output: Output by lazy {
+        run(
+            patch {
+                dependsOn(companion)
+                execute { check(allowAccounts()) }
+            },
+        )
+    }
 
     /** The same without accounts. */
     val withoutAccounts: Output by lazy { run(companion) }
@@ -84,12 +91,12 @@ internal object DexHarness {
         val dexNames: List<String>,
     )
 
-    fun run(patch: Patch): Output {
+    fun run(vararg patches: Patch): Output {
         val work = Files.createTempDirectory("microg-dex-test").toFile()
         try {
             val config = PatcherConfig(StandardInput.apk, work, emptySet(), NoOpDexVerifier, null, "2.9.0", true, null, emptyMap())
             return Patcher(config).use { patcher ->
-                patcher += setOf(patch)
+                patcher += patches.toSet()
                 val results = collect(patcher)
                 results.forEach { result -> result.exception?.let { throw it } }
                 val classes = LinkedHashMap<String, Pair<String, ClassDef>>()

@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 2 patches. Supported Tapo versions: 3.23.510.
+Version 1.18.0, 2 patches. Supported Tapo versions: 3.23.510.
 
 <details>
 <summary><b>Privacy</b> (2)</summary>

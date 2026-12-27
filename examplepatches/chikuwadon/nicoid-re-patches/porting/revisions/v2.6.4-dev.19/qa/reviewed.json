@@ -1,0 +1,23 @@
+{
+  "apk": "e09b3f2ddcdd792618c5b5d0e78bf418433cd2a1a21b0752011bfa75fcf9b35c",
+  "apk_scope": {
+    "added": {},
+    "changed": {
+      "Le/e/a/PatchVersion237;": "8e88532bfdd2999a5586e2f36c2f673930babeb96a1e3a7690daf195053e07fb"
+    }
+  },
+  "changed_entries": {
+    "nicoid/cast-sdk.zip": "6a343268376e6cac17b5b635c78a7a1cfc54cf7503a2911964cf2ea02eda306b",
+    "nicoid/helpers.mpe": "6dffab9e45e555d3e18eb3aed9e6cd90498e4c12f5508dbb179c32ab4c01203c"
+  },
+  "encoding": {},
+  "mpp": "2576648095b3849f4e97b74fedd5b6b2b23dc8bd95ac06e5d1e2c16c4e9aaffa",
+  "payloads": {
+    "nicoid/helpers.mpe": {
+      "added": {},
+      "changed": {
+        "Le/e/a/PatchVersion237;": "8e88532bfdd2999a5586e2f36c2f673930babeb96a1e3a7690daf195053e07fb"
+      }
+    }
+  }
+}

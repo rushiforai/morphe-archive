@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Html;
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -47,6 +48,12 @@ public final class EdgeArchiveLocalSearch {
     private static final Map<String, Marked> MARKED = new java.util.HashMap<>();
     private static final Map<String, Marked> TITLES = new java.util.HashMap<>();
     private static final AtomicLong GENERATION = new AtomicLong();
+    private static final class Modern {
+        final java.lang.ref.WeakReference<Object> fragment;
+        String query;
+        Future<?> future;
+        Modern(Object fragment) { this.fragment = new java.lang.ref.WeakReference<>(fragment); }
+    }
     private static final long MARK_TTL = 5 * 60_000L;
     private static final int MAX_INDEX_ENTRIES = 5000;
     private static final int MAX_MATCHES = 100;
@@ -69,6 +76,101 @@ public final class EdgeArchiveLocalSearch {
     }
 
     private EdgeArchiveLocalSearch() { }
+
+    /** Keep local results attached to the search page even when Compose replaces its view. */
+    static View wrapModern(Object fragment, View nativeView) {
+        String name = fragment.getClass().getName();
+        if (!name.equals("o.setUtf8okio") && !name.equals("o.GNk49")) return nativeView;
+        Context context = nativeView.getContext();
+        android.widget.LinearLayout root = new android.widget.LinearLayout(context);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.LinearLayout rows = new android.widget.LinearLayout(context);
+        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.ScrollView panel = new android.widget.ScrollView(context) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int max = Math.round(160 * getResources().getDisplayMetrics().density);
+                super.onMeasure(widthSpec, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST));
+            }
+        };
+        panel.addView(rows);
+        panel.setVisibility(View.GONE);
+        root.addView(nativeView, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(panel, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        Modern entry = new Modern(fragment);
+        java.lang.ref.WeakReference<View> target = new java.lang.ref.WeakReference<>(root);
+        Runnable poll = new Runnable() {
+            public void run() {
+                View current = target.get();
+                Object owner = entry.fragment.get();
+                if (current == null || owner == null || !current.isAttachedToWindow()) return;
+                if (current.isShown()) {
+                    try { startModern(current, entry, rows, panel, CachedWacchoiSearch.modernQuery(owner)); }
+                    catch (Exception error) { android.util.Log.w(LOG, "Local search form unavailable", error); }
+                }
+                current.postDelayed(this, 750);
+            }
+        };
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            public void onViewAttachedToWindow(View v) { v.removeCallbacks(poll); v.post(poll); }
+            public void onViewDetachedFromWindow(View v) {
+                v.removeCallbacks(poll);
+                if (entry.future != null) entry.future.cancel(true);
+                entry.query = null;
+            }
+        });
+        return root;
+    }
+
+    private static void startModern(View view, Modern entry, android.widget.LinearLayout rows,
+                                    View panel, String rawQuery) {
+        String query = rawQuery == null ? "" : rawQuery.trim();
+        if (query.equals(entry.query)) return;
+        if (entry.future != null) entry.future.cancel(true);
+        entry.query = query;
+        rows.removeAllViews();
+        panel.setVisibility(View.GONE);
+        if (query.length() < 2 || query.length() > 128) return;
+        Context context = view.getContext().getApplicationContext();
+        java.lang.ref.WeakReference<View> target = new java.lang.ref.WeakReference<>(view);
+        entry.future = IO.submit(() -> {
+            List<Result> found;
+            try { found = search(context, query, new ArrayList<>()); }
+            catch (Exception error) { android.util.Log.w(LOG, "Local archive search failed", error); found = Collections.emptyList(); }
+            List<Result> result = found;
+            MAIN.post(() -> {
+                View current = target.get();
+                if (current == null || !current.isAttachedToWindow() || !query.equals(entry.query)) return;
+                if (!result.isEmpty()) {
+                    android.widget.TextView heading = new android.widget.TextView(current.getContext());
+                    heading.setText("エッヂの取得済みスレ");
+                    heading.setTextSize(14);
+                    int pad = Math.round(8 * current.getResources().getDisplayMetrics().density);
+                    heading.setPadding(pad, pad, pad, pad);
+                    rows.addView(heading);
+                }
+                for (Result hit : result) {
+                    android.widget.TextView row = new android.widget.TextView(current.getContext());
+                    row.setText(hit.title.equals(hit.snippet) ? hit.title : hit.title + "\n" + hit.snippet);
+                    row.setMaxLines(3);
+                    row.setEllipsize(TextUtils.TruncateAt.END);
+                    int pad = Math.round(10 * current.getResources().getDisplayMetrics().density);
+                    row.setPadding(pad, pad, pad, pad);
+                    int[] colors = HaiagaruUi.toolTabHeaderColors(current.getContext());
+                    row.setBackgroundColor(colors[0]); row.setTextColor(colors[1]);
+                    row.setOnClickListener(v -> {
+                        markArchiveResult(hit.url, hit.title);
+                        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(hit.url));
+                        intent.setClassName(v.getContext(), "jp.syoboi.a2chMate.activity.ResListActivity");
+                        try { v.getContext().startActivity(intent); }
+                        catch (RuntimeException error) { android.util.Log.w(LOG, "Unable to open archive", error); }
+                    });
+                    rows.addView(row);
+                }
+                panel.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
+            });
+        });
+    }
 
     /** Called only from the Edge archive result click before ChMate opens its URL. */
     public static void markArchiveResult(String url, String title) {

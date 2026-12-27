@@ -118,41 +118,41 @@ val nativeCarNavigationPatch = bytecodePatch(
         // These six SDK policy lookups are the complete resource cohort used by
         // the native facade. Own them locally instead of resolving foreign AA
         // resources (or adding unrelated resource-table entries to Maps).
-        requireField("Llvh;","d","Ljava/lang/String;")
-        requireField("Llvi;","d","Ljava/lang/String;")
-        requireMethod("Ljbz;","b",listOf("Llvi;","Landroid/content/Context;","Landroid/content/res/Resources;"),"I")
-        requireMethod("Ljbz;","c",listOf("Llvh;","Landroid/content/Context;","Landroid/content/res/Resources;"),"Z")
-        val dimension=mutableClassDefBy("Ljbz;").methods.single{it.name=="b"&&it.parameterTypes.map(CharSequence::toString)==listOf("Llvi;","Landroid/content/Context;","Landroid/content/res/Resources;")}
-        val flag=mutableClassDefBy("Ljbz;").methods.single{it.name=="c"&&it.parameterTypes.map(CharSequence::toString)==listOf("Llvh;","Landroid/content/Context;","Landroid/content/res/Resources;")}
+        requireField("Llqs;","d","Ljava/lang/String;")
+        requireField("Llqt;","d","Ljava/lang/String;")
+        requireMethod("Ljvf;","j",listOf("Llqt;","Landroid/content/Context;","Landroid/content/res/Resources;"),"I")
+        requireMethod("Ljvf;","k",listOf("Llqs;","Landroid/content/Context;","Landroid/content/res/Resources;"),"Z")
+        val dimension=mutableClassDefBy("Ljvf;").methods.single{it.name=="j"&&it.parameterTypes.map(CharSequence::toString)==listOf("Llqt;","Landroid/content/Context;","Landroid/content/res/Resources;")}
+        val flag=mutableClassDefBy("Ljvf;").methods.single{it.name=="k"&&it.parameterTypes.map(CharSequence::toString)==listOf("Llqs;","Landroid/content/Context;","Landroid/content/res/Resources;")}
         if(dimension.implementation!!.registerCount<=3||flag.implementation!!.registerCount<=3)
             throw PatchException("Maps' car SDK lookups have no scratch register")
         dimension.addInstructions(0,"""
-            iget-object v0, p0, Llvi;->d:Ljava/lang/String;
+            iget-object v0, p0, Llqt;->d:Ljava/lang/String;
             invoke-static {p1, v0}, Lpatches/maps/gearslip/LocalCarUiResources;->dimension(Landroid/content/Context;Ljava/lang/String;)I
             move-result v0
             return v0
         """)
         flag.addInstructions(0,"""
-            iget-object v0, p0, Llvh;->d:Ljava/lang/String;
+            iget-object v0, p0, Llqs;->d:Ljava/lang/String;
             invoke-static {v0}, Lpatches/maps/gearslip/LocalCarUiResources;->flag(Ljava/lang/String;)Z
             move-result v0
             return v0
         """)
-        // Only the native car SDK context constructor is changed; other merged nnd
+        // Only the native car SDK context constructor is changed; other merged mil
         // constructors and every unrelated package-context lookup remain untouched.
-        requireMethod("Lnnu;", "<init>", listOf("Landroid/content/Context;"), "V")
-        requireField("Lnnu;", "a", "Ljava/lang/Object;")
-        requireField("Lnnu;", "b", "Ljava/lang/Object;")
-        val sdkContext=mutableClassDefBy("Lnnu;").methods.single{
+        requireMethod("Lmil;", "<init>", listOf("Landroid/content/Context;"), "V")
+        requireField("Lmil;", "a", "Ljava/lang/Object;")
+        requireField("Lmil;", "b", "Ljava/lang/Object;")
+        val sdkContext=mutableClassDefBy("Lmil;").methods.single{
             it.name=="<init>"&&it.parameterTypes.map(CharSequence::toString)==listOf("Landroid/content/Context;")
         }
         sdkContext.addInstructions(1,"""
-            iput-object p1, p0, Lnnu;->a:Ljava/lang/Object;
-            iput-object p1, p0, Lnnu;->b:Ljava/lang/Object;
+            iput-object p1, p0, Lmil;->a:Ljava/lang/Object;
+            iput-object p1, p0, Lmil;->b:Ljava/lang/Object;
             return-void
         """)
-        val decorFactory=mutableClassDefBy("Llvg;").methods.single{
-            it.name=="<init>"&&it.parameterTypes.map(CharSequence::toString)==listOf("Lnnu;","[Ljava/lang/Object;")
+        val decorFactory=mutableClassDefBy("Llqr;").methods.single{
+            it.name=="<init>"&&it.parameterTypes.map(CharSequence::toString)==listOf("Lmil;","[Ljava/lang/Object;")
         }
         val entryConstants=decorFactory.implementation!!.instructions.withIndex().filter{
             (((it.value as? ReferenceInstruction)?.reference) as? StringReference)?.string=="com.google.android.gearhead.appdecor.CarUiEntry"
@@ -163,57 +163,60 @@ val nativeCarNavigationPatch = bytecodePatch(
         // Google's demand-space microphone belongs to its private host. Do not
         // display an action which a repackaged public CAL client cannot execute.
         // Native typed search and its genuine editor remain available.
-        requireMethod("Ltqb;","s",emptyList(),"Z")
-        mutableClassDefBy("Ltqb;").methods.single{it.name=="s"&&it.parameterTypes.isEmpty()&&it.returnType=="Z"}
+        requireMethod("Ltsy;","s",emptyList(),"Z")
+        mutableClassDefBy("Ltsy;").methods.single{it.name=="s"&&it.parameterTypes.isEmpty()&&it.returnType=="Z"}
             .addInstructions(0,"const/4 v0, 0x0\nreturn v0")
         requireMethod("L$ORIGINAL;".replace('.', '/'), "b", emptyList(), "Ljava/lang/Class;")
-        requireField("Lbepc;", "a", "Ljava/lang/ref/WeakReference;")
-        requireField("Lbesr;", "H", "I")
-        requireField("Lbesr;", "J", "Lbeno;")
-        requireField("Lbesr;", "k", "Lbetg;")
-        requireField("Lbesr;", "C", "Lcom/google/android/gms/car/DrawingSpec;")
-        requireField("Lbesr;", "o", "Landroid/content/res/Configuration;")
-        requireField("Lbesr;", "n", "Landroid/os/Bundle;")
-        requireField("Lbesr;", "v", "Landroid/graphics/Rect;")
-        requireMethod("Lbete;", "A", listOf("Landroid/graphics/Rect;"), "V")
-        requireField("Lbete;", "h", "Landroid/content/Context;")
-        requireMethod("Lbesz;", "f", listOf("Landroid/view/Surface;"), "V")
-        requireField("Lbesz;", "b", "Ljava/lang/Object;")
-        // nrw.rI removed in 26.44 (synthetic accessor renamed)
-        // cqnq.rJ removed in 26.44 (synthetic accessor renamed)
-        // njj.bR removed in 26.44 (field renamed)
-        requireMethod("Lblrr;","a",listOf("Lblrb;","Ljava/util/concurrent/Executor;"),"V")
-        requireMethod("Lblrr;","c",listOf("Lblrb;"),"V")
-        requireField("Lblrr;","b","Lblqy;")
-        requireField("Lblqy;","c","Lblrf;")
-        requireField("Lblqy;","b","Lblrn;")
-        requireField("Lblrn;","a","Lbmgp;")
-        requireMethod("Lbmgp;","e",emptyList(),"Lblvb;")
-        requireField("Lblvb;","d","Lycx;")
-        requireField("Lblvb;","i","I")
-        requireField("Lblvb;","j","I")
-        requireField("Lycx;","q","Landroid/text/Spanned;")
+        requireField("Lbfib;", "a", "Ljava/lang/ref/WeakReference;")
+        requireField("Lbflq;", "H", "I")
+        requireField("Lbflq;", "J", "Lbfgn;")
+        requireField("Lbflq;", "k", "Lbfmf;")
+        requireField("Lbflq;", "C", "Lcom/google/android/gms/car/DrawingSpec;")
+        requireField("Lbflq;", "o", "Landroid/content/res/Configuration;")
+        requireField("Lbflq;", "n", "Landroid/os/Bundle;")
+        requireField("Lbflq;", "v", "Landroid/graphics/Rect;")
+        requireMethod("Lbfmd;", "B", listOf("Landroid/graphics/Rect;"), "V")
+        requireField("Lbfmd;", "j", "Landroid/content/Context;")
+        // The car screen is drawn on a VirtualDisplay whose surface the adapter swaps and resizes.
+        requireField("Lbfmd;", "i", "Lbfiy;")
+        requireMethod("Lbfiy;", "e", listOf("Landroid/view/Surface;"), "V")
+        requireMethod("Lbfiy;", "d", listOf("I", "I", "I"), "V")
+        requireField("Lbfiy;", "a", "Landroid/hardware/display/VirtualDisplay;")
+        // NativeGuidance reaches Maps' navigation snapshots through the application component.
+        requireMethod("Lnvm;", "ps", emptyList(), "Ljava/lang/Object;")
+        requireField("Lnht;", "bS", "Lcrng;")
+        requireMethod("Lcrna;", "a", emptyList(), "Ljava/lang/Object;") // the provider class behind bS
+        requireMethod("Lblzl;", "pF", listOf("Lblzj;"), "V")
+        if ("Lblzm;" !in classDefBy("Lblzl;").interfaces) throw PatchException("Maps' guidance listener changed")
+        requireMethod("Lbmad;","a",listOf("Lblzm;","Ljava/util/concurrent/Executor;"),"V")
+        requireMethod("Lbmad;","c",listOf("Lblzm;"),"V")
+        requireField("Lbmad;","b","Lblzj;")
+        requireField("Lblzj;","c","Lblzq;")
+        requireField("Lblzj;","b","Lblzz;")
+        requireField("Lblzz;","a","Lbmpj;")
+        requireMethod("Lbmpj;","e",emptyList(),"Lbmdm;")
+        requireField("Lbmdm;","d","Lyja;")
+        requireField("Lbmdm;","i","I")
+        requireField("Lbmdm;","j","I")
+        requireField("Lyja;","q","Landroid/text/Spanned;")
         requireMethod("Lcom/google/android/libraries/geo/navcore/service/base/NavigationService;","onStartCommand",listOf("Landroid/content/Intent;","I","I"),"I")
         // The public session forwards the original same-UID provider protocol; it
         // does not retain its service after disconnect or override restore policy.
         val nativeProvider = "L${LEGACY_PROVIDER.replace('.', '/')};"
         requireMethod(nativeProvider, "onBind", listOf("Landroid/content/Intent;"), "Landroid/os/IBinder;")
-        requireMethod(nativeProvider, "d", listOf("Llvo;"), "V")
+        requireMethod(nativeProvider, "d", listOf("Llqz;"), "V")
         requireMethod(nativeProvider, "e", emptyList(), "V")
-        // Llur binder method renamed in 26.44
-        // Llus message type renamed in 26.44
-        // Llus message type renamed in 26.44
-        requireMethod("Llvo;", "c", listOf("Landroid/os/Bundle;"), "V")
-        requireMethod("Llvo;", "e", listOf("Landroid/os/Bundle;"), "V")
-        // Lluu message type renamed in 26.44
+        requireMethod("Llra;", "z", listOf("I", "Landroid/os/Parcel;", "Landroid/os/Parcel;"), "Z")
+        requireMethod("Llqz;", "c", listOf("Landroid/os/Bundle;"), "V")
+        requireMethod("Llqz;", "e", listOf("Landroid/os/Bundle;"), "V")
         // Native projected-session start otherwise installs a Google-private
-        // focus client whose disconnected pxd.c() rejects every route request.
+        // focus client whose disconnected c() rejects every route request.
         // CAL already owns navigation through INavigationHost. Keep Maps' normal
         // phone-focus fallback (the existing p(null) path) for that session only;
         // do not fabricate a private focus grant or change native route results.
-        requireMethod("Lryt;", "p", listOf("Lpya;"), "V")
-        val privateFocus = mutableClassDefBy("Lryt;").methods.single {
-            it.name == "p" && it.parameterTypes.map(CharSequence::toString) == listOf("Lpya;")
+        requireMethod("Lsdt;", "p", listOf("Lqbk;"), "V")
+        val privateFocus = mutableClassDefBy("Lsdt;").methods.single {
+            it.name == "p" && it.parameterTypes.map(CharSequence::toString) == listOf("Lqbk;")
         }
         if (privateFocus.implementation!!.registerCount <= 2)
             throw PatchException("Maps' private focus registration has no scratch register")
@@ -223,28 +226,28 @@ val nativeCarNavigationPatch = bytecodePatch(
             if-eqz v0, :original_private_focus
             const/4 p1, 0x0
         """, ExternalLabel("original_private_focus", privateFocus.implementation!!.instructions.first()))
-        requireMethod("Lbesr;", "v", emptyList(), "V")
-        requireMethod("Lbesr;", "t", listOf("Landroid/content/res/Resources;"), "V")
-        requireMethod("Llus;", "b", listOf("Landroid/content/res/Configuration;"), "V")
-        requireMethod("Lbesr;", "o", listOf("Lcom/google/android/gms/car/display/CarRegionId;", "Lcom/google/android/gms/car/DrawingSpec;", "Landroid/content/Intent;", "Landroid/content/res/Configuration;", "Landroid/os/Bundle;"), "V")
-        requireMethod("Lbesr;", "m", listOf("I", "Z"), "V")
-        requireMethod("Lbesr;", "k", emptyList(), "V")
+        requireMethod("Lbflq;", "v", emptyList(), "V")
+        requireMethod("Lbflq;", "t", listOf("Landroid/content/res/Resources;"), "V")
+        requireMethod("Llqd;", "b", listOf("Landroid/content/res/Configuration;"), "V")
+        requireMethod("Lbflq;", "o", listOf("Lcom/google/android/gms/car/display/CarRegionId;", "Lcom/google/android/gms/car/DrawingSpec;", "Landroid/content/Intent;", "Landroid/content/res/Configuration;", "Landroid/os/Bundle;"), "V")
+        requireMethod("Lbflq;", "m", listOf("I", "Z"), "V")
+        requireMethod("Lbflq;", "k", emptyList(), "V")
         requireMethod("Lcom/google/android/gms/car/DrawingSpec;", "<init>", listOf("I", "I", "I", "Landroid/view/Surface;", "Landroid/graphics/Rect;", "I", "I", "Landroid/os/Bundle;"), "V")
 
         // A re-signed Maps cannot use Google's private vehicle/sensor/message channel.
         // Its global CarConnectionHandler otherwise throws an uncaught SecurityException
         // while genuine AA is connected. Keep only that optional token disconnected;
         // the adapter's own native presentation uses a separate beld connection.
-        requireField("Lbeop;", "d", "Lbeqa;")
-        requireField("Lbeqt;", "a", "Lbequ;")
-        requireMethod("Lbeop;", "e", emptyList(), "V")
-        val connect = mutableClassDefBy("Lbeop;").methods.single {
+        requireField("Lbfho;", "d", "Lbfja;")
+        requireField("Lbfjt;", "a", "Lbfju;")
+        requireMethod("Lbfho;", "e", emptyList(), "V")
+        val connect = mutableClassDefBy("Lbfho;").methods.single {
             it.name == "e" && it.parameterTypes.isEmpty() && it.returnType == "V"
         }
         if (connect.implementation!!.registerCount <= 1) throw PatchException("Maps' optional car token has no scratch register")
         connect.addInstructionsWithLabels(0, """
-            iget-object v0, p0, Lbeop;->d:Lbeqa;
-            instance-of v0, v0, Lbeqt;
+            iget-object v0, p0, Lbfho;->d:Lbfja;
+            instance-of v0, v0, Lbfjt;
             if-eqz v0, :original_car_token
             return-void
         """, ExternalLabel("original_car_token", connect.implementation!!.instructions.first()))
@@ -252,15 +255,15 @@ val nativeCarNavigationPatch = bytecodePatch(
         // Native CAL navigation uses the phone's location. Vehicle speed is optional and
         // remains truthfully unavailable when not granted; it must not block GPS routing
         // or send a re-signed client into an impossible CAR_SPEED permission request.
-        requireField("Ltrl;", "a", "Z")
-        requireField("Ltrl;", "b", "Z")
-        requireMethod("Ltrl;", "a", emptyList(), "Z")
-        val permissions = mutableClassDefBy("Ltrl;").methods.single {
+        requireField("Ltui;", "a", "Z")
+        requireField("Ltui;", "b", "Z")
+        requireMethod("Ltui;", "a", emptyList(), "Z")
+        val permissions = mutableClassDefBy("Ltui;").methods.single {
             it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Z"
         }
         if (permissions.implementation!!.registerCount <= 1) throw PatchException("Maps' car permission preflight has no scratch register")
         permissions.addInstructions(0, """
-            iget-boolean v0, p0, Ltrl;->a:Z
+            iget-boolean v0, p0, Ltui;->a:Z
             return v0
         """)
     }

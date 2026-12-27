@@ -160,6 +160,15 @@ public final class NativeTabGroups implements InvocationHandler {
     static void resume(Activity activity){
         if(!activity.getClass().getName().equals("jp.syoboi.a2chMate.activity.TabletHomeActivity"))return;
         boolean enabled=activity.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getBoolean(KEY,false);
+        if(!enabled){
+            boolean attached=false;
+            for(java.lang.ref.WeakReference<NativeTabGroups> ref:HOSTS.values()){
+                NativeTabGroups host=ref.get();if(host!=null&&host.activity==activity){attached=true;break;}
+            }
+            // The default state has no group hosts. Avoid reflecting over every
+            // native page and pane on each HOME or thread resume.
+            if(!attached)return;
+        }
         activity.getWindow().getDecorView().post(()->{
             if(activity.isFinishing()||activity.isDestroyed())return;
             try{for(View view:NativeThreadTabBridge.read(activity).paneViews){

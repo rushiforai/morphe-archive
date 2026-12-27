@@ -19,8 +19,35 @@ import com.nmnvan.patches.thescore.shared.setExtensionIsPatchIncluded
 
 private const val EXTENSION_CLASS = "$EXTENSION_PACKAGE/patches/HeaderTabsPatch;"
 
+// theScore serves one of two game screens, chosen by remote flag "com.thescore.new_matchup_page":
+// the redesigned (Compose) one, or the classic one. Both are covered.
+
+// region Redesigned game screen.
+
 /**
- * MatchupTabsViewModelDelegate: builds the game screen tabs (team sports, MMA, auto racing, tennis).
+ * Coroutine that builds the redesigned game screen's tab list for every sport.
+ * It first builds a list of tab type enum entries, then wraps each in MatchupTab(type=…).
+ */
+internal object NewGameTabsFingerprint : Fingerprint(
+    name = "invokeSuspend",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf("com.thescore.public_chat", "location_country"),
+)
+
+/** MatchupTab(type=…): one tab of the redesigned game screen. */
+internal object MatchupTabToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf("MatchupTab(type="),
+)
+
+// endregion
+
+/**
+ * Classic game screen, MatchupTabsViewModelDelegate: builds the tabs (team sports, MMA, auto
+ * racing, tennis).
  */
 internal object GameTabsFingerprint : Fingerprint(
     returnType = "Ljava/util/List;",
@@ -29,7 +56,7 @@ internal object GameTabsFingerprint : Fingerprint(
 )
 
 /**
- * MatchupTabsViewModelDelegate: builds the golf tournament tabs (suspend function).
+ * Classic game screen, MatchupTabsViewModelDelegate: builds the golf tournament tabs (suspend function).
  * Its parameters differ between app versions, so they are not part of the fingerprint.
  */
 internal object GolfTabsFingerprint : Fingerprint(
@@ -80,6 +107,36 @@ val hideHeaderTabsPatch = bytecodePatch(
         // Filter the finished tab lists, so the pager adapter and tab strip only ever see visible tabs.
         GameTabsFingerprint.method.filterReturnedObjects(filterGameTabs, castTo = "Ljava/util/List;")
         GolfTabsFingerprint.method.filterReturnedObjects(filterGameTabs)
+
+        // Redesigned game screen: filter the list of tab types before each is wrapped in a MatchupTab.
+        // If the default tab is gone, the app opens Matchup/Scorecast, or else the first tab.
+        val matchupTabType = MatchupTabToStringFingerprint.originalClassDef.type
+        NewGameTabsFingerprint.method.apply {
+            val instructions = implementation!!.instructions.toList()
+            val wrapIndex = instructions.indexOfFirst {
+                it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == matchupTabType
+            }
+            // tabTypes.map { MatchupTab(it) } starts with: new ArrayList(sizeOf(tabTypes, 10)).
+            val mapStartIndex = (wrapIndex downTo 0).firstOrNull {
+                instructions[it].opcode == Opcode.NEW_INSTANCE &&
+                    (instructions[it] as ReferenceInstruction).reference.toString() == "Ljava/util/ArrayList;"
+            } ?: throw PatchException("Game tab list not found")
+            val sizeCall = (mapStartIndex..wrapIndex).map { instructions[it] }.firstOrNull { instruction ->
+                instruction.opcode == Opcode.INVOKE_STATIC &&
+                    ((instruction as ReferenceInstruction).reference as MethodReference).parameterTypes
+                        .map { it.toString() } == listOf("Ljava/lang/Iterable;", "I")
+            } ?: throw PatchException("Game tab list register not found")
+            val tabTypes = (sizeCall as FiveRegisterInstruction).registerC
+
+            addInstructionsAtControlFlowLabel(
+                mapStartIndex,
+                """
+                    invoke-static/range { v$tabTypes .. v$tabTypes }, $EXTENSION_CLASS->filterGameTabTypes(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$tabTypes
+                    check-cast v$tabTypes, Ljava/util/List;
+                """
+            )
+        }
 
         LeagueTabsFingerprint.let {
             it.method.apply {

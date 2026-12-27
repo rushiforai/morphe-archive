@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 internal val serverLabels = bytecodePatch {
     dependsOn(soundCloudExtension)
     execute {
-        val translators = selectedLanguages().map { if (it == "vi") "VietnameseLabels" else "RussianLabels" }
+        val translators = selectedLanguages().map { when (it) { "ja" -> "JapaneseLabels"; "vi" -> "VietnameseLabels"; else -> "RussianLabels" } }
         fun fieldKey(field: FieldReference) = "${field.definingClass}->${field.name}:${field.type}"
         // Limit translation to known display fields. Never read entity titles,
         // identifiers, links or search input. Keep domain/cache values in their original language.

@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Апп-ын нэр</string>
   <string name="morphe_custom_branding_name_ai_hint">Лончер дээрх аппликейшны дүрс доор харагдах нэр</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Харанхуй сэвийн арын дэвсгэр</string>
+  <string name="morphe_theme_colors_title">Өнгөний сэдэв</string>
+  <string name="morphe_theme_colors_summary">Аппликейшний арын дэвсгэр, текст болон акцент өнгөнүүд</string>
+  <string name="morphe_theme_colors_dark">Харанхуй сэдэв</string>
+  <string name="morphe_theme_colors_light">Гэрэлтэй сэдэв</string>
+  <string name="morphe_theme_colors_background">Арын дэвсгэр</string>
+  <string name="morphe_theme_colors_foreground">Текст болон дүрсүүд</string>
+  <string name="morphe_theme_colors_accent">Акцент</string>
+  <string name="morphe_theme_colors_system">Системийн өнгө</string>
   <string name="morphe_theme_color_dark_entry_2">Цэвэр хар</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Цэвэр хар)</string>
   <string name="morphe_theme_color_dark_entry_9">Сонгодог YouTube</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Баримгяа шар</string>
   <string name="morphe_theme_color_dark_entry_14">Баримгяа улбар шар</string>
   <string name="morphe_theme_color_dark_entry_15">Баримгяа улаан</string>
-  <string name="morphe_theme_color_dark_custom_title">Бүтээлчээр тохируулсан бараан дэвсгэр</string>
   <string name="morphe_theme_color_entry_1">Аппликейшний үндсэн</string>
   <string name="morphe_theme_color_entry_4">Material You (Тэглүүр)</string>
   <string name="morphe_theme_color_entry_5">Material You (Үндсэн)</string>
@@ -119,6 +125,8 @@ Second \"item\" text"</string>
   <string name="morphe_spoof_video_streams_summary">"Тохиромжтой видео урсгалыг хүсэж, ихэнх хэрэглэгчдийн тоглуулах асуудлыг засна
 
 Хэрэв та YouTube Premium хэрэглэгч бол энэ тохиргоо шаардлагагүй байж болно"</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Энэ онцлогийг ашиглахын тулд \'Morphe MicroG урсгалын дуурайлгалт\'-ыг унтраана уу</string>
   <string name="morphe_spoof_video_streams_ai_hint">Тоглогдохгүй, тасралдсаар эсвэл ачаалж байгаа, эсвэл тоглуулах алдаа болон \'агуулга олдохгүй\' гэсэн алдаа зааж буй видеонуудыг засна</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Клиент стриймүүдийг татаж авж чадсангүй</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -181,23 +189,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Веб хуудасны скриптлетүүд амжилтгүй боллоо: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google веб клиент хуудсыг ердиös бус урсгалын улмаас хаасан байна (google.com/sorry). Энэ нь YouTube-ийн бот шалгалт биш юм. Өөр клиент ашиглана уу</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">\'Android VR\'-ээр нэвтрэх</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\'-т тусад нь нэвтрэх шаардлагатай. Үргэлжлүүлэхийн тулд энд дарна уу</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Одоогоор \'Android VR\'-т нэвтэрсэн байна</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Энэ функцийг ашиглахын тулд \'Default client\'-ийг \'Android VR\' болгож өөрчилнө үү</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"MicroG-RE-ээр удирдагдана
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"MicroG-ээр удирдаж байна
 
-Хуучин нэвтрэх процессыг ашиглахын тулд 'Sign in to Google apps'-ийг идэвхгүй болгоно уу"</string>
+Хуучин нэвтрэх процессыг ашиглахын тулд \"Google аппликейшнүүдэд нэвтрэх\" тохиргоог идэвхгүй болгоно уу"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">\'Android VR\'-т нэвтрэх</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR'-т нэвтрэх нь зарим хэрэглэгчдийн тоглуулалтын асуудлыг шийдвэрлэх боломжтой
 
 Нэвтрэхийн тулд доорх үргэлжлүүлэх товчийг дарна уу"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Гарах</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Зааварчилгаа</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Идэвхжүүлэлтийн код: %s
 
 1. \"Төхөөрөмж холбох\" вэбсайтыг нээхийн тулд доорх 'Вэбсайт нээх' дээр дарна уу
@@ -250,9 +259,12 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_hide_notification_media_prev_next_summary">Медиа мэдэгдэл, түгээн дэлгэц болон чихэвчний удирдлага дээрх Өмнөх болон Дараагийн товчлууруудыг нууна</string>
   <string name="morphe_disable_notification_media_seekbar_title">Хайлтын зурвасыг идэвхгүй болгох</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Түгээн дэлгэц болон мэдэгдлийн хэсэг дээрх хайлтын зурвасыг чирж өөрчлөхийг хязгаарлана</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Өмнөх &amp; Дараах товчлууруудаар ухраах/урагшлуулах</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Мэдэгдэл болон түгжээтэй дэлгэцийн товчийг дуу солихын оронд урагш болон хойш гүйлгэх болгох</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Мэдэгдэл, түгжээтэй дэлгэц, чихэвчний удирдлагыг видеог солихын оронд ухраах/урагшлуулах болгон өөрчилнө</string>
+  <string name="morphe_notification_media_prev_next_title">Өмнөх &amp; Дараах товчлуурууд</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Мэдэгдэл болон түгжээний дэлгэцийн товчлуурууд дуу солихын оронд урагш, хойш алгасах</string>
+  <string name="morphe_notification_media_prev_next_summary">Медиа мэдэгдэл, түгжээний дэлгэц болон чихэвчний удирдлагад</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Видео солих</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Ухраах ба урагшлуулах</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Нуух</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Ухраах хугацаа</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Өмнөх товчлуураар ухраах секунд</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Урагшлуулах хугацаа</string>
@@ -362,29 +374,18 @@ AI-аас илүү богино код хүсэх эсвэл кодыг хэсэ
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Үзэгчийн анхааруулга хайрцгийг устгах</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Энэ нь насны хязгаарлалтыг алгасахгүй. Зөвхөн автоматаар зөвшөөрөх болно</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">PoToken нийлүүлэгч</string>
-  <string name="morphe_potoken_provider_screen_summary">Тоглуулах үеийн алдаанаас сэргийлэхийн тулд PoToken нийлүүлэгчийг тохируулна уу</string>
-  <string name="morphe_external_potoken_provider_title">Гадаад PoToken нийлүүлэгч</string>
-  <string name="morphe_external_potoken_provider_summary">"Гадаад PoToken minter ашиглан тоглолтын алдааг засна (Туршилттай)
-
-Хэрэв та YouTube Premium хэрэглэгч бол энэ тохиргоо шаардлагагүй байж магадгүй"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Гадаад PoToken minter ашиглан тоглуулах алдааг засах (Туршилтын)
-
-Энэхүү функцийг ашиглахын тулд 'Видео урсгалыг хуурах' тохиргоог унтраана уу"</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Хэрэв ажиллахгүй бол MicroG-ийг албадан хааж үзнэ үү</string>
-  <string name="morphe_external_potoken_provider_settings_summary">PotHelper тохиргоог нээх</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Энэхүү функц нь одоогоор хөгжүүлэлтийн шатандаа байгаа тул ажиллахгүй байж магадгүй
-
-PotHelper татахын тулд энд дарна уу"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper-ийн хугацаа дууссан</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Morphe MicroG урсгалын дуурайлгалт</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Идэвхгүй</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Morphe MicroG дотоод spoofing (зөвлөмжтэй)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Morphe MicroG API-ийн хуурамчаалах</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">MicroG-ийг шинэчилнэ үү. Суулгасан хувилбар урсгалын дуурайлгалтыг дэмждэггүй</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Morphe MicroG урсгалын дуурайлгалт ажиллахгүй байна</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"PotHelper-ийн энэ хувилбарт суурилуулсан токен ажиллахаа больсон
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG видео тоглуулахад шаардлагатай зүйлийг авч чадсангүй
 
-Тоглуулалтыг засахын тулд 'Видео урсгалыг хуурах' тохиргоог асаана уу"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Асаах</string>
+'Видео урсгалыг дуурайлгах'-ыг асаавал тоглуулалт засагдана"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Асаах</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Аппликейшны хувилбарыг хууран мэхлэх</string>
   <string name="morphe_spoof_app_version_ai_hint">Аппликейшны хуучин төрх болон бүтцийг сэргээх</string>
@@ -505,6 +506,10 @@ PotHelper татахын тулд энд дарна уу"</string>
   <string name="morphe_glass_category_title">Шил</string>
   <string name="morphe_cancel">Цуцлах</string>
   <string name="morphe_comments_screen_summary">Сэтгэгдлийн хэсэгт аль бүрэлдэхүүн хэсгүүдийг харуулахыг сонгоно уу</string>
+  <string name="morphe_comment_translate_title">Сэтгэгдлийг орчуулах</string>
+  <string name="morphe_comment_translate_summary">Дэлгэц дээр гарсны дараа сэтгэгдлийг орчуулна</string>
+  <string name="morphe_comment_translate_style_title">Орчуулгын хэв маяг</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Эх (орчуулсан)</string>
   <string name="morphe_copy_code">Кодыг хуулах</string>
   <string name="morphe_corner_radius_title">Булангийн радиус</string>
   <string name="morphe_do_not_show_again">Дахин бүү харуулаарай</string>
@@ -545,7 +550,9 @@ PotHelper татахын тулд энд дарна уу"</string>
   <string name="morphe_private_user_id_title">Таны хувийн хэрэглэгчийн ID</string>
   <string name="morphe_rename">Нэрийг өөрчлөх</string>
   <string name="morphe_show_settings_button_title">Тохиргооны товчлуурыг харуулах</string>
-  <string name="morphe_show_settings_button_type_title">Тохиргооны товчлуурын үйлдэл</string>
+  <string name="morphe_settings_button_entry_off">Унтраах</string>
+  <string name="morphe_settings_button_entry_morphe">Товшвол Morphe тохиргоо, удаан дарвал аппликейшний тохиргоо нээгдэнэ</string>
+  <string name="morphe_settings_button_entry_app">Товшвол аппликейшний тохиргоо, удаан дарвал Morphe тохиргоо нээгдэнэ</string>
   <string name="morphe_show_video_effect_menu_title">Видео эффект цэсийг харуулах</string>
   <string name="morphe_submit">Илгээх</string>
   <string name="morphe_time_adjustment_step_title">Цаг хугацааны тохируулгын алхам</string>

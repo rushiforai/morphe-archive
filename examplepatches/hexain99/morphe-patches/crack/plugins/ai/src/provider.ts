@@ -326,7 +326,6 @@ export function providerModel(call: ModelCall): ProviderModel | AiError {
             'anthropic-version': ANTHROPIC_VERSION,
             ...extra,
           },
-          unstreamed: true,
           request: openAIMessagesRequest,
         });
       }
@@ -336,7 +335,6 @@ export function providerModel(call: ModelCall): ProviderModel | AiError {
           format: 'responses',
           url,
           headers,
-          unstreamed: true,
           request: (opts) => openAIResponsesRequest(opts, url, model, reasoning),
         });
       }

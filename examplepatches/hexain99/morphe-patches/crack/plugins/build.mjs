@@ -272,7 +272,7 @@ function pureEntityKinds(code) {
  *
  * Rolldown drops unused code afterwards: SWC marks a lowered class as free of side effects, though
  * not the static fields it sets after the class (see pureEntityKinds).
- * `resolve.alias` and `transform.define` in BUNDLER do the rest of what a package written for
+ * `resolve.alias` and `transform.define` in bundle() do the rest of what a package written for
  * Node.js needs.
  */
 function hermesPackages() {
@@ -307,28 +307,6 @@ function hermesPackages() {
   };
 }
 
-/**
- * What Rolldown does for every bundle here. JSX follows tsconfig.json, as the type check does.
- *
- * `node:crypto` and `node:buffer` are replaced with lib/node/, which holds only what the packages'
- * bundled modules use; any other `node:` import fails the build. `process.platform` and
- * `process.arch`, which Hermes lacks, are a Mac's, and `process.env` is empty: a package that reads
- * them at all is one written for a desktop.
- */
-const BUNDLER = {
-  tsconfig: join(root, 'tsconfig.json'),
-  logLevel: 'warn',
-  resolve: {
-    alias: {
-      'node:crypto': join(root, 'lib/node/crypto.ts'),
-      'node:buffer': join(root, 'lib/node/buffer.ts'),
-    },
-  },
-  transform: {
-    define: { 'process.platform': '"darwin"', 'process.arch': '"arm64"', 'process.env': '{}' },
-  },
-};
-
 /** The ID the module `palace:notices` has in the bundle, and the global that stands for its notices there. */
 const NOTICES_MODULE = '\0palace:notices';
 const NOTICES_GLOBAL = '__PALACE_NOTICES__';
@@ -355,15 +333,31 @@ function noticesModule() {
 /**
  * Bundles the entry points, by name, and lowers what Hermes rejects (ES2016 turns async functions
  * into generators, and ?. and ?? into plain checks). Returns Rolldown's output: one chunk for each
- * entry and, when `split`, one for each set of modules that several entries share.
+ * entry and, when `split`, one for each set of modules that several entries share. JSX follows
+ * tsconfig.json, as the type check does.
+ *
+ * `node:crypto` and `node:buffer` are replaced with lib/node/, which holds only what the packages'
+ * bundled modules use; any other `node:` import fails the build. `process.platform` and
+ * `process.arch`, which Hermes lacks, are a Mac's, and `process.env` is empty: a package that reads
+ * them at all is one written for a desktop.
  */
 async function bundle(input, split) {
   const { output } = await build({
-    ...BUNDLER,
     input,
+    tsconfig: join(root, 'tsconfig.json'),
+    logLevel: 'warn',
+    resolve: {
+      alias: {
+        'node:crypto': join(root, 'lib/node/crypto.ts'),
+        'node:buffer': join(root, 'lib/node/buffer.ts'),
+      },
+    },
     write: false,
     plugins: [noticesModule(), hermesPackages(), tempura.transform()],
-    transform: { ...BUNDLER.transform, target: 'es2016' },
+    transform: {
+      target: 'es2016',
+      define: { 'process.platform': '"darwin"', 'process.arch': '"arm64"', 'process.env': '{}' },
+    },
     output: {
       format: split ? 'cjs' : 'iife',
       codeSplitting: split,
@@ -372,9 +366,11 @@ async function bundle(input, split) {
       chunkFileNames: '[name]-[hash].js',
       hashCharacters: 'base36',
       comments: false,
-      // Minifies the code, which cuts the bytecode by about 3%. Names are mangled too, so stack
-      // traces name plugin functions by their mangled names; keeping names would undo the saving.
-      minify: true,
+      // Names are not mangled: the mangler gives an inner variable the name of an outer one that only
+      // a `finally` uses, and hermesc -block-scoping then runs that `finally` on the inner one when a
+      // `return`, `break`, or `continue` leaves the `try` (see README.md, "Hermes"). It would save
+      // about 1% of the bytecode.
+      minify: { compress: true, mangle: false, codegen: true },
       // Split, each script runs at global scope when the loader runs it, so it gets a function scope
       // with what CommonJS output expects: a chunk registers its factory with palace.chunks, and a
       // plugin gets palace.chunks.require as its `require`. These go around the minified code, which

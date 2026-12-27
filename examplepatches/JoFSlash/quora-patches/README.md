@@ -76,7 +76,6 @@ once in Morphe Manager and pick the app you want to patch. No root needed.
 </tr>
 <tr>
   <td align="center" width="120"><a href="docs/yahoo-mail/README.md"><img src="docs/yahoo-mail/icon.png" width="64" height="64" alt=""><br>Yahoo Mail</a></td>
-  <td align="center" width="120"><a href="docs/yalla-shoot/README.md"><img src="docs/yalla-shoot/icon.png" width="64" height="64" alt=""><br>Yalla Shoot</a></td>
   <td align="center" width="120"><a href="docs/youtubekids/README.md"><img src="docs/youtubekids/icon.png" width="64" height="64" alt=""><br>YouTube Kids</a></td>
 </tr>
 </table>
@@ -95,7 +94,9 @@ Each app's page lists its patches, the supported app versions and what to know b
    in Morphe Manager, then pick the patches you want.
    - **Signing in with Google** needs [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) in the apps
      that have the **GmsCore support** patch: the patched app is no longer signed by its maker, so it signs in
-     through MicroG-RE instead of Google Play services. The app's page says so.
+     through MicroG-RE instead of Google Play services. The app's page says so. Patches newer than 1.17.1
+     need MicroG-RE 8.0 or newer (`app.morphe.android.gms`); an app patched with 1.17.1 or older still needs
+     MicroG-RE 7.x (`app.revanced.android.gms`) until you patch it again.
 4. Uninstall the Play Store version before installing the patched one, unless you patch a clone. The patched app
    is signed with a different key, so Android won't install it over the original.
 
@@ -142,5 +143,5 @@ The patches are free and stay free. If you want to support my open-source work, 
 ## License
 
 <!-- OWNERS_START -->
-[GPL-3.0](LICENSE), see also [NOTICE](NOTICE). Not affiliated with 9GAG, AccuWeather, Amazon, Artizans of Photo Video, Audible, Babbel, Bandcamp, Beelinguapp Languages, Booking.com, Busuu, DeepL SE, Dynalist, Fitbit, Getverify, Google, HelloTalk, IMDb, Indeed, Kalorické Tabulky, LingQ, Listonic, LuckyDroid, Mega Limited, Mimohello, Ookla, Overwolf, PANDORA.TV, PikPak, Quora, Rakuten Viber, Simkl, Smart Code, Sofascore, Soul Soft, stats.fm, TDM, The Weather Company, TP-Link, TradingView, True Software Scandinavia, TrustSwap, Tu Yafeng, Udemy, Valve, Vicky Bonick, Visual Supply Company, Wikimedia Foundation, Yahoo, Yalla Group or YouTube, or with the Morphe project.
+[GPL-3.0](LICENSE), see also [NOTICE](NOTICE). Not affiliated with 9GAG, AccuWeather, Amazon, Artizans of Photo Video, Audible, Babbel, Bandcamp, Beelinguapp Languages, Booking.com, Busuu, DeepL SE, Dynalist, Fitbit, Getverify, Google, HelloTalk, IMDb, Indeed, Kalorické Tabulky, LingQ, Listonic, LuckyDroid, Mega Limited, Mimohello, Ookla, Overwolf, PANDORA.TV, PikPak, Quora, Rakuten Viber, Simkl, Smart Code, Sofascore, Soul Soft, stats.fm, TDM, The Weather Company, TP-Link, TradingView, True Software Scandinavia, TrustSwap, Tu Yafeng, Udemy, Valve, Vicky Bonick, Visual Supply Company, Wikimedia Foundation, Yahoo or YouTube, or with the Morphe project.
 <!-- OWNERS_END -->

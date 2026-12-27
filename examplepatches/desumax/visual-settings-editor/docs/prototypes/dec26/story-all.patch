@@ -1,0 +1,116 @@
+--- web/js/demos/gestures.js
++++ web/js/demos/gestures.js
+@@ -226,7 +226,7 @@
+     hud.style.transition = "opacity 160ms var(--ease)"; hud.style.opacity = "0"; requestAnimationFrame(() => { hud.style.opacity = "1"; });
+     const t0 = performance.now();
+     const t = dEvery(() => {
+-      const cur = parseFloat(getComputedStyle(f)[side === "top" ? "left" : "top"]);
++      const cs = getComputedStyle(f), i = side === "top" ? 0 : 1, cur = parseFloat(cs[i ? "top" : "left"]) + (cs.translate === "none" ? 0 : parseFloat(cs.translate.split(" ")[i]) || 0);
+       show(Math.max(0, Math.min(1, (cur - a0) / (a1 - a0))));
+       if (performance.now() - t0 > 1000) clearInterval(t);
+     }, 16);
+--- web/js/stories/feed.js
++++ web/js/stories/feed.js
+@@ -417,7 +417,7 @@
+   const pitch = it[1].offsetTop - it[0].offsetTop, y0 = rowMid(dev, it[0]);
+   at(250, () => holdAt(f, W * .5, y0));
+   at(1000, () => { if (!on) { f.classList.remove("hold", "show"); sheet7(dev, sheetRows([["clock", "Save to Watch later"], ["close", "Remove from playlist"]])); return; } it[0].style.transform = "scale(1.05)"; it[0].style.background = "#333"; });
+-  at(1300, () => { if (!on) return; fingerTo(f, W * .5, y0 + 2 * pitch, 600); const mv = (f.style.transition.match(/top ([^,]+)/) || [0, `${600 * scStretch}ms var(--ease)`])[1]; it.forEach(e => { e.style.transition = "transform " + mv; }); /* the rows move with the finger's own timing */ it[0].style.transform = `translateY(${2 * pitch}px) scale(1.05)`; it[1].style.transform = `translateY(${-pitch}px)`; it[2].style.transform = `translateY(${-pitch}px)`; });
++  at(1300, () => { if (!on) return; fingerTo(f, W * .5, y0 + 2 * pitch, 600); const mv = "600ms var(--ease)"; it.forEach(e => { e.style.transition = "transform " + mv; }); /* the rows move with the finger's own timing */ it[0].style.transform = `translateY(${2 * pitch}px) scale(1.05)`; it[1].style.transform = `translateY(${-pitch}px)`; it[2].style.transform = `translateY(${-pitch}px)`; });
+   at(2000, () => { if (!on) return; f.classList.remove("hold", "show"); it[0].style.transform = `translateY(${2 * pitch}px)`; it[0].style.background = ""; });
+   return ""; // no sentences: the drag and the menu say it
+ });
+--- web/js/stories/kit.js
++++ web/js/stories/kit.js
+@@ -947,7 +947,11 @@
+ function fingerShow(f, x, y, ms = 0) {
+   if (!f.classList.contains("show")) { f.style.transition = "none"; f.style.left = x + "px"; f.style.top = y + "px"; void f.offsetWidth; ms = 0; f._lifted = false; f.classList.remove("hold"); }
+   else if (ms && !f._lifted) f.classList.add("hold");
+-  f.style.transition = (ms ? `left ${ms}ms var(--ease), top ${ms}ms var(--ease), ` : "") + `opacity ${FINGER_FADE}ms var(--ease)`;
++  const cs = ms ? getComputedStyle(f) : null, d = cs && cs.translate !== "none" ? cs.translate.split(" ").map(parseFloat) : [0, 0];
++  const way = ms ? [parseFloat(cs.left) + d[0] - x, parseFloat(cs.top) + (d[1] || 0) - y, cs.getPropertyValue("--ease").trim() || "ease"] : null;
++  if (f._go) { f._go.cancel(); f._go = null; }
++  f.style.transition = `opacity ${FINGER_FADE}ms var(--ease)`;
++  if (way) f._go = f.animate([{ translate: `${way[0]}px ${way[1]}px` }, { translate: "0px 0px" }], { duration: ms, easing: way[2] });
+   f.style.left = x + "px"; f.style.top = y + "px"; f.classList.add("show");
+ }
+ function fingerTo(f, x, y, ms = 0) { fingerShow(f, x, y, ms); }
+--- web/js/stories/screens-series.js
++++ web/js/stories/screens-series.js
+@@ -634,16 +634,17 @@
+   const dev = box.querySelector(".dev"), sun = dev.querySelector(".bss7"), lit = dev.querySelector(".bsl7"), strip = dev.querySelector(".bst7");
+   lit.dataset.film7 = sun.dataset.film7 = strip.dataset.film7 = "";
+   const t0 = performance.now(), px = t => (Math.sin((t / SWEEP) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+-  let last = -1e9, from = 0, to = 0, n = 0, shownX = px(0), ticks = [];
++  let last = -1e9, from = 0, to = 0, n = 0, shownX = px(0);
++  const SW = strip.clientWidth, VW = sun.parentElement.clientWidth, sunAt = x => `translateX(${(x * .84 * VW).toFixed(2)}px)`;
++  sun.style.left = "8%"; const sweep = sun.animate(Array.from({ length: 61 }, (_, i) => ({ transform: sunAt(px(i / 60 * SWEEP)) })), { duration: SWEEP, iterations: Infinity }); sweep.startTime = t0;
+   const draw = x => { lit.style.background = `radial-gradient(ellipse 35% 60% at ${(20 + x * 60).toFixed(1)}% 18%,#ffd36b 0%,#e2456f 45%,rgba(59,42,122,.6) 75%,transparent 100%)`; };
+   const tick = () => {
+-    if (!lit.isConnected) return;
++    if (!lit.isConnected) return sweep.cancel();
+     const t = performance.now() - t0, x = px(t);
+-    sun.style.left = (8 + x * 84).toFixed(1) + "%";
+-    if (t - last >= every) { last = t; from = shownX; to = x; n = 0; ticks.push(t); } // a capture: the new light comes in over `steps` frames
++    if (t - last >= every) { last = t; from = shownX; to = x; n = 0;
++      const i = document.createElement("i"); i.style.cssText = "position:absolute;top:0;bottom:0;left:0;width:2px;background:#ffd36b"; strip.append(i);
++      const run = i.animate([{ transform: `translateX(${SW}px)`, opacity: 1 }, { transform: "none", opacity: 0 }], { duration: 1500, fill: "both" }); run.startTime = t0 + t; run.onfinish = () => i.remove(); } // a capture: the new light comes in over `steps` frames
+     if (n < steps) { n += 1; shownX = from + (to - from) * n / steps; draw(shownX); }
+-    ticks = ticks.filter(s => t - s < 1500);
+-    strip.innerHTML = ticks.map(s => `<i style="position:absolute;top:0;bottom:0;width:2px;left:${(100 - (t - s) / 15).toFixed(1)}%;background:#ffd36b;opacity:${(1 - (t - s) / 1500).toFixed(2)}"></i>`).join("");
+     requestAnimationFrame(tick);
+   };
+   tick();
+--- web/js/stories/section-order.js
++++ web/js/stories/section-order.js
+@@ -136,6 +136,9 @@
+ // Save and restore brightness "should be looping, instead it's shown only once with a long cooldown at the end":
+ // at one run a 3.8 s story was stretched to its cap and then stood still for the rest of the 11 s round).
+ const loopRuns = L => { const n = Math.floor(SC_TOTAL / (L * 1.45)); return n >= 2 ? n : Math.max(1, Math.floor(SC_TOTAL / (L + 400))); };
++// An animation started from code runs on after its part is taken off the page, and the page draws every frame for it (the
++// progress line for the rest of its 11 s, the Gradient loading screen's shimmer for good): they end with the drawing.
++const endIn = box => box.getAnimations({ subtree: true }).forEach(a => { if (a.effect && a.effect.target !== box) a.cancel(); });
+ function playScenario(k, prevValue) {
+   const fn = SCN[k]; if (!fn) return;
+   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
+@@ -152,7 +155,7 @@
+   // (after the comparison is drawn: it is measured in the preview at its full height)
+   const easeOpen = () => { if (opens && scClose) stageEase(shutting ? document.querySelector(".stagebox").offsetHeight : 0); };
+   // the comparison draws inside the preview as it is: the preview area never grows for it
+-  canvas.innerHTML = `<div class="cap"><b>${esc(shownTitle(k))}</b></div><div class="sit"></div><div class="scbox" style="display:grid;place-items:center"></div><div class="foot"></div><div class="prog"></div>`;
++  endIn($("canvas")); canvas.innerHTML = `<div class="cap"><b>${esc(shownTitle(k))}</b></div><div class="sit"></div><div class="scbox" style="display:grid;place-items:center"></div><div class="foot"></div><div class="prog"></div>`;
+   canvas.classList.add("show");
+   const box = canvas.querySelector(".scbox"), self = SCN_SELF_DUO.has(k);
+   // no title line in any comparison, the phones get that height (the selected card already names it);
+@@ -193,6 +196,7 @@
+     cell.querySelector(".side").innerHTML = `<div class="ask7${c ? " ask" + c + "7" : ""}" style="width:${dw};height:${c ? `calc(${dh} - ${cropCut(dev)}px)` : dh}"><span>Choose an option</span></div>`;
+   };
+   const drawSides = () => {
++    endIn(box);
+     if (self) {
+       const foot = fn(box, V(k), prevValue);
+       if (foot && !scTold) canvas.querySelector(".foot").textContent = foot;
+@@ -235,7 +239,7 @@
+ let scClose = null;
+ function stopScenario() {
+   clock.stop("scenario"); clock.stop("steps"); cancelAnimationFrame(liveRaf); $("canvas").classList.remove("show");
+-  clock.after("scenario", 500, () => $("canvas").replaceChildren()); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
++  clock.after("scenario", 500, () => { endIn($("canvas")); $("canvas").replaceChildren(); }); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
+   if (scClose) { const c = scClose; scClose = null; c(); }
+   if (stageStale) renderStage(); // the redraw skipped while the comparison covered the preview
+ }
+--- web/js/stories/sponsorblock.js
++++ web/js/stories/sponsorblock.js
+@@ -112,9 +112,9 @@
+     list.innerHTML = `<b style="font-size:6px">Chapters</b>` + (named.length ? named.map(c => { const s = Math.round(c[0] / 100 * len); return `<div class="sbc7" data-a="${c[0]}" style="display:flex;gap:3px;align-items:center;font-size:5.5px;padding:1px 2px;border-radius:2px;transition:background .2s"><span style="color:#3ea6ff;width:12px">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c[2]}</span>${fromSb(vid, c) ? mark : ""}</div>`; }).join("") : `<span style="font-size:5.5px;color:#888">No chapters</span>`);
+   };
+   const play = (from, to, ms, len) => {
+-    const p = bar.querySelector(".sbp7"), t0 = performance.now();
+-    const step = () => { if (!p.isConnected) return; const k = Math.min(1, (performance.now() - t0) / (ms * scStretch)), x = from + (to - from) * k; p.style.width = x + "%"; const c = chs.find(c => c[0] <= x && x < c[1]); const s = Math.round(x / 100 * len); lab.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` + (c && c[2].trim() ? ` · ${c[2]}` : "");
+-      list.querySelectorAll(".sbc7").forEach(r => { r.style.background = c && +r.dataset.a === c[0] && c[2].trim() ? "#333" : ""; }); if (k < 1) requestAnimationFrame(step); };
++    const p = bar.querySelector(".sbp7"), t0 = performance.now(); let said = null, lit = null;
++    const step = () => { if (!p.isConnected) return; const k = Math.min(1, (performance.now() - t0) / (ms * scStretch)), x = from + (to - from) * k; p.style.width = x + "%"; const c = chs.find(c => c[0] <= x && x < c[1]); const s = Math.round(x / 100 * len), say = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` + (c && c[2].trim() ? ` · ${c[2]}` : ""); if (say !== said) lab.textContent = said = say;
++      if (c !== lit) { lit = c; list.querySelectorAll(".sbc7").forEach(r => { r.style.background = c && +r.dataset.a === c[0] && c[2].trim() ? "#333" : ""; }); } if (k < 1) requestAnimationFrame(step); };
+     step();
+   };
+   draw(SBCH_A, 2, "Building a tiny cabin", 1122); at(0, KEEP); at(300, () => play(5, 95, 2000, 1122));

@@ -8,6 +8,7 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.accessibilitylayout.GboardAccessibilityLayoutSettingsFeature;
 import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCountSettingsFeature;
+import dev.jason.gboardpatches.extension.accesspointvisibility.GboardAccessPointVisibilitySettingsFeature;
 import dev.jason.gboardpatches.extension.accesspointsmenu.GboardAccessPointsMenuSettingsFeature;
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettingsFeature;
 import dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature;
@@ -36,6 +37,7 @@ public final class GboardKeyboardLayoutSettingsGroupFeature implements GboardPat
                                 GboardSettingsText.get(context, R.string.gboard_patches_subgroup_toolbar_suggestions),
                                 Arrays.asList(
                                         new GboardAccessPointCountSettingsFeature(context),
+                                        new GboardAccessPointVisibilitySettingsFeature(context),
                                         new GboardSecondToolbarSettingsFeature(context),
                                         new GboardAccessPointsMenuSettingsFeature(context),
                                         new GboardCloseProactiveSuggestionsSettingsFeature(context),

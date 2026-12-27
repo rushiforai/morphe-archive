@@ -185,6 +185,7 @@ call_captions_shown_title	字幕顯示語言
 call_captions_shown_hint	字幕會在手機上翻譯成這個語言。清單是手機回報的語言，最後一列會打開它知道的其他語言。
 call_captions_phone_language	手機語言（%1$s）
 call_captions_detect	自動偵測語言
+call_captions_detect_needs_two	若要讓字幕自動判斷對方說的語言，手機需要有其中兩種語言。請選一個標示需先下載的語言，再重新開啟這份清單，就會看到「自動偵測語言」。
 call_captions_untranslated_choice	維持原文，不翻譯
 call_captions_loading	正在查看你的手機支援哪些語言
 call_captions_download	%1$s（需先下載）
@@ -214,6 +215,8 @@ local_pin_kept	已在這支手機上置頂
 local_pin_removed	已取消置頂
 pinned_chats_by_activity	依最新訊息排序置頂聊天室
 pinned_chats_by_activity_help	依最新訊息排列你的置頂聊天室，最新的在最前面，包括 Messenger 保存的置頂和只在這支手機上的置頂。其他聊天室維持原位。關閉置頂更多聊天室時也能用，這時只排列 Messenger 保存的置頂。
+exact_time_full	一律顯示日期和時間
+exact_time_full_help	清單中每個聊天都會顯示最後一則訊息的日期（含年份）和時間，依手機的日期順序呈現，而不是今天只顯示時間、本週只顯示星期幾。這樣會佔用較多空間，最後一則訊息能顯示的內容會變少。
 hidden_chats_hide	從聊天清單隱藏
 hidden_chats_show	在聊天清單顯示
 hidden_chats_hidden	已從聊天清單隱藏
@@ -600,6 +603,16 @@ tab_badges_keep_menu	保留選單標記
 tab_badges_keep_facebook	保留 Facebook 按鈕標記
 experimental	實驗性功能
 new_setting	新功能
+new_setting_mark	標記新設定
+new_setting_mark_off	停用
+new_setting_mark_visit	直到離開頁面
+new_setting_mark_3d	3 天
+new_setting_mark_7d	7 天
+new_setting_mark_help_off	更新新增的設定不顯示圓點。
+new_setting_mark_help_visit	更新新增的每項設定旁會顯示圓點，直到你離開它所在的頁面。
+new_setting_mark_help_days	更新新增的每項設定旁會顯示圓點，從第一次開啟其頁面起保留%1$s。
+new_setting_mark_hint	選擇更新新增的每項設定旁的圓點要保留多久。
+new_setting_mark_picked	新設定：%1$s
 choice_on	「%s」已啟用
 choice_off	「%s」已停用
 appearance	外觀

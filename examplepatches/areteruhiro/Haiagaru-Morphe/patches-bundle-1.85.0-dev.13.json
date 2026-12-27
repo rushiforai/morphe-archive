@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-23T08:33:28",
+  "description": "# Haiagaru v1.85.0-dev.13\n\n### 追加・修正\n- オルグのスレタイ検索と記者ID検索を個別にオン・オフできるようにしました。\n- 記者ID検索は日本時間のスレ立て日を指定できます。初期7日間、最大90日間です。\n- 10ページごとに検索を停止し、必要に応じて続きを手動で検索できます。\n- スレ非表示とHOMEの並び順記憶を個別に切り替えられるようにしました。\n- 設定画面のパッチ版名を今回のビルド版に更新しました。\n- 191／226／242版に対応します。\n",
+  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.85.0-dev.13/patches-1.85.0-dev.13.mpp",
+  "signature_download_url": "",
+  "version": "1.85.0-dev.13"
+}

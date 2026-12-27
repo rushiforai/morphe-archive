@@ -27,26 +27,28 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 2 patches. Supported 1DM versions: 21.0.
+Version 1.18.0, 4 patches. Supported 1DM versions: 21.0.
 
 <details>
-<summary><b>Ads</b> (1)</summary>
+<summary><b>Ads</b> (2)</summary>
 
 Ads inside the app.
 
 | Patch | Default | What it does |
 | --- | --- | --- |
+| Hide 1DM+ banner | on | Hides the app's own banner at the bottom that asks you to install 1DM+, and the room kept for it. |
 | Hide ads | on | Stops the banners, native and full-screen ads from loading. Ads you start yourself for a reward still work. Paid features stay as they are. |
 
 </details>
 
 <details>
-<summary><b>Privacy</b> (1)</summary>
+<summary><b>Privacy</b> (2)</summary>
 
 Permissions.
 
 | Patch | Default | What it does |
 | --- | --- | --- |
+| Block Clearcut logs | on | Stops the Clearcut (Firelog) logs that Google's libraries in the app send to Google, such as push delivery events. Push messages still arrive. |
 | Remove unneeded permissions | on | Removes the permissions that only serve ads: the advertising ID and Android's ad services. |
 
 </details>

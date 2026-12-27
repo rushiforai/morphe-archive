@@ -33,7 +33,6 @@ import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
  */
 public final class MicroGNotice {
     static final String TAG = "MorpheGmsCore";
-    static final String PACKAGE = "app.revanced.android.gms";
     static final String PATH = "/v1/microg";
     /** The server is asked again 6 h after its last answer, 1 h after a failure. */
     static final long DUE_MS = 6 * 60 * 60_000L, RETRY_MS = 60 * 60_000L;
@@ -163,7 +162,7 @@ public final class MicroGNotice {
     }
 
     static String title(boolean thai) {
-        return thai ? "MicroG-RE รุ่นนี้มีปัญหา" : "This MicroG-RE has a problem";
+        return thai ? "Morphe MicroG รุ่นนี้มีปัญหา" : "This Morphe MicroG has a problem";
     }
 
     /** The dialog's text: the note (or a plain one), then the version to use and the link. */
@@ -171,10 +170,10 @@ public final class MicroGNotice {
         String note = thai ? s.microgNoteTh : s.microgNoteEn;
         if (note == null) note = thai ? s.microgNoteEn : s.microgNoteTh;
         StringBuilder text = new StringBuilder(note != null ? note : thai
-                ? "MicroG-RE " + version + " ทำให้ Maps ทำงานไม่ปกติ"
-                : "MicroG-RE " + version + " keeps Maps from working properly.");
+                ? "Morphe MicroG " + version + " ทำให้ Maps ทำงานไม่ปกติ"
+                : "Morphe MicroG " + version + " keeps Maps from working properly.");
         if (s.microgUse != null) {
-            text.append("\n\n").append(thai ? "ให้ใช้ MicroG-RE " + s.microgUse + " แทน" : "Use MicroG-RE " + s.microgUse + " instead.");
+            text.append("\n\n").append(thai ? "ให้ใช้ Morphe MicroG " + s.microgUse + " แทน" : "Use Morphe MicroG " + s.microgUse + " instead.");
         }
         if (s.microgUrl != null) text.append("\n").append(s.microgUrl);
         return text.toString();
@@ -182,7 +181,7 @@ public final class MicroGNotice {
 
     /** Send to car's line for the problem. */
     static String fixLine(UpdateCheck.State s, String version, boolean thai) {
-        return (thai ? "MicroG-RE " + version + " มีปัญหากับ Maps" : "MicroG-RE " + version + " has a problem with Maps")
+        return (thai ? "Morphe MicroG " + version + " มีปัญหากับ Maps" : "Morphe MicroG " + version + " has a problem with Maps")
                 + (s.microgUse == null ? "" : thai ? " ให้ใช้ " + s.microgUse + " แทน" : ". Use " + s.microgUse + " instead.");
     }
 
@@ -207,10 +206,15 @@ public final class MicroGNotice {
     // Android.
 
     /** MicroG-RE's version name; null when it is not installed, has no name or is another build (another signing key). */
-    @SuppressWarnings("deprecation")
     static String installedVersion(Context context) {
+        return installedVersion(context, MicroG.PACKAGE);
+    }
+
+    /** The same for [packageName], MicroG.PACKAGE or MicroG.OLD_PACKAGE: both are signed with one key. */
+    @SuppressWarnings("deprecation")
+    static String installedVersion(Context context, String packageName) {
         try {
-            PackageInfo info = context.getPackageManager().getPackageInfo(PACKAGE, PackageManager.GET_SIGNATURES);
+            PackageInfo info = context.getPackageManager().getPackageInfo(packageName, PackageManager.GET_SIGNATURES);
             if (!GmsCoreSupportPatch.MICROG_RE_SIGNER.equals(GmsCoreSupportPatch.sha256(info.signatures))) return null;
             return info.versionName;
         } catch (PackageManager.NameNotFoundException | RuntimeException error) {

@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Appnavn</string>
   <string name="morphe_custom_branding_name_ai_hint">Navnet som vises under appikonet i starthjelperen</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Bakgrunn for mørkt tema</string>
+  <string name="morphe_theme_colors_title">Temafarger</string>
+  <string name="morphe_theme_colors_summary">Bakgrunns-, tekst- og aksentfarger for appen</string>
+  <string name="morphe_theme_colors_dark">Mørkt tema</string>
+  <string name="morphe_theme_colors_light">Lyst tema</string>
+  <string name="morphe_theme_colors_background">Bakgrunn</string>
+  <string name="morphe_theme_colors_foreground">Tekst og ikoner</string>
+  <string name="morphe_theme_colors_accent">Aksent</string>
+  <string name="morphe_theme_colors_system">Systemfarge</string>
   <string name="morphe_theme_color_dark_entry_2">Rent svart</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Rent svart)</string>
   <string name="morphe_theme_color_dark_entry_9">Klassisk YouTube </string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Mørk gul </string>
   <string name="morphe_theme_color_dark_entry_14">Mørk oransje </string>
   <string name="morphe_theme_color_dark_entry_15">Mørk rød </string>
-  <string name="morphe_theme_color_dark_custom_title">Egendefinert mørk bakgrunn</string>
   <string name="morphe_theme_color_entry_1">App-standard</string>
   <string name="morphe_theme_color_entry_4">Material You (Nøytral) </string>
   <string name="morphe_theme_color_entry_5">Material You (Primær) </string>
@@ -118,6 +124,8 @@ For å endre ikonet overalt, må du patche på nytt og endre patch-alternativet 
   <string name="morphe_spoof_video_streams_summary">"Fikser avspillingsproblemer for de fleste brukere ved å be om en kompatibel videostrøm
 
 Hvis du er en YouTube Premium-bruker, er kanskje ikke denne innstillingen nødvendig."</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">For å bruke denne funksjonen, slå av \'Morphe MicroG-strømforfalskning\'</string>
   <string name="morphe_spoof_video_streams_ai_hint">Fixer videoer som ikke spilles av, fortsetter å laste eller bufre, eller viser en avspillingsfeil eller \"innholdet er ikke tilgjengelig\"</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Kunne ikke hente noen klientstrømmer</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,14 +188,15 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Skriptlett for nettside mislyktes: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google blokkerte websiden for klienten på grunn av uvanlig trafikk (google.com/sorry). Dette er ikke YouTube-botkontrollen. Bruker en annen klient</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Pålogging for \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\"Android VR\" krever en separat pålogging. Trykk her for å fortsette</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Logget inn på \"Android VR\" for øyeblikket</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">For å bruke denne funksjonen, endre \"Standardklient\" til \"Android VR\"</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Kontrolleres av MicroG-RE
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Kontrollert av MicroG
 
 For å bruke den gamle påloggingsflyten, deaktiver \"Logg på Google-apper\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Logg inn på \"Android VR\"</string>
@@ -196,7 +205,7 @@ For å bruke den gamle påloggingsflyten, deaktiver \"Logg på Google-apper\""</
 Trykk fortsett nedenfor for å logge inn"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Logg ut</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Instruksjoner</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Aktiveringskode: %s
 
 1. Trykk på 'Åpne nettsted' nedenfor for å åpne nettstedet 'Koble til en enhet'
@@ -249,9 +258,12 @@ Trykk fortsett nedenfor for å logge på"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Skjuler forrige- og neste-knappene i medievarslingen, på låseskjermen og i hodetelefonkontrollene.</string>
   <string name="morphe_disable_notification_media_seekbar_title">Deaktiver søkebjelken</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Forhindrer at søkebjelken kan dras på låseskjermen og i varslingspanelet.</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Søk med forrige &amp; neste-knapper</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Gjør knappene for varsler og låseskjerm slik at de spoler frem og tilbake i stedet for å bytte spor</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Endrer kontrollene for meldinger om medieavspilling, låseskjerm og hodetelefoner til å søke i stedet for å bytte videoer</string>
+  <string name="morphe_notification_media_prev_next_title">Forrige- og neste-knapper</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Får varslings- og låseskjermknappene til å hoppe fremover og bakover i stedet for å bytte spor</string>
+  <string name="morphe_notification_media_prev_next_summary">For mediavarslingen, låseskjermen og hodetelefonkontrollene</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Bytt videoer</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Spol tilbake og fremover</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Skjul</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Tilbakespolingslengde</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Antall sekunder å tilbakespole med Forrige-knappen</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Fremoverspolingslengde</string>
@@ -361,29 +373,18 @@ Likevel vil dette også logge enkelte brukerdata, som IP-adressen din"</string>
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Fjern dialog om forholdsregler for seere</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Dette omgår ikke aldersgrensen. Den godtar bare automatisk</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">PoToken-leverandør</string>
-  <string name="morphe_potoken_provider_screen_summary">Konfigurer PoToken-leverandør for å forhindre avspillingsproblemer</string>
-  <string name="morphe_external_potoken_provider_title">Ekstern PoToken-leverandør</string>
-  <string name="morphe_external_potoken_provider_summary">"Fikser avspillingsproblemer ved å bruke en ekstern PoToken-minter (Eksperimentell)
-
-Hvis du er en YouTube Premium-bruker, er denne innstillingen kanskje ikke nødvendig"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Fikser avspillingsproblemer ved bruk av en ekstern PoToken-minter (Eksperimentell)
-
-For å bruke denne funksjonen, slå av 'Forfalsk videostrømmer'"</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Hvis det ikke fungerer, prøv å tvangsavslutte MicroG</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Åpne PotHelper-innstillinger</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Denne funksjonen er for tiden under utvikling og fungerer kanskje ikke
-
-Trykk her for å laste ned PotHelper"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper fungerer ikke lenger</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Morphe MicroG-strømforfalskning</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Deaktivert</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Lokal spoofing for Morphe MicroG (anbefalt)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Morphe MicroG API-spoofing</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">Oppdater MicroG. Den installerte versjonen støtter ikke strømforfalskning</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Morphe MicroG-strømforfalskning fungerer ikke</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"Tokenet innebygd i denne versjonen av PotHelper fungerer ikke lenger
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG kunne ikke hente det som trengs for å spille av videoer
 
-Slå på «Forfalsk videostrømmer» for å fikse avspilling"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Slå på</string>
+Slå på 'Forfalsk videostrømmer' for å fikse avspilling"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Slå på</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Forfalske app-versjon</string>
   <string name="morphe_spoof_app_version_ai_hint">Gjenopprett et eldre utseende og oppsett av appen</string>
@@ -504,6 +505,10 @@ ID-en til videoen du ser, sendes til Return YouTube Dislike API, og liker og mis
   <string name="morphe_glass_category_title">Glass</string>
   <string name="morphe_cancel">Avbryt</string>
   <string name="morphe_comments_screen_summary">Velg hvilke komponenter som vises i kommentarfeltet</string>
+  <string name="morphe_comment_translate_title">Oversett kommentarer</string>
+  <string name="morphe_comment_translate_summary">Oversetter kommentarer når de vises på skjermen</string>
+  <string name="morphe_comment_translate_style_title">Oversettelsesstil</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Original (oversatt)</string>
   <string name="morphe_copy_code">Kopier kode</string>
   <string name="morphe_corner_radius_title">Hjørneradius</string>
   <string name="morphe_do_not_show_again">Ikke vis igjen</string>
@@ -544,7 +549,9 @@ ID-en til videoen du ser, sendes til Return YouTube Dislike API, og liker og mis
   <string name="morphe_private_user_id_title">Din private bruker-ID</string>
   <string name="morphe_rename">Gi nytt navn</string>
   <string name="morphe_show_settings_button_title">Vis Innstillinger-knapp</string>
-  <string name="morphe_show_settings_button_type_title">Handling for innstillingsknapp</string>
+  <string name="morphe_settings_button_entry_off">Av</string>
+  <string name="morphe_settings_button_entry_morphe">Trykk åpner Morphe-innstillinger, langt trykk åpner appinnstillinger</string>
+  <string name="morphe_settings_button_entry_app">Trykk åpner appinnstillinger, langt trykk åpner Morphe-innstillinger</string>
   <string name="morphe_show_video_effect_menu_title">Vis meny for videoeffekter</string>
   <string name="morphe_submit">Send inn</string>
   <string name="morphe_time_adjustment_step_title">Trinn for tidsjustering</string>

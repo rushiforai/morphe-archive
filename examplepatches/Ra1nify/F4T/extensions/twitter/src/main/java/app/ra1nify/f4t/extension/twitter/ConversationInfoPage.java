@@ -1045,6 +1045,22 @@ final class ConversationInfoPage implements HarpyPage {
                 }), topMargin(conversation.isGroup || safe(conversation.peerUserId).isEmpty()
                 ? dp(6) : 0));
 
+        if (!convId.isEmpty()) {
+            final boolean isArchived = conversation.archived;
+            card.addView(buildActionRow(HarpyIcons.Icon.FOLDER,
+                    isArchived
+                            ? HarpyI18n.t("dm.unarchive_conversation", "unarchive conversation")
+                            : HarpyI18n.t("dm.archive_conversation", "archive conversation"),
+                    null,
+                    theme.text,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            toggleConversationArchived(isArchived);
+                        }
+                    }), topMargin(dp(6)));
+        }
+
         card.addView(buildActionRow(HarpyIcons.Icon.DELETE,
                 HarpyI18n.t("dm.delete_conversation", "delete conversation"),
                 null,
@@ -1206,6 +1222,48 @@ final class ConversationInfoPage implements HarpyPage {
                             }
                         })
                 .show();
+    }
+
+    private void toggleConversationArchived(final boolean currentlyArchived) {
+        if (destroyed || convId.isEmpty() || !HarpyBackend.isInstalled()) return;
+        HarpyBackend.get().dm().setConversationArchived(convId, !currentlyArchived,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(Boolean ok) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                conversation.archived = !currentlyArchived;
+                                HarpyToast.show(activity, theme,
+                                        currentlyArchived
+                                                ? HarpyI18n.t("dm.conversation_unarchived",
+                                                        "conversation unarchived")
+                                                : HarpyI18n.t("dm.conversation_archived",
+                                                        "conversation archived"),
+                                        false);
+                                // Conversation left the inbox; leave this page like
+                                // the delete/block flows do.
+                                if (host != null) host.onConversationBlocked();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(final BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                String msg = err != null && err.message != null
+                                        && !err.message.isEmpty()
+                                        ? err.message
+                                        : HarpyI18n.t("common.failed", "action failed");
+                                HarpyToast.show(activity, theme, msg, true);
+                            }
+                        });
+                    }
+                });
     }
 
     private void confirmBlockUser() {

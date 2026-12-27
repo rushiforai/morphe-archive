@@ -4,54 +4,20 @@
 // Each test boots Palace the way the extension does: the palace files in name order, then plugins,
 // then a bundle whose Metro prelude assigns __d and __r.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { bootIn, define, defineApp, errors, PALACE, run } from './rig.mjs';
 
-const PALACE = new URL('../../main/palace/', import.meta.url);
-
-function run(g, source) {
-  // The scripts only reach the global object through `globalThis` and `palace`.
-  new Function('globalThis', 'palace', source)(g, g.palace);
-}
-
-/** Boots Palace and the given plugin sources in a fresh global, then installs Metro. */
-function boot(...plugins) {
+/** Boots Palace in a fresh global, then installs Metro. */
+function boot() {
   const g = { logs: [], native: {} };
   g.nativeLoggingHook = (message, level) => g.logs.push([level, message]);
   // What the extension's native library installs: an object with CrackBridge's methods. A test
   // answers every one of them with g.native.call, which gets the method's name and arguments and
   // answers what the method does: a value or a Promise, or it throws.
   g.__palaceNative = new Proxy({}, { get: (target, method) => (...args) => g.native.call(method, args) });
-
-  readdirSync(PALACE)
-    .sort()
-    .forEach((name) => run(g, readFileSync(new URL(name, PALACE), 'utf8')));
-  plugins.forEach((source) => run(g, source));
-
-  // What Metro's prelude does at the top of a bundle.
-  const modules = new Map();
-  g.__r = (id) => {
-    const module = modules.get(id);
-    if (!module) throw new Error(`Requiring unknown module ${id}`);
-    if (!module.initialized) {
-      module.initialized = true;
-      module.public.id = id;
-      module.factory(g, g.__r, null, null, module.public, module.public.exports, module.dependencyMap);
-    }
-    return module.public.exports;
-  };
-  g.__d = (factory, id, dependencyMap) => {
-    if (!modules.has(id)) modules.set(id, { factory, dependencyMap, initialized: false, public: { exports: {} } });
-  };
-  return g;
+  return bootIn(g, (source) => run(g, source), []);
 }
-
-/** Defines a module that exports the given properties. */
-function define(g, id, exports) {
-  g.__d((global, require, importDefault, importAll, module) => Object.assign(module.exports, exports), id, []);
-}
-
-const errors = (g) => g.logs.filter(([level]) => level === 3).map(([, message]) => message);
 
 test('metro reports each module when it is first required and when it has initialized', () => {
   const g = boot();
@@ -175,31 +141,11 @@ test('loadDependent runs the one uninitialized module with all the dependencies,
   assert.deepEqual(loadDependent([1, 2], withName('Slider')), [{ name: 'Slider' }, 6]);
   assert.deepEqual(ran, [3, 4, 6]);
 
+  assert.deepEqual(loadDependent([7], withName('Slider')), [], 'none depends on it');
   component('Slider', 7, [1, 2]);
   component('Slider', 8, [1, 2]);
   assert.deepEqual(loadDependent([1, 2], withName('Slider')), [], 'two could be meant');
   assert.deepEqual(ran, [3, 4, 6]);
-});
-
-test('loadByDependencies runs the one uninitialized module whose dependencies are accepted', () => {
-  const g = boot();
-  const { loadByDependencies, withProps } = g.palace.modules;
-  const ran = [];
-  const icons = (id, dependencies) =>
-    g.__d((global, require, importDefault, importAll, module) => {
-      ran.push(id);
-      module.exports = { Icons: {} };
-    }, id, dependencies);
-  const pair = (dependencies) => dependencies.length === 2;
-  icons(1, [8]);
-  icons(2, [8, 9]);
-
-  assert.deepEqual(loadByDependencies(pair, withProps('Icons')), [{ Icons: {} }, 2]);
-  assert.deepEqual(loadByDependencies(pair, withProps('Icons')), [], 'it has run');
-  icons(3, [8, 9]);
-  icons(4, [9, 8]);
-  assert.deepEqual(loadByDependencies(pair, withProps('Icons')), [], 'two could be meant');
-  assert.deepEqual(ran, [2]);
 });
 
 test('finders never run getters or trust catch-all proxies', () => {
@@ -341,29 +287,6 @@ test('wrapComponent hands the original of each defining module to the wrapper', 
   assert.equal(g.__r(1).Row, First);
   assert.equal(g.__r(2).Row, Second);
 });
-
-/** Defines what Crack's bundle has around its entry module: React, and React Native's AppRegistry. */
-function defineApp(g, { onEntry = () => {} } = {}) {
-  const effects = [];
-  define(g, 10, {
-    Fragment: Symbol.for('react.fragment'),
-    createElement: (type, props, ...children) => ({ type, props, children }),
-    useState() {},
-    useEffect: (effect) => effects.push(effect),
-    useSyncExternalStore: (subscribe, getSnapshot) => getSnapshot(),
-  });
-  define(g, 11, { registerComponent() {}, runApplication: () => 'rendered' });
-  // React Native saves runApplication when its AppRegistry module loads, and native code calls that copy.
-  g.__d((global, require, importDefault, importAll, module) => {
-    module.exports.AppRegistry = require(11);
-    global.RN$SurfaceRegistry = { renderSurface: require(11).runApplication };
-  }, 12, [11]);
-  g.__d((global, require, importDefault, importAll, module) => {
-    [10, 12].forEach(require);
-    onEntry(require);
-  }, 0, [10, 12]);
-  return effects;
-}
 
 test('plugins run preInit, init, and start as Crack boots, in registration order', () => {
   const events = [];
@@ -529,12 +452,8 @@ test('a removed plugin is stopped and forgotten, so its ID can register again an
   assert.deepEqual(errors(g), []);
 });
 
-test('palace.native is the bridge the native library installed, and throws without one', async () => {
+test('palace.native is the bridge the native library installed, and throws without one', () => {
   const g = boot();
-  g.native.call = (method, args) => (method === 'info' ? { name: 'CrackInject' } : Promise.resolve([method, args]));
-
-  assert.deepEqual(g.palace.native.info(), { name: 'CrackInject' });
-  assert.deepEqual(await g.palace.native.readFile('a.txt'), ['readFile', ['a.txt']]);
   assert.equal(g.palace.native, g.__palaceNative);
 
   const bare = {};
@@ -553,7 +472,6 @@ test('a plugin\'s database calls reach Java one at a time, in order, with the pl
     return new Promise((resolve, reject) => pending.push({ resolve, reject }));
   };
   run(g, `palace.plugin({ id: 'notes', preInit: (api) => { globalThis.db = api.db; } });`);
-  g.palace.metro.onModuleFirstRequired(0, () => {});
   g.__d(() => {}, 0, []);
   g.__r(0);
   const db = g.db;

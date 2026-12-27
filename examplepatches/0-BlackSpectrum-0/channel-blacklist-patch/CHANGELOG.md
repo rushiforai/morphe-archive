@@ -1,3 +1,9 @@
+## [2.15.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.14.0...v2.15.0) (2026-12-26)
+
+### ✨ New Features
+
+* Sync upstream v2.9.0-dev.1 and port the fifth feed layout and the watched marker ([4c9afa9](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/4c9afa9573bd8afe56f5a679ba90ad91a2895695))
+
 ## [2.14.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.13.1...v2.14.0) (2026-12-20)
 
 ### ✨ New Features

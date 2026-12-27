@@ -21,19 +21,16 @@ palace.plugin({
   name: 'AI connections',
 
   init({ db, expose, logger, onCleanup }) {
+    const binary = nativeBinary();
     const ai = createAi({
       documents: pluginDocuments(db, migrations),
       fetch,
       crypto: {
-        randomBytes: async (count) =>
-          palace.native.base64Encode(await palace.native.randomBytes(count)),
-        sha256: async (text) =>
-          palace.native.base64Encode(
-            await palace.native.sha256(await palace.native.utf8Encode(text)),
-          ),
+        randomBytes: (count) => binary.randomBytes(count),
+        sha256: async (text) => binary.sha256(await binary.utf8Encode(text)),
       },
       warn: (message) => logger.warn(message),
-      files: { userFiles: nativeUserFiles(), binary: nativeBinary() },
+      files: { userFiles: nativeUserFiles(), binary },
     });
     const settings = installSettingsUi(ai);
     /** A model call keeps the app running, so leaving the app does not cut off the answer. However the call ends, it lets go. */

@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.FormFactor
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import io.github.ayushtnm.microg.core.MANIFEST
@@ -13,10 +14,17 @@ import io.github.ayushtnm.microg.core.Release
 import io.github.ayushtnm.microg.core.Version
 import io.github.ayushtnm.microg.core.addHuaweiDefaults
 import io.github.ayushtnm.microg.core.addServiceAliases
+import io.github.ayushtnm.microg.core.validateInput
 import io.github.ayushtnm.microg.dex.allowAccounts
 import io.github.ayushtnm.microg.dex.isolateCode
 import io.github.ayushtnm.microg.dex.reportDisabledCastApi
+import io.github.ayushtnm.microg.login.askGoogle
+import io.github.ayushtnm.microg.login.styleLogin
 import io.github.ayushtnm.microg.sdk34.updateTargetSdk
+import java.util.logging.Logger
+
+private const val ACCOUNTS = "Accounts in YouTube and YouTube Music"
+internal const val DARK_PAGE = "googleDarkPage"
 
 private val standard =
     Compatibility(
@@ -36,6 +44,9 @@ private val standard =
         formFactor = FormFactor.MOBILE,
     )
 
+/** With a root mount Android keeps the manifest of the installed app, and every patch here changes the manifest or needs one that does. */
+private fun unlessMounted(installer: InstallerType) = if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.ENABLED
+
 /** Everything except the target SDK. The checks compare the finished app with this stage. */
 internal val companion =
     patch {
@@ -46,35 +57,59 @@ internal val companion =
         }
     }
 
-/** One added method decides about accounts, so this can run before or after the target SDK. */
-internal val shareAccounts =
-    patch {
-        dependsOn(companion)
-        execute { allowAccounts() }
-    }
-
 val microgCompanion =
     patch(
         name = "microG companion",
-        description = "Makes microG Services work next to Google Play services as the companion of Morphe YouTube and " +
-            "YouTube Music, with push notifications and support for recent Android versions.",
+        description = "Makes microG Services work next to Google Play services as the companion of Morphe YouTube and YouTube Music, " +
+            "with push notifications and support for recent Android versions. Turn this off only to use microG without Morphe: " +
+            "the result then replaces the official microG, which you have to uninstall first.",
     ) {
         compatibleWith(standard)
-        // A root mount keeps the original package name, which this patch replaces.
-        availability { installer, _ -> if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.REQUIRED }
+        availability { installer, _ -> unlessMounted(installer) }
         dependsOn(companion)
         execute { updateTargetSdk() }
     }
 
+// The patches below edit in finalize, so after all exact checks of the companion. Without it the accounts patch has nothing to
+// do, and the other two work on microG as it is.
+
 @Suppress("unused")
 val accounts =
     patch(
-        name = "Accounts in YouTube and YouTube Music",
+        name = ACCOUNTS,
         description = "Lets Morphe YouTube and YouTube Music sign in with the accounts in microG. " +
-            "Patch all three apps with the same signing key.",
+            "Patch all three apps with the same signing key. Does nothing without microG companion.",
     ) {
         compatibleWith(standard)
-        dependsOn(microgCompanion, shareAccounts)
+        availability { installer, _ -> unlessMounted(installer) }
+        dependsOn(validateInput)
+        finalize {
+            if (!allowAccounts()) Logger.getLogger("microG Patches").warning("Skipped \"$ACCOUNTS\": microG companion is off")
+        }
+    }
+
+@Suppress("unused")
+val signInTheme =
+    patch(
+        name = "Sign-in page theme",
+        description = "Gives the sign-in screen the look of the rest of microG, with dark mode, and lets the bars around Google's page " +
+            "match it.",
+    ) {
+        compatibleWith(standard)
+        availability { installer, _ -> unlessMounted(installer) }
+        dependsOn(validateInput)
+        val darkPage by booleanOption(
+            key = DARK_PAGE,
+            default = false,
+            title = "Ask Google for its dark page",
+            description = "Only for phones on which dark mode doesn't work well on the sign-in page. Google then sends its own dark page, " +
+                "instead of the phone darkening the light one.",
+            required = true,
+        )
+        finalize {
+            styleLogin()
+            if (darkPage == true) askGoogle()
+        }
     }
 
 @Suppress("unused")
@@ -86,6 +121,7 @@ val huaweiSignIn =
         default = false,
     ) {
         compatibleWith(standard)
-        dependsOn(microgCompanion)
-        execute { document(MANIFEST).use { addHuaweiDefaults(it) } }
+        availability { installer, _ -> if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.DISABLED }
+        dependsOn(validateInput)
+        finalize { document(MANIFEST).use { addHuaweiDefaults(it) } }
     }

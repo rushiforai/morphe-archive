@@ -16,10 +16,19 @@ configure<LibraryExtension> {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // Logger calls android.util.Log, which throws in local unit tests unless stubbed.
+    testOptions.unitTests.isReturnDefaultValues = true
 }
 
 dependencies {
     implementation(libs.mlkit.genai.prompt) {
+        exclude(group = "androidx.appcompat")
+    }
+    implementation(libs.mlkit.genai.speech) {
+        exclude(group = "androidx.appcompat")
+    }
+    implementation(libs.mlkit.text.recognition) {
         exclude(group = "androidx.appcompat")
     }
     implementation(libs.concurrent.futures)
@@ -31,4 +40,9 @@ dependencies {
     compileOnly(libs.annotation)
     compileOnly(project(":extensions:shared:library"))
     compileOnly(libs.morphe.extensions.library)
+    testImplementation(libs.junit)
+    testImplementation(libs.json)
+    testImplementation(libs.morphe.extensions.library)
+    testImplementation(project(":extensions:shared:library"))
+    testImplementation(testFixtures(project(":extensions:shared:library")))
 }

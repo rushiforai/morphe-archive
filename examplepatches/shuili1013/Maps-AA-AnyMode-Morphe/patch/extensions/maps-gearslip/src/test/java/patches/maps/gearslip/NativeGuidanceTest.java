@@ -8,7 +8,7 @@ import org.junit.Test;
 
 public final class NativeGuidanceTest {
     public interface Marker{}
-    public interface Listener extends Marker{void rW(State value);}
+    public interface Listener extends Marker{void pF(State value);}
     public enum Mode{OFF,GUIDING,CRUISING}
     public static final class Step{public CharSequence q="Turn right";}
     public static final class Progress{public Step d=new Step();public int i=120,j=15;}
@@ -19,7 +19,7 @@ public final class NativeGuidanceTest {
         public volatile State b=new State(Mode.GUIDING);Listener listener;Executor executor;int removals;
         public void a(Marker value,Executor executor){listener=(Listener)value;this.executor=executor;}
         public void c(Marker value){assertSame(listener,value);removals++;}
-        void emit(Mode mode){b=new State(mode);executor.execute(()->listener.rW(b));}
+        void emit(Mode mode){b=new State(mode);executor.execute(()->listener.pF(b));}
     }
     @Test public void registersSeedsAlreadyGuidingAndRemovesTheExactListener()throws Exception{
         Source source=new Source();List<NativeGuidance.Snapshot> values=new ArrayList<>();

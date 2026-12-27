@@ -1544,4 +1544,13 @@
     <string name="gboard_patches_help_feedback_title">說明與意見回饋</string>
     <string name="gboard_patches_help_feedback_summary">前往 GitHub 回報問題或提出功能建議。</string>
     <string name="gboard_patches_help_feedback_unavailable_toast">找不到可開啟 GitHub Issues 的瀏覽器。</string>
+    <string name="gboard_patches_access_point_visibility_title">自訂工具列項目</string>
+    <string name="gboard_patches_access_point_visibility_summary">選擇要顯示在工具列與四點選單中的項目。</string>
+    <string name="gboard_patches_access_point_visibility_section">工具列項目</string>
+    <string name="gboard_patches_access_point_visibility_reset_title">重設為預設值</string>
+    <string name="gboard_patches_access_point_visibility_reset_summary">再次顯示所有工具列項目。</string>
+    <string name="gboard_patches_access_point_visibility_note_title">套用至工具列及其選單</string>
+    <string name="gboard_patches_access_point_visibility_note_summary">隱藏的項目不會出現在工具列列與四點選單中，可隨時在此重新啟用。請先開啟鍵盤一次以列出目前已啟用的選用項目（例如 Bangla AI 或語音翻譯），這些項目只有在各自設定啟用後才會出現。</string>
+    <string name="gboard_patches_access_point_visibility_unavailable_title">設定無法使用</string>
+    <string name="gboard_patches_access_point_visibility_unavailable_summary">目前無法使用工具列項目設定。</string>
 </resources>

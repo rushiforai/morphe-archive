@@ -11,3 +11,6 @@
 -keep class !kotlin.**,!kotlinx.**,** {
     *;
 }
+
+# The desktop audio adapter is unused by the Android WAV encoder.
+-dontwarn javax.sound.sampled.**

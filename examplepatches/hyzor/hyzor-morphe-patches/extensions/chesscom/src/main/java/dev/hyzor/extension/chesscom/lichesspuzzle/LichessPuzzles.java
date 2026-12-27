@@ -84,8 +84,8 @@ public final class LichessPuzzles {
     private static volatile boolean freezeActive;
     private static volatile long unfreezeAt;
 
-    /** The hub's empty/loading user data; it must not replace the real XP/level. */
-    private static final String EMPTY_USER = "com.chess.features.puzzles.home.ui.i0$b";
+    /** What the hub's empty/loading user data prints; it must not replace the real XP/level. */
+    private static final String EMPTY_USER = "GuestUser";
 
     private static final Function0<Object> SOLVE = () -> {
         solve();
@@ -313,7 +313,7 @@ public final class LichessPuzzles {
             if (SystemClock.uptimeMillis() < unfreezeAt) return frozenUser;
             freezeActive = false;
         }
-        if (user != null && !user.getClass().getName().equals(EMPTY_USER)) lastUser = user;
+        if (user != null && !EMPTY_USER.equals(user.toString())) lastUser = user;
         return user != null ? user : lastUser;
     }
 

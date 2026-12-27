@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the bundle, patches three selections and checks the results.
+# Builds the bundle, patches six selections and checks the results.
 #   tools/check OUT [quick]
 # APK is one of the supported releases. OUT is a new directory for the APKs and logs. "quick" leaves out the unit tests and the audit's own self test.
 set -euo pipefail
@@ -39,7 +39,19 @@ for selection in base full huawei; do
   step "patch-$selection" tools/phase1 patch "$out/patches.mpp" "$APK" "$out/$selection.apk" "$selection"
   step "audit-$selection" tools/audit verify "$APK" "$out/$selection.apk" "$inventory/changes.txt" jvm "$selection"
 done
-types() { tools/audit types "$APK" "$out/full.apk" | diff "$inventory/types.txt" -; }
-step types types
+# login.diff and plain.diff hold what these selections change on top of changes.txt: Google's own dark sign-in page,
+# and no sign-in theme at all.
+for selection in login plain; do
+  step "patch-$selection" tools/phase1 patch "$out/patches.mpp" "$APK" "$out/$selection.apk" "$selection"
+  step "$selection-changes" patch -s -F0 -o "$out/$selection.txt" "$inventory/changes.txt" "$inventory/$selection.diff"
+  step "audit-$selection" tools/audit verify "$APK" "$out/$selection.apk" "$out/$selection.txt" jvm full
+done
+# alone.txt is the whole list of the patches that also work without the companion.
+step patch-alone tools/phase1 patch "$out/patches.mpp" "$APK" "$out/alone.apk" alone
+step audit-alone tools/audit verify "$APK" "$out/alone.apk" "$inventory/alone.txt" jvm alone
+types() { tools/audit types "$APK" "$out/$1.apk" | diff "$inventory/$2" -; }
+step types types full types.txt
+step types-login types login types.txt
+step types-alone types alone alone-types.txt
 [[ $# == 2 ]] || step selftest tools/audit selftest "$APK" "$out/full.apk" "$inventory/changes.txt"
 echo "all checks passed; bundle $(sha256sum <"$out/patches.mpp" | cut -d' ' -f1)"

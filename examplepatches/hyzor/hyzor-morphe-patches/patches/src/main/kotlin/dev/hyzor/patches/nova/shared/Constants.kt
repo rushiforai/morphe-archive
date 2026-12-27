@@ -9,20 +9,20 @@ object Constants {
         name = "Nova Launcher",
         packageName = "com.teslacoilsw.launcher",
 
-        // The tested artifact is the APK from APKMirror (arm64-v8a + armeabi-v7a, nodpi).
+        // The tested artifact is the single APK (arm64-v8a + armeabi-v7a, nodpi).
         // It is a single APK, not a bundle, with six DEX shards; the patched code is spread
         // over classes.dex through classes6.dex, so never assume classes.dex alone.
         apkFileType = ApkFileType.APK,
         appIconColor = 0xE53935,
 
         targets = listOf(
-            // Nova's versionName is "90700 (9.0.7)", not "9.0.7"; Morphe compares the
+            // Nova's versionName is "90900 (9.0.9)", not "9.0.9"; Morphe compares the
             // versionName as-is, so the build number is part of the target string.
             //
             // 8.9.5 is deliberately not a target: its settings switches change the persisted
             // preference but do not repaint until the screen is recreated. 8.9.6 fixed that,
             // and every later release keeps the fix.
-            AppTarget(version = "90800 (9.0.8)", versionCode = 90800),
+            AppTarget(version = "90900 (9.0.9)", versionCode = 90900),
         ),
     )
 }

@@ -1,0 +1,34 @@
+[
+  [
+    3630,
+    3630,
+    [
+      "    invoke-static/range {v0 .. v0}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ],
+  [
+    3758,
+    3758,
+    [
+      "    invoke-static/range {v0 .. v0}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ],
+  [
+    3828,
+    3828,
+    [
+      "\n",
+      "    invoke-static/range {v0 .. v0}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n"
+    ]
+  ],
+  [
+    4419,
+    4419,
+    [
+      "    invoke-static/range {v2 .. v2}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ]
+]

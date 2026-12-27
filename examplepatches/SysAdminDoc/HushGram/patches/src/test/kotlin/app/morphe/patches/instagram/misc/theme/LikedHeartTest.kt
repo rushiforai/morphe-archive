@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -40,7 +40,7 @@ class LikedHeartTest {
     fun theHeartsLineHeartGoesToTheExtensionWithItsLikedProgress() {
         val context = PatchContexts.of(listOf(heart(HEART), heart(FADE, readsProgress = false), extension()))
 
-        context.dropLikedHeartOutline()
+        dropLikedHeartOutline()
 
         val draw = context.mutableClassDefBy(HEART).methods.single { it.name == "draw" }
         val body = draw.code()
@@ -63,18 +63,18 @@ class LikedHeartTest {
     @Test
     fun twoHeartsOrNoneLeaveEveryHeartAlone() {
         val two = PatchContexts.of(listOf(heart(HEART), heart(FADE), extension()))
-        two.dropLikedHeartOutline()
+        dropLikedHeartOutline()
         for (type in listOf(HEART, FADE)) {
             val body = two.mutableClassDefBy(type).methods.single { it.name == "draw" }.code()
             assertEquals(type, 2, body.count { it.callsDraw() })
         }
-        PatchContexts.of(listOf(extension())).dropLikedHeartOutline()
+        PatchContexts.of(listOf(extension())).let { _ -> dropLikedHeartOutline() }
     }
 
     @Test
     fun anExtensionWithoutTheHookFailsThePatch() {
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(heart(HEART), classOf(LIKED_HEART_CLASS))).dropLikedHeartOutline()
+            PatchContexts.of(listOf(heart(HEART), classOf(LIKED_HEART_CLASS))).let { _ -> dropLikedHeartOutline() }
         }
         assertTrue(failure.message!!, failure.message!!.contains(LIKED_HEART))
     }
@@ -87,7 +87,7 @@ class LikedHeartTest {
         for ((code, bundle) in checked) {
             val drawables = FixtureDex.subclasses(bundle, setOf(DRAWABLE))
             val context = PatchContexts.of(drawables + extension())
-            context.dropLikedHeartOutline()
+            dropLikedHeartOutline()
             val hooked = drawables.map { it.type }.filter { type ->
                 context.mutableClassDefBy(type).methods.any { method -> method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == LIKED_HEART } }
             }
@@ -199,7 +199,7 @@ class LikedHeartTest {
                         AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trim()) },
+                ).apply { addInstructions(0, body.trim()) },
             )
         }
 

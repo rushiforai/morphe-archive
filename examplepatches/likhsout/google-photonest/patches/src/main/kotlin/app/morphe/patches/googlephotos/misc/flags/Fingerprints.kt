@@ -3,6 +3,14 @@ package app.morphe.patches.googlephotos.misc.flags
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.literal
 
+/** The album screen, for the optional Toolkit shortcut. Its class name is not obfuscated. */
+internal object AlbumActivityOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/apps/photos/envelope/AlbumActivity;",
+    name = "onCreate",
+    parameters = listOf("Landroid/os/Bundle;"),
+    returnType = "V",
+)
+
 object SettingsActivityV2OnCreateFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/photos/settings/SettingsActivityV2;",
     name = "onCreate",

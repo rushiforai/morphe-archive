@@ -4,7 +4,7 @@
  * https://github.com/hoo-dles/morphe-patches
  *
  * Ported from the 8.8.8 Nova Launcher patch in rushiranpise/morphe-patches and the 8.8.6
- * patch in hoo-dles/morphe-patches (both GPLv3), re-resolved for 9.0.8.
+ * patch in hoo-dles/morphe-patches (both GPLv3), re-resolved for 9.0.9.
  */
 
 package dev.hyzor.patches.nova.premium
@@ -18,15 +18,15 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * `ve0.l1.b()Z` — the static "am I Prime?" gate in 9.0.8.
+ * `ve0.m1.b()Z` — the static "am I Prime?" gate in 9.0.9.
  *
  * Its whole body is an OR of three sources:
  *
  *   `jj0.x2.a.h` (the `jj0.g2.h` field)  the runtime Prime boolean (read directly by many
  *                                        classes through the `jj0.x2` holder)
- *   `ve0.l1.b`                           set when the separate Nova Prime unlocker APK is
+ *   `ve0.m1.b`                           set when the separate Nova Prime unlocker APK is
  *                                        installed
- *   `ag0.j1.a(Context)`                  the time-limited "prime grant" from
+ *   `ag0.l1.a(Context)`                  the time-limited "prime grant" from
  *                                        `nova_prime_grant`
  *
  * The fingerprint is deliberately structural — no obfuscated class, field or method name is
@@ -35,8 +35,7 @@ import com.android.tools.smali.dexlib2.Opcode
  * the static boolean read of the unlocker flag, then the static grant call typed only by its
  * `(Context)Z` signature (with the `ve0.l0.e()` Context getter in between, which the ordered
  * filter skips). Together with the pinned `()Z` public-final-static shape they matched exactly
- * one method across all six DEX shards on 9.0.7 (`tz.l1.b()`) and again on 9.0.8
- * (`ve0.l1.b()`); earlier ports pinned the field and grant descriptors instead and re-resolved
+ * one method across all six DEX shards on 9.0.7, 9.0.8 and 9.0.9 (`ve0.m1.b()`); earlier ports pinned the field and grant descriptors instead and re-resolved
  * them on every bump.
  */
 object IsPrimeFingerprint : Fingerprint(
@@ -70,7 +69,7 @@ object IsPrimeFingerprint : Fingerprint(
  *   invoke-interface getInt     sharedPreferences.getInt("1", 0)
  *   move-result  p1             the value every later branch derives from
  *
- * 9.0.7 and 9.0.8 end the method with a second `getInt("1", 0)` whose result is discarded
+ * 9.0.7 and later end the method with a second `getInt("1", 0)` whose result is discarded
  * (it exists only so the method keeps its return value on the stack reading). The filter
  * order still anchors on the first, meaningful read, which is the only one followed by
  * `move-result`.
@@ -88,28 +87,28 @@ object PrimeStateInitFingerprint : Fingerprint(
 )
 
 /**
- * `ag0.g1.w(Context)Z` — "is an active subscription on record?" in 9.0.8.
+ * `ag0.h1.A(Context)Z` — "is an active subscription on record?" in 9.0.9.
  *
  * It reads `subscription_active` from the `nova_billing` preferences and returns false when
- * `last_verified` is older than 48 hours (`ag0.g1.z(prefs)`). That is the same check upstream
+ * `last_verified` is older than 48 hours (`ag0.h1.D(prefs)`). That is the same check upstream
  * patches as `lv/c0.w(Context)Z` in 8.8.8 and this bundle patched as `xx/b0.w(Context)Z` in
  * 8.9.7.
  *
  * 9.0.1 split the two tiers apart, and the method names moved with the split:
  *
- *   `w(Context)`  `subscription_active` and a fresh `last_verified` — Prime-level check
- *   `x(Context)`  the same, but additionally requires `plus_active`, i.e. Nova Plus
+ *   `A(Context)`  `subscription_active` and a fresh `last_verified` — Prime-level check
+ *   `B(Context)`  the same, but additionally requires `plus_active`, i.e. Nova Plus
  *
- * In 9.0.8 the pair is `ag0.g1.w(Context)` (Prime-level) and `ag0.g1.x(Context)` (Plus), and
- * `ve0.l1.c(Context)` — the revocation/refresh setup — returns immediately when the
+ * In 9.0.9 the pair is `ag0.h1.A(Context)` (Prime-level) and `ag0.h1.B(Context)` (Plus), and
+ * `ve0.m1.c(Context)` — the revocation/refresh setup — returns immediately when the
  * Prime-level check is true. The delayed re-check runnables the billing code posts re-enter
- * through it, so the Prime-level method is the one this patch has to force; forcing `x()` too
+ * through it, so the Prime-level method is the one this patch has to force; forcing `B()` too
  * would report Plus, which this patch does not claim.
  *
  * The three anchors together are unique to this method:
  *   - the `"nova_billing"` and `"subscription_active"` literals (the method itself contains
- *     both; `"last_verified"` lives in the `z()` it calls),
- *   - `xor-int/lit8` — `w()` inverts `z()`'s result; `x()` next to it branches on it without
+ *     both; `"last_verified"` lives in the `D()` it calls),
+ *   - `xor-int/lit8` — `A()` inverts `D()`'s result; `B()` next to it branches on it without
  *     an `xor-int/lit8`, and reads `"plus_active"` when the subscription is fresh.
  */
 object IsSubscriptionActiveFingerprint : Fingerprint(

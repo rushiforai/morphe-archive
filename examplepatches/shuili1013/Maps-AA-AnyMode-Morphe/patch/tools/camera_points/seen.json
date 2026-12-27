@@ -1,0 +1,34 @@
+{
+ "sources": {
+  "ntpc-fixed-1141224": {
+   "agency": "新北市政府警察局",
+   "title": "固定式照相取締設備設置地點一覽表（1141224 修訂）",
+   "updated": "2025-12-24",
+   "url": "https://www.traffic.police.ntpc.gov.tw/cp-3313-134643-27.html"
+  }
+ },
+ "rows": [
+  {
+   "list": "county",
+   "status": "maybe_removed",
+   "items": [
+    "red"
+   ],
+   "note": "新北市警察局 2025-12-24 的公告有，2026-02-26 起的公告沒有了。公告沒有座標，位置為人工標定",
+   "datasets": [
+    "ntpc-fixed-1141224"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "民生路1段與三民路2段正隆巷口（往板橋）",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "Longitude": "121.476045",
+    "Latitude": "25.0128495",
+    "direct": "往板橋",
+    "limit": ""
+   }
+  }
+ ]
+}

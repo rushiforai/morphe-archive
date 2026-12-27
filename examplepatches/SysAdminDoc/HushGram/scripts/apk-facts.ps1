@@ -61,6 +61,75 @@ function Resolve-Aapt2 {
     return $aapt2
 }
 
+function Resolve-AndroidSdk {
+    <#
+    .SYNOPSIS
+        The Android SDK the desktop CLI's --verify-with-sdk checks patched dex with, or a throw
+        saying where to get one.
+    .DESCRIPTION
+        Taken in order from -Explicit, the sdk.dir in local.properties, ANDROID_HOME and
+        ANDROID_SDK_ROOT. The CLI runs dexdump and d8 from the SDK's newest build-tools, so that
+        folder has to carry both.
+    #>
+    param([string]$Explicit, [string]$Root)
+
+    $sdk = $Explicit
+    $from = '-AndroidSdk'
+    $localProperties = if ($Root) { Join-Path $Root 'local.properties' } else { $null }
+    if (-not $sdk -and $localProperties -and (Test-Path -LiteralPath $localProperties -PathType Leaf)) {
+        $line = @(Get-Content -LiteralPath $localProperties |
+            Where-Object { $_ -match '^\s*sdk\.dir\s*=' }) | Select-Object -First 1
+        if ($line) { $sdk = ($line -replace '^\s*sdk\.dir\s*=\s*', '') -replace '\\\\', '\'; $from = 'local.properties' }
+    }
+    if (-not $sdk -and $env:ANDROID_HOME) { $sdk = $env:ANDROID_HOME; $from = 'ANDROID_HOME' }
+    if (-not $sdk -and $env:ANDROID_SDK_ROOT) { $sdk = $env:ANDROID_SDK_ROOT; $from = 'ANDROID_SDK_ROOT' }
+    if (-not $sdk) {
+        throw 'No Android SDK for --verify-with-sdk: pass -AndroidSdk, or set sdk.dir in local.properties or ANDROID_HOME.'
+    }
+    if (-not (Test-Path -LiteralPath $sdk -PathType Container)) { throw "The Android SDK $from names is not a folder: $sdk" }
+
+    $buildTools = Join-Path $sdk 'build-tools'
+    $newest = $null
+    if (Test-Path -LiteralPath $buildTools -PathType Container) {
+        $newest = Get-ChildItem -LiteralPath $buildTools -Directory |
+            Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+    }
+    if (-not $newest) { throw "The Android SDK at $sdk has no versioned build-tools for --verify-with-sdk to run d8 and dexdump from." }
+    foreach ($tool in 'd8', 'dexdump') {
+        if (@(Get-ChildItem -LiteralPath $newest.FullName -File | Where-Object { $_.BaseName -ceq $tool }).Count -eq 0) {
+            throw "build-tools $($newest.Name) in $sdk carries no $tool, which --verify-with-sdk runs."
+        }
+    }
+    return [System.IO.Path]::GetFullPath($sdk)
+}
+
+function Resolve-Zipalign {
+    <#
+    .SYNOPSIS
+        The zipalign in the newest build-tools of -AndroidSdk, which Add-ZipalignCheck runs on a
+        patched APK, or a throw naming the folder that lacks one.
+    .DESCRIPTION
+        The same folder --verify-with-sdk runs its tools from (Resolve-AndroidSdk), so the
+        alignment check is the one the CLI would have made.
+    #>
+    param([Parameter(Mandatory = $true)][string]$AndroidSdk)
+    $buildTools = Join-Path $AndroidSdk 'build-tools'
+    $newest = $null
+    if (Test-Path -LiteralPath $buildTools -PathType Container) {
+        $newest = Get-ChildItem -LiteralPath $buildTools -Directory |
+            Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+    }
+    if (-not $newest) { throw "The Android SDK at $AndroidSdk has no versioned build-tools to run zipalign from." }
+    $zipalign = @(Get-ChildItem -LiteralPath $newest.FullName -File | Where-Object { $_.BaseName -ceq 'zipalign' } |
+        Sort-Object { if ($_.Extension -eq '.exe' -or $_.Extension -eq '') { 0 } else { 1 } } | Select-Object -First 1)
+    if ($zipalign.Count -eq 0) { throw "build-tools $($newest.Name) in $AndroidSdk carries no zipalign to check the patched APK with." }
+    return $zipalign[0].FullName
+}
+
 function ConvertFrom-XmlTreeValue {
     <#
     .SYNOPSIS

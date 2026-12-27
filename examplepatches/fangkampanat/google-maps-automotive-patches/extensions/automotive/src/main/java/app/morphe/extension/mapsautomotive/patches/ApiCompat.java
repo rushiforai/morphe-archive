@@ -49,11 +49,12 @@ import java.util.Set;
 /**
  * Android 10 fallbacks for API 30 framework members.
  * <p>
- * R8 compiled Maps Automotive for minSdk 30 and removed the SDK_INT checks in front of these
- * calls. The patch redirects R8's API outline methods here: each method has the framework
+ * R8 compiled Maps Automotive for minSdk 32 and removed the SDK_INT checks in front of these
+ * calls. The patch redirects the calls in Maps' own code here: each method has the framework
  * member's parameters (receiver first) and return type, calls the member itself on API 30+,
  * and below that uses an Android 10 equivalent, a documented no-op or an empty result.
  * Members whose types do not exist on API 29 are handled at their call sites instead.
+ * {@link Android12Compat} has the members of API 31 and 32.
  */
 @SuppressWarnings({"deprecation", "unused"})
 public final class ApiCompat {
@@ -125,23 +126,17 @@ public final class ApiCompat {
     // android.car exists on Android Automotive OS only; DiLink 3 is Android 10 without it.
 
     // ECARX's car layer (Geely and Lynk & Co head units): its CarPropertyManager asks this interface before property
-    // reads. On an Android 9 Geely (ECARX IHU629G, an owner's report on 0.2.1) the object was null in Maps, so Maps'
-    // first property read (CarInfoManager.getFuelTypes) crashed at every start, in safe mode too. Android9 has the same
-    // name and rule.
+    // reads. The report says whether the head unit has it.
     static final String ECARX_CAR_LAYER = "com.ecarx.xui.adaptapi.car.IProperWrapper";
     private static final String NO_CAR_API = "android.car is not available or lacks Car.createCar(Context)";
-    private static final String ECARX_NO_CAR = "ECARX car layer on Android 9, Maps runs without car services";
-    private static volatile String noCarReason = NO_CAR_API;
 
     /**
      * Whether Car.createCar can run. The patch sends Maps' Car.createCar calls through ApiCompat.createCar
      * methods that it generates with the same parameters. They call this first and, without android.car,
      * return null, which Car.createCar also returns when no car service is reachable, instead of throwing
      * NoClassDefFoundError. Each calling Maps method is logged once. An android.car without
-     * Car.createCar(Context), the method Maps' car setup needs (Android 9 head units such as issue #11's),
-     * counts as none: Maps crashed there with NoSuchMethodError. So does android.car on Android 9 with ECARX's car
-     * layer (only the patch "Android 9 (API 28)" runs there): Maps then runs as on the issue #11 unit (also ECARX,
-     * without Car.createCar(Context)), where it works. Android 10 and newer as before.
+     * Car.createCar(Context), the method Maps' car setup needs, counts as none: Maps would crash there with
+     * NoSuchMethodError.
      */
     public static boolean canCreateCar() {
         boolean available = carApiAvailable();
@@ -153,19 +148,10 @@ public final class ApiCompat {
     static boolean carApiAvailable() {
         Boolean available = carApi;
         if (available == null) {
-            ClassLoader loader = ApiCompat.class.getClassLoader();
-            boolean createCar = hasCreateCar(loader);
-            boolean ecarx = createCar && Build.VERSION.SDK_INT < 29 && loads(loader, ECARX_CAR_LAYER);
-            available = carUsable(Build.VERSION.SDK_INT, createCar, ecarx);
-            noCarReason = ecarx ? ECARX_NO_CAR : NO_CAR_API;
+            available = hasCreateCar(ApiCompat.class.getClassLoader());
             carApi = available;
         }
         return available;
-    }
-
-    /** The rule: Car.createCar(Context) is there and, below Android 10, ECARX's car layer is not. */
-    static boolean carUsable(int sdk, boolean createCar, boolean ecarxCarLayer) {
-        return createCar && (sdk >= 29 || !ecarxCarLayer);
     }
 
     private static boolean hasCreateCar(ClassLoader loader) {
@@ -194,7 +180,7 @@ public final class ApiCompat {
         synchronized (loggedCarCallers) {
             if (loggedCarCallers.size() >= 50 || !loggedCarCallers.add(caller)) return;
         }
-        ReportLog.w(TAG, noCarReason + ": Car.createCar returns null for " + caller);
+        ReportLog.w(TAG, NO_CAR_API + ": Car.createCar returns null for " + caller);
     }
 
     // Android Automotive runs apps in a user of their own; DiLink runs them as user 0.
@@ -422,6 +408,14 @@ public final class ApiCompat {
      * insets still arrive through OnApplyWindowInsetsListener, without animation callbacks.
      */
     public static boolean hasWindowInsetsAnimations() {
+        return atLeastR();
+    }
+
+    /**
+     * ResourcesLoader exists from API 30. Below that, the account menu keeps the theme in the app instead of one that
+     * the car maker supplies.
+     */
+    public static boolean hasResourcesLoader() {
         return atLeastR();
     }
 

@@ -288,7 +288,7 @@ private fun BytecodePatchContext.countLocations(source: LimitSource) {
 }
 
 // The source's only boolean that changes (its two Google flags are final): true while it reads the route in guidance.
-// Every write outside its constructor (two in 120003.E, in one method: false in free drive, true when guidance starts)
+// Every write outside its constructor (two in 26.11.300005.E, in one method: false in free drive, true when guidance starts)
 // first goes to [callback], a static method taking the boolean. Also used by Traffic delay and trip bar, in either order.
 internal fun BytecodePatchContext.hookGuidanceFlag(sourceType: String, callback: String) {
     val sourceClass = classDefByOrNull(sourceType) ?: throw PatchException("Missing $sourceType")

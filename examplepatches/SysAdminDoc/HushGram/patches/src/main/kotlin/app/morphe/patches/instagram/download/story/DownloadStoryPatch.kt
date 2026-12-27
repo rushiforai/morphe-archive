@@ -5,12 +5,14 @@
 package app.morphe.patches.instagram.download.story
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
@@ -18,6 +20,7 @@ import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.altTextBridge
 import app.morphe.patches.instagram.download.imageBridges
 import app.morphe.patches.instagram.download.mediaBridges
+import app.morphe.patches.instagram.download.storyLinkBridges
 import app.morphe.patches.instagram.download.storyMusicBridges
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -116,7 +119,7 @@ private val CLICK_PARAMETERS = listOf("Landroid/content/DialogInterface;", "I")
  * what it couldn't find, and nothing is half done.
  */
 @Suppress("unused")
-val downloadStoryPatch = bytecodePatch(
+val downloadStoryPatch = patch(
     name = "Download any story",
     description = "Adds Download to the menu of anyone's story. Videos save at the quality you choose and photos " +
         "at their largest size, and Download as photo saves a still from a video story. " +
@@ -137,7 +140,7 @@ val downloadStoryPatch = bytecodePatch(
     }
 }
 
-internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean = false) {
+internal fun offerDownloadOnEveryStory(withButton: Boolean = false) {
     val helpers = mutableListOf<ClassDef>()
     val listeners = mutableListOf<Method>()
     classDefForEach { classDef ->
@@ -187,8 +190,9 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     } ?: throw PatchException("$PATCH: $INSTAGRAM_MEDIA has no static storyItemMedia(Object)")
     val button = if (withButton) findStoryButton(media) else null
     val listHold = if (withButton) findStoryListHold() else null
-    // Highlight cover and details (#1035) reads the highlight through the button's model of the reel.
-    val writeHighlightReads = button?.let { findHighlightReads(it.reelClass) }
+    // Highlight cover and details (#1035) reads the highlight through the button's model of the reel,
+    // and the story menu's, which holds the same model, for View the cover in a highlight's menu.
+    val writeHighlightReads = button?.let { findHighlightReads(it.reelClass, type) }
     val lookups = listeners.flatMap { it.labelLookups(type, builders) }
     val handled = handlers.map { mutable(it) }
     handled.forEach { it.requireLocals(PATCH, 2) }
@@ -196,6 +200,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     val writeImageBridges = imageBridges(PATCH)
     val writeMusicBridges = storyMusicBridges(PATCH)
     val writeAltTextBridge = findAltTextBridge()
+    val writeLinkBridges = findStoryLinkBridges()
     // Each builder's menu, its parameter of the menu's class, read before the body can reuse it.
     val menus = returns.keys.associateWith { builder ->
         val parameters = builder.parameterTypes.map(Any::toString)
@@ -243,7 +248,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
             move-object/from16 v0, v${register(dismiss)}
             invoke-static { v0 }, $MENU_CLOSED
         """
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 move-object/from16 v0, v${register(parameters.lastIndex)}
@@ -264,7 +269,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     lookups.groupBy { it.method }.forEach { (listener, found) ->
         val method = mutable(listener)
         found.sortedByDescending { it.at }.forEach { lookup ->
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 lookup.at + 1,
                 """
                     invoke-static { v${lookup.label}, v${lookup.menu} }, $SAVE_STORY
@@ -278,7 +283,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     }
 
     // Answers an Object, so its ways out may meet at one return.
-    storyMedia.addInstructionsWithLabels(
+    storyMedia.addInstructions(
         0,
         """
             check-cast p0, $type
@@ -291,7 +296,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     )
     // The same Media off the story item the loop check is asked about, so Loop this story (#610)
     // reads the ID the menu's row toggled. Answers an Object too, so the null check may share the return.
-    storyItemMedia.addInstructionsWithLabels(
+    storyItemMedia.addInstructions(
         0,
         """
             if-eqz p0, :none
@@ -305,6 +310,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     writeImageBridges()
     writeMusicBridges()
     writeAltTextBridge?.invoke()
+    writeLinkBridges?.invoke()
     if (button != null) hookStoryButton(button)
     if (listHold != null) hookStoryListHold(listHold)
     writeHighlightReads?.invoke()
@@ -339,7 +345,7 @@ internal class StoryButtonTargets(
  * The method of [type] listing a reel's stories for a session, when [type] is the viewer's model of
  * a reel: it holds a story, and has one public instance method taking the session and answering a list.
  */
-private fun BytecodePatchContext.reelItemsOf(type: String): Method? {
+private fun reelItemsOf(type: String): Method? {
     if (!type.startsWith("L")) return null
     val owner = classDefByOrNull(type) ?: return null
     if (owner.fields.none { it.type == REEL_ITEM && !AccessFlags.STATIC.isSet(it.accessFlags) }) return null
@@ -350,7 +356,7 @@ private fun BytecodePatchContext.reelItemsOf(type: String): Method? {
 }
 
 /** Finds all of it, or stops the patch naming what is missing, before anything changes. */
-internal fun BytecodePatchContext.findStoryButton(media: String): StoryButtonTargets {
+internal fun findStoryButton(media: String): StoryButtonTargets {
     val binder = uniqueMethod(PATCH, "story item binder's toolbar bind", StoryHeaderBinderFingerprint)
     val where = "${binder.definingClass}->${binder.name}"
     if (!AccessFlags.STATIC.isSet(binder.accessFlags)) throw PatchException("$PATCH: $where isn't static, as the story item binder's toolbar bind is")
@@ -409,7 +415,7 @@ internal fun BytecodePatchContext.findStoryButton(media: String): StoryButtonTar
  * already there; applied earlier, it's pushed back by them. None of the hooks branches, and the
  * locals they borrow are free until Instagram's first instruction.
  */
-internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
+internal fun hookStoryButton(found: StoryButtonTargets) {
     val binder = mutableClassDefBy(found.binder).methods.single {
         it.name == found.binderName && it.parameterTypes.map(Any::toString) == found.binderParameters
     }
@@ -426,7 +432,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
         (code[at + 1] as ReferenceInstruction).reference.toString() == BIND_FOLLOW
     ) at += 2
     if (at in binder.jumpTargets()) throw PatchException("$PATCH: a branch in $where lands on its first instruction, where the hook goes")
-    binder.addInstructionsWithLabels(
+    binder.addInstructions(
         at,
         """
             move-object/from16 v0, ${binder.parameterRegister(found.item)}
@@ -436,7 +442,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
             invoke-static { v0, v1, v2, v3 }, $BIND_DOWNLOAD
         """,
     )
-    found.itemViewStub.addInstructionsWithLabels(
+    found.itemViewStub.addInstructions(
         0,
         """
             check-cast p0, ${found.itemView.definingClass}
@@ -444,7 +450,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
             return-object p0
         """,
     )
-    found.mediaStub.addInstructionsWithLabels(
+    found.mediaStub.addInstructions(
         0,
         """
             check-cast p0, $REEL_ITEM
@@ -452,7 +458,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
             return-object p0
         """,
     )
-    found.reelItemsStub.addInstructionsWithLabels(
+    found.reelItemsStub.addInstructions(
         0,
         """
             check-cast p0, ${found.reelClass}
@@ -471,7 +477,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
 internal class StoryListHoldTargets(val playback: ViewerPlayback, val pauseStub: MutableMethod, val playStub: MutableMethod)
 
 /** Finds all of it, or stops the patch naming what is missing, before anything changes. */
-internal fun BytecodePatchContext.findStoryListHold(): StoryListHoldTargets {
+internal fun findStoryListHold(): StoryListHoldTargets {
     val playback = findViewerPlayback(PATCH)
     val viewer = classDefBy(STORY_VIEWER)
     // The stubs sit in the extension's package, so what they call has to be public.
@@ -504,7 +510,7 @@ private fun Method.isStaticOf(name: String, parameters: Int) =
  * viewer comes back, right after onResume hands on to its superclass's. Start reels' sound hook
  * needs the very start of onResume to itself, and the viewer's other hooks sit at this same spot.
  */
-internal fun BytecodePatchContext.hookStoryListHold(found: StoryListHoldTargets) {
+internal fun hookStoryListHold(found: StoryListHoldTargets) {
     val viewer = mutableClassDefBy(STORY_VIEWER)
     val at = viewer.listHoldSite()
     found.pauseStub.addInstructions(
@@ -628,22 +634,34 @@ internal fun Method.labelReturns(): List<Int> =
  * words Instagram found in a story (#789). Only that row needs it, so a build where it can't be told
  * answers null, after the patch log says why, and the row sends every story to Google Lens.
  */
-private fun BytecodePatchContext.findAltTextBridge(): (() -> Unit)? = try {
+private fun findAltTextBridge(): (() -> Unit)? = try {
     altTextBridge(PATCH)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in with Copy text sending every story to Google Lens.")
+    patchLog.info("${unknown.message}. $PATCH goes in with Copy text sending every story to Google Lens.")
+    null
+}
+
+/**
+ * The bridges Links in the story menu reads a story's link stickers through ([storyLinkBridges]).
+ * Only that row needs them, so a build where they can't be told answers null, after the patch log
+ * says why, and no story's menu gets Links.
+ */
+private fun findStoryLinkBridges(): (() -> Unit)? = try {
+    storyLinkBridges(PATCH)
+} catch (unknown: PatchException) {
+    patchLog.warning("${unknown.message}. $PATCH goes in without Links in the story menu.")
     null
 }
 
 /** The one instance field of [type] in [owner], the story menu's class, as a field reference. */
-private fun BytecodePatchContext.instanceField(owner: String, type: String): String {
+private fun instanceField(owner: String, type: String): String {
     val fields = classDefBy(owner).fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type }
     val field = fields.singleOrNull()
         ?: throw PatchException("$PATCH: expected one $type field in $owner, the story menu's class, found ${fields.size}")
     return "$owner->${field.name}:$type"
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)

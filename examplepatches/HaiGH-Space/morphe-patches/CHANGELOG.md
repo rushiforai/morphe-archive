@@ -1,3 +1,48 @@
+## [1.20.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.20.0...v1.20.1) (2026-12-27)
+
+### 🚀 Updated App Support
+
+* **Chill Wallpaper:** Support new version 2.1.2+ ([630ee77](https://github.com/HaiGH-Space/morphe-patches/commit/630ee778e7070655d2c9d95ea7b97f5d75f0ce8f))
+
+## [1.20.1-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.20.0...v1.20.1-dev.1) (2026-12-26)
+
+### 🚀 Updated App Support
+
+* **Chill Wallpaper:** Support new version 2.1.2+ ([630ee77](https://github.com/HaiGH-Space/morphe-patches/commit/630ee778e7070655d2c9d95ea7b97f5d75f0ce8f))
+
+## [1.20.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.19.0...v1.20.0) (2026-12-26)
+
+### ✨ New Features
+
+* **Wikiloc - Trails of the World:** Unlock premium and login google via MicroG RE is required ([1186125](https://github.com/HaiGH-Space/morphe-patches/commit/11861258db4ce1a2a4ee62ba15e66f2939ef6b10))
+
+## [1.20.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.19.0...v1.20.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* **Wikiloc - Trails of the World:** Unlock premium and login google via MicroG RE is required ([1186125](https://github.com/HaiGH-Space/morphe-patches/commit/11861258db4ce1a2a4ee62ba15e66f2939ef6b10))
+
+## [1.19.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-26)
+
+### ✨ New Features
+
+* **Notebloc Scanner: PDF & OCR:** Unlock pro ([fed652b](https://github.com/HaiGH-Space/morphe-patches/commit/fed652bdad69433411bc21ec58fd7eeb15028a56))
+* **Windy.app - Enhanced forecast:** Unlock pro features ([caa934d](https://github.com/HaiGH-Space/morphe-patches/commit/caa934dc33f8cc55205dcc0feab441881eab9714))
+
+### 🐛 Bug Fixes
+
+* **MicroG RE:** Enable MicroG auth patch by default ([7541d8d](https://github.com/HaiGH-Space/morphe-patches/commit/7541d8d3d092eea567e4a17a2a9b6f7961561e58))
+
+## [1.19.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.18.0...v1.19.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* **Notebloc Scanner: PDF & OCR:** Unlock pro ([fed652b](https://github.com/HaiGH-Space/morphe-patches/commit/fed652bdad69433411bc21ec58fd7eeb15028a56))
+
+### 🐛 Bug Fixes
+
+* **MicroG RE:** Enable MicroG auth patch by default ([7541d8d](https://github.com/HaiGH-Space/morphe-patches/commit/7541d8d3d092eea567e4a17a2a9b6f7961561e58))
+
 ## [1.18.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-25)
 
 ### ✨ New Features

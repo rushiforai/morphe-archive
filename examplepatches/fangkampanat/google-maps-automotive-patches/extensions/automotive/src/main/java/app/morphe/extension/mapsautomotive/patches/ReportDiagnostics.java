@@ -1,6 +1,7 @@
 package app.morphe.extension.mapsautomotive.patches;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -35,7 +36,8 @@ import java.util.regex.Pattern;
  * the token and, from Firebase, the time it was saved. Its file is read directly, read-only and again
  * for each report: SharedPreferences would keep one copy per process for the process's life (the report
  * screen's process outlives Maps' restarts) and may rename Maps' backup file on its first load. Only
- * the number of tokens and the newest one's age are reported, never a token, a key or a sender.
+ * the number of tokens and the newest one's age are reported, never a token, a key or a sender. The one change this app
+ * makes to the store is {@link #dropPushTokens}.
  */
 final class ReportDiagnostics {
     // Joined at run time, so no rewrite of Google's names in the patch can change it; Maps' own literal
@@ -61,6 +63,23 @@ final class ReportDiagnostics {
         } catch (RuntimeException error) {
             return JSONObject.NULL;
         }
+    }
+
+    /**
+     * Removes the push tokens from Firebase's store, so Maps asks for new ones (MicroG.dropOldState); returns how many.
+     * Only at the start of the main process, before Maps loads the store.
+     */
+    static int dropPushTokens(Context base) {
+        SharedPreferences store = base.getSharedPreferences(FIREBASE_STORE, Context.MODE_PRIVATE);
+        SharedPreferences.Editor edit = store.edit();
+        int dropped = 0;
+        for (String key : store.getAll().keySet()) {
+            if (key == null || !key.contains(TOKEN_KEY)) continue;
+            edit.remove(key);
+            dropped++;
+        }
+        if (dropped > 0) edit.apply();
+        return dropped;
     }
 
     /** The push token store's summary for the report, or null when it cannot be read. */

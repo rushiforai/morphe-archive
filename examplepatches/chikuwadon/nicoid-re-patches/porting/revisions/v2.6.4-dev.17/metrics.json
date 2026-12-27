@@ -1,0 +1,157 @@
+{
+  "baseline": {
+    "dex": {
+      "classes.dex": {
+        "bytes": 10512420,
+        "classes": 8542,
+        "field_free": 32795,
+        "fields": 32741,
+        "method_free": 3,
+        "methods": 65533,
+        "proto_free": 50790,
+        "protos": 14745,
+        "strings": 60387,
+        "type_free": 55028,
+        "types": 10507
+      },
+      "classes2.dex": {
+        "bytes": 2686244,
+        "classes": 2083,
+        "field_free": 56550,
+        "fields": 8986,
+        "method_free": 46780,
+        "methods": 18756,
+        "proto_free": 59541,
+        "protos": 5994,
+        "strings": 21705,
+        "type_free": 62468,
+        "types": 3067
+      },
+      "classes3.dex": {
+        "bytes": 9966172,
+        "classes": 7305,
+        "field_free": 38358,
+        "fields": 27178,
+        "method_free": 36,
+        "methods": 65500,
+        "proto_free": 48828,
+        "protos": 16707,
+        "strings": 65957,
+        "type_free": 54193,
+        "types": 11342
+      },
+      "classes4.dex": {
+        "bytes": 3761744,
+        "classes": 3320,
+        "field_free": 54246,
+        "fields": 11290,
+        "method_free": 36862,
+        "methods": 28674,
+        "proto_free": 57306,
+        "protos": 8229,
+        "strings": 30594,
+        "type_free": 58756,
+        "types": 6779
+      }
+    },
+    "sha256": "f701ef46f7ac7983b7993721e262da93fbf846d8ef928f8158f7cfa040f1ef36",
+    "size": 15485413
+  },
+  "candidate": {
+    "dex": {
+      "classes.dex": {
+        "bytes": 10512896,
+        "classes": 8542,
+        "field_free": 32794,
+        "fields": 32742,
+        "method_free": 1,
+        "methods": 65535,
+        "proto_free": 50789,
+        "protos": 14746,
+        "strings": 60391,
+        "type_free": 55028,
+        "types": 10507
+      },
+      "classes2.dex": {
+        "bytes": 2686244,
+        "classes": 2083,
+        "field_free": 56550,
+        "fields": 8986,
+        "method_free": 46780,
+        "methods": 18756,
+        "proto_free": 59541,
+        "protos": 5994,
+        "strings": 21705,
+        "type_free": 62468,
+        "types": 3067
+      },
+      "classes3.dex": {
+        "bytes": 9966304,
+        "classes": 7305,
+        "field_free": 38358,
+        "fields": 27178,
+        "method_free": 36,
+        "methods": 65500,
+        "proto_free": 48828,
+        "protos": 16707,
+        "strings": 65957,
+        "type_free": 54193,
+        "types": 11342
+      },
+      "classes4.dex": {
+        "bytes": 3761744,
+        "classes": 3320,
+        "field_free": 54246,
+        "fields": 11290,
+        "method_free": 36862,
+        "methods": 28674,
+        "proto_free": 57306,
+        "protos": 8229,
+        "strings": 30594,
+        "type_free": 58756,
+        "types": 6779
+      }
+    },
+    "sha256": "603addb658492d4a018de7dac5992ade2593bd47b859d068e5f03d8f82257637",
+    "size": 15485781
+  },
+  "changed_non_dex": [],
+  "host": {
+    "all_fresh_full_insert_paired_cpu_pct": 12.7,
+    "cookie_alloc_B_per_call_after": 1408,
+    "cookie_alloc_B_per_call_before": 1920,
+    "device_fps_jank_latency": "not measured",
+    "fixed_core_cookie_pairs": 8,
+    "fixed_core_pairs": 31,
+    "memory_cache_state_operations": 12000,
+    "oversize_paired_cpu_pct": -19.5,
+    "stable_cookie_preference_reads_per100_after": [
+      100,
+      100
+    ],
+    "stable_cookie_preference_reads_per100_before": [
+      200,
+      300
+    ],
+    "watched_extra_source_calls_after": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "watched_extra_source_calls_before": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "mpp": {
+    "base_bytes": 11850264,
+    "base_sha256": "4759574630220abcb852c22ad6b46596ec3c063bfda27a1f128074712e551257",
+    "candidate_bytes": 11850553,
+    "candidate_sha256": "1cdfc8d46ccbd6f10668bb1eb595ebd29a995f66a07682419015dc6595a4a8ba"
+  },
+  "new_classes": [],
+  "relocations": []
+}

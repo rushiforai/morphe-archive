@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.media.taptoplay.REELS_PLAYER_PAUSE
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -19,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -38,7 +40,7 @@ import java.io.File
 class ReelAboveSheetsHookTest {
     /** The More menu's height hook, written out so the test reads the same against a patch without it. */
     private val growing = "$REEL_ABOVE_SHEETS->moreGrowing(Ljava/lang/Object;D)D"
-    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, MORE_SHEET_TOP, growing, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
+    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, MORE_SHEET_TOP, growing, MORE_PAUSING, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
     private val stubs = listOf(
         "viewerOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "pinnerOf(Ljava/lang/Object;)Ljava/lang/Object;",
@@ -90,14 +92,14 @@ class ReelAboveSheetsHookTest {
     fun aMoreHelperThatDoesntFitLeavesTheOtherSheets() {
         val context = PatchContexts.of(without(bundle(), LONG_PRESS_MENU))
         lateinit var found: ReelAboveSheetsSites
-        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val warnings = PatchLogCapture.notes { found = findReelAboveSheets() }
         assertNull(found.more)
         assertNotNull(found.share)
         assertNotNull(found.pins)
         assertNotNull(found.likes)
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for the More menu."))
-        context.reelAboveSheets(found)
+        reelAboveSheets(found)
         for (stub in listOf("moreChromeOf", "moreBuilderOf")) {
             assertEquals("the $stub stub stays empty", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), context.stub(stub).map { it.opcode })
         }
@@ -109,15 +111,15 @@ class ReelAboveSheetsHookTest {
     @Test
     fun aMoreListenerThatDoesntFitKeepsTheMenuUnderTheReel() {
         val classes = gather(bundle())
-        val dispatcher = PatchContexts.of(classes).findReelAboveSheets().more!!.pause!!.check.method.definingClass
+        val dispatcher = PatchContexts.of(classes).let { _ -> findReelAboveSheets() }.more!!.pause!!.check.method.definingClass
         val context = PatchContexts.of(classes.filter { it.type != dispatcher })
         lateinit var found: ReelAboveSheetsSites
-        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val warnings = PatchLogCapture.notes { found = findReelAboveSheets() }
         val more = need("the More menu", found.more)
         assertNull(more.pause)
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for the More menu's playback."))
-        context.reelAboveSheets(found)
+        reelAboveSheets(found)
         assertEquals(1, context.code(more.show.method).count { it.referenceText() == MORE_OPENING })
         assertTrue("the cap is filled", context.stub("capBuilder").size > 1)
     }
@@ -126,10 +128,10 @@ class ReelAboveSheetsHookTest {
     @Test
     fun aPauseCheckThatMovedGetsNoHook() {
         val context = PatchContexts.of(gather(bundle()))
-        val found = context.findReelAboveSheets()
+        val found = findReelAboveSheets()
         val check = found.more!!.pause!!.check.method
         context.mutableClassDefBy(check.definingClass).methods.single { it.sameAs(check) }.addInstructions(0, "nop")
-        val warnings = PatchLogCapture.warnings { context.reelAboveSheets(found) }
+        val warnings = PatchLogCapture.notes { reelAboveSheets(found) }
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings[0], warnings[0].startsWith("$SHEETS_SWITCH: ") && warnings[0].endsWith("so the More menu pauses the reel as Instagram has it"))
         assertTrue("no hook in the listener", context.code(check).none { it.referenceText() == MORE_SHEET_TOP })
@@ -141,14 +143,14 @@ class ReelAboveSheetsHookTest {
     fun noCommentsRecipeLeavesEverySheet() {
         val context = PatchContexts.of(without(bundle(), COMMENTS_FACTORY))
         lateinit var found: ReelAboveSheetsSites
-        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val warnings = PatchLogCapture.notes { found = findReelAboveSheets() }
         assertNull(found.pins)
         assertNull(found.likes)
         assertNull(found.share)
         assertNull(found.more)
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for any sheet."))
-        context.reelAboveSheets(found)
+        reelAboveSheets(found)
         assertEquals("the stubs stay empty", listOf(Opcode.RETURN_VOID), context.stub("pinBuilder").map { it.opcode })
     }
 
@@ -157,27 +159,27 @@ class ReelAboveSheetsHookTest {
     fun noShareOpenerLeavesEverySheet() {
         val context = PatchContexts.of(without(bundle(), SHARE_ARGUMENT))
         lateinit var found: ReelAboveSheetsSites
-        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val warnings = PatchLogCapture.notes { found = findReelAboveSheets() }
         assertNull(found.share)
         assertNull(found.pins)
         assertNull(found.likes)
         assertNull(found.more)
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for any sheet."))
-        context.reelAboveSheets(found)
+        reelAboveSheets(found)
     }
 
     /** A call something moved between the find and the change gets no hook, and the other sheets' hooks still go in. */
     @Test
     fun aCallThatMovedGetsNoHook() {
         val context = PatchContexts.of(gather(bundle()))
-        val found = context.findReelAboveSheets()
+        val found = findReelAboveSheets()
         val presenter = found.likes!!.show.method
         val opener = found.share!!.opener
         for (moved in listOf(presenter, opener)) {
             context.mutableClassDefBy(moved.definingClass).methods.single { it.sameAs(moved) }.addInstructions(0, "nop")
         }
-        val warnings = PatchLogCapture.warnings { context.reelAboveSheets(found) }
+        val warnings = PatchLogCapture.notes { reelAboveSheets(found) }
         assertEquals(warnings.toString(), 3, warnings.size)
         assertTrue(warnings.toString(), warnings.all { it.startsWith("$SHEETS_SWITCH: ") && it.contains("moved in") })
         val movedPresenter = context.code(presenter)
@@ -190,16 +192,18 @@ class ReelAboveSheetsHookTest {
     private fun builds(bundle: File, name: String) {
         val classes = gather(bundle)
         val context = PatchContexts.of(classes)
-        val found = context.findReelAboveSheets()
+        val found = findReelAboveSheets()
         val pins = need("$name: the comments recipe and the viewer", found.pins)
         val likes = need("$name: Likes and plays", found.likes)
         val share = need("$name: the Share sheet", found.share)
         val more = need("$name: the More menu", found.more)
         val pause = need("$name: the More menu's pause", more.pause)
+        val player = need("$name: the Reels player's pause", more.player)
         val stockShare = share.opener.code()
         val stockPresenter = likes.show.method.code()
         val stockMore = more.show.method.code()
         val stockPause = pause.check.method.code()
+        val stockPlayer = player.code()
         // The More menu's moves of its sheet: each sheet container (D)V call in the classes extending
         // the menu and in the classes reading a field of one, found here, not by the patch's finder.
         val container = pins.containerOf.returnType
@@ -209,7 +213,7 @@ class ReelAboveSheetsHookTest {
             classDef.type in kinds || classDef.methods.any { method -> method.code().any { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.type in kinds } }
         }.flatMap { it.methods }.filter { method -> method.code().any { it.movesTheSheet(container) } }.associateWith { it.code() }
 
-        context.reelAboveSheets(found)
+        reelAboveSheets(found)
 
         // The More menu's moves: the menu and the share through the extension right before each, the
         // share taking the answer, so a menu opened under the reel grows no higher than it opened.
@@ -331,6 +335,31 @@ class ReelAboveSheetsHookTest {
             (checkCode + helperCode).any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "resume" })
         assertTrue("$name: and pauses it at a fifth of the screen", checkCode.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == 0x3e4ccccd })
 
+        // The Reels player's pause (#1060): the reason through the extension first, read from the first
+        // parameter, and a true answer returns before Instagram's own pause.
+        val newPlayer = context.code(player)
+        assertEquals("$name: the pause grew by the hook, its answer, the branch and the return", stockPlayer.counted() + 4, newPlayer.counted())
+        assertEquals("$name: the hook first", MORE_PAUSING, newPlayer[0].referenceText())
+        assertEquals("$name: as a range", Opcode.INVOKE_STATIC_RANGE, newPlayer[0].opcode)
+        val playerRegisters = player.implementation!!.registerCount
+        assertEquals("$name: of the reason", listOf(playerRegisters - 3), newPlayer[0].registers())
+        assertEquals(Opcode.MOVE_RESULT, newPlayer[1].opcode)
+        val kept = (newPlayer[1] as OneRegisterInstruction).registerA
+        assertTrue("$name: into a local", kept < playerRegisters - 4)
+        assertEquals("$name: then a branch on it", Opcode.IF_EQZ, newPlayer[2].opcode)
+        assertEquals(kept, (newPlayer[2] as OneRegisterInstruction).registerA)
+        assertEquals("$name: past the return to Instagram's pause", 3, (newPlayer[2] as OffsetInstruction).codeOffset)
+        assertEquals("$name: the return", Opcode.RETURN_VOID, newPlayer[3].opcode)
+        assertEquals("$name: then Instagram's own pause", stockPlayer.map { it.opcode }.filter { it != Opcode.NOP },
+            newPlayer.drop(4).map { it.opcode }.filter { it != Opcode.NOP })
+        // What scripts/injected-mutation-contracts.txt picks for the hook: the one instance (String, boolean, boolean) void method holding the trace.
+        val picked = FixtureDex.classesLoading(bundle, REELS_PLAYER_PAUSE).flatMap { it.methods }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;", "Z", "Z") &&
+                method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == REELS_PLAYER_PAUSE }
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$name: the rule picks the hooked pause alone", listOf("${player.definingClass}->${player.name}"), picked)
+
         // The More menu's sheet: sized by the screen, a half sheet, at most the share the extension hands over.
         val cap = context.stub("capBuilder")
         val capped = cap.filter { it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_OBJECT) }.map { it.fieldRef()!! }
@@ -444,10 +473,12 @@ class ReelAboveSheetsHookTest {
         }.toSet())
         // The classes above them, where Redex merged a listener's code (the More menu's sheet listener's).
         add(have.values.mapNotNull { it.superclass }.toSet())
+        // The Reels player's controller, whose pause takes a hook too (#1060).
+        FixtureDex.classesLoading(bundle, REELS_PLAYER_PAUSE).forEach { have.putIfAbsent(it.type, it) }
         have.remove(REEL_ABOVE_SHEETS)
         // The classes extending the More menu and those reading a field of one (458's runnable),
         // which move the menu's sheet to fit its rows.
-        val menu = PatchContexts.of(have.values.toList() + ExtensionDex.classDef(REEL_ABOVE_SHEETS)).findReelAboveSheets().more?.menu
+        val menu = PatchContexts.of(have.values.toList() + ExtensionDex.classDef(REEL_ABOVE_SHEETS)).let { _ -> findReelAboveSheets() }.more?.menu
         if (menu != null) {
             val kinds = FixtureDex.subclasses(bundle, setOf(menu)).onEach { have.putIfAbsent(it.type, it) }.map { it.type }.toSet()
             val readers = FixtureDex.methodsWhere(bundle, { dex -> dex.fieldSection.any { it.type in kinds } }) { method ->

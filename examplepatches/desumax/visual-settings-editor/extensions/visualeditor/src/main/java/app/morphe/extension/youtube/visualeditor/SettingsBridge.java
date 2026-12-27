@@ -9,11 +9,25 @@ package app.morphe.extension.youtube.visualeditor;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.EnumSetting;
+import app.morphe.extension.shared.settings.FloatSetting;
+import app.morphe.extension.shared.settings.IntegerSetting;
+import app.morphe.extension.shared.settings.LongSetting;
 import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.StringSetting;
 
 /**
  * Reads and writes the real Morphe settings through the same Setting API the regular screens use.
@@ -86,7 +100,73 @@ final class SettingsBridge {
         after.run();
     }
 
-    private void saveConfirmed(Setting<?> s, String newValue) {
+    /**
+     * {@link #saveBulk} for all values of such a change at once, with one write of Morphe's settings file: each
+     * Setting.saveFromString writes the whole file and waits for the disk (300 settings held the app for most of a second).
+     * A value Morphe refuses is logged and leaves the others alone.
+     */
+    static void saveAll(Map<Setting<?>, String> values) {
+        Map<Setting<?>, String> before = new LinkedHashMap<>(); // set here, with the value each had
+        List<Setting<?>> alone = new ArrayList<>(); // saved by Morphe itself, one by one
+        try {
+            // (protected; the public privateSetValueFromString writes the file itself for a value that is the default)
+            Method setValue = Setting.class.getDeclaredMethod("setValueFromString", String.class);
+            setValue.setAccessible(true);
+            SharedPreferences prefs = Setting.preferences.preferences;
+            SharedPreferences.Editor file = prefs.edit();
+            for (Map.Entry<Setting<?>, String> e : values.entrySet()) {
+                Setting<?> s = e.getKey();
+                Object was = s.get();
+                if (e.getValue().equals(String.valueOf(was))) continue;
+                if (!writtenAsKnown(s)) {
+                    alone.add(s);
+                    continue;
+                }
+                try {
+                    setValue.invoke(s, e.getValue());
+                } catch (InvocationTargetException ex) {
+                    Logger.printException(() -> "Visual editor: could not save " + s.key + ": " + e.getValue(), ex.getCause());
+                    continue;
+                }
+                Object now = s.get();
+                if (now.equals(was)) continue;
+                before.put(s, String.valueOf(was));
+                // as Setting.saveFromString and each setting's saveToPreferences write it
+                if (s.isSetToDefault()) file.remove(s.key);
+                else if (now instanceof Boolean b) file.putBoolean(s.key, b);
+                else file.putString(s.key, now.toString());
+            }
+            PendingChanges.saved(before);
+            // (a commit that failed is written again by the next one, even an empty one)
+            if (!before.isEmpty() && !file.commit() && !prefs.edit().commit()) {
+                Logger.printException(() -> "Visual editor: could not write Morphe's settings file");
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            // (a Morphe without one of these) Each value goes back, or saveFromString would see no change to write
+            Logger.printDebug(() -> "Visual editor: settings are saved one by one: " + ex);
+            for (Map.Entry<Setting<?>, String> e : before.entrySet()) {
+                try {
+                    Setting.privateSetValueFromString(e.getKey(), e.getValue());
+                } catch (RuntimeException | LinkageError ex2) {
+                    Logger.printException(() -> "Visual editor: could not put back " + e.getKey().key, ex2);
+                }
+            }
+            alone = new ArrayList<>(values.keySet());
+        }
+        for (Setting<?> s : alone) {
+            String value = values.get(s);
+            if (!value.equals(String.valueOf(s.get()))) saveConfirmed(s, value);
+        }
+    }
+
+    /** Morphe's own kinds of setting, whose way into the file {@link #saveAll} knows; any other kind saves itself. */
+    private static boolean writtenAsKnown(Setting<?> s) {
+        Class<?> c = s.getClass();
+        return c == BooleanSetting.class || c == EnumSetting.class || c == StringSetting.class
+                || c == IntegerSetting.class || c == LongSetting.class || c == FloatSetting.class;
+    }
+
+    private static void saveConfirmed(Setting<?> s, String newValue) {
         try {
             PendingChanges.beforeSave(s, String.valueOf(s.get()));
             s.saveFromString(newValue);

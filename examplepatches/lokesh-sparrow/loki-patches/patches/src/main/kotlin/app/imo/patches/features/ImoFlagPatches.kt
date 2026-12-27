@@ -39,6 +39,7 @@ private fun imoFlagPatch(
     default: Boolean,
     category: String,
     vararg answers: Pair<String, Boolean>,
+    builtInSince: String? = null,
 ): BytecodePatch {
     val getters = answers.flatMap { (method, answer) ->
         listOf(SETTINGS, SETTINGS_DELEGATE).map { owner ->
@@ -53,6 +54,12 @@ private fun imoFlagPatch(
         dependsOn(imoMenuRowPatch)
 
         execute {
+            // IMO drops a setting once its feature is on for everyone. Only a patch that says so may find all of its
+            // getters gone; some gone and some left means the app changed and the patch must fail.
+            if (builtInSince != null && getters.all { (getter, _) -> getter.matchOrNull() == null }) {
+                println("Loki Patches: $name: IMO removed this limit itself in $builtInSince, nothing to change")
+                return@execute
+            }
             getters.forEach { (getter, answer) ->
                 val method = getter.method
                 // The check needs one free register. These getters are `this`-only, so a free one is a local.
@@ -113,6 +120,8 @@ val disappearingMessagesPatch = imoFlagPatch(
     category = "Privacy",
     "enableBurnAfterReadForSend" to true,
     "enableGroupBurnAfterReadForSend" to true,
+    // From 2026.11.1048 sending follows IMO's main switch for the feature, which this patch never changed.
+    builtInSince = "2026.11.1048",
 )
 
 @Suppress("unused")

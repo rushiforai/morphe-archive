@@ -8,7 +8,7 @@ import org.json.JSONObject;
 /**
  * BYD GPS interval (patch "BYD GPS interval", switch "gps_interval").
  * <p>
- * In driving guidance Maps asks the system for a "gps" fix every 100 ms when its inertial stage has no uncalibrated
+ * While location is on Maps asks the system for a "gps" fix every 100 ms when its inertial stage has no uncalibrated
  * gyroscope, which is the case on BYD DiLink 3. The car's location service delivers a fix every 500 ms whatever is
  * asked, so on a BYD at Android 10 that one request asks every 500 ms. Maps' other requests, and every other car, keep
  * Maps' own interval.

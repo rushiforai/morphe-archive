@@ -27,6 +27,10 @@ Use Mozilla's original [161.0.1 archive APK](https://archive.mozilla.org/pub/fen
 
 Mozilla logos and the private Doge artwork are not part of this public bundle. Firefox is a trademark of Mozilla. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [D0NJ-NOTICE](D0NJ-NOTICE) for attribution and licensing.
 
+## Credits
+
+The Firefox privacy and settings patches, their bytecode helpers, and related build scaffolding draw on [Heval-Morphe-Patches](https://github.com/heval99/Heval-Morphe-Patches) by **heval99 and contributors** ([v3.3.0](https://github.com/heval99/Heval-Morphe-Patches/tree/v3.3.0), GPL-3.0). Their original work is gratefully acknowledged. Specific source files, modifications and upstream provenance are listed in [NOTICE](NOTICE) and in source headers. Existing d0nj and other third-party credits are retained.
+
 ## Build
 
 `scripts/build-local.sh` builds the MPP from the included source. It uses JDK 21, Morphe Desktop 2.6.3, the Kotlin 2.3.20 compiler/stdlib, the Android platform and build tools, and Eclipse ECJ; the script lists the required environment variables. The bundle does not download the browser or contain any signing keys.

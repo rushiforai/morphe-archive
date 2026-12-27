@@ -9,7 +9,7 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
 TOOLS=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 # Raise CODE (and HelperApk.VERSION in the extension) when what the helper serves changes.
-CODE=${CODE:-4}
+CODE=${CODE:-5}
 VERSION=${VERSION:-$CODE.0.0}
 mkdir -p "$ROOT/out"
 UNSIGNED=$ROOT/out/gif-helper-unsigned.apk

@@ -77,16 +77,8 @@ export function isCrackAddress(text: string): boolean {
 }
 
 /** The distinct placeholder names of a template, in the order they first appear. */
-function placeholdersOf(template: string): Array<string> {
-  const names: Array<string> = [];
-  template.replace(PLACEHOLDER, (whole, name: string) => {
-    if (!names.includes(name)) {
-      names.push(name);
-    }
-    return whole;
-  });
-  return names;
-}
+const placeholdersOf = (template: string): Array<string> =>
+  Array.from(new Set(Array.from(template.matchAll(PLACEHOLDER), ([, name]) => name)));
 
 /** One parameter per placeholder of the template, in its order: those the setup has, and new lists of images for the rest. */
 export function syncParams(template: string, params: ReadonlyArray<Param>): Array<Param> {
@@ -120,11 +112,8 @@ export function renameProblem(setup: Setup, from: string, to: string): string | 
   return null;
 }
 
-/** The setup with a parameter renamed in every place of the template, or as it is when the name cannot be used. */
+/** The setup with a parameter renamed in every place of the template. */
 export function renameParam(setup: Setup, from: string, to: string): Setup {
-  if (renameProblem(setup, from, to)) {
-    return setup;
-  }
   return {
     template: setup.template.split(`{${from}}`).join(`{${to}}`),
     params: setup.params.map((param) => (param.name === from ? { ...param, name: to } : param)),

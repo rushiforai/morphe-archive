@@ -172,9 +172,6 @@ export function createRooms(deps: RoomsDeps): Rooms {
     },
     rows: (room, plugins, defaultOn = offByDefault) => rows(room, plugins, defaultOn),
     setOn(room, pluginId, on) {
-      if (!choices) {
-        return;
-      }
       const choice = choiceOf(room);
       if ((on ? choice.on : choice.off).includes(pluginId)) {
         return;
@@ -187,9 +184,6 @@ export function createRooms(deps: RoomsDeps): Rooms {
       });
     },
     move(room, pluginId, to, plugins) {
-      if (!choices) {
-        return;
-      }
       const choice = choiceOf(room);
       const shown = arranged(choice.order, plugins);
       if (!shown.includes(pluginId)) {

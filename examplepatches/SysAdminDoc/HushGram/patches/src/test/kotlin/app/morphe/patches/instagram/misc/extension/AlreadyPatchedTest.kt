@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -35,12 +35,12 @@ class AlreadyPatchedTest {
     @Test
     fun aFreshOnCreateGetsTheContextOnceAndAPassOverItsOutputIsRefused() {
         val first = PatchContexts.of(listOf(application(onCreate(calls = 0))))
-        first.handTheExtensionItsContext()
+        handTheExtensionItsContext()
         assertEquals("the context first thing", contextCall, code(first).first())
         assertEquals(1, code(first).count { it == contextCall })
 
         val again = PatchContexts.of(listOf(ImmutableClassDef.of(first.mutableClassDefBy(INSTAGRAM_APPLICATION))))
-        val failure = assertThrows(PatchException::class.java) { again.handTheExtensionItsContext() }
+        val failure = assertThrows(PatchException::class.java) { handTheExtensionItsContext() }
         assertEquals(ALREADY_PATCHED, failure.message)
         assertEquals("nothing more written", 1, code(again).count { it == contextCall })
     }
@@ -49,7 +49,7 @@ class AlreadyPatchedTest {
     @Test
     fun theContextCallPastOtherHooksStillCounts() {
         val context = PatchContexts.of(listOf(application(onCreate(calls = 1, inFront = true))))
-        val failure = assertThrows(PatchException::class.java) { context.handTheExtensionItsContext() }
+        val failure = assertThrows(PatchException::class.java) { handTheExtensionItsContext() }
         assertEquals(ALREADY_PATCHED, failure.message)
     }
 
@@ -70,11 +70,11 @@ class AlreadyPatchedTest {
             assertTrue("$label: stock already hands the context over", code(stock.single()).none { it == contextCall })
 
             val first = PatchContexts.of(stock)
-            first.handTheExtensionItsContext()
+            handTheExtensionItsContext()
             assertEquals("$label: the context first thing", contextCall, code(first).first())
 
             val again = PatchContexts.of(listOf(ImmutableClassDef.of(first.mutableClassDefBy(INSTAGRAM_APPLICATION))))
-            val failure = assertThrows(PatchException::class.java) { again.handTheExtensionItsContext() }
+            val failure = assertThrows(PatchException::class.java) { handTheExtensionItsContext() }
             assertEquals(label, ALREADY_PATCHED, failure.message)
         }
     }
@@ -99,7 +99,7 @@ class AlreadyPatchedTest {
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

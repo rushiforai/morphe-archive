@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -77,7 +77,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * summary's chat key, and the newest item's id through the same fields, so the extension can tell
  * when a newer message comes in.
  */
-internal fun BytecodePatchContext.findReadHere(chat: String): ReadHereTargets {
+internal fun findReadHere(chat: String): ReadHereTargets {
     val classes = mutableListOf<ClassDef>()
     classDefForEach { classes += it }
     val byType = classes.associateBy { it.type }
@@ -266,7 +266,7 @@ internal fun keepChatsRead(found: ReadHereTargets) {
     val flags = found.flags.joinToString("\n") {
         "invoke-virtual { v0 }, ${it.definingClass}->${it.name}()Z\nmove-result v1\nif-nez v1, :instagram"
     }
-    found.unread.addInstructionsWithLabels(
+    found.unread.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -280,7 +280,7 @@ internal fun keepChatsRead(found: ReadHereTargets) {
         """,
         ExternalLabel("instagram", found.unread.getInstruction(0)),
     )
-    found.seen.addInstructionsWithLabels(
+    found.seen.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p2 }, $SEEN_HERE

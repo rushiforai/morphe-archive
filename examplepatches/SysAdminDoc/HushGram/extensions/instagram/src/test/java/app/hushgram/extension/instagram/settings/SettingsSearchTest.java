@@ -231,6 +231,78 @@ public class SettingsSearchTest {
         assertNotNull(visible("hushgram_settings_search_empty"));
     }
 
+    /**
+     * People asked for switches HushGram already ships, by the words they used (Reddit, #1046): each
+     * word lands on the row that does it, and only rows that say it.
+     */
+    @Test public void theWordsPeopleAskedWithFindWhatShips() throws Exception {
+        open(PatchFamily.HIDE_PLUS_UPSELL, PatchFamily.SETUP_POPUPS, PatchFamily.FULL_SCREEN_BARS, PatchFamily.REELS_TAB,
+                PatchFamily.FEED_SUGGESTIONS, PatchFamily.REEL_DECLUTTER, PatchFamily.SPOOF_LOCATION);
+        String[][] asked = {
+                {"plus", Settings.HIDE_PLUS_UPSELL.key},
+                {"Plus prompts", Settings.HIDE_PLUS_UPSELL.key},
+                {"full screen", Settings.FULL_SCREEN_REELS.key},
+                {"full screen reels", Settings.FULL_SCREEN_REELS.key},
+                {"fullscreen", Settings.FULL_SCREEN_HOME.key},
+                {"full-screen", Settings.FULL_SCREEN_REELS.key},
+                {"tabs", Settings.TAB_ORDER.key},
+                {"tab order", Settings.TAB_ORDER.key},
+                {"suggested", Settings.HIDE_SUGGESTED_ACCOUNTS.key},
+                {"suggested accounts", Settings.HIDE_SUGGESTED_ACCOUNTS.key},
+                {"popup", Settings.SKIP_SETUP_POPUPS.key},
+                {"pop-up", Settings.SKIP_SETUP_POPUPS.key},
+                {"pop up", Settings.SKIP_SETUP_POPUPS.key},
+                {"glasses", Settings.HIDE_REEL_CHIPS.key},
+                {"ray-ban", Settings.HIDE_REEL_CHIPS.key},
+        };
+        for (String[] ask : asked) {
+            page.searchSettings(ask[0]);
+            assertNotNull(ask[0], visible(ask[1]));
+            assertNull(ask[0], visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
+    /**
+     * Seven threads asked for switches HushGram already ships, by their own words (#1066, #386, #732,
+     * #880, #907, #908, #915): each lands on the switch the thread asked for.
+     */
+    @Test public void theWordsSevenThreadsAskedWithFindTheirSwitches() throws Exception {
+        Settings.START_STORIES_WITH_SOUND.save(true);
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_LIQUID.save(true);
+        try {
+            open(PatchFamily.REEL_DECLUTTER, PatchFamily.CALL_RECORDER, PatchFamily.EXPLORE_GRID, PatchFamily.STORY_SOUND,
+                    PatchFamily.PROFILE_SUGGESTIONS, PatchFamily.GLASS_TAB_BAR, PatchFamily.SPOOF_LOCATION);
+            String[][] asked = {
+                    {"add comment", Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.key},
+                    {"comment box", Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.key},
+                    {"comment input", Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.key},
+                    {"input bar", Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.key},
+                    {"call recording", Settings.CALL_RECORDER.key},
+                    {"recordings", Settings.CALL_RECORDER.key},
+                    {"call recorder", Settings.CALL_RECORDER.key},
+                    {"long reels", Settings.HIDE_EXPLORE_TALL_REELS.key},
+                    {"silent mode", Settings.START_STORIES_ON_SILENT.key},
+                    {"vibrate mode", Settings.START_STORIES_ON_SILENT.key},
+                    {"stories sound silent", Settings.START_STORIES_ON_SILENT.key},
+                    {"red bubble", Settings.HIDE_HEART_BADGE.key},
+                    {"red popup", Settings.HIDE_HEART_BADGE.key},
+                    {"red notification", Settings.HIDE_HEART_BADGE.key},
+                    {"number", Settings.HIDE_HEART_BADGE.key},
+                    {"glass tab bar layout", Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.key},
+            };
+            for (String[] ask : asked) {
+                page.searchSettings(ask[0]);
+                assertNotNull(ask[0], visible(ask[1]));
+                assertNull(ask[0], visible(Settings.SPOOF_LOCATION.key));
+            }
+        } finally {
+            Settings.START_STORIES_WITH_SOUND.resetToDefault();
+            Settings.GLASS_TAB_BAR.resetToDefault();
+            Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
+        }
+    }
+
     /** #928: Put the sound button on the reel is found by the words for what the button does. */
     @Test public void muteFindsTheSoundButtonOnTheReel() throws Exception {
         open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
@@ -247,6 +319,16 @@ public class SettingsSearchTest {
         for (String query : new String[]{"gap", "horizontal", "landscape"}) {
             page.searchSettings(query);
             assertNotNull(query, visible(Settings.COMMENTS_UNDER_REEL.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
+    /** Discussion #1168: Open captions on the post is found by "more" and by "inline". */
+    @Test public void moreFindsTheInPlaceSwitch() throws Exception {
+        open(PatchFamily.EXPAND_CAPTIONS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"more", "inline"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.FEED_CAPTION_IN_PLACE.key));
             assertNull(query, visible(Settings.SPOOF_LOCATION.key));
         }
     }
@@ -330,6 +412,22 @@ public class SettingsSearchTest {
         assertNotNull(visible(Settings.SAVE_FOLDER.key));
         assertNotNull(visible(Settings.FILENAME_TEMPLATE.key));
         assertNull(visible(Settings.BLOCK_STORY_AUTO_ADVANCE.key));
+    }
+
+    /** #1264: each chat folder's rows come up under the patch that saves that kind of chat media. */
+    @Test @Config(qualifiers = "de-rDE-w320dp-h640dp-xhdpi")
+    public void chatSavePatchNamesFindTheirFolderRows() throws Exception {
+        open(PatchFamily.REEL_DOWNLOAD, PatchFamily.DM_MEDIA, PatchFamily.VOICE_MESSAGE);
+        page.searchSettings("SAVE CHAT PHOTOS AND VIDEOS");
+        assertNotNull(visible(Settings.CHAT_PHOTO_SAVE_TREE.key));
+        assertNotNull(visible(HushgramPreferenceFragment.CHAT_PHOTOS_BACK));
+        assertNotNull(visible(Settings.CHAT_VIDEO_SAVE_TREE.key));
+        assertNotNull(visible(HushgramPreferenceFragment.CHAT_VIDEOS_BACK));
+        assertNull(visible(Settings.CHAT_VOICE_SAVE_TREE.key));
+        page.searchSettings("DOWNLOAD VOICE MESSAGES");
+        assertNotNull(visible(Settings.CHAT_VOICE_SAVE_TREE.key));
+        assertNotNull(visible(HushgramPreferenceFragment.CHAT_VOICE_BACK));
+        assertNull(visible(Settings.CHAT_PHOTO_SAVE_TREE.key));
     }
 
     @Test @Config(qualifiers = "tr-rTR-w320dp-h640dp-xhdpi")

@@ -1,0 +1,347 @@
+--- changes.txt
++++ plain.txt
+@@ -128,7 +128,7 @@
+     - start manifest/application/activity 0/0/0 android:name#1010003=s:com.google.android.gms.wearable.consent.TermsOfServiceActivity android:process#1010011=s::ui android:configChanges#101001f=t11:000004a0
+     + start manifest/application/activity 0/0/0 android:name#1010003=s:com.google.android.gms.wearable.consent.TermsOfServiceActivity android:exported#1010010=t12:ffffffff android:process#1010011=s::ui android:configChanges#101001f=t11:000004a0
+     - start manifest/application/activity 0/0/0 android:theme#1010000=t01:7f130275 android:name#1010003=s:org.microg.gms.auth.login.LoginActivity android:exported#1010010=t12:ffffffff android:process#1010011=s::ui android:launchMode#101001d=t10:00000002 android:configChanges#101001f=t11:000004b0
+-    + start manifest/application/activity 0/0/0 android:theme#1010000=t01:7f130240 android:name#1010003=s:org.microg.gms.auth.login.LoginActivity android:exported#1010010=t12:00000000 android:process#1010011=s::ui android:launchMode#101001d=t10:00000002 android:configChanges#101001f=t11:000004b0
++    + start manifest/application/activity 0/0/0 android:theme#1010000=t01:7f130275 android:name#1010003=s:org.microg.gms.auth.login.LoginActivity android:exported#1010010=t12:00000000 android:process#1010011=s::ui android:launchMode#101001d=t10:00000002 android:configChanges#101001f=t11:000004b0
+     + start manifest/application/activity-alias 0/0/0 android:name#1010003=s:org.microg.gms.auth.login.ClientLoginActivity android:exported#1010010=t12:ffffffff android:targetActivity#1010202=s:org.microg.gms.auth.login.LoginActivity
+     + end manifest/application/activity-alias
+     - start manifest/application/provider 0/0/0 android:name#1010003=s:org.microg.gms.auth.AccountContentProvider android:exported#1010010=t12:ffffffff android:authorities#1010018=s:com.google.android.gms.auth.accounts
+@@ -294,27 +294,6 @@
+ entry res/H_.xml changed
+     - start account-authenticator 0/0/0 android:label#1010001=t01:7f12004c android:icon#1010002=t01:7f0800b9 android:accountType#101028f=s:com.google.work android:smallIcon#101029e=t01:7f0800b9 android:customTokens#101033b=t12:ffffffff
+     + start account-authenticator 0/0/0 android:label#1010001=t01:7f12004c android:icon#1010002=t01:7f0800b9 android:accountType#101028f=s:app.revanced.work android:smallIcon#101029e=t01:7f0800b9 android:customTokens#101033b=t12:ffffffff
+-entry res/_B.xml changed
+-    - map textAppearance 1010034
+-    - map background 10100d4
+-    - map paddingRight 10100d8
+-    + map paddingTop 10100d7
+-    + map paddingBottom 10100d9
+-    + map minWidth 101013f
+-    - map layout_centerVertical 1010191
+-    - map textAllCaps 101038c
+-    + map paddingStart 10103b3
+-    + map paddingEnd 10103b4
+-    - start RelativeLayout/LinearLayout/RelativeLayout 1/0/0 android:id#10100d0=t01:7f09034b android:background#10100d4=t02:7f040113 android:layout_width#10100f4=t10:ffffffff android:layout_height#10100f5=t05:00004001
+-    - start RelativeLayout/LinearLayout/RelativeLayout/TextView 3/0/0 android:textSize#1010095=t05:00001802 android:textColor#1010098=t01:7f060346 android:id#10100d0=t01:7f090349 android:paddingLeft#10100d6=t05:00001201 android:layout_width#10100f4=t10:ffffffff android:layout_height#10100f5=t10:fffffffe android:layout_marginLeft#10100f7=t05:00001401 android:layout_marginRight#10100f9=t05:00001401 android:text#101014f=t01:7f12017a android:layout_alignParentBottom#101018e=t12:ffffffff
+-    + start RelativeLayout/LinearLayout/RelativeLayout 1/0/0 android:id#10100d0=t01:7f09034b android:layout_width#10100f4=t10:ffffffff android:layout_height#10100f5=t05:00004001
+-    + start RelativeLayout/LinearLayout/RelativeLayout/TextView 3/0/0 android:textSize#1010095=t05:00001802 android:textColor#1010098=t02:7f04010a android:id#10100d0=t01:7f090349 android:paddingLeft#10100d6=t05:00001201 android:layout_width#10100f4=t10:ffffffff android:layout_height#10100f5=t10:fffffffe android:layout_marginLeft#10100f7=t05:00001401 android:layout_marginRight#10100f9=t05:00001401 android:text#101014f=t01:7f12017a android:layout_alignParentBottom#101018e=t12:ffffffff
+-    - start RelativeLayout/LinearLayout/RelativeLayout 0/0/0 android:background#10100d4=t1d:ffe4e7e9 android:layout_width#10100f4=t10:ffffffff android:layout_height#10100f5=t05:00003601
+-    - start RelativeLayout/LinearLayout/RelativeLayout/Button 3/0/12 android:textAppearance#1010034=t01:7f1301bb android:textSize#1010095=t05:00001002 android:id#10100d0=t01:7f090073 android:paddingLeft#10100d6=t05:00002601 android:paddingRight#10100d8=t05:00002601 android:layout_width#10100f4=t10:fffffffe android:layout_height#10100f5=t05:00003001 android:layout_alignParentLeft#101018b=t12:ffffffff android:layout_centerVertical#1010191=t12:ffffffff android:textAllCaps#101038c=t12:ffffffff android:layout_alignParentStart#10103bb=t12:ffffffff style#0=t02:7f040091
+-    + start RelativeLayout/LinearLayout/RelativeLayout 0/0/0 android:paddingTop#10100d7=t05:00001001 android:paddingBottom#10100d9=t05:00004c01 android:layout_width#10100f4=t10:ffffffff android:layout_height#10100f5=t10:fffffffe android:paddingStart#10103b3=t05:00000c01 android:paddingEnd#10103b4=t05:00001801
+-    + start RelativeLayout/LinearLayout/RelativeLayout/Button 1/0/7 android:id#10100d0=t01:7f090073 android:layout_width#10100f4=t10:fffffffe android:layout_height#10100f5=t10:fffffffe android:minWidth#101013f=t05:00000001 android:layout_alignParentLeft#101018b=t12:ffffffff android:layout_alignParentStart#10103bb=t12:ffffffff style#0=t02:7f04007d
+-    - start RelativeLayout/LinearLayout/RelativeLayout/Button 3/0/12 android:textAppearance#1010034=t01:7f1301bb android:textSize#1010095=t05:00001002 android:id#10100d0=t01:7f09022c android:paddingLeft#10100d6=t05:00002601 android:paddingRight#10100d8=t05:00002601 android:layout_width#10100f4=t10:fffffffe android:layout_height#10100f5=t05:00003001 android:layout_alignParentRight#101018d=t12:ffffffff android:layout_centerVertical#1010191=t12:ffffffff android:textAllCaps#101038c=t12:ffffffff android:layout_alignParentEnd#10103bc=t12:ffffffff style#0=t02:7f040093
+-    + start RelativeLayout/LinearLayout/RelativeLayout/Button 1/0/6 android:id#10100d0=t01:7f09022c android:layout_width#10100f4=t10:fffffffe android:layout_height#10100f5=t10:fffffffe android:layout_alignParentRight#101018d=t12:ffffffff android:layout_alignParentEnd#10103bc=t12:ffffffff style#0=t02:7f04034d
+ entry res/fx.xml changed
+     - start account-authenticator 0/0/0 android:label#1010001=t01:7f120170 android:icon#1010002=t01:7f080249 android:accountType#101028f=s:com.google android:smallIcon#101029e=t01:7f080248 android:accountPreferences#101029f=t01:7f15000c android:customTokens#101033b=t12:ffffffff
+     + start account-authenticator 0/0/0 android:label#1010001=t01:7f120170 android:icon#1010002=t01:7f080249 android:accountType#101028f=s:app.revanced android:smallIcon#101029e=t01:7f080248 android:accountPreferences#101029f=t01:7f15000c android:customTokens#101033b=t12:ffffffff
+@@ -899,9 +878,6 @@
+     - 0: const-string v0 string "com.google"
+     + 0: const-string v0 string "app.revanced"
+ class Lorg/microg/gms/auth/login/LoginActivity$1; classes5.dex -> classes7.dex
+-  lambda$onPageFinished$0$org-microg-gms-auth-login-LoginActivity$1()V
+-    + 5: iget-object v0 v2 Lorg/microg/gms/auth/login/LoginActivity$1;->this$0:Lorg/microg/gms/auth/login/LoginActivity;
+-    + 6: invoke-static {v0} Lorg/microg/gms/auth/login/LoginActivity;->frameSoon(Lorg/microg/gms/auth/login/LoginActivity;)V
+   shouldOverrideUrlLoading(Landroid/webkit/WebView;Ljava/lang/String;)Z
+     - 24: const-string v0 string "com.google.android.gms"
+     + 24: const-string v0 string "app.revanced.android.gms"
+@@ -911,26 +887,11 @@
+   onResponse(Lorg/microg/gms/auth/AuthResponse;)V
+     - 28: invoke-static {v4,v0,v1,v2} Lorg/chromium/net/ProxyChangeListener$$ExternalSyntheticApiModelOutline0;->m(Landroid/accounts/AccountManager;Landroid/accounts/Account;Ljava/lang/String;I)Z
+     + 28: nop
+-class Lorg/microg/gms/auth/login/LoginActivity$JsBridge; classes5.dex -> classes7.dex
+-  lambda$showView$0$org-microg-gms-auth-login-LoginActivity$JsBridge()V
+-    + 5: iget-object v0 v2 Lorg/microg/gms/auth/login/LoginActivity$JsBridge;->this$0:Lorg/microg/gms/auth/login/LoginActivity;
+-    + 6: invoke-static {v0} Lorg/microg/gms/auth/login/LoginActivity;->frameSoon(Lorg/microg/gms/auth/login/LoginActivity;)V
+ class Lorg/microg/gms/auth/login/LoginActivity; classes5.dex -> classes7.dex
+   <class>
+-    - header flags=1 super=Lorg/microg/gms/auth/login/AssistantActivity; interfaces=[] source="LoginActivity.java"
+-    + header flags=1 super=Lorg/microg/gms/auth/login/AssistantActivity; interfaces=[Ljava/lang/Runnable;] source="LoginActivity.java"
+     + direct admit(Lorg/microg/gms/auth/login/LoginActivity;)Z
+-    + direct alignButtons(Landroid/content/Context;)V
+-    + direct darkenPage(Landroid/content/Context;Landroid/webkit/WebSettings;)V
+-    + direct frameSoon(Lorg/microg/gms/auth/login/LoginActivity;)V
+-    + direct hideStrip(Landroid/webkit/WebView;)V
+     + direct loginTicket(Landroid/content/Context;I)Landroid/app/PendingIntent;
+     + direct offerLogin(Landroid/content/Context;Landroid/os/Bundle;Landroid/accounts/AccountAuthenticatorResponse;Landroid/accounts/Account;Landroid/os/Bundle;)V
+-    + direct pageColor(Landroid/webkit/WebView;I)I
+-    + direct paintNavigationBar(Lorg/microg/gms/auth/login/LoginActivity;I)V
+-    + direct paintStatusBar(Lorg/microg/gms/auth/login/LoginActivity;I)V
+-    + direct paintStrip(Lorg/microg/gms/auth/login/LoginActivity;)V
+-    + virtual run()V
+   admit(Lorg/microg/gms/auth/login/LoginActivity;)Z added
+     + 0: invoke-virtual {v6} Lorg/microg/gms/auth/login/LoginActivity;->getIntent()Landroid/content/Intent;
+     + 1: move-result-object v0
+@@ -994,101 +955,6 @@
+     + declaration flags=4104 hiddenapi=[]
+     + frame ins=1 outs=3
+     + registers 7
+-  alignButtons(Landroid/content/Context;)V added
+-    + 0: invoke-virtual {v6} Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+-    + 1: move-result-object v0
+-    + 2: invoke-virtual {v0} Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+-    + 3: move-result-object v1
+-    + 4: iget v1 v1 Landroid/content/res/Configuration;->screenWidthDp:I
+-    + 5: const/16 v2 #450
+-    + 6: if-lt v1 v2 ->32
+-    + 7: invoke-virtual {v0} Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+-    + 8: move-result-object v0
+-    + 9: iget v0 v0 Landroid/util/DisplayMetrics;->density:F
+-    + 10: const/16 v1 #16
+-    + 11: int-to-float v1 v1
+-    + 12: mul-float/2addr v0 v1
+-    + 13: float-to-int v0 v0
+-    + 14: check-cast v6 Landroid/app/Activity;
+-    + 15: sget v1 Lcom/google/android/gms/R$id;->next_button:I
+-    + 16: invoke-virtual {v6,v1} Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+-    + 17: move-result-object v1
+-    + 18: invoke-virtual {v1} Landroid/view/View;->getParent()Landroid/view/ViewParent;
+-    + 19: move-result-object v1
+-    + 20: check-cast v1 Landroid/view/View;
+-    + 21: invoke-virtual {v1} Landroid/view/View;->getPaddingStart()I
+-    + 22: move-result v2
+-    + 23: invoke-virtual {v1} Landroid/view/View;->getPaddingTop()I
+-    + 24: move-result v3
+-    + 25: invoke-virtual {v1} Landroid/view/View;->getPaddingEnd()I
+-    + 26: move-result v4
+-    + 27: invoke-virtual {v1} Landroid/view/View;->getPaddingBottom()I
+-    + 28: move-result v5
+-    + 29: add-int/2addr v2 v0
+-    + 30: add-int/2addr v4 v0
+-    + 31: invoke-virtual {v1,v2,v3,v4,v5} Landroid/view/View;->setPaddingRelative(IIII)V
+-    + 32: return-void
+-    + declaration flags=4104 hiddenapi=[]
+-    + frame ins=1 outs=5
+-    + registers 7
+-  createWebView(Landroid/content/Context;)Landroid/webkit/WebView;
+-    + 18: invoke-static {v0} Lorg/microg/gms/auth/login/LoginActivity;->hideStrip(Landroid/webkit/WebView;)V
+-    + 19: invoke-static {v4} Lorg/microg/gms/auth/login/LoginActivity;->alignButtons(Landroid/content/Context;)V
+-  darkenPage(Landroid/content/Context;Landroid/webkit/WebSettings;)V added
+-    + 0: sget v0 Landroid/os/Build$VERSION;->SDK_INT:I
+-    + 1: const/16 v1 #33
+-    + 2: if-lt v0 v1 ->6
+-    + 3: const/4 v1 #1
+-    + 4: invoke-virtual {v4,v1} Landroid/webkit/WebSettings;->setAlgorithmicDarkeningAllowed(Z)V
+-    + 5: return-void
+-    + 6: const/16 v1 #29
+-    + 7: if-lt v0 v1 ->17
+-    + 8: invoke-virtual {v3} Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+-    + 9: move-result-object v1
+-    + 10: invoke-virtual {v1} Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+-    + 11: move-result-object v1
+-    + 12: iget v1 v1 Landroid/content/res/Configuration;->uiMode:I
+-    + 13: and-int/lit8 v1 v1 #32
+-    + 14: if-eqz v1 ->17
+-    + 15: const/4 v1 #2
+-    + 16: invoke-virtual {v4,v1} Landroid/webkit/WebSettings;->setForceDark(I)V
+-    + 17: return-void
+-    + declaration flags=4104 hiddenapi=[]
+-    + frame ins=2 outs=2
+-    + registers 5
+-  frameSoon(Lorg/microg/gms/auth/login/LoginActivity;)V added
+-    + 0: sget v0 Landroid/os/Build$VERSION;->SDK_INT:I
+-    + 1: const/16 v1 #27
+-    + 2: if-lt v0 v1 ->6
+-    + 3: iget-object v0 v2 Lorg/microg/gms/auth/login/LoginActivity;->webView:Landroid/webkit/WebView;
+-    + 4: invoke-virtual {v0,v2} Landroid/webkit/WebView;->removeCallbacks(Ljava/lang/Runnable;)Z
+-    + 5: invoke-virtual {v0,v2} Landroid/webkit/WebView;->post(Ljava/lang/Runnable;)Z
+-    + 6: return-void
+-    + declaration flags=4104 hiddenapi=[]
+-    + frame ins=1 outs=2
+-    + registers 3
+-  hideStrip(Landroid/webkit/WebView;)V added
+-    + 0: invoke-virtual {v3} Landroid/webkit/WebView;->getResources()Landroid/content/res/Resources;
+-    + 1: move-result-object v0
+-    + 2: invoke-virtual {v0} Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+-    + 3: move-result-object v0
+-    + 4: iget v0 v0 Landroid/util/DisplayMetrics;->density:F
+-    + 5: const/16 v1 #-24
+-    + 6: int-to-float v1 v1
+-    + 7: mul-float/2addr v0 v1
+-    + 8: const v1 #1056964608
+-    + 9: sub-float/2addr v0 v1
+-    + 10: float-to-int v0 v0
+-    + 11: invoke-virtual {v3} Landroid/webkit/WebView;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+-    + 12: move-result-object v2
+-    + 13: check-cast v2 Landroid/widget/RelativeLayout$LayoutParams;
+-    + 14: iput v0 v2 Landroid/widget/RelativeLayout$LayoutParams;->topMargin:I
+-    + 15: return-void
+-    + declaration flags=4104 hiddenapi=[]
+-    + frame ins=1 outs=1
+-    + registers 4
+-  lambda$closeWeb$4$org-microg-gms-auth-login-LoginActivity()V
+-    + 3: invoke-static {v2} Lorg/microg/gms/auth/login/LoginActivity;->frameSoon(Lorg/microg/gms/auth/login/LoginActivity;)V
+   loginTicket(Landroid/content/Context;I)Landroid/app/PendingIntent; added
+     + 0: new-instance v0 Landroid/content/Intent;
+     + 1: const-string v1 string "app.revanced.android.gms.auth.login.TICKET"
+@@ -1225,119 +1091,6 @@
+     - debug 10 @? line 187
+     - debug 10 @? line 189
+     - debug 10 @? line 191
+-  pageColor(Landroid/webkit/WebView;I)I added
+-    + 0: const/4 v0 #1
+-    + 1: sget-object v1 Landroid/graphics/Bitmap$Config;->ARGB_8888:Landroid/graphics/Bitmap$Config;
+-    + 2: invoke-static {v0,v0,v1} Landroid/graphics/Bitmap;->createBitmap(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;
+-    + 3: move-result-object v0
+-    + 4: new-instance v1 Landroid/graphics/Canvas;
+-    + 5: invoke-direct {v1,v0} Landroid/graphics/Canvas;-><init>(Landroid/graphics/Bitmap;)V
+-    + 6: invoke-virtual {v4} Landroid/webkit/WebView;->getScrollY()I
+-    + 7: move-result v2
+-    + 8: add-int/2addr v2 v5
+-    + 9: rsub-int/lit8 v2 v2 #0
+-    + 10: int-to-float v2 v2
+-    + 11: const/4 v3 #-2
+-    + 12: int-to-float v3 v3
+-    + 13: invoke-virtual {v1,v3,v2} Landroid/graphics/Canvas;->translate(FF)V
+-    + 14: invoke-virtual {v4,v1} Landroid/webkit/WebView;->draw(Landroid/graphics/Canvas;)V
+-    + 15: const/4 v2 #0
+-    + 16: invoke-virtual {v0,v2,v2} Landroid/graphics/Bitmap;->getPixel(II)I
+-    + 17: move-result v0
+-    + 18: return v0
+-    + declaration flags=4104 hiddenapi=[]
+-    + frame ins=2 outs=3
+-    + registers 6
+-  paintNavigationBar(Lorg/microg/gms/auth/login/LoginActivity;I)V added
+-    + 0: invoke-virtual {v4} Lorg/microg/gms/auth/login/LoginActivity;->getWindow()Landroid/view/Window;
+-    + 1: move-result-object v0
+-    + 2: invoke-virtual {v0,v5} Landroid/view/Window;->setNavigationBarColor(I)V
+-    + 3: invoke-virtual {v0} Landroid/view/Window;->getDecorView()Landroid/view/View;
+-    + 4: move-result-object v1
+-    + 5: new-instance v2 Landroidx/core/view/WindowInsetsControllerCompat;
+-    + 6: invoke-direct {v2,v0,v1} Landroidx/core/view/WindowInsetsControllerCompat;-><init>(Landroid/view/Window;Landroid/view/View;)V
+-    + 7: ushr-int/lit8 v3 v5 #14
+-    + 8: and-int/lit8 v3 v3 #3
+-    + 9: const/4 v1 #3
+-    + 10: if-ne v3 v1 ->13
+-    + 11: const/4 v3 #1
+-    + 12: goto ->14
+-    + 13: const/4 v3 #0
+-    + 14: invoke-virtual {v2,v3} Landroidx/core/view/WindowInsetsControllerCompat;->setAppearanceLightNavigationBars(Z)V
+-    + 15: return-void
+-    + declaration flags=4104 hiddenapi=[]
+-    + frame ins=2 outs=3
+-    + registers 6
+-  paintStatusBar(Lorg/microg/gms/auth/login/LoginActivity;I)V added
+-    + 0: invoke-virtual {v4} Lorg/microg/gms/auth/login/LoginActivity;->getWindow()Landroid/view/Window;
+-    + 1: move-result-object v0
+-    + 2: invoke-virtual {v0,v5} Landroid/view/Window;->setStatusBarColor(I)V
+-    + 3: invoke-virtual {v0} Landroid/view/Window;->getDecorView()Landroid/view/View;
+-    + 4: move-result-object v1
+-    + 5: new-instance v2 Landroidx/core/view/WindowInsetsControllerCompat;
+-    + 6: invoke-direct {v2,v0,v1} Landroidx/core/view/WindowInsetsControllerCompat;-><init>(Landroid/view/Window;Landroid/view/View;)V
+-    + 7: ushr-int/lit8 v3 v5 #14
+-    + 8: and-int/lit8 v3 v3 #3
+-    + 9: const/4 v1 #3
+-    + 10: if-ne v3 v1 ->13
+-    + 11: const/4 v3 #1
+-    + 12: goto ->14
+-    + 13: const/4 v3 #0
+-    + 14: invoke-virtual {v2,v3} Landroidx/core/view/WindowInsetsControllerCompat;->setAppearanceLightStatusBars(Z)V
+-    + 15: return-void
+-    + declaration flags=4104 hiddenapi=[]
+-    + frame ins=2 outs=3
+-    + registers 6
+-  paintStrip(Lorg/microg/gms/auth/login/LoginActivity;)V added
+-    + 0: iget-object v0 v7 Lorg/microg/gms/auth/login/LoginActivity;->webView:Landroid/webkit/WebView;
+-    + 1: invoke-virtual {v0} Landroid/webkit/WebView;->getTop()I
+-    + 2: move-result v1
+-    + 3: rsub-int/lit8 v1 v1 #0
+-    + 4: if-lez v1 ->43
+-    + 5: const/4 v2 #2
+-    + 6: invoke-static {v0,v2} Lorg/microg/gms/auth/login/LoginActivity;->pageColor(Landroid/webkit/WebView;I)I
+-    + 7: move-result v2
+-    + 8: add-int/lit8 v3 v1 #2
+-    + 9: invoke-static {v0,v3} Lorg/microg/gms/auth/login/LoginActivity;->pageColor(Landroid/webkit/WebView;I)I
+-    + 10: move-result v3
+-    + 11: if-eq v2 v3 ->43
+-    + 12: invoke-virtual {v7} Lorg/microg/gms/auth/login/LoginActivity;->getWindow()Landroid/view/Window;
+-    + 13: move-result-object v2
+-    + 14: invoke-virtual {v2} Landroid/view/Window;->getDecorView()Landroid/view/View;
+-    + 15: move-result-object v2
+-    + 16: const v3 #16908335
+-    + 17: invoke-virtual {v2,v3} Landroid/view/View;->findViewById(I)Landroid/view/View;
+-    + 18: move-result-object v2
+-    + 19: if-eqz v2 ->43
+-    + 20: invoke-virtual {v2} Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
+-    + 21: move-result-object v3
+-    + 22: instance-of v3 v3 Landroid/graphics/drawable/BitmapDrawable;
+-    + 23: if-nez v3 ->43
+-    + 24: invoke-virtual {v0} Landroid/webkit/WebView;->getWidth()I
+-    + 25: move-result v3
+-    + 26: sget-object v4 Landroid/graphics/Bitmap$Config;->ARGB_8888:Landroid/graphics/Bitmap$Config;
+-    + 27: invoke-static {v3,v1,v4} Landroid/graphics/Bitmap;->createBitmap(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;
+-    + 28: move-result-object v1
+-    + 29: new-instance v3 Landroid/graphics/Canvas;
+-    + 30: invoke-direct {v3,v1} Landroid/graphics/Canvas;-><init>(Landroid/graphics/Bitmap;)V
+-    + 31: invoke-virtual {v0} Landroid/webkit/WebView;->getScrollY()I
+-    + 32: move-result v4
+-    + 33: rsub-int/lit8 v4 v4 #0
+-    + 34: int-to-float v4 v4
+-    + 35: const/4 v5 #0
+-    + 36: invoke-virtual {v3,v5,v4} Landroid/graphics/Canvas;->translate(FF)V
+-    + 37: invoke-virtual {v0,v3} Landroid/webkit/WebView;->draw(Landroid/graphics/Canvas;)V
+-    + 38: invoke-virtual {v7} Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+-    + 39: move-result-object v3
+-    + 40: new-instance v4 Landroid/graphics/drawable/BitmapDrawable;
+-    + 41: invoke-direct {v4,v3,v1} Landroid/graphics/drawable/BitmapDrawable;-><init>(Landroid/content/res/Resources;Landroid/graphics/Bitmap;)V
+-    + 42: invoke-virtual {v2,v4} Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+-    + 43: return-void
+-    + declaration flags=4104 hiddenapi=[]
+-    + frame ins=1 outs=3
+-    + registers 8
+-  prepareWebViewSettings(Landroid/content/Context;Landroid/webkit/WebSettings;)V
+-    + 0: invoke-static {v2,v3} Lorg/microg/gms/auth/login/LoginActivity;->darkenPage(Landroid/content/Context;Landroid/webkit/WebSettings;)V
+   returnSuccessResponse(Landroid/accounts/Account;)V
+     - 7: if-eqz v0 ->20
+     + 7: if-eqz v0 ->20
+@@ -1354,48 +1107,6 @@
+     - debug 10 @? line 416
+     - debug 10 @? line 417
+     - debug 10 @? line 418
+-  run()V added
+-    + 0: iget-object v0 v6 Lorg/microg/gms/auth/login/LoginActivity;->webView:Landroid/webkit/WebView;
+-    + 1: invoke-virtual {v0} Landroid/webkit/WebView;->getVisibility()I
+-    + 2: move-result v1
+-    + 3: if-nez v1 ->26
+-    + 4: const/16 v5 #255
+-    + 5: invoke-virtual {v0} Landroid/webkit/WebView;->getHeight()I
+-    + 6: move-result v1
+-    + 7: add-int/lit8 v1 v1 #-2
+-    + 8: invoke-static {v0,v1} Lorg/microg/gms/auth/login/LoginActivity;->pageColor(Landroid/webkit/WebView;I)I
+-    + 9: move-result v1
+-    + 10: const-wide/16 v2 #32
+-    + 11: ushr-int/lit8 v4 v1 #24
+-    + 12: if-ne v4 v5 ->15
+-    + 13: invoke-static {v6,v1} Lorg/microg/gms/auth/login/LoginActivity;->paintNavigationBar(Lorg/microg/gms/auth/login/LoginActivity;I)V
+-    + 14: const-wide/16 v2 #250
+-    + 15: const/4 v1 #2
+-    + 16: invoke-static {v0,v1} Lorg/microg/gms/auth/login/LoginActivity;->pageColor(Landroid/webkit/WebView;I)I
+-    + 17: move-result v1
+-    + 18: const-wide/16 v2 #32
+-    + 19: ushr-int/lit8 v4 v1 #24
+-    + 20: if-ne v4 v5 ->24
+-    + 21: invoke-static {v6,v1} Lorg/microg/gms/auth/login/LoginActivity;->paintStatusBar(Lorg/microg/gms/auth/login/LoginActivity;I)V
+-    + 22: invoke-static {v6} Lorg/microg/gms/auth/login/LoginActivity;->paintStrip(Lorg/microg/gms/auth/login/LoginActivity;)V
+-    + 23: const-wide/16 v2 #250
+-    + 24: invoke-virtual {v0,v6,v2,v3} Landroid/webkit/WebView;->postDelayed(Ljava/lang/Runnable;J)Z
+-    + 25: return-void
+-    + 26: invoke-virtual {v6} Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+-    + 27: move-result-object v2
+-    + 28: invoke-virtual {v2} Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+-    + 29: move-result-object v2
+-    + 30: iget v2 v2 Landroid/content/res/Configuration;->uiMode:I
+-    + 31: and-int/lit8 v2 v2 #32
+-    + 32: const/4 v1 #0
+-    + 33: if-nez v2 ->35
+-    + 34: const v1 #16777215
+-    + 35: invoke-static {v6,v1} Lorg/microg/gms/auth/login/LoginActivity;->paintStatusBar(Lorg/microg/gms/auth/login/LoginActivity;I)V
+-    + 36: invoke-static {v6,v1} Lorg/microg/gms/auth/login/LoginActivity;->paintNavigationBar(Lorg/microg/gms/auth/login/LoginActivity;I)V
+-    + 37: return-void
+-    + declaration flags=4097 hiddenapi=[]
+-    + frame ins=1 outs=4
+-    + registers 7
+ class Lorg/microg/gms/auth/loginservice/AccountAuthenticator; classes5.dex -> classes7.dex
+   addAccount(Landroid/accounts/AccountAuthenticatorResponse;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Landroid/os/Bundle;)Landroid/os/Bundle;
+     - 2: const-string v5 string "com.google"

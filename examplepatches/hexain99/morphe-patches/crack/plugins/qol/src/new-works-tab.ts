@@ -7,8 +7,8 @@
 // other. It sends new works as `follow`, among feed posts and new followers, and only their text tells
 // them apart. So the feature gives the tab a type of its own, and answers that type with the new works
 // among the `follow` notifications.
-import { defines } from '../../lib/modules.ts';
-import { isFunction, isRecord } from '../../lib/util.ts';
+import { defines, hookFunction } from '../../lib/modules.ts';
+import { isRecord } from '../../lib/util.ts';
 import { isOn, onChange } from './settings.ts';
 
 const NEW_WORKS = { key: 'newWorks', title: '신작' };
@@ -58,11 +58,11 @@ async function newWorks(
   return { alarms: works.slice(end - limit, end) };
 }
 
-export function installNewWorksTab({ onCleanup, logger }: PalacePluginApi) {
-  const { getModules } = palace.modules;
+export function installNewWorksTab(api: PalacePluginApi) {
+  const { onCleanup, logger } = api;
 
   onCleanup(
-    getModules(
+    palace.modules.getModules(
       defines<{ ALARM_TABS: Array<AlarmTab> }>({ ALARM_TABS: isAlarmTabs }),
       ({ ALARM_TABS: tabs }, id) => {
         const at = tabs.findIndex((tab) => tab.key === 'like');
@@ -77,17 +77,9 @@ export function installNewWorksTab({ onCleanup, logger }: PalacePluginApi) {
     ),
   );
 
-  onCleanup(
-    getModules(
-      defines<AlarmApi>({ getAlarms: isFunction }),
-      (exports) => {
-        onCleanup(
-          palace.patcher.instead(exports, 'getAlarms', ([query], getAlarms) =>
-            query.type === NEW_WORKS.key ? newWorks(getAlarms, query) : getAlarms(query),
-          ),
-        );
-      },
-      { max: 1 },
+  hookFunction<AlarmApi>(api, 'getAlarms', (exports) =>
+    palace.patcher.instead(exports, 'getAlarms', ([query], getAlarms) =>
+      query.type === NEW_WORKS.key ? newWorks(getAlarms, query) : getAlarms(query),
     ),
   );
 }

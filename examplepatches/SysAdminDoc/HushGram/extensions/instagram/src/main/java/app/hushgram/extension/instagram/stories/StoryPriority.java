@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import app.hushgram.extension.instagram.settings.ConfigurationBackup;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -28,7 +29,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Helper for the "Stories priority" patch (#451).
  *
  * <p>The user keeps an ordered list of usernames. In the stories row at the top of Home, an account
- * on the list that has a story the user hasn't watched goes to the front, in the order of the list.
+ * on the list that has a story the user hasn't watched goes to the front, in the order of the list,
+ * or by the number from 1 to 10 typed after a name, lower first ({@link #ranked}, #1188).
  * Once its story is watched, Instagram's own placement applies to it again, and a new story puts
  * it back at its place on the list. The row's "Your story" entry, and every special or ad entry,
  * keep the slot they were in. An account on the list that isn't in the row does nothing, and nothing
@@ -145,7 +147,94 @@ public final class StoryPriority {
     /** The list while the switch is on, read only once the settings are; empty while off or paused. */
     static List<String> accountsWhenOn() {
         if (!Utils.settingsReady() || !Settings.STORY_PRIORITY.get()) return Collections.emptyList();
-        return accounts(Settings.STORY_PRIORITY_ACCOUNTS.get());
+        return ranked(Settings.STORY_PRIORITY_ACCOUNTS.get());
+    }
+
+    /** The rank a name with no number after it gets, in the middle of 1 to {@link #LAST_RANK} (#1188). */
+    static final int PLAIN_RANK = 5;
+
+    /** The highest rank a name takes; a bigger number counts as this. */
+    static final int LAST_RANK = 10;
+
+    /**
+     * What parts two names on one line: any run of spaces, the no-break kind and Unicode's other
+     * spaces included. A username holds none, so "anna bob" is two names, not one that matches
+     * nobody (#1271).
+     */
+    private static final Pattern GAP = Pattern.compile("[\\s\\p{Z}]+");
+
+    /**
+     * Marks that print nothing, such as the direction marks text copied out of an app can carry
+     * around a name. A username holds none, and left in, the name matched nobody (#1271).
+     */
+    private static final Pattern INVISIBLE = Pattern.compile("\\p{Cf}");
+
+    /** A word of digits alone, the number that ranks the name before it. */
+    private static final Pattern NUMBER = Pattern.compile("[0-9]+");
+
+    /** One name on the stored list: the [text] typed for it, its number included, its [name], and its [rank]. */
+    static final class Entry {
+        final String text;
+        final String name;
+        final int rank;
+
+        Entry(String text, String name, int rank) {
+            this.text = text;
+            this.name = name;
+            this.rank = rank;
+        }
+    }
+
+    /**
+     * The priority list in the order it puts accounts first (#1188): each name as {@link #entries}
+     * reads it, ranked by a number from 1 to {@link #LAST_RANK} after it (anna 2), lower first, a
+     * name without one ranked {@link #PLAIN_RANK}, and names of one rank in the order they were
+     * typed. A repeated name keeps its first rank.
+     */
+    public static List<String> ranked(String stored) {
+        if (stored == null || stored.trim().isEmpty()) return Collections.emptyList();
+        List<String> names = new ArrayList<>();
+        List<Integer> ranks = new ArrayList<>();
+        for (Entry entry : entries(stored)) {
+            String name = normalize(entry.name);
+            if (name == null || names.contains(name)) continue;
+            int at = names.size();
+            while (at > 0 && ranks.get(at - 1) > entry.rank) at--;
+            names.add(at, name);
+            ranks.add(at, entry.rank);
+        }
+        return Collections.unmodifiableList(names);
+    }
+
+    /**
+     * The names in [stored], in the order typed: a line, or a part between commas, split at its
+     * spaces (#1271), with the marks that print nothing taken out. A word of digits alone right after
+     * a name is that name's number, and anywhere else a name of its own.
+     */
+    static List<Entry> entries(String stored) {
+        List<Entry> entries = new ArrayList<>();
+        if (stored == null) return entries;
+        for (String piece : stored.split("[,\\n\\r]")) {
+            String name = null;
+            for (String word : GAP.split(INVISIBLE.matcher(piece).replaceAll(""))) {
+                if (word.isEmpty()) continue;
+                if (name != null && NUMBER.matcher(word).matches()) {
+                    entries.add(new Entry(name + " " + word, name, rank(word)));
+                    name = null;
+                    continue;
+                }
+                if (name != null) entries.add(new Entry(name, name, PLAIN_RANK));
+                name = word;
+            }
+            if (name != null) entries.add(new Entry(name, name, PLAIN_RANK));
+        }
+        return entries;
+    }
+
+    /** The rank a number typed after a name gives, from 1 to {@link #LAST_RANK}. */
+    private static int rank(String digits) {
+        if (digits.length() > 2) return LAST_RANK;
+        return Math.max(1, Math.min(LAST_RANK, Integer.parseInt(digits)));
     }
 
     /**
@@ -162,12 +251,28 @@ public final class StoryPriority {
         return Collections.unmodifiableList(names);
     }
 
-    /** A username as the list holds it, or null when nothing is left of it. */
+    /**
+     * A username as the list holds it, or null when nothing is left of it: without the marks that
+     * print nothing or the spaces around it, Unicode's included (#1271).
+     */
     static String normalize(String name) {
         if (name == null) return null;
-        String trimmed = name.trim();
-        while (trimmed.startsWith("@")) trimmed = trimmed.substring(1).trim();
+        String trimmed = trim(INVISIBLE.matcher(name).replaceAll(""));
+        while (trimmed.startsWith("@")) trimmed = trim(trimmed.substring(1));
         return trimmed.isEmpty() ? null : trimmed.toLowerCase(Locale.ROOT);
+    }
+
+    /** [text] without the spaces at either end, the no-break kind and Unicode's other spaces included. */
+    private static String trim(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && isGap(text.charAt(start))) start++;
+        while (end > start && isGap(text.charAt(end - 1))) end--;
+        return text.substring(start, end);
+    }
+
+    private static boolean isGap(char c) {
+        return c <= ' ' || Character.isWhitespace(c) || Character.isSpaceChar(c);
     }
 
     // ------------------------------------------------------------------ the row in a story's menu (#641)
@@ -236,26 +341,29 @@ public final class StoryPriority {
     /** Whether the switch is on with [username] on its list. */
     private static boolean listed(String username) {
         return Settings.STORY_PRIORITY.savedValue()
-                && accounts(Settings.STORY_PRIORITY_ACCOUNTS.savedValue()).contains(normalize(username));
+                && ranked(Settings.STORY_PRIORITY_ACCOUNTS.savedValue()).contains(normalize(username));
     }
 
     /** [stored] with [name] on a line of its own at the end, or as it was when the name is on it already. */
     static String with(String stored, String name) {
-        if (accounts(stored).contains(normalize(name))) return stored;
+        if (ranked(stored).contains(normalize(name))) return stored;
         String kept = stored == null ? "" : stored.trim();
         return kept.isEmpty() ? name : kept + "\n" + name;
     }
 
-    /** [stored] without [name], the other entries one to a line, as they were typed. */
+    /**
+     * [stored] without [name], ranked or not, the other entries one to a line, as they were typed,
+     * their numbers kept. Names that shared a line with it stay on the list (#1271).
+     */
     static String without(String stored, String name) {
         if (stored == null) return "";
         String gone = normalize(name);
         StringBuilder kept = new StringBuilder();
-        for (String piece : stored.split("[,\\n\\r]")) {
-            String entry = normalize(piece);
-            if (entry == null || entry.equals(gone)) continue;
+        for (Entry entry : entries(stored)) {
+            String listed = normalize(entry.name);
+            if (listed == null || listed.equals(gone)) continue;
             if (kept.length() > 0) kept.append('\n');
-            kept.append(piece.trim());
+            kept.append(entry.text);
         }
         return kept.toString();
     }

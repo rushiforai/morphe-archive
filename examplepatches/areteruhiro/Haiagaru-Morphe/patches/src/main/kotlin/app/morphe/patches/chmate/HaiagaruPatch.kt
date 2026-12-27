@@ -54,7 +54,6 @@ private fun BytecodePatchContext.patchToolbarIcons(version: String) {
         "0.8.10.242 dev" -> "Lo/zzcI;"
         else -> return
     }
-    val owner = mutableClassDefBy(type)
     // Replace resource lookups only in native toolbar consumers. Keep the original
     // receiver/ID registers and return type; unrelated labels retain native text.
     var labels=0
@@ -89,6 +88,11 @@ private fun BytecodePatchContext.patchToolbarIcons(version: String) {
     }
     check(labels>0){"Native toolbar label lookup not found: $version"}
     println("Direct board toolbar labels: $version -> $labels resource lookups")
+    patchToolbarDrawableFastPath(version, type)
+}
+
+internal fun BytecodePatchContext.patchToolbarDrawableFastPath(version: String, type: String) {
+    val owner = mutableClassDefBy(type)
     // Visibility belongs entirely to ChMate's per-toolbar checkboxes.
     // Only customize drawables; never rewrite selected flags or gate the renderer.
     val method = owner.methods.single {
@@ -96,12 +100,21 @@ private fun BytecodePatchContext.patchToolbarIcons(version: String) {
             it.returnType == "Landroid/graphics/drawable/Drawable;"
     }
     check(method.implementation!!.registerCount <= 16) { "Toolbar drawable registers changed: $version" }
+    // The first constructor argument is the action ID. Read its native field directly
+    // rather than reflecting over every toolbar button during each draw.
+    val actionField = when (version) {
+        "0.8.10.226 dev" -> "b"
+        else -> "c"
+    }
+    check(owner.fields.any { it.name == actionField && it.type == "I" })
     method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
         .toList().asReversed().forEach { (index, instruction) ->
             val result = (instruction as OneRegisterInstruction).registerA
             check(result != method.implementation!!.registerCount - 3) { "Toolbar result overwrites receiver: $version" }
+            val scratch = (0..1).first { it != result && it != method.implementation!!.registerCount - 3 }
             method.addInstructions(index, """
-                invoke-static {p0, v$result}, Lapp/morphe/extension/chmate/ToolbarIcons;->replaceNative(Ljava/lang/Object;Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
+                iget v$scratch, p0, $type->$actionField:I
+                invoke-static {v$scratch, v$result}, Lapp/morphe/extension/chmate/ToolbarIcons;->replaceNative(ILandroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
                 move-result-object v$result
             """.trimIndent())
         }
@@ -197,6 +210,38 @@ private fun BytecodePatchContext.patchNgEditGesture(version: String) {
         return v0
     """.trimIndent())
     owner.methods.add(touch)
+    run {
+        // The legacy search selection callback scrolls the entire content root
+        // down by 56dp, leaving a blank strip and shifting the selection handles.
+        val selection = mutableClassDefBy(when (version) {
+            "0.8.10.191 dev" -> "Lo/r8lambda5ER0vWif1B0hOjYGv2TYIZTWc30\$RemoteActionCompatParcelizer;"
+            "0.8.10.226 dev" -> "Lo/PAGConstantPAGPAConsentType\$write;"
+            "0.8.10.242 dev" -> "Lo/zzbhy\$read;"
+            else -> error("Unsupported search selection version: $version")
+        })
+        for (name in listOf("onCreateActionMode", "onDestroyActionMode")) {
+            val original = selection.methods.single { it.name == name }
+            val replacement = MutableMethod(ImmutableMethod(selection.type, name, original.parameters,
+                original.returnType, original.accessFlags, original.annotations, original.hiddenApiRestrictions,
+                ImmutableMethodImplementation(if (name == "onCreateActionMode") 4 else 2, emptyList(), emptyList(), emptyList())))
+            replacement.addInstructions(0, if (name == "onCreateActionMode") "const/4 v0, 0x1\nreturn v0" else "return-void")
+            selection.methods.remove(original)
+            selection.methods.add(replacement)
+        }
+    }
+    // Native interception runs independently of GestureGuide. A pointer that
+    // started on an editable child must never reach that recognizer.
+    for (name in listOf("onInterceptTouchEvent", "onTouchEvent")) {
+        val method = owner.methods.single { it.name == name && it.parameterTypes == touchParameters && it.returnType == "Z" }
+        val first = method.implementation!!.instructions.first()
+        method.addInstructionsWithLabels(0, """
+            invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/GestureGuide;->editingTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z
+            move-result v0
+            if-eqz v0, :native_touch
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent(), app.morphe.patcher.util.smali.ExternalLabel("native_touch", first))
+    }
     val complete = owner.methods.single {
         it.parameterTypes == listOf("I", "Landroid/graphics/PointF;", "Landroid/graphics/PointF;")
             && it.returnType == "V"
@@ -2081,6 +2126,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
 
     execute {
         val profile = profileFor(packageMetadata.versionName)
+        patchThreadTextSizeLimit(packageMetadata.versionName)
         patchNativeToolTabs(packageMetadata.versionName)
         patchReadingPosition(packageMetadata.versionName)
         patchNativeImagePaging(packageMetadata.versionName)
@@ -2142,6 +2188,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchNativeAaClassifier(packageMetadata.versionName)
         patchNativeUiTheme(packageMetadata.versionName)
         patchDeviceThemeSelection(packageMetadata.versionName)
+        patchComposeMotionDurationScale(packageMetadata.versionName)
         patchFavoriteThreads(packageMetadata.versionName)
         patchHomeRefreshKeywords(packageMetadata.versionName)
         patchNativeHomeStartup(packageMetadata.versionName)
@@ -2474,6 +2521,8 @@ private val haiagaruBytecodePatch = bytecodePatch {
             }
             "0.8.10.242 dev" -> {
                 patchLegacyBeResponseBody("Lo/KeJ11;", "h")
+                patchDatTerminalUrl(packageMetadata.versionName)
+                patchHomeSearchInput242()
                 patchProgrammableNgModern("Lo/emptyToNull;", "c", "c")
                 patchPreIoHissiMenu("Lo/kUGNk2;", "c", "Lo/KeJ11;", "Lo/kUGNk2\$ComponentActivity;")
                 patchSetTextCalls()
@@ -2543,6 +2592,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchSettingsSearchAliases(packageMetadata.versionName)
         patchLargeImageAlignment(packageMetadata.versionName)
         patchLegacyAutoReload(packageMetadata.versionName)
+        patchNativeAutoReloadMinimum(packageMetadata.versionName)
         patchAutoScrollControlColors(packageMetadata.versionName)
         patchXVideoAttachmentProjection()
         patchHissiExternalIntentBoundaries()
@@ -3938,6 +3988,30 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.patchXVideoAttachmentP
  * neither the forced sort nor the forced jump-to-bottom collector runs. */
 private fun BytecodePatchContext.patchPostEditorTextSize(version: String) {
     patchPostingIpWarning(version)
+    if (version == "0.8.10.191 dev" || version == "0.8.10.226 dev") {
+        val owner = if (version == "0.8.10.191 dev") "Lo/p9ExternalSyntheticLambda6;"
+            else "Ljp/syoboi/a2chMate/feature/resedit/ResEditFragment;"
+        val warningId = if (version == "0.8.10.191 dev") 0x7f120195 else 0x7f100164
+        val sites = mutableClassDefBy(owner).methods.flatMap { method ->
+            if (method.returnType != "Z") emptyList() else
+                method.implementation?.instructions?.withIndex()?.filter {
+                    (it.value as? NarrowLiteralInstruction)?.narrowLiteral == warningId
+                }?.map { method to it }?.toList().orEmpty()
+        }
+        val (validator, site) = sites.single()
+        val scratch = (site.value as OneRegisterInstruction).registerA
+        check(site.value.opcode == Opcode.CONST && scratch < 16)
+        // Only bypass the device-info warning after the native empty-body checks.
+        validator.addInstructionsWithLabels(site.index, """
+            invoke-static {}, $EXTENSION->hideDeviceInfoOnlyWarning()Z
+            move-result v$scratch
+            if-eqz v$scratch, :native_device_info_warning_legacy
+            const/4 v$scratch, 0x1
+            return v$scratch
+            :native_device_info_warning_legacy
+            nop
+        """.trimIndent())
+    }
     if (version == "0.8.10.242 dev") {
         val editor = mutableClassDefBy("Ljp/syoboi/a2chMate/feature/resedit/ResEditFragment;")
         val validator = editor.methods.single {
@@ -4287,6 +4361,42 @@ private fun BytecodePatchContext.patchAutoScrollControlColors(version: String) {
     println("$version auto-scroll controls: native primary theme color (2 icons)")
 }
 
+/** Apply the same minimum interval setting to the native 191/226 timers. */
+private fun BytecodePatchContext.patchNativeAutoReloadMinimum(version: String) {
+    val old = version.contains("191")
+    if (!old && !version.contains("226")) return
+    val extension = "Lapp/morphe/extension/chmate/LegacyAutoReload;"
+    if (old) {
+        val timer = mutableClassDefBy("Lo/loadThirdPartyMediatedAd;").methods.single {
+            it.name == "c" && it.parameterTypes.map(CharSequence::toString) == listOf("J") && it.returnType == "V"
+        }
+        timer.addInstructionsWithLabels(0, """
+            invoke-static/range {p1 .. p2}, $extension->nativeMinimumMillis(J)J
+            move-result-wide p1
+        """.trimIndent())
+    } else {
+        val fragment = mutableClassDefBy("Ljp/syoboi/a2chMate/ui/reslist/ResListFragment;")
+        val start = fragment.methods.single {
+            it.name == "E" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        }
+        val body = start.implementation!!.instructions.toList()
+        val stores = body.mapIndexedNotNull { index, instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            if (instruction.opcode == Opcode.IPUT_WIDE && ref?.definingClass == "Lo/accessgetAndroidLevel;"
+                && ref.name == "d") index else null
+        }
+        check(stores.size == 1 && stores.single() > 0)
+        val index = stores.single()
+        check(body[index - 1].opcode == Opcode.MOVE_RESULT_WIDE
+            && (body[index - 1] as OneRegisterInstruction).registerA == 0
+            && (body[index] as TwoRegisterInstruction).registerA == 0)
+        start.addInstructionsWithLabels(index, """
+            invoke-static {v0, v1}, $extension->nativeMinimumMillis(J)J
+            move-result-wide v0
+        """.trimIndent())
+    }
+}
+
 private fun BytecodePatchContext.patchLegacyAutoReload(version: String) {
     val v241 = when (version) {
         "0.8.10.241" -> true
@@ -4413,7 +4523,7 @@ private fun BytecodePatchContext.patchLegacyAutoReload(version: String) {
     }
     eventMethod.addInstructionsWithLabels(0,
         "invoke-static {p0, p1}, $extension->event(Ljava/lang/Object;Ljava/lang/Object;)V")
-    println("$version 226-style auto reload: current position, preserved sort, configurable bottom wait")
+    println("$version auto reload: native scrolling and timed refresh")
 }
 
 private fun BytecodePatchContext.patchLargeImageAlignment(version: String) {
@@ -4565,6 +4675,16 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.patchImageViewerBottom
 private fun app.morphe.patcher.patch.BytecodePatchContext.patchImageViewerRotationButton(
     versionName: String,
 ) {
+    if (versionName == "0.8.10.242 dev") {
+        val viewer = mutableClassDefBy("Lo/VN10;")
+        val created = viewer.methods.single {
+            it.name == "onViewCreated" && it.parameterTypes == listOf("Landroid/view/View;", "Landroid/os/Bundle;")
+        }
+        created.addInstructionsWithLabels(0, """
+            invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/ImageViewerRotationButton;->installModern(Ljava/lang/Object;Landroid/view/View;)V
+        """.trimIndent())
+        return
+    }
     val targetImageView = when (versionName) {
         "0.8.10.191 dev" -> "o.qhbExternalSyntheticLambda0"
         "0.8.10.226 dev" -> "o.TTVideoLandingPageActivity4"
@@ -4971,6 +5091,17 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.patchTabletThreadHeade
 private fun app.morphe.patcher.patch.BytecodePatchContext.patchShortThreadTopAlignment(
     version: String,
 ) {
+    if (version == "0.8.10.191 dev" || version == "0.8.10.226 dev") {
+        val fragment = mutableClassDefBy(if (version == "0.8.10.191 dev") "Lo/pa;"
+            else "Ljp/syoboi/a2chMate/ui/reslist/ResListFragment;")
+        val created = fragment.methods.single {
+            it.name == "onViewCreated" && it.parameterTypes == listOf("Landroid/view/View;", "Landroid/os/Bundle;")
+        }
+        created.addInstructionsWithLabels(0, """
+            invoke-static/range {p1 .. p1}, $EXTENSION->installLegacyShortThreadAlignment(Landroid/view/View;)V
+        """.trimIndent())
+        return
+    }
     val layout = when (version) {
         "0.8.10.241" -> "b"
         "0.8.10.242 dev", "0.8.10.243 dev" -> "c"
@@ -6518,6 +6649,11 @@ val haiagaruPatch = resourcePatch(
                     })
                 })
             })
+            application.appendChild(document.createElement("activity").apply {
+                setAndroidAttribute("name", "app.morphe.extension.chmate.SettingsExportActivity")
+                setAndroidAttribute("exported", "false")
+                setAndroidAttribute("theme", "@android:style/Theme.Material.Light.NoActionBar")
+            })
             application.appendChild(document.createElement("provider").apply {
                 setAndroidAttribute("name", "app.morphe.extension.chmate.SettingsShareProvider")
                 setAndroidAttribute("authorities", document.documentElement.getAttribute("package") + ".haiagaru.settings")
@@ -6609,6 +6745,11 @@ val haiagaruPatch = resourcePatch(
             })
             application.appendChild(document.createElement("service").apply {
                 setAttributeNS(ANDROID_XML_NAMESPACE,"android:name","app.morphe.extension.chmate.GlobalTitleSearchService")
+                setAttributeNS(ANDROID_XML_NAMESPACE,"android:exported","false")
+                setAttributeNS(ANDROID_XML_NAMESPACE,"android:foregroundServiceType","dataSync")
+            })
+            application.appendChild(document.createElement("service").apply {
+                setAttributeNS(ANDROID_XML_NAMESPACE,"android:name","app.morphe.extension.chmate.BakusaiThreadFetchService")
                 setAttributeNS(ANDROID_XML_NAMESPACE,"android:exported","false")
                 setAttributeNS(ANDROID_XML_NAMESPACE,"android:foregroundServiceType","dataSync")
             })

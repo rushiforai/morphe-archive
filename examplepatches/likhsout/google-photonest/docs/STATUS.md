@@ -20,6 +20,10 @@ Google Photonest continues GPhotos Ultimate from its `v1.2.2`. Releases below we
 | `v1.6.2` | Fixed settings export to save as a JSON file. |
 | `v1.6.3` | Moved the "Not backed up" cross-table diagnostic probe to report generation only (cached column lists, batched queries, single-pass filename check) and moved saving `not_backed_up_report.txt` off the UI thread. |
 | `v1.6.4` | Switched the timeline folder filter's `remote_media` / `local_media` `IN` / `NOT IN` checks to keyed `EXISTS` / `NOT EXISTS` lookups on `dedup_key` to avoid slowing down Collections after cold start. Reverted the experimental album/collection query bypass (`2b06fb4`) so the filter remains active there. |
+| `v1.7.0` | New `gms-provider` patch option for Morphe MicroG 8.0+. |
+| `v1.8.0` | Toolkit album list: search box (from 7 albums, every word must match, case ignored) and ticked albums listed first. New "Toolkit shortcut in albums" (**OFF by default**; Morphe Settings → Tools, AI & Diagnostics): a button in the album screen's top bar opens the Toolkit on the Albums source with that album ticked; if the album cannot be identified the Toolkit opens normally with a message. The album-screen hook is optional at patch time, so a Photos build where it does not match keeps the Toolkit patch. Requested in issue #2. Pre-releases `v1.8.0-dev.1` to `dev.3` are kept in `CHANGELOG.md`. |
+| `v1.8.1` | The album shortcut is drawn as a Material 3 Expressive filled icon button (theme primary colour, round, rounded square while pressed) because the first icon took the bar's tint and was hard to see on some album covers. |
+| `v1.8.2` | Fix: the album Toolkit shortcut is taken away while a single photo or video is open (it had also landed in the viewer's top bar and, with the bars hidden, as a round button over the picture). The round fallback button is now only used on a screen that never had a top bar. Reported in issue #2. Pre-release `v1.8.2-dev.1` is kept in `CHANGELOG.md`. |
 
 ### Verification for this repository
 
@@ -29,7 +33,7 @@ Google Photonest continues GPhotos Ultimate from its `v1.2.2`. Releases below we
 | Gradle build, JUnit, R8, AnimalSniffer | Pass in CI on every push |
 | Patch-time bindings against stock APKs | `v1.4.2` build: `scripts/verify-bindings.sh` passed on one real stock APK, Google Photos `8.4.0.1038368332` (base APK pulled from a phone, morphe-cli `2.8.0`), all required bindings, 0 warnings. `8.0.0` and `8.3.0` **not re-run here** |
 | Emulator end-to-end | **Not re-run here** |
-| Real device | Informal only: one phone, used to find and confirm the `v1.4.1` Toolkit fix path via logcat |
+| Real device | Informal only: one phone, used to find and confirm the `v1.4.1` Toolkit fix path via logcat. `v1.8.0` pre-releases on the same phone: album search worked (`dev.1`), the album shortcut opened the Toolkit on the right album (`dev.2`), the top-bar icon was hard to see (`dev.3`). `v1.8.2-dev.1` on the same phone: reported working by the maintainer (shortcut hidden in the photo viewer). The shortcut on Photos `8.0.0` is **not confirmed on a device** |
 
 Everything below this line is the GPhotos Ultimate ledger as inherited.
 

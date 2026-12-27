@@ -14,8 +14,9 @@ YouTube Music, and both apps register for push notifications. Please
 
 | Patch | What it does |
 |---|---|
-| **microG companion** | Always on. Gives microG its own package name, connects it to the Morphe apps, handles push notifications and adds support for recent Android versions. |
-| **Accounts in YouTube and YouTube Music** | On by default. Lets the two apps use the accounts in microG. Without it they can't sign in. |
+| **microG companion** | On by default, and needed for the Morphe apps. Gives microG its own package name, connects it to the Morphe apps, handles push notifications and adds support for recent Android versions. |
+| **Accounts in YouTube and YouTube Music** | On by default. Lets the two apps use the accounts in microG. Without it they can't sign in. Does nothing if **microG companion** is off. |
+| **Sign-in page theme** | On by default. Gives the sign-in screen the look of the rest of microG, with dark mode, and shows Google's blue pattern behind the status bar. If dark mode doesn't work well on Google's page on your phone, turn on its option **Ask Google for its dark page**. |
 | **Huawei sign-in** | Off by default. For Huawei phones on which Google refuses the sign-in, see [below](#huawei). |
 
 ## What you need
@@ -68,6 +69,17 @@ Clearing data also removes its downloads and settings.
 With microG's setting to confirm new apps on, microG asks before an app may register for notifications. Android may
 block that question, and the app then never shows up in **Cloud Messaging**. To fix it, open **Self-check** in microG,
 allow it to display over other apps, then force stop the app and open it again.
+
+### Without the Morphe apps
+
+If you use microG itself, as a replacement for Google Play services, turn off **microG companion**. The
+accounts patch then skips itself. The other patches work on the official app, which keeps its own package name.
+
+- The patched app has your signing key, so Android won't install it over microG with the official key. Uninstall that
+  one first, which removes its accounts. If microG came with your ROM, that may not be possible.
+- Some ROMs let only microG with its official key pass for Google Play services. A patched one won't work there.
+
+We haven't tested this on a phone yet.
 
 ## What doesn't work
 

@@ -6,32 +6,35 @@ public final class VerifyLegacyAutoReloadTiming {
     }
     public static void main(String[] args) {
         LegacyAutoReloadTiming timing = new LegacyAutoReloadTiming(10_000);
-        check(!timing.due(99_999), "Never reload while initially reading");
-        timing.bottom(100_000);
-        check(!timing.due(109_999) && timing.due(110_000), "Wait full minimum at bottom");
-        timing.loading();
-        check(!timing.due(999_999), "Do not duplicate requests during loading");
-        timing.completed(true);
-        check(!timing.due(999_999), "Do not immediately reload on completion");
+        timing.start(100_000, 95_000);
         timing.reading();
-        check(!timing.due(999_999), "New posts must be read before waiting");
-        timing.bottom(1_000_000);
-        check(timing.due(1_010_000), "Next bottom arrival starts a new wait");
+        check(!timing.due(104_999) && timing.due(105_000), "Deadline follows last load, even while reading");
         timing.loading();
-        timing.completed(false);
-        check(timing.intervalMillis() == 10_000, "First empty response keeps minimum");
-        timing.loading();
-        timing.completed(false);
-        check(timing.intervalMillis() == 13_000, "Repeated empty responses back off");
-        timing.completed(true);
-        check(timing.intervalMillis() == 10_000, "New posts reset backoff");
-        for (int i = 0; i < 100; i++) timing.completed(false);
+        check(!timing.due(999_999), "No duplicate request while loading");
+        timing.completed(true, 125_000);
+        check(timing.intervalMillis() == 10_000, "First completion resets the adaptive sample");
+        timing.loading(); timing.completed(true, 155_000);
+        check(timing.intervalMillis() == 10_000, "Native signed delta clamps to minimum");
+        check(!timing.due(164_999) && timing.due(165_000), "Deadline follows completion");
+        timing.loading(); timing.completed(false, 176_000);
+        check(timing.intervalMillis() == 10_000, "First empty result keeps interval");
+        timing.loading(); timing.completed(false, 197_000);
+        check(timing.intervalMillis() == 13_000, "Repeated empty result grows by 30 percent");
+        timing.correctLastCompletion();
+        check(timing.intervalMillis() == 10_000, "Late result does not count as empty");
+        for (int i = 0; i < 100; i++) timing.completed(false, 200_000 + i);
         check(timing.intervalMillis() == 1_800_000, "Backoff is capped");
+        LegacyAutoReloadTiming bottom = new LegacyAutoReloadTiming(10_000, true);
+        bottom.start(100_000, 95_000);
+        check(!bottom.due(200_000), "241 retains bottom-only behavior");
+        bottom.bottom(200_000);
+        check(!bottom.due(209_999) && bottom.due(210_000), "241 bottom wait");
+        bottom.reading();
+        check(!bottom.due(210_000), "241 reading cancels bottom wait");
         check(new LegacyAutoReloadTiming(1).intervalMillis() == 10_000, "Minimum ten seconds");
         check(new LegacyAutoReloadTiming(Long.MAX_VALUE).intervalMillis() == 1_800_000, "Maximum thirty minutes");
-        check(new LegacyAutoReloadTiming(25_000).intervalMillis() == 25_000, "Respect supplied board/user minimum");
-        check(LegacyAutoReloadTiming.durationMillis(10_000_000_000L << 1) == 10_000, "Decode nanosecond Duration");
-        check(LegacyAutoReloadTiming.durationMillis((25_000L << 1) | 1) == 25_000, "Decode millisecond Duration");
+        check(LegacyAutoReloadTiming.durationMillis(10_000_000_000L << 1) == 10_000, "Decode nanoseconds");
+        check(LegacyAutoReloadTiming.durationMillis((25_000L << 1) | 1) == 25_000, "Decode milliseconds");
         System.out.println("Legacy auto-reload timing: all checks passed");
     }
 }

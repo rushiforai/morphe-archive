@@ -22,6 +22,7 @@ import android.content.ContentUris;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.ContentValues;
 import android.content.pm.ApplicationInfo;
@@ -29,6 +30,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.ExifInterface;
+import android.net.Uri;
 import android.os.Environment;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -54,6 +56,7 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.RealObject;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowEnvironment;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
@@ -82,6 +85,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
@@ -372,7 +376,8 @@ public class CarouselSaveTest {
         waitForSaves();
         assertEquals(1, result.saved); assertEquals(1, result.failed); assertEquals(1, result.skipped);
         assertEquals(1, server.hits("/gone.mp4"));
-        assertEquals("Saved 1. Failed 1. Skipped 1.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Saved 1. Failed 1. Skipped 1.\nDownload failed. The server answered 404.",
+                SaveControl.batchOutcome());
         String report = LogBufferManager.buildExportText();
         assertFalse(report, report.contains(server.origin()));
         assertFalse(report, report.contains("/gone.mp4"));
@@ -1026,13 +1031,80 @@ public class CarouselSaveTest {
 
         VideoDownload.saveAll(MediaBridge.post, null);
         waitForSaves();
-        assertEquals("Saved 3. Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Saved 3 from @" + L10n.isolate("stevi.ous") + ". Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
         String base = "stevi.ous_20260901_120000";
         assertEquals(Arrays.asList(base + "_1.jpg", base + "_2.mp4", base + "_3.jpg"), savedNames());
 
         assertEquals(3, VideoDownload.details(MediaBridge.post.get(2), MediaBridge.post).page);
         assertEquals(0, VideoDownload.details(MediaBridge.post, MediaBridge.post).page);
         assertEquals(0, VideoDownload.pageOf(page(false, "/elsewhere.jpg", "9"), MediaBridge.post));
+        assertClean();
+    }
+
+    /**
+     * A carousel leaves one notification as it ends, which opens its first page with a tap. On
+     * Android 9 that page is a file of its own, whose file:// address can't leave the app, so it
+     * goes out through Instagram's own FileProvider, which shares the whole of the shared storage.
+     */
+    @Test @Config(sdk = {28, 37})
+    public void aCarouselLeavesOneNotificationThatOpensItsFirstPage() throws Exception {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        for (String directory : new String[]{Environment.DIRECTORY_PICTURES, Environment.DIRECTORY_MOVIES}) {
+            File[] old = new File(Environment.getExternalStoragePublicDirectory(directory), "Instagram").listFiles();
+            if (old != null) for (File file : old) assertTrue(file.delete());
+        }
+        // On a phone the gallery's folders sit in the shared storage. Robolectric keeps the two apart.
+        ShadowEnvironment.setExternalStorageDirectory(Environment.getExternalStoragePublicDirectory(null).toPath());
+        TextGrab.Authority authority = TextGrab.authority;
+        TextGrab.authority = context -> "com.instagram.fileprovider";
+        try {
+            // Named by the post, each page carries its number, so the first one is known by name.
+            Settings.SAVE_NAME_BY_POST.save(true);
+            Calendar noon = new GregorianCalendar();
+            noon.clear();
+            noon.set(2026, Calendar.SEPTEMBER, 1, 12, 0, 0);
+            MediaBridge.poster = "stevi.ous";
+            MediaBridge.postedAt = noon.getTimeInMillis() / 1000L;
+            MediaBridge.post = Arrays.asList(page(false, "/first.jpg", "101"), page(true, "/second.mp4", "102"),
+                    page(false, "/third.jpg", "103"));
+            String first = "stevi.ous_20260901_120000_1.jpg";
+
+            VideoDownload.saveAll(MediaBridge.post, null);
+            waitForSaves();
+
+            assertEquals("Saved 3 from @" + L10n.isolate("stevi.ous") + ". Failed 0. Skipped 0.",
+                    ShadowToast.getTextOfLatestToast());
+            List<Notification> left = new ArrayList<>();
+            for (android.service.notification.StatusBarNotification up
+                    : context.getSystemService(NotificationManager.class).getActiveNotifications()) {
+                if (SaveControl.SAVED_TAG.equals(up.getTag())) left.add(up.getNotification());
+            }
+            assertEquals("one notification for the whole carousel", 1, left.size());
+            Notification shown = left.get(0);
+            assertEquals(SaveControl.SAVED_CHANNEL, shown.getChannelId());
+            assertEquals("Carousel saved", String.valueOf(shown.extras.getCharSequence(Notification.EXTRA_TITLE)));
+            assertEquals(MediaSave.savedText(context, "stevi.ous", "Pictures/Instagram"),
+                    String.valueOf(shown.extras.getCharSequence(Notification.EXTRA_TEXT)));
+            assertTrue(Shadows.shadowOf(shown.contentIntent).isActivityIntent());
+            Intent open = Shadows.shadowOf(shown.contentIntent).getSavedIntent();
+            assertEquals(Intent.ACTION_VIEW, open.getAction());
+            assertEquals("image/jpeg", open.getType());
+            assertTrue("the viewer can't read it", (open.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+            if (MediaStoreWriter.legacyStorage()) {
+                Uri shared = open.getData();
+                assertEquals("content", shared.getScheme());
+                assertEquals("com.instagram.fileprovider", shared.getAuthority());
+                assertEquals(Arrays.asList(SaveControl.SHARED_STORAGE_ROOT, Environment.DIRECTORY_PICTURES, "Instagram", first),
+                        shared.getPathSegments());
+                assertTrue("the address names no saved file", new File(new File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Instagram"), first).isFile());
+            } else {
+                assertEquals("the first page isn't what it opens", gallery.inserts.get(0), open.getData());
+                assertEquals(first, gallery.rows.get(1L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME));
+            }
+        } finally {
+            TextGrab.authority = authority;
+        }
         assertClean();
     }
 
@@ -1228,7 +1300,7 @@ public class CarouselSaveTest {
         boxes.get(3).setChecked(true);
         list.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         waitForSaves();
-        assertEquals("Saved 2. Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Saved 2 from @" + L10n.isolate("stevi.ous") + ". Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
         String base = "stevi.ous_20260901_120000";
         assertEquals(Arrays.asList(base + "_2.jpg", base + "_4.mp4"), savedNames());
         for (String path : new String[]{"/p1.jpg", "/p3.jpg", "/p5.jpg"}) assertEquals(path, 0, server.hits(path));
@@ -1285,6 +1357,40 @@ public class CarouselSaveTest {
         assertEquals("No pages chosen", ShadowToast.getTextOfLatestToast());
         waitForSaves();
         for (String path : Arrays.asList("/first.jpg", "/middle.mp4", "/last.mp4")) assertEquals(path, 0, server.hits(path));
+        assertClean();
+    }
+
+    /** Select all ticks every page that can save, reads Clear once they all are, and then unticks them (#1251). */
+    @Test public void choosePagesTicksAndClearsEveryPageAtOnce() throws Exception {
+        Settings.DOWNLOAD_CHOOSE_PAGES.save(true);
+        Settings.DOWNLOAD_PHOTOS.save(false);
+        CarouselPages.previews = (application, url, size) -> null;
+        MediaBridge.post = Arrays.asList(page(false, "/first.jpg", "1"), page(true, "/middle.mp4", "2"), page(true, "/last.mp4", "3"));
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        VideoDownload.choosePages(MediaBridge.post, activity);
+        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+        List<CheckBox> boxes = boxes(list);
+        Button all = list.getButton(DialogInterface.BUTTON_NEUTRAL);
+        Button save = list.getButton(DialogInterface.BUTTON_POSITIVE);
+        assertEquals("Select all", all.getText().toString());
+        all.performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("the list stays open", list.isShowing());
+        assertFalse("a page the switches leave out stays off", boxes.get(0).isChecked());
+        assertTrue(boxes.get(1).isChecked() && boxes.get(2).isChecked());
+        assertEquals("Clear", all.getText().toString());
+        assertTrue(save.isEnabled());
+
+        boxes.get(1).setChecked(false);
+        assertEquals("one off, so it ticks the rest again", "Select all", all.getText().toString());
+        all.performClick();
+        assertTrue(boxes.get(1).isChecked());
+        all.performClick();
+        assertFalse(boxes.get(1).isChecked() || boxes.get(2).isChecked());
+        assertEquals("Select all", all.getText().toString());
+        assertFalse(save.isEnabled());
+        list.dismiss();
         assertClean();
     }
 

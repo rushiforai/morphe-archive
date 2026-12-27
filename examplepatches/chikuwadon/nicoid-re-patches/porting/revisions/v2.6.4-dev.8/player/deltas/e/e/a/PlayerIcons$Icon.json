@@ -1,0 +1,31 @@
+[
+  [
+    22,
+    22,
+    [
+      "\n",
+      ".field motion308:Le/e/a/PlayerMotion308;\n"
+    ]
+  ],
+  [
+    341,
+    341,
+    [
+      "    iget-object v0, p0, Le/e/a/PlayerIcons$Icon;->motion308:Le/e/a/PlayerMotion308;\n",
+      "\n",
+      "    if-eqz v0, :original_glyph\n",
+      "\n",
+      "    move-object v1, p1\n",
+      "    iget-object v2, p0, Le/e/a/PlayerIcons$Icon;->paint:Landroid/graphics/Paint;\n",
+      "    iget v3, p0, Le/e/a/PlayerIcons$Icon;->ink:I\n",
+      "    iget v4, p0, Le/e/a/PlayerIcons$Icon;->alpha:I\n",
+      "    invoke-virtual {v0, v1, v2, v3, v4}, Le/e/a/PlayerMotion308;->glyphFrame(Landroid/graphics/Canvas;Landroid/graphics/Paint;II)Z\n",
+      "    move-result v2\n",
+      "    if-eqz v2, :original_glyph\n",
+      "\n",
+      "    goto/16 :goto_46c\n",
+      "\n",
+      "    :original_glyph\n"
+    ]
+  ]
+]

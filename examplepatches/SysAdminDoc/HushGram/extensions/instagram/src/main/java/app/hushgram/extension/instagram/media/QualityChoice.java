@@ -42,6 +42,15 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * ({@link PlaybackQuality#pick}). Tracks with no labels, such as a video's sound, are left to
  * Instagram, and so is an evaluator that already keeps to a track.
  *
+ * <p>The tracks that first choice keeps are only the ones Instagram's caps left it then, such as
+ * one by width from its server settings or one while the feed scrolls, and the evaluator never
+ * looks at the rest again; Instagram's own chooser lifts the cap at a later choice, a kept track
+ * never did, so Highest stayed under a video's top rung for its whole length (#761). Each choice
+ * is handed the whole track group as well, so {@link #eachChoice} keeps it until the first choice,
+ * and the quality is picked from that group. When the first choice lacks the rung picked, the
+ * evaluator chooses among the whole group from then on, the group being the tracks Instagram's
+ * track selector already found the phone can play.
+ *
  * <p>A kept track skips Instagram's bandwidth chooser altogether, so on a connection too slow for it
  * the video stalls again and again (#599). The patch also tells {@link #eachChoice} about every
  * choice, with the playback position and how much is buffered. When a track this kept keeps
@@ -49,8 +58,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * so on while it still can't keep up. A video that has never played, and still sits at its start
  * with little buffered {@link #FIRST_FRAMES_MS} after it started or a choice asked for its rung,
  * takes the rung below too, from a check on the main thread, since no choice comes while a chunk
- * loads (#934). One Instagram made ready ahead while another video loads, or after the last one
- * judged kept up, keeps its rung (#761). For {@link #HELD_DOWN_MS} after a step down, new videos start
+ * loads (#934). One Instagram made ready ahead while another video loads, or one waiting while
+ * the last video judged kept up, keeps its rung (#761). For {@link #HELD_DOWN_MS} after a step down, new videos start
  * no higher than the rung it took, so a slow connection stalls one video and not each one, and then
  * at the chosen quality again. A video under the chosen rung that keeps loading well ahead of itself,
  * or keeps its buffer full while it plays on, climbs back a rung at a time, though not again onto a rung it climbed to and then fell behind on,
@@ -95,7 +104,8 @@ public final class QualityChoice {
      * to judge the video by, and a check on the main thread this long after the start, or after a
      * choice asked for the rung, looks instead. Instagram makes the next reels ready ahead while one
      * loads, and no choice comes for those until one plays, so a video with no choice since its
-     * start counts only while no other video had one either.
+     * start counts only while no other video had one either, and no wait counts while the last
+     * choice judged kept up (#761).
      */
     static final long FIRST_FRAMES_MS = 6_000L;
 
@@ -147,6 +157,9 @@ public final class QualityChoice {
 
         /** Hands [label] to the evaluator's custom-quality setter. */
         void setCustomQuality(Object evaluator, String label);
+
+        /** Makes [formats] the tracks the evaluator chooses among and its setter looks labels up in. */
+        void setFormats(Object evaluator, Object[] formats);
     }
 
     static final Evaluator PATCHED = new Evaluator() {
@@ -169,6 +182,11 @@ public final class QualityChoice {
         public void setCustomQuality(Object evaluator, String label) {
             QualityReader.setCustomQuality(evaluator, label);
         }
+
+        @Override
+        public void setFormats(Object evaluator, Object[] formats) {
+            QualityReader.setTrackFormats(evaluator, formats);
+        }
     };
 
     static volatile Evaluator access = PATCHED;
@@ -187,6 +205,9 @@ public final class QualityChoice {
     /** The evaluators this kept to a track, weakly, so a finished video's goes when Instagram drops it. */
     private static final Map<Object, Pin> pins = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** Each evaluator's whole track group, from a choice made before it kept any tracks until its first choice takes it; weakly too. */
+    private static final Map<Object, Object[]> groups = Collections.synchronizedMap(new WeakHashMap<>());
+
     /** The quality the last step down took, 0 before any, and when, on the {@link #choosing} clock. */
     private static int heldQuality;
     private static long heldAtMs;
@@ -196,8 +217,8 @@ public final class QualityChoice {
 
     /**
      * Whether the last choice judged for any video showed its rung keeping up, with no step down
-     * since; false before any. A video no choice has come for since its start while that holds is
-     * one Instagram made ready ahead and the playing one already loaded, not one that can't start.
+     * since; false before any. A video that hasn't played and gets no choice while that holds is
+     * one Instagram made ready ahead, or loaded ahead to its budget, not one that can't start.
      */
     private static volatile boolean keptUp;
 
@@ -243,16 +264,17 @@ public final class QualityChoice {
          * less than {@link #LOW_BUFFER_US} is buffered, and {@link #FIRST_FRAMES_MS} went by since a
          * choice asked for the rung. A video no choice has asked about since its start counts from
          * the start, while no other video was asked about since either: Instagram makes the next
-         * reels ready ahead while one loads, and asks about those only once they play. Nor does it
-         * count while the last choice judged kept up: a reel that loaded whole, a photo or a paused
-         * video brings no choice either, and the one made ready ahead behind it waits only for a
-         * swipe (#761). A rung the check took waits for the next choice, which comes once the last
-         * rung's chunk is in.
+         * reels ready ahead while one loads, and asks about those only once they play. Neither
+         * counts while the last choice judged kept up (#761). A reel that loaded whole, a photo or
+         * a paused video brings no choice, and 460 loads a video it made ready ahead only up to a
+         * budget before it plays, then asks nothing more: the choice that asked for its first chunk
+         * is the last until a swipe, on a fast connection as on any. A rung the check took waits for
+         * the next choice, which comes once the last rung's chunk is in.
          */
         boolean waitingToStart(long nowMs) {
-            if (started || checkTook || bufferedUs >= LOW_BUFFER_US) return false;
+            if (started || checkTook || bufferedUs >= LOW_BUFFER_US || keptUp) return false;
             if (askedAtMs >= 0) return nowMs - askedAtMs >= FIRST_FRAMES_MS;
-            return nowMs - changedAtMs >= FIRST_FRAMES_MS && lastChoiceMs < changedAtMs && !keptUp;
+            return nowMs - changedAtMs >= FIRST_FRAMES_MS && lastChoiceMs < changedAtMs;
         }
 
         /** How long until a video that hasn't started, with little buffered, could be {@link #waitingToStart}; 0 for one not waiting, or due now. */
@@ -367,21 +389,31 @@ public final class QualityChoice {
     /** {@link #firstChoice} at [nowMs], for tests to pass the clock. */
     static void starting(@Nullable Object evaluator, long nowMs) {
         try {
-            if (evaluator == null || !inBuild()) return;
+            if (evaluator == null) return;
+            Object[] group = groups.remove(evaluator);
+            if (!inBuild()) return;
             HookStatus.invoked(FAMILY);
             // Data saver wins while it's saving, whatever this patch's own switch and list say.
             boolean saving = DataSaver.saving();
             PlaybackQuality quality = saving ? PlaybackQuality.DATA_SAVER : chosen();
             if (quality == null || access.customTrack(evaluator) != null) return;
-            List<String> labels = labels(access.formats(evaluator));
+            Object[] kept = access.formats(evaluator);
+            List<String> first = labels(kept);
+            // The whole group, when it's this evaluator's: it holds each track the first choice kept.
+            Object[] whole = holdsAll(group, kept) ? group : null;
+            List<String> labels = whole != null ? labels(whole) : first;
             String wanted = quality.pick(labels);
             if (wanted == null) return;
             // Asked only once a quality was found, so the settings are ready.
             boolean stepsDown = !saving && Settings.PLAYBACK_QUALITY_STEPS_DOWN.get();
             int held = stepsDown ? heldUnder(nowMs) : 0;
             String picked = held > 0 && PlaybackQuality.qualityOf(wanted) > held ? PlaybackQuality.atMost(labels, held) : wanted;
+            // Only a rung the first choice lacks needs the whole group, which a step up climbs in too.
+            boolean widened = !first.contains(wanted);
+            if (widened) access.setFormats(evaluator, whole);
             access.setCustomQuality(evaluator, picked);
             if (access.customTrack(evaluator) == null) {
+                if (widened) access.setFormats(evaluator, kept);
                 // The setter looks the label up the way formatLabel reads it, so this is a stub
                 // that reads something else.
                 HookStatus.missingMember(FAMILY, "track kept by", "the custom-quality setter", "label");
@@ -398,7 +430,10 @@ public final class QualityChoice {
             }
             if (saving) DataSaver.countVideo();
             log(quality.fileValue + " started a video at " + picked + " of " + String.join(", ", labels)
-                    + (picked.equals(wanted) ? "." : ", held under " + held + "p since a step down."));
+                    + (picked.equals(wanted) ? "" : ", held under " + held + "p since a step down")
+                    + (widened ? ", where Instagram's first choice had only "
+                            + (first.isEmpty() ? "no labelled track" : String.join(", ", first)) : "")
+                    + ".");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "first choice", failure);
         }
@@ -407,14 +442,47 @@ public final class QualityChoice {
     /**
      * Injection point, at the top of the same choice, every time the evaluator chooses a track. The
      * range form hands over all of the choice's parameters at once, so the ones between the evaluator
-     * and the last three longs come along unread. Of those longs, the first is the playback position
-     * and the second how much is buffered, both in microseconds. Never throws.
+     * and the last three longs come along unread but for [arg8], the whole track group, which the
+     * choice has kept the tracks it chooses among from (#761). Of those longs, the first is the
+     * playback position and the second how much is buffered, both in microseconds. Never throws.
      */
     public static void eachChoice(@Nullable Object evaluator, Object arg1, Object arg2, Object arg3, Object arg4,
             Object arg5, Object arg6, Object arg7, Object arg8, float arg9,
             long positionUs, long bufferedUs, long arg12) {
-        if (evaluator == null || pins.isEmpty()) return;
+        if (evaluator == null) return;
+        if (arg8 instanceof Object[]) offered(evaluator, (Object[]) arg8);
+        if (pins.isEmpty()) return;
         choosing(evaluator, positionUs, bufferedUs, SystemClock.elapsedRealtime());
+    }
+
+    /**
+     * Keeps [group], the whole track group a choice is handed, for {@link #firstChoice} to pick
+     * from, while [evaluator] has kept no tracks of its own yet: that's the first choice, before it
+     * keeps them. Never throws.
+     */
+    private static void offered(Object evaluator, Object[] group) {
+        try {
+            if (access.formats(evaluator) == null) groups.put(evaluator, group);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "each choice", failure);
+        }
+    }
+
+    /** Whether [group] holds every track of [kept], the same tracks and not ones alike; false when either is missing. */
+    private static boolean holdsAll(@Nullable Object[] group, @Nullable Object[] kept) {
+        if (group == null || kept == null) return false;
+        for (Object track : kept) {
+            if (track == null) continue;
+            boolean found = false;
+            for (Object offered : group) {
+                if (offered == track) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return false;
+        }
+        return true;
     }
 
     /** {@link #eachChoice} at [nowMs], for tests to pass the clock. */
@@ -581,6 +649,7 @@ public final class QualityChoice {
     static synchronized void forget() {
         choices.set(0);
         pins.clear();
+        groups.clear();
         heldQuality = 0;
         heldAtMs = 0;
         lastChoiceMs = -1;

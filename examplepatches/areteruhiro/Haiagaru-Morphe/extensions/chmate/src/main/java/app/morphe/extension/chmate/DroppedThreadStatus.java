@@ -113,8 +113,8 @@ final class DroppedThreadStatus {
     private static void refreshSoon() {
         if (REFRESH_PENDING.compareAndSet(false, true)) MAIN.postDelayed(() -> {
             REFRESH_PENDING.set(false);
-            if (HiddenDroppedThreads.anyEnabled()) Haiagaru.refreshBoardListAfterReadSortChange();
-        }, 400);
+            if (HiddenDroppedThreads.anyEnabled()) BrowsingHistory.refreshThreadVisibility();
+        }, 1500);
     }
 
     private static void remember(String key,boolean dropped,long until){

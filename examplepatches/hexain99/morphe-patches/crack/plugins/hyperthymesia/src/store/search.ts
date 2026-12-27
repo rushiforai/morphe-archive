@@ -46,26 +46,6 @@ export const fold = (text: string): string =>
 const WORDS = /[\uAC00-\uD7A3]+|[a-z0-9]+/g;
 const isHangul = (word: string) => word >= '\uAC00';
 
-const RELATIVE_TIME = new Set([
-  '오늘',
-  '내일',
-  '어제',
-  '어젯',
-  '모레',
-  '그제',
-  '지금',
-  '방금',
-  '금방',
-  '아까',
-  '이따',
-  '나중',
-  '이번',
-  '저번',
-  '지난',
-  '다음',
-  '요즘',
-]);
-
 /** The terms of a text, one per word that gives one, in order and with repeats. */
 export function terms(text: string): Array<string> {
   const words = fold(text).match(WORDS) || [];
@@ -73,8 +53,7 @@ export function terms(text: string): Array<string> {
     if (!isHangul(word)) {
       return word.length >= 3 ? [word] : [];
     }
-    const term = word.slice(0, 2);
-    return word.length >= 2 && !RELATIVE_TIME.has(term) && !isGeneric(word) ? [term] : [];
+    return word.length >= 2 && !isGeneric(word) ? [word.slice(0, 2)] : [];
   });
 }
 

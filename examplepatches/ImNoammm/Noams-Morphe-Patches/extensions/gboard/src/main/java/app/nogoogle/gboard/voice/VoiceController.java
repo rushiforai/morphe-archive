@@ -25,6 +25,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.nogoogle.gboard.Fonts;
 import app.nogoogle.gboard.KeyboardNote;
 import app.nogoogle.gboard.Look;
 import app.nogoogle.gboard.NoGoogleSettings;
@@ -767,6 +768,7 @@ public final class VoiceController {
             button(buttons, "Cancel", false, this::cancel);
             done = button(buttons, "Done", true, this::stop);
             root.addView(buttons);
+            Fonts.applyLikeKeys(root);
 
             int width = decor.getWidth() - dp(16);
             popup = new PopupWindow(root, width, ViewGroup.LayoutParams.WRAP_CONTENT);

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.versioncode
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -69,7 +69,7 @@ class ChangeVersionCodeTest {
 
     /** Each read and what becomes of it: Instagram's own, the two kept raised, and every other. */
     @Test fun eachReadIsJudgedByWhosePackageItAsksAbout() {
-        val verdicts = PatchContexts.of(classes()).versionCodeReads(own)
+        val verdicts = PatchContexts.of(classes()).let { _ -> versionCodeReads(own) }
             .groupBy({ "${it.method.definingClass}->${it.method.name}" }, { "${it.index} ${it.verdict}${if (it.long) " long" else ""}" })
         assertEquals(mapOf(
             "$start->check" to listOf("7 REAL"),
@@ -93,7 +93,7 @@ class ChangeVersionCodeTest {
 
     @Test fun ownReadsCallTheHookInTheirPlace() {
         val context = PatchContexts.of(classes(extension = true))
-        context.applyVersionCode(context.prepareVersionCode(own, real))
+        applyVersionCode(prepareVersionCode(own, real))
 
         assertRead(context.code(start, "check"), 7, READ, holder = 0, result = 1)
         val setUp = context.code(scheduler, "setUp")
@@ -133,12 +133,12 @@ class ChangeVersionCodeTest {
         )
         for ((case, classes) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = runCatching { context.applyVersionCode(context.prepareVersionCode(own, real)) }.exceptionOrNull()
+            val failure = runCatching { applyVersionCode(prepareVersionCode(own, real)) }.exceptionOrNull()
             assertTrue("$case: ${failure?.message}", failure is PatchException && failure.message!!.startsWith("$PATCH: "))
             assertUnchanged(case, context)
         }
         val noStatus = PatchContexts.of(classes(extension = true).filter { it.type != SETTINGS_STATUS } + clazz(SETTINGS_STATUS))
-        val failure = runCatching { noStatus.applyVersionCode(noStatus.prepareVersionCode(own, real)) }.exceptionOrNull()
+        val failure = runCatching { applyVersionCode(prepareVersionCode(own, real)) }.exceptionOrNull()
         assertTrue("${failure?.message}", failure is PatchException && failure.message!!.contains("versionCode()"))
         assertUnchanged("no status method", noStatus)
     }
@@ -239,8 +239,8 @@ class ChangeVersionCodeTest {
                 .filterNot { it in found || it.startsWith("Landroid/") || it.startsWith("Ljava/") }.toSet()
         }
         val context = PatchContexts.of(found.values + ExtensionDex.classDef(helper) + ExtensionDex.classDef(SETTINGS_STATUS))
-        val reads = context.versionCodeReads(own)
-        val prepared = context.prepareVersionCode(own, code)
+        val reads = versionCodeReads(own)
+        val prepared = prepareVersionCode(own, code)
         val keptReads = reads.filter { it.verdict == Verdict.KEPT }
         println("[$label] ${reads.size} reads: ${reads.count { it.verdict == Verdict.REAL }} own, ${keptReads.size} kept, " +
             "${reads.count { it.verdict == Verdict.OTHER }} other")
@@ -302,7 +302,7 @@ class ChangeVersionCodeTest {
             "sent to Google Play's update check, which is what the raised code is for",
         ), keptReads.map { it.why }.sorted())
 
-        context.applyVersionCode(prepared)
+        applyVersionCode(prepared)
         val hooked = prepared.reads.map { it.method }.distinct().sumOf { method ->
             context.code(method.definingClass, method.name, method.parameterTypes.map(Any::toString))
                 .count { it.reference() == READ || it.reference() == READ_LONG }
@@ -582,6 +582,6 @@ class ChangeVersionCodeTest {
                        body: String): Method = MutableMethod(ImmutableMethod(owner, name,
         parameters.map { ImmutableMethodParameter(it, null, null) }, result, flags, null, null,
         ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-        addInstructionsWithLabels(0, body.trimIndent())
+        addInstructions(0, body.trimIndent())
     }.let(ImmutableMethod::of)
 }

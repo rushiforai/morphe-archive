@@ -8,11 +8,13 @@ import { isTimelineEvent, summaryAt } from './memory.ts';
 
 export type Level = keyof SummaryLevels;
 
+const LEVELS: Array<Level> = ['full', 'compact', 'micro'];
+/** A level and the shorter ones, longest first. */
+const levelsFrom = (level: Level) => LEVELS.slice(LEVELS.indexOf(level));
+
 function chars(text: string): Array<string> {
   return Array.from(text);
 }
-
-const summaryTier = (entry: LoreEntry, level: Level) => summaryAt(entry.summary, level);
 
 function callStatePairs(entry: LoreEntry, limit = 2): string {
   const out: Array<string> = [];
@@ -68,7 +70,7 @@ function formatFull(entry: LoreEntry): string {
     line += `|${status}`;
   }
   line += ']';
-  const summary = summaryTier(entry, 'full');
+  const summary = summaryAt(entry.summary, 'full');
   if (summary) {
     line += ` ${charLen(summary) > 90 ? `${chars(summary).slice(0, 87).join('')}...` : summary}`;
   }
@@ -98,7 +100,7 @@ function formatCompact(entry: LoreEntry): string {
     line += `|${status}`;
   }
   line += ':';
-  const summary = summaryTier(entry, 'compact');
+  const summary = summaryAt(entry.summary, 'compact');
   if (summary) {
     line += ` ${charLen(summary) > 45 ? `${chars(summary).slice(0, 42).join('')}...` : summary}`;
   }
@@ -131,7 +133,7 @@ function formatMicro(entry: LoreEntry): string {
     return entry.inject.micro;
   }
   const detail = entry.detail || {};
-  const summary = summaryTier(entry, 'micro');
+  const summary = summaryAt(entry.summary, 'micro');
   const value =
     detail.current_status ||
     detail.status ||
@@ -367,13 +369,7 @@ export function buildTemporalRecallBlock(
   const currentTurn = opts.currentTurn || 0;
 
   const preferred: Level = depth === 'detail' ? 'full' : depth === 'micro' ? 'micro' : 'compact';
-  const fallbacks: Array<Level> =
-    preferred === 'full'
-      ? ['full', 'compact', 'micro']
-      : preferred === 'compact'
-        ? ['compact', 'micro']
-        : ['micro'];
-  const levels = compressionEnabled ? fallbacks : [preferred];
+  const levels = compressionEnabled ? levelsFrom(preferred) : [preferred];
 
   const selected = new Set(decision.eventIds);
   const rows = events
@@ -461,7 +457,6 @@ export function buildTemporalRecallBlock(
 interface LorePlan {
   text: string;
   included: Array<LoreEntry>;
-  usedChars: number;
   level: string;
   downgraded: Array<{ name: string; from: string; to: string }>;
   dropped: Array<{ name: string; reason: string }>;
@@ -505,15 +500,9 @@ function buildLoreBudgetPlan(
   for (const row of ordered) {
     const preferred: Level =
       row.priority >= 120 ? 'full' : row.priority >= 75 ? 'compact' : 'micro';
-    const levels: Array<Level> =
-      preferred === 'full'
-        ? ['full', 'compact', 'micro']
-        : preferred === 'compact'
-          ? ['compact', 'micro']
-          : ['micro'];
     let picked = '';
     let pickedLevel = '';
-    for (const level of levels) {
+    for (const level of levelsFrom(preferred)) {
       const line = formatEntryAtLevel(row.entry, level);
       if (line && used + charLen(line) + 1 <= budget) {
         picked = line;
@@ -535,7 +524,6 @@ function buildLoreBudgetPlan(
   return {
     text: lines.join('\n'),
     included,
-    usedChars: used,
     level: included.length ? (downgraded.length ? 'planned+downgraded' : 'planned') : 'none',
     downgraded,
     dropped,
@@ -659,9 +647,6 @@ export function planInjectionBudget(input: InjectionInput): InjectionPlan {
   const body = [...sections.map((section) => section.text), lore.text].filter(Boolean).join('\n');
   const injected = body ? `\n${prefix}\n${body}\n${suffix}\n` : '';
   const finalChars = userChars + charLen(injected) + 2;
-  if (finalChars > maxInputChars) {
-    return cancelled('cancel_over_limit');
-  }
 
   const sectionChars: Record<string, number> = {};
   sections.forEach((section) => (sectionChars[section.key] = charLen(section.text)));
@@ -686,14 +671,4 @@ export function planInjectionBudget(input: InjectionInput): InjectionPlan {
     sections: sectionChars,
     bundledCount: lore.bundledCount || 0,
   };
-}
-
-export function buildInjectedMessage(
-  originalText: string,
-  injectedText: string,
-  position: string | undefined,
-): string {
-  return position === 'before'
-    ? `${injectedText}\n\n${originalText}`
-    : `${originalText}\n\n${injectedText}`;
 }

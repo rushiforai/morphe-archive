@@ -801,7 +801,7 @@ public class LocalCreationDownloader {
         if (context == null) return null;
         try {
             AccountManager am = AccountManager.get(context);
-            Account[] accs = am.getAccountsByType("app.revanced");
+            Account[] accs = am.getAccountsByType(GmsCoreSupportPatch.getEffectiveGmsCoreVendorGroupId());
             if (accs == null || accs.length == 0) accs = am.getAccountsByType("com.google");
             if (accs == null || accs.length == 0) return null;
             String email = preferredName;
@@ -830,7 +830,7 @@ public class LocalCreationDownloader {
         if (token == null || token.isEmpty()) return;
         if (ctx == null) ctx = sAppContext != null ? sAppContext : getApplicationContext();
         if (ctx == null) return;
-        try { AccountManager am = AccountManager.get(ctx); if (am != null) { am.invalidateAuthToken("com.google", token); am.invalidateAuthToken("app.revanced", token); } } catch (Throwable ignored) {}
+        try { AccountManager am = AccountManager.get(ctx); if (am != null) { am.invalidateAuthToken("com.google", token); am.invalidateAuthToken(GmsCoreSupportPatch.getEffectiveGmsCoreVendorGroupId(), token); } } catch (Throwable ignored) {}
     }
 
     private static InputStream openMediaStream(Context ctx, ContentResolver cr, Uri uri) throws Exception {

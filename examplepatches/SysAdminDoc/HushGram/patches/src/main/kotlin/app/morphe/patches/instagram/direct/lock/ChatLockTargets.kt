@@ -6,10 +6,10 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -132,7 +132,7 @@ internal fun FieldReference.signature() = "$definingClass->$name:$type"
  * fields of a push that carry its link and chat ids. Each is found by what Instagram writes in it,
  * so a build that moves or renames them still resolves, and one that changes their shape fails here.
  */
-internal fun BytecodePatchContext.findChatLockTargets(): ChatLockTargets {
+internal fun findChatLockTargets(): ChatLockTargets {
     val resume = uniqueMethod(LOCK_PATCH, "chat screen onResume", ChatResumeFingerprint)
     val pause = uniqueMethod(LOCK_PATCH, "chat screen onPause", ChatPauseFingerprint)
     if (resume.definingClass != pause.definingClass) refuse("the chat screen's onResume and onPause are in different classes")
@@ -214,7 +214,7 @@ internal class PushDisplay(
  * The push display and the fields of its result and push, each found by what Instagram writes in or
  * about them, and refused in [patch]'s name when this build has moved them.
  */
-internal fun BytecodePatchContext.findPushDisplay(patch: String): PushDisplay {
+internal fun findPushDisplay(patch: String): PushDisplay {
     val display = uniqueMethod(patch, "push notification display", PushDisplayFingerprint)
     if (0 in display.jumpTargets()) refuse("something jumps back to the push notification display's first instruction", patch)
     display.requireLocals(patch, 7)
@@ -238,15 +238,15 @@ internal fun BytecodePatchContext.findPushDisplay(patch: String): PushDisplay {
 
 /** Puts [hook] first in the push display, a push with no payload going on to the code that was first. */
 internal fun PushDisplay.hookFirst(hook: String) {
-    method.addInstructionsWithLabels(0, hook, ExternalLabel("skip", method.getInstruction(0)))
+    method.addInstructions(0, hook, ExternalLabel("skip", method.getInstruction(0)))
 }
 
 /** Writes the thread id bridge and puts the hooks in: both lifecycle methods, and the push display. */
 internal fun hookChatLocks(targets: ChatLockTargets) {
-    targets.bridge.addInstructionsWithLabels(0, targets.bridgeBody)
+    targets.bridge.addInstructions(0, targets.bridgeBody)
     targets.resume.addInstructions(0, "invoke-static/range { p0 .. p0 }, $CHAT_OPENED")
     targets.pause.addInstructions(0, "invoke-static/range { p0 .. p0 }, $CHAT_CLOSED")
-    targets.display.addInstructionsWithLabels(
+    targets.display.addInstructions(
         0,
         targets.displayHook,
         ExternalLabel("skip", targets.display.getInstruction(0)),
@@ -254,7 +254,7 @@ internal fun hookChatLocks(targets: ChatLockTargets) {
 }
 
 /** Throws unless the extension has the three hooks, public and static. */
-private fun BytecodePatchContext.requireHooks() {
+private fun requireHooks() {
     val extension = classDefByOrNull(CHAT_LOCKS) ?: refuse("the extension has no $CHAT_LOCKS")
     for (hook in listOf(CHAT_OPENED, CHAT_CLOSED, CHAT_TRACK)) {
         val name = hook.substringAfter("->").substringBefore("(")
@@ -376,7 +376,7 @@ private fun labelField(toString: Method, label: String, owner: String, patch: St
 }
 
 /** Refuses unless [type] is a public class and [member], when given, is a public member the extension can reach. */
-internal fun BytecodePatchContext.requirePublic(type: String, member: Any?, patch: String = LOCK_PATCH) {
+internal fun requirePublic(type: String, member: Any?, patch: String = LOCK_PATCH) {
     val owner = classDefByOrNull(type) ?: refuse("$type is missing", patch)
     val flags = when (member) {
         null -> AccessFlags.PUBLIC.value

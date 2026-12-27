@@ -137,3 +137,6 @@ local.properties
 *.xapk
 *.apkm
 *.apks
+
+# Local app notes
+/docs/

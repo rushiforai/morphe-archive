@@ -25,15 +25,15 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import org.w3c.dom.Element
 
-private const val MICROG_PACKAGE = "app.revanced.android.gms"
-private const val MICROG_VENDOR = "app.revanced"
+private const val MICROG_PACKAGE = "app.morphe.android.gms"
+private const val MICROG_VENDOR = "app.morphe"
 private const val DAYLIO_ORIGINAL_PACKAGE = "net.daylio"
 private const val DAYLIO_ORIGINAL_SIGNER_SHA1 = "f3eac16eba4dd6048574cb20a6c275b2275ebfb8"
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val BYTECODE_OWNER = "Lqt3;"
 private const val BYTECODE_MARKER_PREFIX = "ginDaylioMicroGre174Options"
 private const val MANIFEST_MARKER = "app.ginarena.daylio.MICROGRE_OPTIONS"
-private const val CONFIGURATION = "v1"
+private const val CONFIGURATION = "v2"
 
 /**
  * Daylio's embedded Play-services-auth library has its own sign-in hub. That
@@ -57,7 +57,7 @@ private val requiredStockRoutes = daylioGmsRoutes.keys
 private val spoofMetadata = mapOf(
     "$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME" to DAYLIO_ORIGINAL_PACKAGE,
     "$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE" to DAYLIO_ORIGINAL_SIGNER_SHA1,
-    "$MICROG_VENDOR.MICROG_PACKAGE_NAME" to MICROG_PACKAGE,
+    "app.revanced.MICROG_PACKAGE_NAME" to MICROG_PACKAGE,
 )
 
 private fun Element.android(name: String): String = getAttributeNS(ANDROID_NS, name)
@@ -191,7 +191,7 @@ private fun BytecodePatchContext.stockAvailabilityMethod(): Method {
 @Suppress("unused")
 val daylioMicroGreSupportPatch = bytecodePatch(
     name = "Google Drive backup through MicroG-RE",
-    description = "Enables Daylio Google Drive sign-in and backup through MicroG-RE. Off by default; requires a Google account in MicroG-RE.",
+    description = "Enables Daylio Google Drive sign-in and backup through Morphe MicroG RE 8+. Off by default; requires a Google account in MicroG RE.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_DAYLIO)

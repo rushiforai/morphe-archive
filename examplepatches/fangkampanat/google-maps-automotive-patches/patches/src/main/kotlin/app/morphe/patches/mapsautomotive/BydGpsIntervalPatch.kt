@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.util.logging.Logger
 
 // Maps' location wrapper passes a provider, an interval, a listener and a looper to LocationManager.requestLocationUpdates.
-// In driving guidance without an uncalibrated gyroscope Maps calls it once with "gps" and 100 ms. GpsInterval
+// While location is on, without an uncalibrated gyroscope, Maps calls it once with "gps" and 100 ms. GpsInterval
 // turns that interval into 500 ms on a BYD at Android 10, where the car delivers a fix every 500 ms anyway.
 // Required: one such wrapper, exactly one call of it with the literals "gps" and 100 written in a straight line right
 // before the call, and that call alone in its method.
@@ -37,7 +37,7 @@ private val gpsLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.BydG
 @Suppress("unused")
 val bydGpsIntervalPatch = bytecodePatch(
     name = "BYD GPS interval",
-    description = "On BYD DiLink 3 (Android 10), asks for GPS every 500 ms instead of every 100 ms during guidance. " +
+    description = "On BYD DiLink 3 (Android 10), asks for GPS every 500 ms instead of every 100 ms. " +
         "The car delivers a fix every 500 ms either way.",
     default = true,
 ) {
@@ -65,7 +65,12 @@ private fun gpsWrites(i: Instruction, register: Int): Boolean {
 }
 
 // Indices of the instructions control can jump to in [method]: branch targets, switch cases and exception handlers.
-internal fun jumpTargets(method: Method, code: List<Instruction>): Set<Int> {
+internal fun jumpTargets(method: Method, code: List<Instruction>): Set<Int> = jumpTargets(method, code, handlers = true)
+
+// The same without the exception handlers.
+internal fun branchTargets(method: Method, code: List<Instruction>): Set<Int> = jumpTargets(method, code, handlers = false)
+
+private fun jumpTargets(method: Method, code: List<Instruction>, handlers: Boolean): Set<Int> {
     val addresses = IntArray(code.size)
     var position = 0
     code.forEachIndexed { i, instruction -> addresses[i] = position; position += instruction.codeUnits }
@@ -84,8 +89,10 @@ internal fun jumpTargets(method: Method, code: List<Instruction>): Set<Int> {
             else -> targets += target
         }
     }
-    method.implementation?.tryBlocks?.forEach { block ->
-        block.exceptionHandlers.forEach { targets += at(it.handlerCodeAddress, "handler") }
+    if (handlers) {
+        method.implementation?.tryBlocks?.forEach { block ->
+            block.exceptionHandlers.forEach { targets += at(it.handlerCodeAddress, "handler") }
+        }
     }
     return targets
 }

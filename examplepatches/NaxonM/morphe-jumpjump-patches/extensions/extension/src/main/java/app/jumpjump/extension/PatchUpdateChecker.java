@@ -1,9 +1,7 @@
 package app.jumpjump.extension;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -16,7 +14,6 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
 @SuppressWarnings("unused")
 public final class PatchUpdateChecker {
@@ -33,36 +30,12 @@ public final class PatchUpdateChecker {
     private static final String KEY_LATEST_TAG = "update_latest_tag";
     private static final String KEY_LATEST_URL = "update_latest_url";
     private static final long CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
-    private static volatile boolean launchPromptShown = false;
 
     public interface Callback {
         void onResult(boolean hasUpdate, String latestVersion, String releaseUrl, String statusKey);
     }
 
     private PatchUpdateChecker() {
-    }
-
-    public static void checkAndPromptOnLaunch(final Activity activity) {
-        if (activity == null || launchPromptShown) {
-            return;
-        }
-        checkInBackground(activity, false, new Callback() {
-            @Override
-            public void onResult(boolean hasUpdate, final String latestVersion, final String releaseUrl, String statusKey) {
-                if (!hasUpdate || launchPromptShown) {
-                    return;
-                }
-                launchPromptShown = true;
-                try {
-                    if (activity.isFinishing() || activity.isDestroyed()) {
-                        return;
-                    }
-                    showUpdateDialog(activity, latestVersion, releaseUrl);
-                } catch (Throwable t) {
-                    Log.e("JJ_UPD", "Failed to show update dialog", t);
-                }
-            }
-        });
     }
 
     public static void checkInBackground(final Activity activity, final boolean force, final Callback callback) {
@@ -199,45 +172,6 @@ public final class PatchUpdateChecker {
         }
     }
 
-    private static void showUpdateDialog(final Activity activity, String latestVersion, final String releaseUrl) {
-        String lang = currentLang(activity);
-        String title;
-        String message;
-        String updateBtn;
-        String laterBtn;
-        if ("fa".equals(lang)) {
-            title = "نسخه‌ی جدید پچ در دسترس است";
-            message = "نسخه‌ی فعلی: v" + PATCH_VERSION + "\nنسخه‌ی جدید: v" + latestVersion
-                    + "\n\nبرای آپدیت، برنامه‌ی Morphe Manager را باز کنید و پچ را دوباره اعمال نمایید.";
-            updateBtn = "باز کردن Morphe";
-            laterBtn = "بعداً";
-        } else if ("ar".equals(lang)) {
-            title = "يتوفر تحديث جديد للباتش";
-            message = "الإصدار الحالي: v" + PATCH_VERSION + "\nالإصدار الجديد: v" + latestVersion
-                    + "\n\nافتح Morphe Manager لإعادة تطبيق التحديث.";
-            updateBtn = "فتح Morphe";
-            laterBtn = "لاحقاً";
-        } else {
-            title = "Patch Update Available";
-            message = "Current: v" + PATCH_VERSION + "\nLatest: v" + latestVersion
-                    + "\n\nOpen Morphe Manager to update and re-patch the app.";
-            updateBtn = "Open Morphe";
-            laterBtn = "Later";
-        }
-
-        new AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(updateBtn, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        openMorpheOrReleases(activity, releaseUrl);
-                    }
-                })
-                .setNegativeButton(laterBtn, null)
-                .show();
-    }
-
     static String normalizeVersion(String raw) {
         if (raw == null) {
             return "";
@@ -280,42 +214,6 @@ public final class PatchUpdateChecker {
             return Integer.parseInt(parts[idx].replaceAll("[^0-9]", ""));
         } catch (NumberFormatException ignored) {
             return 0;
-        }
-    }
-
-    private static String currentLang(Context ctx) {
-        try {
-            if (ctx != null && android.os.Build.VERSION.SDK_INT >= 33) {
-                String appLang = Api33LocaleHelper.getAppLanguage(ctx);
-                if (appLang != null) {
-                    return appLang;
-                }
-            }
-            if (ctx != null) {
-                Locale loc = ctx.getResources().getConfiguration().getLocales().get(0);
-                if (loc != null && loc.getLanguage() != null) {
-                    return loc.getLanguage().toLowerCase(Locale.US);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        String lang = Locale.getDefault().getLanguage();
-        return lang == null ? "en" : lang.toLowerCase(Locale.US);
-    }
-
-    private static final class Api33LocaleHelper {
-        private Api33LocaleHelper() {
-        }
-
-        static String getAppLanguage(Context ctx) {
-            android.app.LocaleManager lm = ctx.getSystemService(android.app.LocaleManager.class);
-            if (lm != null && !lm.getApplicationLocales().isEmpty()) {
-                Locale loc = lm.getApplicationLocales().get(0);
-                if (loc != null && loc.getLanguage() != null) {
-                    return loc.getLanguage().toLowerCase(Locale.US);
-                }
-            }
-            return null;
         }
     }
 }

@@ -8,7 +8,7 @@ import { fixedParts, ORDER_KEYS, orderList } from "./btnorder.js";
 import { TEMPLATE_CUSTOM, OFF_LIST, entriesFor } from "./stories/version.js";
 import { sbColor } from "./stories/sponsorblock.js";
 import { themeColor } from "./stories/misc.js";
-import { sectionOf } from "./stories/members.js";
+import { underMain, sectionOf } from "./stories/members.js";
 import { SEL_ENTS, pickSummary, isColor, colCss, SERIES_KEYS, seriesSetting } from "./list-dialogs.js";
 import { FILE_PICK } from "./list-fit.js";
 import { renderList } from "./list-render.js";
@@ -58,7 +58,7 @@ function swatchGrid(k, ents, v, dis) {
 const SB_ORDER = ["skip", "skip-once", "manual-skip", "seekbar-only", "ignore"];
 const sbAt = v => { const i = SB_ORDER.indexOf(String(v)); return i < 0 ? 2.5 : i; };
 function controlFor(k) {
-  const p = PREF[k]; const v = state[k]; const dis = !parentsOk(k) ? "disabled" : "";
+  const p = PREF[k]; const v = state[k]; const dis = !parentsOk(k) && !underMain(k) ? "disabled" : ""; // (greyed on the card: markUnder)
   let ents = entriesFor(k).filter(e => !(OFF_LIST.has(k) && e.value === "off"));
   // The default (the grey pill) always leads on the far left of a row of choices (Expandable
   // cards under videos, then Play next in queue type, whose default is Native queue). Lists that count

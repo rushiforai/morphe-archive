@@ -2,7 +2,6 @@ package app.morphe.patches.mapsautomotive
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -58,7 +57,6 @@ private const val OPEN_MAPS_LINK = "morpheOpenMapsLink"
 private const val CLEAR_SENT_TRIP = "morpheClearSentTrip"
 private const val CHIME_PACKAGE = "chimePackage"
 private const val EXTENSION_PREFIX = "Lapp/morphe/extension/"
-private const val CONTEXT = "Landroid/content/Context;"
 private const val INTENT = "Landroid/content/Intent;"
 private const val URI = "Landroid/net/Uri;"
 private const val STRING = "Ljava/lang/String;"
@@ -72,7 +70,7 @@ private const val DYNAMIC_LINK_REGISTRAR = "Lcom/google/firebase/dynamiclinks/in
 private const val SHORT_LINK_PATTERN = "^https?://maps\\.app\\.goo\\.gl/.+"
 private val sendToCarLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.SendToCarPatch")
 
-// MicroG-RE 7.2.2 serves and sends push (GCM/FCM/IID) only under its own names, so Maps' token
+// MicroG-RE serves and sends push (GCM/FCM/IID) only under its own names, so Maps' token
 // requests, the registration reply and the delivered messages need them too. Without them Chime never
 // registers the car.
 private const val PUSH_RECEIVE_ACTION = "com.google.android.c2dm.intent.RECEIVE"
@@ -106,7 +104,7 @@ private val pushReceiverPatch = resourcePatch {
 @Suppress("unused")
 val sendToCarPatch = bytecodePatch(
     name = "Send to car",
-    description = "Lets phone Maps send a trip to the head unit through MicroG-RE (push routes, the notification " +
+    description = "Lets phone Maps send a trip to the head unit through Morphe MicroG (push routes, the notification " +
         "service identity and maps.app.goo.gl links). A sent trip opens on the display Maps is on, so Maps stays in " +
         "a launcher's map frame. Adds a Send to car row in Settings: a status check and the car's name in phone Maps " +
         "(default \"Vehicle 1\").",
@@ -179,34 +177,44 @@ private fun BytecodePatchContext.routePushStrings() {
 
 // GnpSdk puts Context.getPackageName() into its registration and device-info requests, while MicroG-RE
 // signs Maps in as SPOOFED_PACKAGE_NAME; Google rejects the mismatch, as it did for re-signed YouTube
-// (morphe-patches #3481). These requests are the ones built next to the device identity GnpSdk sends:
-// the GServices android ID and the user serial, read directly or through static (Context)Long helpers.
-// The registration request calls such a builder of its own class. Each package read there passes
-// through SendToCarLinks.chimePackage, which gives the original AAOS package while Send to car is on;
-// GnpSdk's other reads (PackageManager lookups, intents, metrics) stay.
+// (morphe-patches #3481). These requests are the ones built next to the device identity GnpSdk sends: one GnpSdk
+// class reads the GServices android ID and the user serial, and each builder takes both from it, directly or
+// through a ()Long wrapper. The registration request calls such a builder of its own class. Each package read there
+// passes through SendToCarLinks.chimePackage, which gives the original AAOS package while Send to car is on;
+// GnpSdk's other reads (PackageManager lookups, intents, metrics) stay. A builder that takes only one of the two, or
+// that reads no package name, is an unknown layout and fails the patch.
 private fun BytecodePatchContext.useOriginalPackageForChime() {
     val mapsClasses = buildList { classDefForEach { if (!it.type.startsWith(EXTENSION_PREFIX)) add(it) } }
 
-    val gservicesHelpers = mutableSetOf<String>()
-    val serialHelpers = mutableSetOf<String>()
-    mapsClasses.forEach { classDef ->
-        classDef.methods.forEach { method ->
-            if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Ljava/lang/Long;" ||
-                method.parameterTypes.map { it.toString() } != listOf(CONTEXT)
-            ) return@forEach
-            when {
-                method.hasStringStarting(GSERVICES_KEY_ERROR) -> gservicesHelpers += method.key()
-                method.callsAny(setOf(USER_SERIAL)) -> serialHelpers += method.key()
-            }
-        }
+    val identityClasses = mapsClasses.filter { classDef ->
+        classDef.isTagged(GNP_TAG) && classDef.methods.any { it.hasStringStarting(GSERVICES_KEY_ERROR) } &&
+            classDef.methods.any { it.callsAny(setOf(USER_SERIAL)) }
     }
-    if (gservicesHelpers.isEmpty() || serialHelpers.isEmpty()) {
-        throw PatchException("GnpSdk identity helpers not found: GServices $gservicesHelpers, serial $serialHelpers")
-    }
+    val identity = identityClasses.singleOrNull()
+        ?: throw PatchException("Expected one GnpSdk device identity class, found ${identityClasses.map { it.type }}")
 
-    val identity = gservicesHelpers + serialHelpers + USER_SERIAL
+    // One part of the identity: the class's methods that read it, those that call them, and the wrappers elsewhere.
+    fun getters(reads: (Method) -> Boolean): Set<String> {
+        val longs = identity.methods.filter { it.returnType == "J" }
+        val readers = longs.filter(reads).map { it.key() }.toSet()
+        val own = readers + longs.filter { it.callsAny(readers) }.map { it.key() }
+        return own + mapsClasses.flatMap { classDef ->
+            classDef.methods.filter {
+                it.returnType == "Ljava/lang/Long;" && it.parameterTypes.isEmpty() && it.callsAny(own)
+            }
+        }.map { it.key() }
+    }
+    val androidId = getters { it.hasStringStarting(GSERVICES_KEY_ERROR) }
+    val userSerial = getters { it.callsAny(setOf(USER_SERIAL)) }
+    val identityGetters = androidId + userSerial
+
     val direct = mapsClasses.flatMap { classDef ->
-        classDef.methods.filter { it.packageReads().isNotEmpty() && it.callsAny(identity) }
+        classDef.methods.filter { it.key() !in identityGetters && it.callsAny(identityGetters) }
+    }
+    direct.forEach {
+        if (it.packageReads().isEmpty() || !it.callsAny(androidId) || !it.callsAny(userSerial)) {
+            throw PatchException("Unknown use of GnpSdk's device identity: ${it.key()}")
+        }
     }
     val directKeys = direct.map { it.key() }.toSet()
     val viaBuilder = mapsClasses.flatMap { classDef ->
@@ -214,15 +222,11 @@ private fun BytecodePatchContext.useOriginalPackageForChime() {
         if (ownBuilders.isEmpty()) return@flatMap emptyList()
         classDef.methods.filter { it.key() !in directKeys && it.packageReads().isNotEmpty() && it.callsAny(ownBuilders) }
     }
-    val builders = direct + viaBuilder
-
-    builders.forEach {
-        if (classDefByOrNull(it.definingClass)?.isTagged(GNP_TAG) != true) throw PatchException("Package read outside GnpSdk: $it")
-    }
-    if (direct.none { it.hasStringStarting(GSERVICES_KEY_ERROR) }) throw PatchException("GnpSdk device-info builder not found")
-    if (direct.none { it.callsAny(gservicesHelpers + serialHelpers) }) throw PatchException("GnpSdk registration builder not found")
+    if (direct.isEmpty()) throw PatchException("GnpSdk device-info builders not found")
+    if (viaBuilder.isEmpty()) throw PatchException("GnpSdk registration builder not found")
 
     requireExtensionMethod(SEND_TO_CAR_LINKS_CLASS, CHIME_PACKAGE, listOf(STRING), STRING)
+    val builders = direct + viaBuilder
     var reads = 0
     builders.forEach { method ->
         val mutable = mutableMethodOf(method)
@@ -231,7 +235,7 @@ private fun BytecodePatchContext.useOriginalPackageForChime() {
         mutable.packageReads().sortedDescending().forEach { index ->
             val result = code.getOrNull(index + 1)
             if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("Unexpected GnpSdk package read in $method")
-            val register = (result as OneRegisterInstruction).registerA
+            val register = result.registerA()
             mutable.addInstructions(
                 index + 2,
                 """
@@ -273,12 +277,13 @@ private fun BytecodePatchContext.logPushArrivals() {
 
 // Maps' Send to car push handler: the one method outside the extension that both builds the trip's intent with
 // the sent-trip helper (a helper call returning an Intent) and asks for START_ACTIVITIES_FROM_BACKGROUND, a
-// (?, ?, Object)V payload callback. Its start passes SendToCarPush.tripPushReceived. It then calls one private
+// (?, ?, Object)V payload callback. Its start asks SendToCarPush.tripPushReceived, and returns at once while Send to
+// car is switched off (a push can still come then, from the registration made while it was on). It then calls one private
 // (?, Z)V method of its class twice, with true before opening the trip at once and with false before posting
 // only the notification; each call passes that boolean to SendToCarPush.tripShown first. A duplicate of the route
 // on screen returns before either. Returns nothing; a missing or ambiguous anchor fails the patch.
 private fun BytecodePatchContext.logTripPushes(helper: String) {
-    requireExtensionMethod(SEND_TO_CAR_PUSH_CLASS, "tripPushReceived", emptyList(), "V")
+    requireExtensionMethod(SEND_TO_CAR_PUSH_CLASS, "tripPushReceived", emptyList(), "Z")
     requireExtensionMethod(SEND_TO_CAR_PUSH_CLASS, "tripShown", listOf("Z"), "V")
     val sites = mutableListOf<Method>()
     classDefForEach { classDef ->
@@ -324,7 +329,18 @@ private fun BytecodePatchContext.logTripPushes(helper: String) {
     flags.sortedByDescending { it.first }.forEach { (index, flag) ->
         mutable.addInstructions(index, "invoke-static/range { v$flag .. v$flag }, $SEND_TO_CAR_PUSH_CLASS->tripShown(Z)V")
     }
-    mutable.addInstructions(0, "invoke-static { }, $SEND_TO_CAR_PUSH_CLASS->tripPushReceived()V")
+    // v0 is one of the handler's own registers, and nothing is in it yet.
+    if (mutable.implementation!!.registerCount <= handler.parameterTypes.size + 1) throw PatchException("No free register in ${handler.key()}")
+    mutable.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { }, $SEND_TO_CAR_PUSH_CLASS->tripPushReceived()Z
+            move-result v0
+            if-nez v0, :maps
+            return-void
+        """,
+        ExternalLabel("maps", mutable.implementation!!.instructions[0]),
+    )
     sendToCarLogger.info(
         "Send to car pushes: ${handler.key()} passes SendToCarPush.tripPushReceived, and tripShown before " +
             "${shown.single()} at ${flags.joinToString { "${it.first} (v${it.second})" }}",
@@ -619,7 +635,7 @@ private class DynamicLinkBlock(
     val failureRegister: Int,
 )
 
-// The provider read, getDynamicLink(intent), new SuccessListener(processor, intent, uri, int),
+// The provider read, getDynamicLink(intent), new SuccessListener(processor, intent, uri),
 // addOnSuccessListener, new FailureListener, addOnFailureListener; the short-link Pattern is the last one
 // read before. Nothing in it may be a branch target and the registers must fit the inserted code.
 private fun dynamicLinkBlock(
@@ -658,8 +674,8 @@ private fun dynamicLinkBlock(
     val listener = ((newListener as ReferenceInstruction).reference as TypeReference).type
     val listenerInit = (initListener as ReferenceInstruction).reference as MethodReference
     if (listenerInit.definingClass != listener || listenerInit.name != "<init>" ||
-        listenerInit.parameterTypes.map { it.toString() } != listOf(processor, INTENT, URI, "I") ||
-        initListener.registerCount != 5 || initListener.registerC != newListener.registerA() ||
+        listenerInit.parameterTypes.map { it.toString() } != listOf(processor, INTENT, URI) ||
+        initListener.registerCount != 4 || initListener.registerC != newListener.registerA() ||
         initListener.registerE != intent
     ) return null
     for (add in listOf(addSuccess, addFailure)) {
@@ -828,6 +844,10 @@ private fun Instruction.readsRegister(register: Int): Boolean {
 
 private fun Instruction.registerA() = (this as OneRegisterInstruction).registerA
 
+private fun MethodReference.key() = "$definingClass->$name${parameterTypes.joinToString("", "(", ")")}$returnType"
+
+private fun FieldReference.key() = "$definingClass->$name:$type"
+
 private fun Method.packageReads(): List<Int> =
     implementation?.instructions?.mapIndexedNotNull { index, instruction ->
         index.takeIf { memberKey(instruction) == GET_PACKAGE_NAME }
@@ -841,9 +861,5 @@ private fun Method.hasStringStarting(prefix: String) =
 
 private fun ClassDef.isTagged(tag: String) =
     methods.firstOrNull { it.name == "<clinit>" }?.implementation?.instructions?.any { it.stringLiteral() == tag } == true
-
-private fun MethodReference.key() = "$definingClass->$name${parameterTypes.joinToString("", "(", ")")}$returnType"
-
-private fun FieldReference.key() = "$definingClass->$name:$type"
 
 private fun Instruction.stringLiteral() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string

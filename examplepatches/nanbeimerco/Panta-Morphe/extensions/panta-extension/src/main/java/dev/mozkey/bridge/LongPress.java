@@ -549,6 +549,8 @@ final class LongPress {
         // a mark left from an earlier commit (Enter in Gboard's search box) must not act on this
         SoftCommit.dropCommitMarks();
         ic.beginBatchEdit();
+        // Gboard's own composing text would be replaced by the slot's: it is fixed as shown first.
+        if (InputMode.simple()) ic.finishComposingText();
         if (inside) {
             // the opening bracket, then the closing one with the cursor left before it
             int split = text.offsetByCodePoints(0, 1);
@@ -693,6 +695,7 @@ final class LongPress {
 
     private static void select(float x, float y) {
         if (popup == null) return;
+        popup.finger(x);
         int s = popup.cellAt(x, y - popupTop);
         if (s != sel) {
             sel = s;
@@ -817,7 +820,12 @@ final class LongPress {
             int layer = c.saveLayerAlpha(key.left, key.top, key.right, key.bottom, Math.round(255 * a));
             fill.setColor(keyboardBg);
             fill.setAlpha(255);
-            if (!marks.isEmpty()) c.drawRect(key, fill);  // none (FitKeyboard's): the key stays as it is
+            if (!marks.isEmpty() && GlassLayer.active() && Glass.ready() && c.isHardwareAccelerated()) {
+                float[] on = GlassLayer.on(this);  // back to the picture
+                android.graphics.Path p = new android.graphics.Path();
+                p.addRect(key, android.graphics.Path.Direction.CW);
+                Glass.ground(getContext(), c, p, on[0], on[1], 0);
+            } else if (!marks.isEmpty()) c.drawRect(key, fill);  // none (FitKeyboard's): the key stays as it is
             for (int i = 0; i < marks.size(); i++) {
                 c.save();
                 c.translate(at.get(i)[0], at.get(i)[1]);
@@ -830,7 +838,17 @@ final class LongPress {
             c.restoreToCount(layer);
             fill.setColor(dim);
             fill.setAlpha(Math.round(Color.alpha(dim) * a));
-            c.drawRect(0, 0, getWidth(), getHeight(), fill);
+            // The keyboard alone: the frame may reach far over it, across the app.
+            android.graphics.Rect k = SegmentStrip.keyboardArea();
+            if (k == null || k.isEmpty()) {
+                c.drawRect(0, 0, getWidth(), getHeight(), fill);
+            } else {
+                float r = SegmentStrip.corner();
+                c.save();
+                c.clipRect(k.left, k.top, k.right, SegmentStrip.floating() ? k.bottom : getHeight());
+                c.drawRoundRect(k.left, k.top, k.right, getHeight() + r, r, r, fill);
+                c.restore();
+            }
             if (now - t0 < 200 || leftAt > 0) postInvalidateOnAnimation();
         }
     }
@@ -857,12 +875,23 @@ final class LongPress {
         private final RectF hiFrom = new RectF(), hiTo = new RectF();
         private long selAt, enterAt, leaveAt, bubbleAt;
         private Runnable onLeft;
+        // the glass look's: a lens over the choice, which goes after the finger
+        private GlassLens lens;
+        private float fingerX = Float.NaN;
+        private int[] hot;             // for each item, its letters in the lens
+        private float[] litAt;         // where the popup was when that was found out, and on which picture
+        private int litOn;
 
         Popup(Context ctx, List<Slot> slots, int[] p, int[] g) {
             super(ctx);
             this.slots = slots;
             d = ctx.getResources().getDisplayMetrics().density;
-            if (g != null) {  // Gboard's own popup colours for this theme
+            if (GlassLayer.active()) {
+                bg = Glass.palette()[0];
+                accent = Glass.accent();
+                onBg = onAccent = Glass.ink();
+                lens = new GlassLens(d);
+            } else if (g != null) {  // Gboard's own popup colours for this theme
                 bg = g[0];
                 accent = g[1];
                 onBg = g[2];
@@ -911,7 +940,7 @@ final class LongPress {
                 }
                 bubbles.add(l);
             }
-            float top = bubbleMaxH > 0 ? bubbleMaxH + 8 * d : 0;
+            float top = bubbleMaxH > 0 ? bubbleMaxH + 8 * d : lens != null ? 8 * d : 0;  // room for the lens
             float ph = pad * 2 + pl.rows * h + (pl.rows - 1) * gap;
             panel.set(pl.left, top, pl.right, top + ph);
             for (int ri = 0; ri < pl.rows; ri++) {
@@ -923,7 +952,7 @@ final class LongPress {
                 cells.add(new RectF(pl.x[i][0], r[0], pl.x[i][1], r[1]));
                 rowOf.add(pl.row[i]);
             }
-            height = Math.round(panel.bottom + 2 * d);
+            height = Math.round(panel.bottom + (lens != null ? 16 : 2) * d);
             pivotX = key.centerX();
             hiFrom.set(cells.get(0));
             hiTo.set(cells.get(0));
@@ -967,9 +996,40 @@ final class LongPress {
             return pick;
         }
 
+        private final android.graphics.Path sheetShape = new android.graphics.Path();
+
+        /** [r] in [fill]'s colour, or as a calm ground, [alpha] of 255 there. */
+        private void sheet(Canvas c, RectF r, float radius, int alpha) {
+            if (lens == null) {
+                c.drawRoundRect(r, radius, radius, fill);
+                return;
+            }
+            int layer = alpha >= 255 ? -1
+                : c.saveLayerAlpha(r.left - 16 * d, r.top - 16 * d, r.right + 16 * d, r.bottom + 16 * d, alpha);
+            c.save();
+            sheetShape.reset();
+            sheetShape.addRoundRect(r, radius, radius, android.graphics.Path.Direction.CW);
+            c.clipOutPath(sheetShape);
+            stroke.setStyle(Paint.Style.FILL);
+            stroke.setColor(0xFF000000);
+            stroke.setShadowLayer(9 * d, 0, 4 * d, 0x66000000);
+            c.drawPath(sheetShape, stroke);
+            c.restore();
+            GlassPane.calm(this, c, r, radius, GlassLayer.on(this));
+            if (layer >= 0) c.restoreToCount(layer);
+        }
+
+        void finger(float x) {
+            if (lens == null || x == fingerX) return;
+            fingerX = x;
+            invalidate();
+        }
+
         void enter() {
             enterAt = SystemClock.uptimeMillis();
             bubbleAt = enterAt;
+            RectF first = cells.get(selected);
+            if (lens != null) lens.put(first.centerX(), first.centerY(), first.width(), enterAt);
             invalidate();
         }
 
@@ -992,6 +1052,83 @@ final class LongPress {
             float e = selAt == 0 ? 1f : spring((now - selAt) / 340f);
             return new RectF(lerp(hiFrom.left, hiTo.left, e), lerp(hiFrom.top, hiTo.top, e),
                 lerp(hiFrom.right, hiTo.right, e), lerp(hiFrom.bottom, hiTo.bottom, e));
+        }
+
+        /** One item, as it pops in and out. */
+        private void cell(Canvas c, int i, long now, int a8, int fg, boolean bold) {
+            Slot s = slots.get(i);
+            RectF r = cells.get(i);
+            float ci = spring((now - enterAt - i * 18) / 300f);
+            if (ci <= 0f) return;
+            float sc = 0.4f + 0.6f * ci;
+            if (leaveAt > 0 && i == selected) {
+                float t = clamp01((now - leaveAt) / 150f);
+                sc *= 1f + 0.14f * (float) Math.sin(Math.PI * t);
+            }
+            int ta = Math.round(a8 * clamp01(ci * 1.4f));
+            c.save();
+            c.scale(sc, sc, r.centerX(), r.centerY());
+            String t = shown(s);
+            text.setColor(fg);
+            text.setAlpha(ta);
+            text.setFakeBoldText(bold);
+            float tw = text.measureText(t);
+            float extra = labelled(s) ? 12 * d : 0;
+            float x0 = r.centerX() - (tw + extra) / 2;
+            Paint.FontMetrics fm = text.getFontMetrics();
+            float base = r.centerY() - (fm.ascent + fm.descent) / 2;
+            c.drawText(t, x0, base, text);
+            if (labelled(s)) {
+                int sz = Math.round(11 * d);
+                int mx = Math.round(x0 + tw + 1 * d), my = Math.round(base + fm.ascent * 0.8f);
+                mark.setColor(fg);
+                mark.setAlpha(ta);
+                mark.setBounds(mx, my, mx + sz, my + sz);
+                mark.draw(c);
+            }
+            c.restore();
+        }
+
+        /**
+         * The items with the lens over the choice. Letters are the accent's just where the lens lies
+         * on them, larger there; the glass itself has the picture alone. True: still moving.
+         */
+        private boolean glassy(Canvas c, long now, int a8) {
+            float move = Glass.look(getContext()).pull;
+            RectF to = cells.get(selected);
+            float tx = Float.isNaN(fingerX) ? to.centerX()
+                : GlassLens.drawn(fingerX, to.centerX(), to.width() / 2 + 2 * d, move);
+            boolean on = lens.step(now, tx, to.centerY(), to.width(), leaveAt == 0, move);
+            lens.form(48 * d, 10 * d, 10 * d, 22 * d, 1.16f, move);
+            float[] at = GlassLayer.on(this);
+            if (litAt == null || litAt[0] != at[0] || litAt[1] != at[1] || litOn != Glass.drawn()) {
+                RectF all = new RectF(panel);  // one for the whole row: it is not to flicker on the way
+                all.offset(at[0], at[1]);
+                lens.g.milk = Glass.milk(getContext());
+                lens.g.dense = Glass.dense(getContext(), all, 0, true, true);
+                hot = new int[cells.size()];
+                for (int i = 0; i < hot.length; i++) {
+                    RectF one = new RectF(cells.get(i));
+                    one.offset(at[0], at[1]);
+                    hot[i] = Glass.accentInk(getContext(), one, lens.g.dense);
+                }
+                litAt = at;
+                litOn = Glass.drawn();
+            }
+            c.save();
+            c.clipOutPath(lens.shape);
+            for (int i = 0; i < cells.size(); i++) cell(c, i, now, a8, onBg, false);
+            c.restore();
+            RectF b = lens.g.box;
+            int in = Math.round(a8 * clamp01((now - enterAt) / 120f));
+            int layer = in >= 255 ? -1 : c.saveLayerAlpha(b.left - 8 * d, b.top - 8 * d, b.right + 8 * d, b.bottom + 8 * d, in);
+            lens.draw(getContext(), c, at);
+            if (layer >= 0) c.restoreToCount(layer);
+            c.save();
+            lens.into(c, lens.y);
+            for (int i = 0; i < cells.size(); i++) cell(c, i, now, a8, hot[i], false);
+            c.restore();
+            return on;
         }
 
         @Override
@@ -1022,55 +1159,29 @@ final class LongPress {
             c.scale(sx, sy, pivotX, panel.bottom);
             fill.setColor(bg);
             fill.setAlpha(a8);
-            c.drawRoundRect(panel, 28 * d, 28 * d, fill);
+            sheet(c, panel, 28 * d, a8);
 
-            // the accent shape: a pill while it moves, a rounded square at rest
             RectF hi = currentHi(now);
-            float since = selAt == 0 ? 1000 : now - selAt;
-            float morph = since < 200 ? clamp01(since / 60f) : 1f - clamp01((since - 200) / 140f);
-            float shrink = 3 * d * morph;
-            hi.inset(0, shrink);
-            float rad = lerp(16 * d, hi.height() / 2, morph);
-            float pop = spring((now - enterAt - 40) / 300f);
-            fill.setColor(accent);
-            fill.setAlpha(Math.round(a8 * clamp01(pop)));
-            c.drawRoundRect(hi, rad, rad, fill);
+            if (lens != null) {
+                if (glassy(c, now, a8)) anim = true;
+            } else {
+                // the accent shape: a pill while it moves, a rounded square at rest
+                float since = selAt == 0 ? 1000 : now - selAt;
+                float morph = since < 200 ? clamp01(since / 60f) : 1f - clamp01((since - 200) / 140f);
+                float shrink = 3 * d * morph;
+                hi.inset(0, shrink);
+                float rad = lerp(16 * d, hi.height() / 2, morph);
+                float pop = spring((now - enterAt - 40) / 300f);
+                fill.setColor(accent);
+                fill.setAlpha(Math.round(a8 * clamp01(pop)));
+                c.drawRoundRect(hi, rad, rad, fill);
 
-            for (int i = 0; i < cells.size(); i++) {
-                Slot s = slots.get(i);
-                RectF r = cells.get(i);
-                float ci = spring((now - enterAt - i * 18) / 300f);
-                if (ci <= 0f) continue;
-                float sc = 0.4f + 0.6f * ci;
-                if (leaveAt > 0 && i == selected) {
-                    float t = clamp01((now - leaveAt) / 150f);
-                    sc *= 1f + 0.14f * (float) Math.sin(Math.PI * t);
+                for (int i = 0; i < cells.size(); i++) {
+                    RectF r = cells.get(i);
+                    float cover = Math.max(0f, Math.min(r.right, hi.right) - Math.max(r.left, hi.left)) / r.width()
+                        * (Math.min(r.bottom, hi.bottom) > Math.max(r.top, hi.top) ? 1f : 0f);
+                    cell(c, i, now, a8, SegmentStrip.mixColor(onBg, onAccent, clamp01(cover)), i == selected);
                 }
-                float cover = Math.max(0f, Math.min(r.right, hi.right) - Math.max(r.left, hi.left)) / r.width()
-                    * (Math.min(r.bottom, hi.bottom) > Math.max(r.top, hi.top) ? 1f : 0f);
-                int fg = SegmentStrip.mixColor(onBg, onAccent, clamp01(cover));
-                int ta = Math.round(a8 * clamp01(ci * 1.4f));
-                c.save();
-                c.scale(sc, sc, r.centerX(), r.centerY());
-                String t = shown(s);
-                text.setColor(fg);
-                text.setAlpha(ta);
-                text.setFakeBoldText(i == selected);
-                float tw = text.measureText(t);
-                float extra = labelled(s) ? 12 * d : 0;
-                float x0 = r.centerX() - (tw + extra) / 2;
-                Paint.FontMetrics fm = text.getFontMetrics();
-                float base = r.centerY() - (fm.ascent + fm.descent) / 2;
-                c.drawText(t, x0, base, text);
-                if (labelled(s)) {
-                    int sz = Math.round(11 * d);
-                    int mx = Math.round(x0 + tw + 1 * d), my = Math.round(base + fm.ascent * 0.8f);
-                    mark.setColor(fg);
-                    mark.setAlpha(ta);
-                    mark.setBounds(mx, my, mx + sz, my + sz);
-                    mark.draw(c);
-                }
-                c.restore();
             }
             c.restore();
 
@@ -1095,7 +1206,7 @@ final class LongPress {
                     c.scale(bs, bs, b.left, b.bottom);
                     fill.setColor(bg);
                     fill.setAlpha(ba);
-                    c.drawRoundRect(b, 20 * d, 20 * d, fill);
+                    sheet(c, b, 20 * d, ba);
                     Paint.FontMetrics fm = small.getFontMetrics();
                     small.setColor(sub);
                     small.setAlpha(ba);

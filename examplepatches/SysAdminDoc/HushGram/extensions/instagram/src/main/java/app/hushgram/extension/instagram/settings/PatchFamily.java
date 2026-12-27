@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.download.FailedSaves;
 import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.EmojiChoice;
 import app.hushgram.extension.instagram.misc.EmojiFonts;
@@ -63,7 +64,7 @@ public enum PatchFamily {
             Settings.DONT_SEND_FEED_VIEW_HISTORY),
     STORY_AUTO_ADVANCE(FamilyNames.STORY_AUTO_ADVANCE, "storyAutoAdvance", null,
             Settings.BLOCK_STORY_AUTO_ADVANCE),
-    STORY_TIME(FamilyNames.STORY_TIME, "storyTime", null, Settings.SHOW_STORY_TIME),
+    STORY_TIME(FamilyNames.STORY_TIME, "storyTime", null, Settings.SHOW_STORY_TIME, Settings.STORY_TIME_ABOVE_NAME),
     STORY_MENTIONS(FamilyNames.STORY_MENTIONS, "storyMentions", null,
             Settings.SHOW_STORY_MENTIONS, Settings.RED_STORY_MENTIONS),
     STORY_FOLLOW(FamilyNames.STORY_FOLLOW, "storyFollow", null, Settings.HIDE_STORY_FOLLOW,
@@ -80,16 +81,16 @@ public enum PatchFamily {
             Settings.START_STORIES_ON_SILENT),
     STORY_SWIPE_REPLY(FamilyNames.STORY_SWIPE_REPLY, "storySwipeReply", null, Settings.STOP_STORY_SWIPE_REPLY,
             Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE, Settings.STORY_REEL_SHARE_PAUSE,
-            Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS),
+            Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS, Settings.STORY_FULL_REEL_MENU),
     STORY_REPLY_BOX(FamilyNames.STORY_REPLY_BOX, "storyReplyBox", null, Settings.HIDE_STORY_REPLY_BOX,
             Settings.HIDE_STORY_LIKE_BUTTON, Settings.HIDE_STORY_COMMENT_BUTTON, Settings.HIDE_STORY_SHARE_BUTTON,
-            Settings.HIDE_STORY_COMMENTS),
+            Settings.HIDE_STORY_COMMENTS, Settings.SLIM_STORY_REPLY_BAR),
     STORY_BUTTONS_ROOM(FamilyNames.STORY_BUTTONS_ROOM, "storyButtonsRoom", null, Settings.KEEP_STORY_BUTTONS_BELOW,
             Settings.STORY_CONTROLS_OFF_STORY, Settings.STORY_PROGRESS_ABOVE_NAME),
     STORY_FONTS(FamilyNames.STORY_FONTS, "storyFonts", null, Settings.STORY_FONTS, Settings.STORY_EMOJI,
             Settings.STORY_FONT_STICKERS),
     SHARED_POST_LOOK(FamilyNames.SHARED_POST_LOOK, "sharedPostLook", null, Settings.IOS_SHARED_POST_LOOK,
-            Settings.IOS_SHARED_POST_FONT),
+            Settings.IOS_SHARED_POST_FONT, Settings.HIDE_SHARED_POST_AVATAR),
     STORY_UPLOAD_QUALITY(FamilyNames.STORY_UPLOAD_QUALITY, "storyUploadQuality", null, Settings.UPLOAD_STORIES_AT_FULL_QUALITY),
     FEED_SOUND(FamilyNames.FEED_SOUND, "feedSound", null, Settings.START_FEED_VIDEOS_WITH_SOUND,
             Settings.START_FEED_VIDEOS_ON_SILENT, Settings.START_FEED_VIDEOS_MUTED),
@@ -132,7 +133,7 @@ public enum PatchFamily {
     GHOST_ACTIONS(FamilyNames.GHOST_ACTIONS, "ghostActions", null, Settings.BLOCK_GHOST_ACTIONS),
     SCREENSHOT_BLOCK(FamilyNames.SCREENSHOT_BLOCK, "screenshotBlock", null, Settings.ALLOW_SCREENSHOTS),
     KEEP_IN_CHAT(FamilyNames.KEEP_IN_CHAT, "keepInChat", null, Settings.KEEP_IN_CHAT),
-    VIEW_ONCE_MARK(FamilyNames.VIEW_ONCE_MARK, "viewOnceMark", null, Settings.MARK_VIEW_ONCE),
+    VIEW_ONCE_MARK(FamilyNames.VIEW_ONCE_MARK, "viewOnceMark", null, Settings.MARK_VIEW_ONCE, Settings.ZOOM_VIEW_ONCE),
     CHAT_REELS(FamilyNames.CHAT_REELS, "chatReels", null, Settings.SWIPE_CHAT_REELS, Settings.STOP_AFTER_CHAT_REELS,
             Settings.ONLY_RECEIVED_CHAT_REELS, Settings.MESSAGES_AFTER_CHAT_REELS, Settings.BLOCK_CHAT_REELS),
     CHAT_MEDIA_WALK(FamilyNames.CHAT_MEDIA_WALK, "chatMediaWalk", null, Settings.SWIPE_CHAT_MEDIA),
@@ -140,7 +141,7 @@ public enum PatchFamily {
     CHAT_BUTTON_LINKS(FamilyNames.CHAT_BUTTON_LINKS, "chatButtonLinks", null, Settings.COPY_CHAT_BUTTON_LINKS),
     PREVIEW_CHATS(FamilyNames.PREVIEW_CHATS, "previewChats", null, Settings.PREVIEW_CHATS),
     ASK_BEFORE_CALL(FamilyNames.ASK_BEFORE_CALL, "askBeforeCall", null, Settings.ASK_BEFORE_CALL,
-            Settings.HIDE_CALL_BUTTONS, Settings.HIDE_CHAT_BLEND, Settings.HIDE_CHAT_BACK_BUTTON),
+            Settings.ASK_BEFORE_VOICE, Settings.HIDE_CALL_BUTTONS, Settings.HIDE_CHAT_BLEND, Settings.HIDE_CHAT_BACK_BUTTON),
     CALL_BLOCKER(FamilyNames.CALL_BLOCKER, "callBlocker", null),
     CALL_RECORDER(FamilyNames.CALL_RECORDER, "callRecorder", null, Settings.CALL_RECORDER),
     KINDNESS_REMINDER(FamilyNames.KINDNESS_REMINDER, "kindnessReminder", null, Settings.HIDE_KINDNESS_REMINDER),
@@ -152,7 +153,7 @@ public enum PatchFamily {
             Settings.CHAT_BACKGROUND, Settings.GLASS_SOFT_FADE, Settings.GLASS_CHAT_NAME_SHADOW, Settings.GLASS_CHAT_BOX_RIM),
     CENTER_CHAT_NAME(FamilyNames.CENTER_CHAT_NAME, "centerChatName", null, Settings.CENTER_CHAT_NAME),
     CHAT_BUBBLES(FamilyNames.CHAT_BUBBLES, "chatBubbles", null, Settings.CHAT_BUBBLES),
-    ASK_BEFORE_LIKE(FamilyNames.ASK_BEFORE_LIKE, "askBeforeLike", null, Settings.ASK_BEFORE_LIKE),
+    ASK_BEFORE_LIKE(FamilyNames.ASK_BEFORE_LIKE, "askBeforeLike", null, Settings.ASK_BEFORE_LIKE, Settings.ASK_BEFORE_STICKER),
     ASK_BEFORE_REFRESH(FamilyNames.ASK_BEFORE_REFRESH, "askBeforeRefresh", null, Settings.ASK_BEFORE_REFRESH),
     ASK_BEFORE_FOLLOW(FamilyNames.ASK_BEFORE_FOLLOW, "askBeforeFollow", null, Settings.ASK_BEFORE_FOLLOW,
             Settings.SKIP_FOLLOW_REVIEW),
@@ -174,13 +175,13 @@ public enum PatchFamily {
             Settings.HIDE_SUGGESTED_POSTS, Settings.HIDE_THREADS_POSTS, Settings.HIDE_FEED_SURVEYS,
             Settings.HIDE_FEED_STORY_ROWS, Settings.HIDE_FEED_SHOPPING, Settings.HIDE_FEED_INTEREST, Settings.HIDE_REEL_INTEREST, Settings.HIDE_CAUGHT_UP_CARD, Settings.HIDE_CHANNEL_JOIN_BAR, Settings.HIDE_FEED_VIDEOS,
             Settings.HIDE_FEED_PHOTOS, Settings.HIDE_FEED_CAROUSELS, Settings.HIDE_FEED_LIKED, Settings.HIDE_FEED_PROFESSIONAL,
-            Settings.HIDDEN_IN_FAVORITES, Settings.HIDDEN_KEEP_REELS, Settings.HIDDEN_KEEP_POSTS),
+            Settings.HIDE_OLD_HOME_POSTS, Settings.HIDDEN_IN_FAVORITES, Settings.HIDDEN_KEEP_REELS, Settings.HIDDEN_KEEP_POSTS),
     HOME_FEED(FamilyNames.HOME_FEED, "homeFeed", null, Settings.HIDE_HOME_FEED),
     FOLLOWING_FEED(FamilyNames.FOLLOWING_FEED, "followingFeed", null, Settings.START_ON_FOLLOWING,
             Settings.START_ON_FAVORITES, Settings.ONLY_FOLLOWING, Settings.LOGO_ON_FOLLOWING, Settings.FOLLOWING_FALLBACK, Settings.FOLLOWING_MIX, Settings.FAVORITES_TAB_BAR),
     SWIPE_TO_CREATE(FamilyNames.SWIPE_TO_CREATE, "swipeToCreate", null, Settings.STOP_SWIPE_TO_CREATE, Settings.STOP_SWIPE_TO_MESSAGES, Settings.SWIPE_LEFT_MESSAGES),
     TAB_SWIPE(FamilyNames.TAB_SWIPE, "tabSwipe", null, Settings.STOP_TAB_SWIPING),
-    TAB_BAR_LAYOUT(FamilyNames.TAB_BAR_LAYOUT, "tabBarLayout", null),
+    TAB_BAR_LAYOUT(FamilyNames.TAB_BAR_LAYOUT, "tabBarLayout", null, Settings.DOCKED_TAB_BAR),
     FULL_RESOLUTION(FamilyNames.FULL_RESOLUTION, "fullResolution", null, Settings.FULL_RESOLUTION_PHOTOS,
             Settings.ASK_FOR_LARGER_PHOTOS, Settings.FULL_SIZE_COVERS, Settings.SAVE_PHOTOS_AT_FULL_SIZE),
     META_AI(FamilyNames.META_AI, "metaAi", null, Settings.HIDE_META_AI_SEARCH, Settings.HIDE_META_AI_POSTS,
@@ -191,12 +192,13 @@ public enum PatchFamily {
             Settings.HIDE_SEARCH_SUGGESTIONS, Settings.HIDE_SEARCH_RECOMMENDATIONS, Settings.HIDE_EXPLORE_TALL_REELS,
             Settings.HIDE_EXPLORE_WIDE_VIDEOS, Settings.FILTER_SEARCH_BY_DATE, Settings.SEARCH_ACCOUNTS_FIRST,
             Settings.SEARCH_DATE_BUTTON),
-    RECENT_SEARCHES(FamilyNames.RECENT_SEARCHES, "recentSearches", null, Settings.DONT_SAVE_RECENT_SEARCHES),
+    RECENT_SEARCHES(FamilyNames.RECENT_SEARCHES, "recentSearches", null, Settings.DONT_SAVE_RECENT_SEARCHES,
+            Settings.SEARCH_ON_SUBMIT),
     ALL_RECENT_SEARCHES(FamilyNames.ALL_RECENT_SEARCHES, "allRecentSearches", null, Settings.SHOW_ALL_RECENT_SEARCHES,
             Settings.HIDE_SEARCH_RECENT_STORIES),
     EXPLORE_MENU(FamilyNames.EXPLORE_MENU, "exploreMenu", null,
             Settings.EXPLORE_WITHOUT_PERSONALIZATION, Settings.HIDE_EXPLORE_MENU),
-    SEARCH_MAP(FamilyNames.SEARCH_MAP, "searchMap", null, Settings.SEARCH_MAP_BUTTON),
+    SEARCH_MAP(FamilyNames.SEARCH_MAP, "searchMap", null, Settings.SEARCH_MAP_BUTTON, Settings.SEARCH_BOX_ROOM),
     NOTES_ROW(FamilyNames.NOTES_ROW, "notesRow", null, Settings.HIDE_NOTES_ROW, Settings.HIDE_NOTES_MAP,
             Settings.SKIP_MAP_INTRO),
     SPLIT_NOTES_ROW(FamilyNames.SPLIT_NOTES_ROW, "splitNotesRow", null, Settings.SPLIT_NOTES_ROW),
@@ -205,14 +207,15 @@ public enum PatchFamily {
     INBOX_SUGGESTIONS(FamilyNames.INBOX_SUGGESTIONS, "inboxSuggestions", null, Settings.HIDE_INBOX_SUGGESTIONS),
     NEW_MESSAGE(FamilyNames.NEW_MESSAGE, "newMessage", null, Settings.HIDE_NEW_MESSAGE_BUTTON,
             Settings.HIDE_NEW_MESSAGE_SUGGESTIONS),
-    INSTANTS(FamilyNames.INSTANTS, "instants", null, Settings.HIDE_INSTANTS),
+    INSTANTS(FamilyNames.INSTANTS, "instants", null, Settings.HIDE_INSTANTS, Settings.HIDE_EMPTY_INSTANTS,
+            Settings.CLOSE_INSTANTS_AT_END),
     SHARE_SHEET(FamilyNames.SHARE_SHEET, "shareSheet", null, Settings.HIDE_SHARE_SHEET_GROUP, Settings.HIDE_SHARE_SHEET_SEARCH,
             Settings.HIDE_SHARE_SHEET_PEOPLE, Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH, Settings.QUICK_SEND,
             Settings.MORE_QUICK_SEND_PEOPLE),
     REPOST_BUTTON(FamilyNames.REPOST_BUTTON, "repostButton", null, Settings.HIDE_REPOST_BUTTON),
     HIDE_SHARE_BUTTON(FamilyNames.HIDE_SHARE_BUTTON, "hideShareButton", null, Settings.HIDE_SHARE_BUTTON),
     BOTTOM_SPACE(FamilyNames.BOTTOM_SPACE, "bottomSpace", null, Settings.REMOVE_BOTTOM_SPACE),
-    PHONE_LAYOUT(FamilyNames.PHONE_LAYOUT, "phoneLayout", null, Settings.PHONE_LAYOUT),
+    PHONE_LAYOUT(FamilyNames.PHONE_LAYOUT, "phoneLayout", null, Settings.PHONE_LAYOUT, Settings.PHONE_WIDTH_IN_LANDSCAPE),
     GLASS_TAB_BAR(FamilyNames.GLASS_TAB_BAR, "glassTabBar", null, Settings.GLASS_TAB_BAR,
             Settings.GLASS_TAB_BAR_BLUR, Settings.GLASS_TAB_BAR_FLOAT, Settings.GLASS_TAB_BAR_HAPTICS,
             Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL, Settings.GLASS_TAB_BAR_SLIDE, Settings.GLASS_TAB_BAR_LIQUID,
@@ -222,16 +225,18 @@ public enum PatchFamily {
             Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND, Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
             Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_STORY_EDGES,
             Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES,
-            Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.GLASS_DIALOGS, Settings.TOASTS_ABOVE_TAB_BAR),
+            Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.GLASS_DIALOGS, Settings.TOASTS_ABOVE_TAB_BAR,
+            Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR, Settings.GLASS_KEEP_REEL_HDR, Settings.GLASS_TAB_BAR_DARK_BUBBLE),
     FULL_SCREEN_BARS(FamilyNames.FULL_SCREEN_BARS, "fullScreenBars", null, Settings.FULL_SCREEN_REELS,
             Settings.FILL_REEL_SCREEN, Settings.FIT_REEL_SCREEN, Settings.HIDE_REEL_COVER, Settings.FULL_SCREEN_HOME,
             Settings.FULL_SCREEN_MESSAGES,
             Settings.FILL_STORY_SCREEN, Settings.FULL_SCREEN_STORIES, Settings.FULL_SCREEN_EXPLORE,
-            Settings.FULL_SCREEN_PROFILE, Settings.SEE_THROUGH_STATUS_BAR, Settings.SEE_THROUGH_STATUS_BAR_REELS),
+            Settings.FULL_SCREEN_PROFILE, Settings.SEE_THROUGH_STATUS_BAR, Settings.SEE_THROUGH_STATUS_BAR_REELS,
+            Settings.REELS_LIGHT_BARS),
     SAVED_ON_PROFILE(FamilyNames.SAVED_ON_PROFILE, "savedOnProfile", null, Settings.SAVED_ON_PROFILE,
             Settings.SAVED_FAST_SCROLL, Settings.FAST_SCROLL_HOME, Settings.FAST_SCROLL_CHATS,
             Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED,
-            Settings.LIKES_SHORTCUT),
+            Settings.LIKES_SHORTCUT, Settings.LIKED_FEED, Settings.SAVED_TILE_UNSAVE),
     STOP_HEARTBEAT(FamilyNames.STOP_HEARTBEAT, "stopHeartbeat", null, Settings.STOP_HEARTBEAT,
             Settings.STOP_UPLOAD_ALARM, Settings.STOP_BACKGROUND_FETCH, Settings.STOP_GALLERY_SCAN,
             Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS),
@@ -247,7 +252,8 @@ public enum PatchFamily {
     APP_ICON(FamilyNames.APP_ICON, "appIcon", "the home screen icon you picked"),
     SETTINGS_ROWS(FamilyNames.SETTINGS_ROWS, "settingsRows", null),
     FONT(FamilyNames.FONT, "font", null),
-    NOTIFICATION_GROUPS(FamilyNames.NOTIFICATION_GROUPS, "notificationGroups", null, Settings.GROUP_NOTIFICATIONS),
+    NOTIFICATION_GROUPS(FamilyNames.NOTIFICATION_GROUPS, "notificationGroups", null, Settings.GROUP_NOTIFICATIONS,
+            Settings.MUTE_REACTION_PUSHES),
     HDR_BOOST(FamilyNames.HDR_BOOST, "hdrBoost", null, Settings.TURN_OFF_HDR_BOOSTS),
     HDR_PHOTOS(FamilyNames.HDR_PHOTOS, "hdrPhotos", null, Settings.KEEP_HDR_ON_PHOTO_UPLOADS),
     HDR_VIDEOS(FamilyNames.HDR_VIDEOS, "hdrVideos", null, Settings.KEEP_HDR_ON_VIDEO_UPLOADS),
@@ -260,7 +266,8 @@ public enum PatchFamily {
     FRIENDSHIP_STATUS(FamilyNames.FRIENDSHIP_STATUS, "friendshipStatus", null, Settings.SHOW_FRIENDSHIP_STATUS,
             Settings.MARK_FOLLOWING_LIST, Settings.FOLLOW_MARK_ON_PICTURE, Settings.FRIENDSHIP_STATUS_CHIP,
             Settings.FOLLOW_ICON_AT_TOP, Settings.FOLLOWING_NOT_BACK_FIRST,
-            Settings.TRACK_UNFOLLOWERS, Settings.NOTIFY_UNFOLLOWS, Settings.FOLLOW_LIST_FILTER, Settings.FOLLOW_DATES),
+            Settings.TRACK_UNFOLLOWERS, Settings.NOTIFY_UNFOLLOWS, Settings.FOLLOW_LIST_FILTER, Settings.FOLLOW_DATES,
+            Settings.HIDE_FOLLOWING_MESSAGE, Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS),
     PROFILE_SUGGESTIONS(FamilyNames.PROFILE_SUGGESTIONS, "profileSuggestions", null, Settings.HIDE_PROFILE_SUGGESTIONS,
             Settings.HIDE_FOLLOW_LIST_SUGGESTIONS, Settings.HIDE_PROFILE_COMPLETION, Settings.HIDE_FOLLOW_BACK_SUGGESTIONS,
             Settings.HIDE_NOTIFICATION_SUGGESTIONS, Settings.HIDE_NOTIFICATION_CHANNEL_INVITES, Settings.HIDE_NOTIFICATION_FEATURED,
@@ -277,13 +284,14 @@ public enum PatchFamily {
             Settings.HIDE_PROFILE_LINKS),
     PROFILE_POSTS_LIST(FamilyNames.PROFILE_POSTS_LIST, "profilePostsList", null, Settings.PROFILE_POSTS_LIST),
     PROFILE_GRID_JUMP(FamilyNames.PROFILE_GRID_JUMP, "profileGridJump", null, Settings.PROFILE_GRID_JUMP),
-    PROFILE_REEL_SORT(FamilyNames.PROFILE_REEL_SORT, "profileReelSort", null, Settings.PROFILE_REEL_SORT),
+    PROFILE_REEL_SORT(FamilyNames.PROFILE_REEL_SORT, "profileReelSort", null, Settings.PROFILE_REEL_SORT,
+            Settings.PROFILE_LOADED_SEARCH, Settings.SAVED_LOADED_SEARCH),
     PROFILE_FOLLOW_COUNTS(FamilyNames.PROFILE_FOLLOW_COUNTS, "profileFollowCounts", null,
             Settings.HIDE_PROFILE_FOLLOW_COUNTS, Settings.HIDE_PROFILE_FOLLOW_BUTTONS),
     ACTIVITY_SELECT_ALL(FamilyNames.ACTIVITY_SELECT_ALL, "activitySelectAll", null, Settings.ACTIVITY_SELECT_ALL),
     COMMENT_COPY(FamilyNames.COMMENT_COPY, "commentCopy", null, Settings.COPY_COMMENTS, Settings.COPY_COMMENT_AUTHORS,
             Settings.COPY_COMMENTS_WITHOUT_MENTIONS, Settings.SELECT_TEXT, Settings.COMMENT_MENU_PROFILE,
-            Settings.COMMENT_MENU_TRANSLATE),
+            Settings.COMMENT_MENU_TRANSLATE, Settings.COMMENT_MENU_SEND, Settings.SAVE_COMMENTS),
     COMMENT_PHOTO(FamilyNames.COMMENT_PHOTO, "commentPhoto", null, Settings.SAVE_COMMENT_PHOTOS,
             Settings.REPLY_WITH_COMMENT_GIFS, Settings.SHOW_COMMENT_GIF_NAMES, Settings.SEND_SAVED_GIFS,
             Settings.FAVORITE_COMMENT_GIFS),
@@ -294,11 +302,12 @@ public enum PatchFamily {
     VOICE_MESSAGE(FamilyNames.VOICE_MESSAGE, "voiceMessage", null, Settings.DOWNLOAD_VOICE_MESSAGES),
     DM_MEDIA(FamilyNames.DM_MEDIA, "dmMediaSave", null, Settings.SAVE_DM_MEDIA),
     HIDE_COMMENTS(FamilyNames.HIDE_COMMENTS, "hideComments", null, Settings.HIDE_COMMENTS, Settings.HIDE_COMMENT_REPLY,
-            Settings.HIDE_COMMENT_LIKES, Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX,
+            Settings.HIDE_COMMENT_LIKES, Settings.COMMENT_KEEP_COUNTS, Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX,
             Settings.HIDE_COMMENT_SEARCH_PROMPT, Settings.HIDE_COMMENT_GIFT_BUTTON, Settings.HIDE_COMMENT_ABOUT_BUTTON,
             Settings.HIDE_COMMENT_FACEBOOK_ROW),
     COMMENT_EMOJI_ROW(FamilyNames.COMMENT_EMOJI_ROW, "commentEmojiRow", null, Settings.HIDE_COMMENT_EMOJI_ROW),
     COMMENT_KEYBOARD(FamilyNames.COMMENT_KEYBOARD, "commentKeyboard", null, Settings.COMMENT_KEYBOARD_DOWN),
+    COMMENT_LINE_BREAKS(FamilyNames.COMMENT_LINE_BREAKS, "commentLineBreaks", null, Settings.COMMENT_LINE_BREAKS),
     COMMENT_PHOTO_BACK(FamilyNames.COMMENT_PHOTO_BACK, "commentPhotoBack", null, Settings.COMMENT_PHOTO_BACK),
     COMMENT_TAP_REPLY(FamilyNames.COMMENT_TAP_REPLY, "commentTapReply", null, Settings.COMMENT_TAP_NO_REPLY),
     COMMENT_GIF_FULL_SCREEN(FamilyNames.COMMENT_GIF_FULL_SCREEN, "commentGifFullScreen", null, Settings.COMMENT_GIF_FULL_SCREEN,
@@ -306,7 +315,8 @@ public enum PatchFamily {
     COMMENT_PHOTO_ZOOM(FamilyNames.COMMENT_PHOTO_ZOOM, "commentPhotoZoom", null, Settings.ZOOM_COMMENT_PHOTOS),
     COMMENT_TRANSLATE(FamilyNames.COMMENT_TRANSLATE, "autoTranslateComments", null, Settings.AUTO_TRANSLATE_COMMENTS),
     COMMENT_GIFS(FamilyNames.COMMENT_GIFS, "commentGifs", null, Settings.HIDE_COMMENT_GIFS),
-    COMMENT_SEARCH(FamilyNames.COMMENT_SEARCH, "commentSearch", null, Settings.COMMENT_SEARCH, Settings.COMMENT_KEEP_PLACE),
+    COMMENT_SEARCH(FamilyNames.COMMENT_SEARCH, "commentSearch", null, Settings.COMMENT_SEARCH, Settings.COMMENT_KEEP_PLACE,
+            Settings.COMMENT_SORT_LIKES, Settings.COMMENT_GIVEAWAY_ODDS),
     FEED_FOLLOW(FamilyNames.FEED_FOLLOW, "feedFollow", null, Settings.HIDE_FEED_FOLLOW, Settings.HIDE_FEED_SUBSCRIBE),
     EDITS_LABEL(FamilyNames.EDITS_LABEL, "editsLabel", null, Settings.HIDE_EDITS_LABEL),
     FEED_HEADER_LINE(FamilyNames.FEED_HEADER_LINE, "feedHeaderLine", null, Settings.HIDE_FEED_HEADER_LINE,
@@ -320,7 +330,7 @@ public enum PatchFamily {
     HIDE_CAPTIONS(FamilyNames.HIDE_CAPTIONS, "hideCaptions", null, Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS,
             Settings.REEL_CAPTION_IN_COMMENTS),
     EXPAND_CAPTIONS(FamilyNames.EXPAND_CAPTIONS, "expandCaptions", null, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS,
-            Settings.HIDE_FEED_HASHTAGS, Settings.HIDE_REEL_HASHTAGS),
+            Settings.HIDE_FEED_HASHTAGS, Settings.HIDE_REEL_HASHTAGS, Settings.FEED_CAPTION_IN_PLACE),
     FEED_AUDIO_ICON(FamilyNames.FEED_AUDIO_ICON, "feedAudioIcon", null, Settings.HIDE_FEED_AUDIO_ICON,
             Settings.HIDE_FEED_TAG_ICON),
     FEED_AUTO_SCROLL(FamilyNames.FEED_AUTO_SCROLL, "feedAutoScroll", null, Settings.FEED_AUTO_SCROLL),
@@ -336,7 +346,7 @@ public enum PatchFamily {
             Settings.HIDE_REELS_CREATE_BUTTON, Settings.HIDE_SAVED_REELS_CREATE_BUTTON,
             Settings.HIDE_REELS_YOUR_ALGORITHM, Settings.HIDE_REELS_FRIENDS_TAB,
             Settings.HIDE_REEL_LIKE_BUTTON, Settings.HIDE_REEL_COMMENT_BUTTON, Settings.HIDE_REEL_MORE_BUTTON,
-            Settings.REEL_BUTTONS_IN_A_ROW,
+            Settings.REEL_BUTTONS_IN_A_ROW, Settings.REEL_NAME_SHADOW,
             Settings.HIDE_REEL_SAVE_BUTTON, Settings.HIDE_REEL_LIKE_COUNT, Settings.HIDE_REEL_COMMENT_COUNT,
             Settings.HIDE_REEL_REPOST_COUNT, Settings.HIDE_REEL_SHARE_COUNT, Settings.HIDE_REEL_SAVE_COUNT,
             Settings.SHOW_REEL_VIEW_COUNT, Settings.HIDE_REEL_PAUSE_ICON, Settings.HIDE_REEL_AUTHOR_PHOTO, Settings.KEEP_REEL_CLEAR_MODE, Settings.QUIET_REEL_CLEAR_MODE,
@@ -356,16 +366,16 @@ public enum PatchFamily {
             Settings.HIDE_CREATE_TAB, Settings.HIDE_PROFILE_TAB, Settings.HIDE_HOME_CREATE_BUTTON,
             Settings.HIDE_HOME_NOTIFICATIONS_BUTTON, Settings.HEART_COUNT, Settings.SEARCH_BUTTON_ON_HOME, Settings.GHOST_BUTTON_ON_HOME,
             Settings.CENTER_HOME_LOGO, Settings.CENTER_PROFILE_NAME, Settings.CENTER_SCREEN_TITLES,
-            Settings.TITLES_AT_START, Settings.SHOW_REELS_TAB,
+            Settings.TITLES_AT_START, Settings.SHOW_REELS_TAB, Settings.FAVORITES_ON_REELS_TAB,
             Settings.SHOW_MESSAGES_TAB, Settings.MESSAGES_BUTTON_ON_HOME, Settings.SETTINGS_BUTTON_ON_HOME, Settings.MENU_BUTTON_ON_HOME, Settings.LOGOUT_IN_HOME_MENU, Settings.HISTORY_BUTTON_ON_HOME, Settings.HIDE_HOME_MESSAGES_BUTTON,
             Settings.SHOW_ACTIVITY_TAB, Settings.HIDE_HOME_TAB, Settings.HIDE_MESSAGES_TAB, Settings.HIDE_MESSAGES_BADGE,
-            Settings.FULL_SIZE_REELS_ICON),
+            Settings.FULL_SIZE_REELS_ICON, Settings.TAB_NAMES),
     REELS_SUGGESTIONS(FamilyNames.REELS_SUGGESTIONS, "reelsSuggestions", null, Settings.HIDE_REELS_SUGGESTIONS,
             Settings.HIDE_REELS_STORIES, Settings.HIDE_REELS_THREADS),
     PAID_PARTNERSHIP_REELS(FamilyNames.PAID_PARTNERSHIP_REELS, "paidPartnershipReels", null,
             Settings.HIDE_PAID_PARTNERSHIP_REELS),
     LIVE_REELS(FamilyNames.LIVE_REELS, "liveReels", null, Settings.HIDE_LIVE_REELS),
-    AI_LABELED_REELS(FamilyNames.AI_LABELED_REELS, "aiLabeledReels", null, Settings.HIDE_AI_LABELED_REELS),
+    AI_LABELED_REELS(FamilyNames.AI_LABELED_REELS, "aiLabeledReels", null, Settings.HIDE_AI_LABELED_REELS, Settings.HIDE_AI_LABELED_POSTS),
     CAPTION_WORD_REELS(FamilyNames.CAPTION_WORD_REELS, "captionWordReels", null, Settings.HIDE_CAPTION_WORD_REELS,
             Settings.HIDE_OTHER_LANGUAGE_REELS),
     LOW_VIEW_REELS(FamilyNames.LOW_VIEW_REELS, "lowViewReels", null, Settings.HIDE_LOW_VIEW_REELS),
@@ -383,10 +393,11 @@ public enum PatchFamily {
             Settings.HIDE_REEL_SEEK_BAR),
     REEL_BLUR_BARS(FamilyNames.REEL_BLUR_BARS, "reelBlurBars", null, Settings.BLUR_REEL_BARS),
     REEL_TAP_AND_VOLUME(FamilyNames.REEL_TAP_AND_VOLUME, "reelTapAndVolume", null, Settings.KEEP_REELS_MUTED,
-            Settings.REEL_TAP_BUTTON_FIRST, Settings.REEL_LONG_PRESS_BUTTONS, Settings.REEL_NO_LONG_PRESS_MENU),
+            Settings.REEL_TAP_BUTTON_FIRST, Settings.REEL_HOLD_TO_PAUSE, Settings.REEL_LONG_PRESS_BUTTONS,
+            Settings.REEL_NO_LONG_PRESS_MENU, Settings.REEL_LONG_PRESS_SLIDE, Settings.REEL_CAPTIONS_WHEN_MUTED),
     REEL_SOUND(FamilyNames.REEL_SOUND, "reelSound", null, Settings.START_REELS_WITH_SOUND,
             Settings.START_REELS_MUTED),
-    REEL_ZOOM(FamilyNames.REEL_ZOOM, "reelZoom", null, Settings.PINCH_ZOOM_REELS),
+    REEL_ZOOM(FamilyNames.REEL_ZOOM, "reelZoom", null, Settings.PINCH_ZOOM_REELS, Settings.REEL_ZOOM_STAYS),
     REEL_DOUBLE_TAP_SKIP(FamilyNames.REEL_DOUBLE_TAP_SKIP, "reelDoubleTapSkip", null, Settings.DOUBLE_TAP_SKIP_REELS,
             Settings.REEL_SKIP_ARROWS),
     HIDE_REEL_2X_POPUP(FamilyNames.HIDE_REEL_2X_POPUP, "reelFastLabel", null, Settings.HIDE_REEL_2X_POPUP,
@@ -406,13 +417,13 @@ public enum PatchFamily {
             Settings.FIND_REEL_ORIGIN_ON_TAP),
     STORY_DOWNLOAD(FamilyNames.STORY_DOWNLOAD, "storyDownload", null, Settings.DOWNLOAD_STORIES,
             Settings.DOWNLOAD_BUTTON_ON_STORIES, Settings.STORY_HIGHLIGHT_COVER, Settings.TEXT_BUTTON_ON_STORIES,
-            Settings.STORY_COPY_TEXT_IN_MENU),
+            Settings.STORY_COPY_TEXT_IN_MENU, Settings.STORY_LINKS_IN_MENU),
     VIDEO_DOWNLOAD(FamilyNames.VIDEO_DOWNLOAD, "videoDownload", null, Settings.DOWNLOAD_VIDEOS, Settings.DOWNLOAD_PHOTOS,
-            Settings.POST_DETAILS, Settings.POST_MENU_BLOCK, Settings.POST_MENU_SPEED,
+            Settings.POST_DETAILS, Settings.POST_MENU_BLOCK, Settings.POST_MENU_SPEED, Settings.POST_MENU_COPY_TEXT,
             Settings.DOWNLOAD_SKIP_SAVED, Settings.VIEWING_HISTORY),
     TAP_TO_PLAY(FamilyNames.TAP_TO_PLAY, "tapToPlay", null, Settings.TAP_TO_PLAY),
     RESUME_LONG_VIDEOS(FamilyNames.RESUME_LONG_VIDEOS, "resumeLongVideos", null, Settings.RESUME_LONG_VIDEOS,
-            Settings.RESUME_FEED_VIDEOS),
+            Settings.RESUME_FEED_VIDEOS, Settings.RESUME_REELS),
     PLAYBACK_QUALITY(FamilyNames.PLAYBACK_QUALITY, "defaultPlaybackQuality", null,
             Settings.DEFAULT_PLAYBACK_QUALITY),
     DATA_SAVER(FamilyNames.DATA_SAVER, "dataSaver", null, Settings.DATA_SAVER),
@@ -508,6 +519,16 @@ public enum PatchFamily {
         return inBuildForTests != null || SettingsStatus.unfollowers();
     }
 
+    /**
+     * Whether this build keeps Block button on follow lists. It goes in with the Following list
+     * switches' row hook, and only when the patch found Instagram's block sheet as well.
+     */
+    public static boolean followListBlockInBuild() {
+        if (!followingListMarkInBuild()) return false;
+        return inBuildForTests != null || followingListMarkForTests != null
+                || app.hushgram.extension.instagram.profile.FollowListBlock.ready();
+    }
+
     /** Whether a test says this build copies a commenter's username, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean commentAuthorForTests;
@@ -522,6 +543,21 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(COMMENT_COPY);
         return COMMENT_COPY.inBuild() && SettingsStatus.commentAuthor();
+    }
+
+    static volatile Boolean commentSendForTests;
+
+    /**
+     * Whether this build adds Send in a chat to a comment's menu (#1244). Copy comment goes in without
+     * it when the menu's Share or the share sheet's arguments or message box have moved.
+     */
+    public static boolean commentSendInBuild() {
+        Boolean forced = commentSendForTests;
+        if (forced != null) return forced;
+        if (!commentAuthorInBuild()) return false;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(COMMENT_COPY);
+        return SettingsStatus.commentSend();
     }
 
     /** Whether a test says this build opens Messages on a left swipe, instead of asking {@link SettingsStatus}. */
@@ -605,6 +641,23 @@ public enum PatchFamily {
         return COMMENT_PHOTO.inBuild() && SettingsStatus.commentGifReply() && commentAuthorInBuild();
     }
 
+    /** Whether a test says this build hands favorite GIFs to Instagram's favorites, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean commentGifInstagramForTests;
+
+    /**
+     * Whether this build can put a favorite comment GIF in Instagram's own favorites too (#1136):
+     * favorite comment GIFs are in it, and so are Instagram's save of a GIF to its favorites and the
+     * GIF's id, username and sizes that save takes. Where favorite GIFs go isn't offered without it.
+     */
+    public static boolean commentGifInstagramInBuild() {
+        Boolean forced = commentGifInstagramForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return commentGifFavoritesInBuild();
+        return commentGifFavoritesInBuild() && SettingsStatus.commentGifInstagram();
+    }
+
     /** Whether a test says this build puts the caption at the top of reel comments, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean reelCaptionInCommentsForTests;
@@ -619,6 +672,23 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(HIDE_CAPTIONS);
         return HIDE_CAPTIONS.inBuild() && SettingsStatus.reelCaptionInComments();
+    }
+
+    /** Whether a test says this build opens captions on the post, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean captionInPlaceForTests;
+
+    /**
+     * Whether this build can open a feed caption on the post when you tap "more" (discussion #1168).
+     * Expand captions goes in without it when the caption tap's method has moved, so that switch isn't
+     * offered then.
+     */
+    public static boolean captionInPlaceInBuild() {
+        Boolean forced = captionInPlaceForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(EXPAND_CAPTIONS);
+        return EXPAND_CAPTIONS.inBuild() && SettingsStatus.captionInPlace();
     }
 
     /** Whether a test says this build takes Reply off comments, instead of asking {@link SettingsStatus}. */
@@ -652,6 +722,49 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(HIDE_COMMENTS);
         return HIDE_COMMENTS.inBuild() && SettingsStatus.commentLikes();
+    }
+
+    /**
+     * Whether this build can leave items out of the menu under a post held up from a grid (#603). Ask
+     * before a like goes in without it when that menu has moved, so its list isn't offered then.
+     */
+    public static boolean peekItemsInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(ASK_BEFORE_LIKE);
+        return ASK_BEFORE_LIKE.inBuild() && SettingsStatus.peekItems();
+    }
+
+    /**
+     * Whether this build can put a sheet's loaded comments in order of their likes (#994). Search
+     * comments goes in without it when the comment rows or the sheet's list of them have moved, so
+     * that switch isn't offered then.
+     */
+    public static boolean commentSortInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(COMMENT_SEARCH);
+        return COMMENT_SEARCH.inBuild() && SettingsStatus.commentSort();
+    }
+
+    /**
+     * Whether this build can count your share of a sheet's loaded comments (#1053). Search comments
+     * goes in without it when the sort's places, a comment's writer, the comments screens' session or
+     * the posts Instagram keeps have moved, so that switch isn't offered then.
+     */
+    public static boolean commentOddsInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(COMMENT_SEARCH);
+        return COMMENT_SEARCH.inBuild() && SettingsStatus.commentOdds();
+    }
+
+    /**
+     * Whether this build can keep a reaction's push out of the shade (#1248). Group Instagram's
+     * notifications goes in without it when Instagram's check of a push has moved, so that switch
+     * isn't offered then.
+     */
+    public static boolean reactionPushesInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(NOTIFICATION_GROUPS);
+        return NOTIFICATION_GROUPS.inBuild() && SettingsStatus.reactionPushes();
     }
 
     /** Whether a test says this build takes the AI label off comments, instead of asking {@link SettingsStatus}. */
@@ -752,6 +865,22 @@ public enum PatchFamily {
         return STOP_LOOPING.inBuild() && SettingsStatus.replayButton();
     }
 
+    /** Whether a test says this build can put a speed button on feed videos, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean feedSpeedButtonForTests;
+
+    /**
+     * Whether this build can put a speed button on feed videos (#976). Hold for 2x on feed videos goes in without it
+     * when the feed player's speed setter or its video has moved, so the switch isn't offered then.
+     */
+    public static boolean feedSpeedButtonInBuild() {
+        Boolean forced = feedSpeedButtonForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(FEED_HOLD_FAST);
+        return FEED_HOLD_FAST.inBuild() && SettingsStatus.feedSpeedButton();
+    }
+
     /** Whether a test says this build can put Don't suggest in the reel menu, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean reelDontSuggestForTests;
@@ -834,6 +963,22 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(FEED_SUGGESTIONS);
         return feedTypesInBuild() && SettingsStatus.feedProfessional();
+    }
+
+    /** Whether a test says this build reads when a post was posted, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean homePostAgeForTests;
+
+    /**
+     * Whether this build reads when a post was posted, which Hide older posts needs (#1047). Hide
+     * suggested posts goes in without it when a post's taken_at has moved, so that switch isn't offered then.
+     */
+    public static boolean homePostAgeInBuild() {
+        Boolean forced = homePostAgeForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(FEED_SUGGESTIONS);
+        return feedTypesInBuild() && SettingsStatus.homePostAge();
     }
 
     /** Whether a test says this build mixes Following into For you, instead of asking {@link SettingsStatus}. */
@@ -937,6 +1082,56 @@ public enum PatchFamily {
         return SAVED_ON_PROFILE.inBuild() && SettingsStatus.likesShortcut();
     }
 
+    /** Whether a test says this build can open the liked feed, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean likedFeedForTests;
+
+    /**
+     * Whether this build can open Instagram's liked feed from a row (#1120). Saved on your profile goes
+     * in without it when the feed's maker, its arguments or its registry name didn't match, so its
+     * switch isn't offered then.
+     */
+    public static boolean likedFeedInBuild() {
+        Boolean forced = likedFeedForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(SAVED_ON_PROFILE);
+        return SAVED_ON_PROFILE.inBuild() && SettingsStatus.likedFeed();
+    }
+
+    /** Whether a test says this build can put the unsave button on Saved's posts, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean savedTileUnsaveForTests;
+
+    /**
+     * Whether this build hands Saved's tiles to the unsave button (#1142). Saved on your profile goes in
+     * without it when Instagram's save call or Saved's tile binds didn't match, so its switch isn't
+     * offered then.
+     */
+    public static boolean savedTileUnsaveInBuild() {
+        Boolean forced = savedTileUnsaveForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(SAVED_ON_PROFILE);
+        return SAVED_ON_PROFILE.inBuild() && SettingsStatus.savedTileUnsave();
+    }
+
+    /** Whether a test says this build keeps the Reels tab's bars light, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelsLightBarsForTests;
+
+    /**
+     * Whether this build keeps the Reels tab's bars light (#1173). Full screen Reels and Home goes in without it
+     * when Instagram's dark look for the window has moved, so its switch isn't offered then.
+     */
+    public static boolean reelsLightBarsInBuild() {
+        Boolean forced = reelsLightBarsForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(FULL_SCREEN_BARS);
+        return FULL_SCREEN_BARS.inBuild() && SettingsStatus.reelsLightBars();
+    }
+
     /** Whether a test says this build changes a reel's hold speed with a slide, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean reelHoldSlideForTests;
@@ -953,6 +1148,87 @@ public enum PatchFamily {
         return KEEP_REEL_SPEED.inBuild() && SettingsStatus.reelHoldSlide();
     }
 
+    /** Whether a test says this build keeps a reel's zoom after a lift, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelZoomStaysForTests;
+
+    /**
+     * Whether this build keeps a reel's zoom after the fingers lift (#1233). Pinch to zoom on Reels goes in
+     * without it when the zoom's touch handler has moved, so its switch isn't offered then.
+     */
+    public static boolean reelZoomStaysInBuild() {
+        Boolean forced = reelZoomStaysForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(REEL_ZOOM);
+        return REEL_ZOOM.inBuild() && SettingsStatus.reelZoomStays();
+    }
+
+    /** Whether a test says this build orders a profile's loaded posts, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean loadedOrderForTests;
+
+    /**
+     * Whether this build puts a profile's loaded posts and reels in another order (#1096). Sort reels on
+     * profiles goes in without it when either profile grid's list has moved, so its row isn't offered then.
+     */
+    public static boolean loadedOrderInBuild() {
+        Boolean forced = loadedOrderForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(PROFILE_REEL_SORT);
+        return PROFILE_REEL_SORT.inBuild() && SettingsStatus.profileLoadedOrder();
+    }
+
+    /** Whether a test says this build searches a profile's loaded posts, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean loadedSearchForTests;
+
+    /**
+     * Whether this build can search a profile's loaded posts (#1095). Sort reels on profiles goes in
+     * without it when the profile's load more or the Reels tab's fetch has moved, and its row sits in the
+     * profile menu Save profile picture fills, so it's offered only with both.
+     */
+    public static boolean loadedSearchInBuild() {
+        Boolean forced = loadedSearchForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(PROFILE_REEL_SORT) && families.contains(PROFILE_PICTURE);
+        return PROFILE_REEL_SORT.inBuild() && SettingsStatus.profileLoadedSearch() && PROFILE_PICTURE.inBuild();
+    }
+
+    /** Whether a test says this build searches Saved, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean savedSearchForTests;
+
+    /**
+     * Whether this build can search Saved's loaded posts (#1098). Sort reels on profiles goes in
+     * without it when Saved's grid, its fetch or its options sheet has moved.
+     */
+    public static boolean savedSearchInBuild() {
+        Boolean forced = savedSearchForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(PROFILE_REEL_SORT);
+        return PROFILE_REEL_SORT.inBuild() && SettingsStatus.savedLoadedSearch();
+    }
+
+    /** Whether a test says this build zooms view once photos, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean viewOnceZoomForTests;
+
+    /**
+     * Whether this build zooms a view once photo with two fingers (#1132). Mark one-time photos and videos
+     * goes in without it when the activity's touch dispatch has moved, so its switch isn't offered then.
+     */
+    public static boolean viewOnceZoomInBuild() {
+        Boolean forced = viewOnceZoomForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(VIEW_ONCE_MARK);
+        return VIEW_ONCE_MARK.inBuild() && SettingsStatus.viewOnceZoom();
+    }
+
     /** Whether a test says this build plays a held video story at 2x, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean storyHoldSpeedForTests;
@@ -967,6 +1243,40 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(STORY_SPEED);
         return STORY_SPEED.inBuild() && SettingsStatus.storyHoldSpeed();
+    }
+
+    /** Whether a test says this build can put a story's time above the name, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean storyTimeAboveNameForTests;
+
+    /**
+     * Whether this build can put a story's time above the name (#1052). Show a story's exact time goes
+     * in without it when the story header's views or its config have moved, so its switch isn't
+     * offered then.
+     */
+    public static boolean storyTimeAboveNameInBuild() {
+        Boolean forced = storyTimeAboveNameForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STORY_TIME);
+        return STORY_TIME.inBuild() && SettingsStatus.storyTimeAboveName();
+    }
+
+    /** Whether a test says this build can hide a shared post's picture, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean sharedPostAvatarForTests;
+
+    /**
+     * Whether this build can leave the picture off a post shared to your story (#1064). iOS look for
+     * shared posts goes in without it when the sticker's picture draws have moved, so its switch isn't
+     * offered then.
+     */
+    public static boolean sharedPostAvatarInBuild() {
+        Boolean forced = sharedPostAvatarForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(SHARED_POST_LOOK);
+        return SHARED_POST_LOOK.inBuild() && SettingsStatus.sharedPostAvatar();
     }
 
     /** Whether a test says this build reads a reel's muted flag, instead of asking {@link SettingsStatus}. */
@@ -1050,111 +1360,7 @@ public enum PatchFamily {
         for (PatchFamily family : values()) {
             if (inBuild.contains(family)) {
                 lines.add(family.reportLine(paused));
-                if (family == FEED_SUGGESTIONS && !feedTypesInBuild()) {
-                    lines.add("  Hide videos, Hide photos, Hide carousels, Hide posts you've liked, Hide posts from business "
-                            + "and creator accounts and Hidden accounts: not in this build (Home's feed or a post's details didn't match)");
-                } else if (family == FEED_SUGGESTIONS) {
-                    if (!favoritesSourceInBuild()) {
-                        lines.add("  Keep hidden accounts in Favorites: not in this build (Home's requests didn't match)");
-                    }
-                    if (!professionalInBuild()) {
-                        lines.add("  Hide posts from business and creator accounts: not in this build (an account's type didn't match)");
-                    }
-                }
-                if (family == HIDE_CAPTIONS && !reelCaptionInCommentsInBuild()) {
-                    lines.add("  Caption at the top of reel comments: not in this build (the comments sheet's arguments didn't match)");
-                }
-                if (family == COMMENT_COPY && !commentAuthorInBuild()) {
-                    lines.add("  Copy the commenter's username: not in this build (the comment menu's label or the comment's author didn't match)");
-                    lines.add("  View the commenter's profile and Translate from a comment's menu: not in this build "
-                            + "(the comment menu's label or the comment's author didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentReplyInBuild()) {
-                    lines.add("  Hide Reply on comments: not in this build (the line under a comment didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentLikesInBuild()) {
-                    lines.add("  Hide likes on comments: not in this build (the comment row's heart didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentAiLabelInBuild()) {
-                    lines.add("  Hide AI labels on comments: not in this build (the AI label on a comment's name line didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentAboutButtonInBuild()) {
-                    lines.add("  Hide the (i) button in comments: not in this build (the row above a sheet's comments didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentFacebookRowInBuild()) {
-                    lines.add("  Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)");
-                }
-                if (family == EXPLORE_GRID && !searchDateButtonInBuild()) {
-                    lines.add("  Date button on search results: not in this build (the top bar of search results didn't match)");
-                }
-                if (family == STOP_LOOPING && !replayButtonInBuild()) {
-                    lines.add("  Replay button at the end: not in this build (the player's end callback or its view didn't match)");
-                }
-                if (family == REEL_DOWNLOAD && !reelDontSuggestInBuild()) {
-                    lines.add("  Don't suggest in the reel menu: not in this build (the sheet after Not interested didn't match)");
-                }
-                if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
-                    lines.add("  Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");
-                }
-                if (family == MENU_ITEMS && !interestedEverywhereInBuild()) {
-                    lines.add("  Interested on every post and reel: not in this build (the reel menu's follow test or the post menu's flags didn't match)");
-                }
-                if (family == FOLLOWING_FEED && !followingMixInBuild()) {
-                    lines.add("  Mix in Following: not in this build (Home's paging didn't match)");
-                }
-                if (family == SAVED_ON_PROFILE && !savedOnAllInBuild()) {
-                    lines.add("  Open Saved on All: not in this build (the Saved link's screen didn't match), so the bookmark opens the collections grid");
-                }
-                if (family == SAVED_ON_PROFILE && !savedNewCollectionInBuild()) {
-                    lines.add("  Hide the New collection button: not in this build (neither Saved screen's top bar matched)");
-                }
-                if (family == SAVED_ON_PROFILE && !savedReelsTabInBuild()) {
-                    lines.add("  Hide the Reels tab in Saved: not in this build (Saved's tab list didn't match)");
-                }
-                if (family == SAVED_ON_PROFILE && !exploreSavedInBuild()) {
-                    lines.add("  Hide Saved on the Search tab: not in this build (the Search tab's top bar didn't match)");
-                }
-                if (family == SAVED_ON_PROFILE && !likesShortcutInBuild()) {
-                    lines.add("  Likes in the profile menu: not in this build (the launch Bloks links use didn't match)");
-                }
-                if (family == FOLLOWING_FEED && !favoritesFeedInBuild()) {
-                    lines.add("  Favorites from the tab bar: not in this build (Home's feed switch or the tab bar didn't match)");
-                }
-                if (family == SWIPE_TO_CREATE && !homeLeftSwipeInBuild()) {
-                    lines.add("  Swipe left for Messages: not in this build (the screens' touch dispatch didn't match)");
-                }
-                if (family == COMMENT_PHOTO && !commentGifReplyInBuild()) {
-                    lines.add("  Reply with a comment's GIF: not in this build (the comment screen's Reply or GIF send didn't match)");
-                }
-                if (family == COMMENT_PHOTO && !commentGifNameInBuild()) {
-                    lines.add("  Show a comment GIF's name: not in this build (the GIF's title or Copy username's row didn't match)");
-                }
-                if (family == COMMENT_PHOTO && !commentGifPickInBuild()) {
-                    lines.add("  Send saved GIFs as GIFs: not in this build (the GIF send or the comment box's gallery pick didn't match)");
-                }
-                if (family == COMMENT_PHOTO && !commentGifFavoritesInBuild()) {
-                    lines.add("  Favorite comment GIFs: not in this build (the comment screen's Reply or GIF send, or Copy username's row, didn't match)");
-                }
-                if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
-                    lines.add("  Hide links: not in this build (the profile header's links row didn't match)");
-                }
-                if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
-                    lines.add("  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");
-                }
-                if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
-                    lines.add("  Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");
-                }
-                if (family == STORIES_TRAY && !trayMutedInBuild()) {
-                    lines.add("  Hide stories you've muted: not in this build (the tray's muted flag didn't match)");
-                }
-                if (family == STORIES_TRAY && !trayPagesInBuild()) {
-                    lines.add("  Hide stories from business and creator accounts: not in this build (a story owner's account type didn't match)");
-                }
-                if (family == FRIENDSHIP_STATUS && !followingListMarkInBuild()) {
-                    lines.add("  Mark who doesn't follow you back: not in this build (Instagram's follow list didn't match)");
-                } else if (family == FRIENDSHIP_STATUS && !unfollowersInBuild()) {
-                    lines.add("  Recent unfollowers: not in this build (Instagram's follow list pager didn't match)");
-                }
+                for (String part : missingParts(family)) lines.add("  " + part);
                 if (family == VERSION_CODE) lines.add("  " + VersionCode.reportLine());
                 if (family == GMS_CORE_SUPPORT) lines.add("  " + MicroG.reportLine());
                 if (family == EMOJI_STYLE) lines.add("  " + EmojiFonts.reportLine());
@@ -1169,8 +1375,196 @@ public enum PatchFamily {
             }
             else absent.add(family.patchName);
         }
+        for (RegisteredFamily family : RegisteredFamily.all()) {
+            if (family.inBuild()) lines.add(registeredLine(family, paused));
+            else absent.add(family.patchName);
+        }
         if (!absent.isEmpty()) lines.add("not in this build: " + String.join(", ", absent));
         return lines;
+    }
+
+    /** [family]'s report line, written as an enum family with the same switches and no choice gets its. */
+    static String registeredLine(RegisteredFamily family, boolean paused) {
+        StringBuilder line = new StringBuilder(family.patchName).append(": ");
+        boolean anyOn = false;
+        boolean othersOn = false;
+        for (BooleanSetting setting : family.switches) {
+            boolean acts = setting.savedValue() && reachable(setting);
+            anyOn |= acts;
+            othersOn |= acts && setting != family.switches.get(0);
+        }
+        boolean throughOthers = othersOn && !family.switches.get(0).savedValue();
+        return switchesPart(line, family.switches, paused, anyOn, throughOthers, "", null);
+    }
+
+    /**
+     * What of [family] went in without its anchor when you patched, a sentence each in English, as the
+     * report and Patch health's copy write them. Empty when all of it went in.
+     */
+    static List<String> missingParts(PatchFamily family) {
+        List<String> parts = new ArrayList<>();
+        if (family == FEED_SUGGESTIONS && !feedTypesInBuild()) {
+            parts.add("Hide videos, Hide photos, Hide carousels, Hide posts you've liked, Hide posts from business "
+                    + "and creator accounts and Hidden accounts: not in this build (Home's feed or a post's details didn't match)");
+        } else if (family == FEED_SUGGESTIONS) {
+            if (!favoritesSourceInBuild()) {
+                parts.add("Keep hidden accounts in Favorites: not in this build (Home's requests didn't match)");
+            }
+            if (!professionalInBuild()) {
+                parts.add("Hide posts from business and creator accounts: not in this build (an account's type didn't match)");
+            }
+            if (!homePostAgeInBuild()) {
+                parts.add("Hide older posts: not in this build (a post's date didn't match)");
+            }
+        }
+        if (family == EXPAND_CAPTIONS && !captionInPlaceInBuild()) {
+            parts.add("Open captions on the post: not in this build (the caption tap didn't match)");
+        }
+        if (family == HIDE_CAPTIONS && !reelCaptionInCommentsInBuild()) {
+            parts.add("Caption at the top of reel comments: not in this build (the comments sheet's arguments didn't match)");
+        }
+        if (family == COMMENT_COPY && !commentAuthorInBuild()) {
+            parts.add("Copy the commenter's username: not in this build (the comment menu's label or the comment's author didn't match)");
+            parts.add("View the commenter's profile and Translate from a comment's menu: not in this build "
+                    + "(the comment menu's label or the comment's author didn't match)");
+            parts.add("Save comments: not in this build (the comment menu's label or the comment's author didn't match)");
+        } else if (family == COMMENT_COPY && !commentSendInBuild()) {
+            parts.add("Send a comment in a chat: not in this build (the comment menu's Share or the share sheet didn't match)");
+        }
+        if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
+            parts.add("Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");
+        }
+        if (family == NOTIFICATION_GROUPS && !reactionPushesInBuild()) {
+            parts.add("Mute reaction notifications: not in this build (Instagram's check of a push didn't match)");
+        }
+        if (family == COMMENT_SEARCH && !commentSortInBuild()) {
+            parts.add("Sort comments by likes: not in this build (the comment rows or the comments list didn't match)");
+        }
+        if (family == COMMENT_SEARCH && !commentOddsInBuild()) {
+            parts.add("Giveaway odds: not in this build (the comment rows, the comment's writer or the post's count didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentReplyInBuild()) {
+            parts.add("Hide Reply on comments: not in this build (the line under a comment didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentLikesInBuild()) {
+            parts.add("Hide likes on comments: not in this build (the comment row's heart didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentAiLabelInBuild()) {
+            parts.add("Hide AI labels on comments: not in this build (the AI label on a comment's name line didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentAboutButtonInBuild()) {
+            parts.add("Hide the (i) button in comments: not in this build (the row above a sheet's comments didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentFacebookRowInBuild()) {
+            parts.add("Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)");
+        }
+        if (family == EXPLORE_GRID && !searchDateButtonInBuild()) {
+            parts.add("Date button on search results: not in this build (the top bar of search results didn't match)");
+        }
+        if (family == STOP_LOOPING && !replayButtonInBuild()) {
+            parts.add("Replay button at the end: not in this build (the player's end callback or its view didn't match)");
+        }
+        if (family == FEED_HOLD_FAST && !feedSpeedButtonInBuild()) {
+            parts.add("Speed button on feed videos: not in this build (the feed player's speed setter or its video didn't match)");
+        }
+        if (family == REEL_DOWNLOAD && !reelDontSuggestInBuild()) {
+            parts.add("Don't suggest in the reel menu: not in this build (the sheet after Not interested didn't match)");
+        }
+        if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
+            parts.add("Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");
+        }
+        if (family == MENU_ITEMS && !interestedEverywhereInBuild()) {
+            parts.add("Interested on every post and reel: not in this build (the reel menu's follow test or the post menu's flags didn't match)");
+        }
+        if (family == FOLLOWING_FEED && !followingMixInBuild()) {
+            parts.add("Mix in Following: not in this build (Home's paging didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !savedOnAllInBuild()) {
+            parts.add("Open Saved on All: not in this build (the Saved link's screen didn't match), so the bookmark opens the collections grid");
+        }
+        if (family == SAVED_ON_PROFILE && !savedNewCollectionInBuild()) {
+            parts.add("Hide the New collection button: not in this build (neither Saved screen's top bar matched)");
+        }
+        if (family == SAVED_ON_PROFILE && !savedReelsTabInBuild()) {
+            parts.add("Hide the Reels tab in Saved: not in this build (Saved's tab list didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !exploreSavedInBuild()) {
+            parts.add("Hide Saved on the Search tab: not in this build (the Search tab's top bar didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !likesShortcutInBuild()) {
+            parts.add("Likes in the profile menu: not in this build (the launch Bloks links use didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !likedFeedInBuild()) {
+            parts.add("Likes feed in the profile menu: not in this build (Instagram's liked feed didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !savedTileUnsaveInBuild()) {
+            parts.add("Unsave button in Saved: not in this build (the save call or Saved's tile binds didn't match)");
+        }
+        if (family == FOLLOWING_FEED && !favoritesFeedInBuild()) {
+            parts.add("Favorites from the tab bar: not in this build (Home's feed switch or the tab bar didn't match)");
+        }
+        if (family == SWIPE_TO_CREATE && !homeLeftSwipeInBuild()) {
+            parts.add("Swipe left for Messages: not in this build (the screens' touch dispatch didn't match)");
+        }
+        if (family == COMMENT_PHOTO && !commentGifReplyInBuild()) {
+            parts.add("Reply with a comment's GIF: not in this build (the comment screen's Reply or GIF send didn't match)");
+        }
+        if (family == COMMENT_PHOTO && !commentGifNameInBuild()) {
+            parts.add("Show a comment GIF's name: not in this build (the GIF's title or Copy username's row didn't match)");
+        }
+        if (family == COMMENT_PHOTO && !commentGifPickInBuild()) {
+            parts.add("Send saved GIFs as GIFs: not in this build (the GIF send or the comment box's gallery pick didn't match)");
+        }
+        if (family == COMMENT_PHOTO && !commentGifFavoritesInBuild()) {
+            parts.add("Favorite comment GIFs: not in this build (the comment screen's Reply or GIF send, or Copy username's row, didn't match)");
+        } else if (family == COMMENT_PHOTO && !commentGifInstagramInBuild()) {
+            parts.add("Where favorite GIFs go: HushGram's list only in this build (Instagram's GIF favorite save or the GIF's id, username or sizes didn't match)");
+        }
+        if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
+            parts.add("Hide links: not in this build (the profile header's links row didn't match)");
+        }
+        if (family == FULL_SCREEN_BARS && !reelsLightBarsInBuild()) {
+            parts.add("Light bars on Reels: not in this build (Instagram's dark look for the window didn't match)");
+        }
+        if (family == PROFILE_REEL_SORT && !loadedOrderInBuild()) {
+            parts.add("Order of loaded posts on profiles: not in this build (a profile grid's list didn't match)");
+        }
+        if (family == PROFILE_REEL_SORT && !loadedSearchInBuild()) {
+            parts.add("Search loaded posts: not in this build (a profile's load more or the profile menu didn't match)");
+        }
+        if (family == PROFILE_REEL_SORT && !savedSearchInBuild()) {
+            parts.add("Search in Saved: not in this build (Saved's grid, its loads or its options didn't match)");
+        }
+        if (family == VIEW_ONCE_MARK && !viewOnceZoomInBuild()) {
+            parts.add("Zoom view once photos: not in this build (the activity's touch dispatch didn't match)");
+        }
+        if (family == REEL_ZOOM && !reelZoomStaysInBuild()) {
+            parts.add("Keep the zoom: not in this build (the zoom's touch handler didn't match)");
+        }
+        if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
+            parts.add("Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");
+        }
+        if (family == STORY_TIME && !storyTimeAboveNameInBuild()) {
+            parts.add("Time above the name: not in this build (the story header's name and time didn't match)");
+        }
+        if (family == SHARED_POST_LOOK && !sharedPostAvatarInBuild()) {
+            parts.add("Hide the picture on shared posts: not in this build (the sticker's picture didn't match)");
+        }
+        if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
+            parts.add("Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");
+        }
+        if (family == STORIES_TRAY && !trayMutedInBuild()) {
+            parts.add("Hide stories you've muted: not in this build (the tray's muted flag didn't match)");
+        }
+        if (family == STORIES_TRAY && !trayPagesInBuild()) {
+            parts.add("Hide stories from business and creator accounts: not in this build (a story owner's account type didn't match)");
+        }
+        if (family == FRIENDSHIP_STATUS && !followingListMarkInBuild()) {
+            parts.add("Mark who doesn't follow you back: not in this build (Instagram's follow list didn't match)");
+        } else if (family == FRIENDSHIP_STATUS && !unfollowersInBuild()) {
+            parts.add("Recent unfollowers: not in this build (Instagram's follow list pager didn't match)");
+        }
+        return parts;
     }
 
     /** Coverage metadata that read back whole: how many targets the patch found, and which it didn't. */
@@ -1272,8 +1666,17 @@ public enum PatchFamily {
         anyOn |= this == NOTIFICATION_GROUPS && !Settings.MUTED_NOTIFICATION_CHANNELS.savedValue().trim().isEmpty();
         // Notification kinds picked to hide act with every switch of the family off (#756).
         anyOn |= this == PROFILE_SUGGESTIONS && !Settings.HIDDEN_NOTIFICATION_KINDS.savedValue().trim().isEmpty();
+        // A picked tab bar acts with Docked tab bar off (#1134).
+        anyOn |= this == TAB_BAR_LAYOUT
+                && Settings.TAB_BAR_LAYOUT.savedValue() != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM;
         // A chosen emoji pack or file draws with Google's style switch off (#946).
         anyOn |= this == EMOJI_STYLE && Settings.EMOJI_FONT.savedValue() != EmojiChoice.PHONE;
+        return switchesPart(line, switches, paused, anyOn, throughOthers, choiceText(), staysWhilePaused);
+    }
+
+    /** The rest of a report line after the patch's name: how its switches stand, then any choice. */
+    private static String switchesPart(StringBuilder line, List<BooleanSetting> switches, boolean paused, boolean anyOn,
+                                       boolean throughOthers, String chosen, @Nullable String staysWhilePaused) {
         line.append(paused ? "disabled while paused (saved " : !anyOn ? "disabled by its switch ("
                 : throughOthers ? "on through its other switches (" : "on (");
         for (int i = 0; i < switches.size(); i++) {
@@ -1281,7 +1684,6 @@ public enum PatchFamily {
             BooleanSetting setting = switches.get(i);
             line.append(setting.key).append(setting.savedValue() ? "=on" : "=off");
         }
-        String chosen = choiceText();
         if (!chosen.isEmpty()) line.append(", ").append(chosen);
         line.append(')');
         if (staysWhilePaused != null) line.append("; stays in while paused: ").append(staysWhilePaused);
@@ -1324,6 +1726,10 @@ public enum PatchFamily {
                 return Collections.singletonList(Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
             case MENU_ITEMS:
                 return Arrays.asList(Settings.HIDDEN_MENU_ITEMS, Settings.MENU_ORDER);
+            case COMMENT_COPY:
+                return Collections.singletonList(Settings.HIDDEN_COMMENT_MENU_ITEMS);
+            case ASK_BEFORE_LIKE:
+                return Collections.singletonList(Settings.HIDDEN_PEEK_ITEMS);
             case NOTIFICATION_GROUPS:
                 return Collections.singletonList(Settings.MUTED_NOTIFICATION_CHANNELS);
             case PROFILE_SUGGESTIONS:
@@ -1355,8 +1761,9 @@ public enum PatchFamily {
     }
 
     /**
-     * Registers the [PATCHES], [SCREEN], [HOME TOP] and [TAB BAR] report sections, and tells Hook status which
-     * families no pause reaches, so a paused export marks only the ones a switch runs. Registering twice keeps one.
+     * Registers the [PATCHES], [SCREEN], [HOME TOP], [TAB BAR], [BACKGROUND WORK] and [FAILED SAVES] report sections,
+     * and tells Hook status which families no pause reaches, so a paused export marks only the ones a switch runs.
+     * Registering twice keeps one.
      */
     public static void registerDiagnostics() {
         LogBufferManager.registerReportSection(REPORT);
@@ -1364,12 +1771,52 @@ public enum PatchFamily {
         LogBufferManager.registerReportSection(HomeTopReport.SECTION);
         LogBufferManager.registerReportSection(GlassTabBar.TAB_BAR_SECTION);
         LogBufferManager.registerReportSection(BackgroundWork.SECTION);
+        LogBufferManager.registerReportSection(FailedSaves.SECTION);
         for (PatchFamily family : values()) {
             if (family.switches.isEmpty() && family.staysWhilePaused != null) HookStatus.runsWhilePaused(family.patchName);
         }
     }
 
-    /** The [PATCHES] section of the diagnostic report. */
+    /**
+     * The first line of [PATCHES]: the key of each switch with the red ! that acts, in {@link MetaSees}'
+     * order, or none (#1208, #1252). Keys only, no values, so a report sent after an account check
+     * says what Meta could see in one place. A switch acts when it's on, everything above it is on and
+     * its patch is in [inBuild]. A choice acts once it's off its first value, the one that sends
+     * nothing (#1136), as Turn all of these off reads it.
+     */
+    static String metaSeesLine(Set<PatchFamily> inBuild, boolean paused) {
+        List<String> on = new ArrayList<>();
+        for (Setting<?> setting : MetaSees.SETTINGS) {
+            boolean set = setting instanceof BooleanSetting ? ((BooleanSetting) setting).savedValue()
+                    : !setting.defaultValue.equals(setting.savedValue());
+            PatchFamily family = owning(setting);
+            if (set && reachable(setting) && (family == null || inBuild.contains(family))) on.add(setting.key);
+        }
+        for (RegisteredFamily family : RegisteredFamily.all()) {
+            for (Setting<?> setting : family.metaSees()) {
+                boolean set = setting instanceof BooleanSetting ? ((BooleanSetting) setting).savedValue()
+                        : !setting.defaultValue.equals(setting.savedValue());
+                if (set && reachable(setting) && family.inBuild()) on.add(setting.key);
+            }
+        }
+        String line = "red ! switches on: " + (on.isEmpty() ? "none" : String.join(", ", on));
+        return paused && !on.isEmpty() ? line + " (disabled while paused)" : line;
+    }
+
+    /** The family whose switches hold [setting] or the nearest setting above it, or null when none does. */
+    @Nullable
+    private static PatchFamily owning(Setting<?> setting) {
+        for (PatchFamily family : values()) {
+            if (family.switches.contains(setting)) return family;
+        }
+        for (Setting<?> parent : setting.getParentSettings()) {
+            PatchFamily found = owning(parent);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** The [PATCHES] section of the diagnostic report, the switches Meta can see first. */
     static final LogBufferManager.ReportSection REPORT = new LogBufferManager.ReportSection() {
         @Override
         public String title() {
@@ -1378,7 +1825,12 @@ public enum PatchFamily {
 
         @Override
         public List<String> lines() {
-            return reportLines(inThisBuild(), HushgramPause.isPaused());
+            Set<PatchFamily> inBuild = inThisBuild();
+            boolean paused = HushgramPause.isPaused();
+            List<String> lines = new ArrayList<>();
+            lines.add(metaSeesLine(inBuild, paused));
+            lines.addAll(reportLines(inBuild, paused));
+            return lines;
         }
     };
 }

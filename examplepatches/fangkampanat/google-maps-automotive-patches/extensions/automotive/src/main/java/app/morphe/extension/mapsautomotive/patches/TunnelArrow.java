@@ -15,8 +15,8 @@ import app.morphe.extension.shared.Utils;
  * <p>
  * Maps greys the arrow, shows "Searching for GPS..." after 10 s and says "GPS signal lost" after 1 min without a
  * good fix. It decides all three from one location state (a good fix within 1 min, none for 10 s, a third flag), which
- * its location pipeline works out in one check at every location input and every lackOfGps timer tick (oec.l() in
- * 26.10.120003.E, which starts with {@link #tick}) and posts when it changes. Its own dead reckoning never counts as
+ * its location pipeline works out in one check at every location input and every lackOfGps timer tick (ntd.l() in
+ * 26.11.300005.E, which starts with {@link #tick}) and posts when it changes. Its own dead reckoning never counts as
  * good once its accuracy passes 50 m. While WheelSpeed (patch "BYD motion sensors") runs and posted a car speed to Maps
  * within {@link #FRESH_MS}, the state of a tick passes as "good fix", until {@link #CAP_MS} after the last tick that
  * had a good fix (one under 10 s old, so the arrow stays normal for about CAP_MS after Maps would have greyed it): a

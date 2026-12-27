@@ -30,7 +30,8 @@ final class CommentsCategory {
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         if (build.contains(PatchFamily.COMMENT_COPY) || build.contains(PatchFamily.COMMENT_PHOTO)
                 || build.contains(PatchFamily.HIDE_COMMENTS) || build.contains(PatchFamily.COMMENT_EMOJI_ROW)
-                || build.contains(PatchFamily.COMMENT_KEYBOARD) || build.contains(PatchFamily.COMMENT_GIFS)
+                || build.contains(PatchFamily.COMMENT_KEYBOARD) || build.contains(PatchFamily.COMMENT_LINE_BREAKS)
+                || build.contains(PatchFamily.COMMENT_GIFS)
                 || build.contains(PatchFamily.COMMENT_SEARCH) || build.contains(PatchFamily.COMMENT_PHOTO_BACK)
                 || build.contains(PatchFamily.COMMENT_TAP_REPLY) || build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)
                 || build.contains(PatchFamily.COMMENT_PHOTO_ZOOM) || build.contains(PatchFamily.COMMENT_TRANSLATE)) {
@@ -48,10 +49,17 @@ final class CommentsCategory {
                             L10n.t("Adds Copy username to a selected comment's menu, for the account that wrote it.")));
                     comments.addPreference(toggle(context, Settings.COMMENT_MENU_PROFILE, L10n.t("View the commenter's profile"),
                             L10n.t("Adds View profile to a selected comment's menu, for the account that wrote it.")));
+                    if (PatchFamily.commentSendInBuild()) {
+                        comments.addPreference(toggle(context, Settings.COMMENT_MENU_SEND, L10n.t("Send a comment in a chat"),
+                                L10n.t("Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.")));
+                    }
                     if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
                         comments.addPreference(toggle(context, Settings.COMMENT_MENU_TRANSLATE, L10n.t("Translate from a comment's menu"),
                                 L10n.t("Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.")));
                     }
+                    comments.addPreference(toggle(context, Settings.SAVE_COMMENTS, L10n.t("Save comments"),
+                            L10n.t("Adds Save comment to a selected comment's menu. It keeps the text, who wrote it, a link to the post and when it went up, on your phone only.")));
+                    comments.addPreference(HushgramPreferenceFragment.savedCommentsRow(context));
                 }
             }
             if (build.contains(PatchFamily.COMMENT_PHOTO)) {
@@ -72,7 +80,13 @@ final class CommentsCategory {
                 if (PatchFamily.commentGifFavoritesInBuild()) {
                     comments.addPreference(toggle(context, Settings.FAVORITE_COMMENT_GIFS, L10n.t("Favorite comment GIFs"),
                             L10n.t("A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.")));
+                    if (PatchFamily.commentGifInstagramInBuild()) {
+                        comments.addPreference(HushgramPreferenceFragment.favoriteGifPlaceRow(context));
+                    }
                 }
+            }
+            if (build.contains(PatchFamily.COMMENT_COPY) || build.contains(PatchFamily.COMMENT_PHOTO)) {
+                comments.addPreference(page.commentMenuItemsRow(context));
             }
             if (build.contains(PatchFamily.HIDE_COMMENTS)) {
                 comments.addPreference(toggle(context, Settings.HIDE_COMMENTS, L10n.t("Hide comments"),
@@ -84,6 +98,11 @@ final class CommentsCategory {
                 if (PatchFamily.commentLikesInBuild()) {
                     comments.addPreference(toggle(context, Settings.HIDE_COMMENT_LIKES, L10n.t("Hide likes on comments"),
                             L10n.t("Takes the heart and the like count off each comment in a post's or reel's comments.")));
+                }
+                if (PatchFamily.commentReplyInBuild() || PatchFamily.commentLikesInBuild()) {
+                    comments.addPreference(toggle(context, Settings.COMMENT_KEEP_COUNTS, L10n.t("Keep the counts on comments"),
+                            L10n.t("While Hide Reply on comments or Hide likes on comments is on, each comment keeps its "
+                                    + "heart, like count and reply count, and tapping them does nothing.")));
                 }
                 if (PatchFamily.commentAiLabelInBuild()) {
                     comments.addPreference(toggle(context, Settings.HIDE_COMMENT_AI_LABELS, L10n.t("Hide AI labels on comments"),
@@ -115,6 +134,10 @@ final class CommentsCategory {
             if (build.contains(PatchFamily.COMMENT_KEYBOARD)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_KEYBOARD_DOWN, L10n.t("Open comments without the keyboard"),
                         L10n.t("Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.")));
+            }
+            if (build.contains(PatchFamily.COMMENT_LINE_BREAKS)) {
+                comments.addPreference(toggle(context, Settings.COMMENT_LINE_BREAKS, L10n.t("Line breaks in comments"),
+                        L10n.t("The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.")));
             }
             if (build.contains(PatchFamily.COMMENT_PHOTO_BACK)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_PHOTO_BACK, L10n.t("Back closes the comment photo"),
@@ -149,6 +172,14 @@ final class CommentsCategory {
                         L10n.t("Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it. Replies you haven't opened aren't searched.")));
                 comments.addPreference(toggle(context, Settings.COMMENT_KEEP_PLACE, L10n.t("Keep your place in comments"),
                         L10n.t("Opening the same post's or reel's comments again takes you back to where you left off in them.")));
+                if (PatchFamily.commentSortInBuild()) {
+                    comments.addPreference(toggle(context, Settings.COMMENT_SORT_LIKES, L10n.t("Sort comments by likes"),
+                            L10n.t("The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.")));
+                }
+                if (PatchFamily.commentOddsInBuild()) {
+                    comments.addPreference(toggle(context, Settings.COMMENT_GIVEAWAY_ODDS, L10n.t("Giveaway odds"),
+                            L10n.t("A line over a post's comments says how many of the comments loaded are yours, as a share, and how many the post has. Replies don't count as entries. Scroll to load more.")));
+                }
             }
         }
     }

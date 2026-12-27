@@ -8,7 +8,7 @@ import type { AbortSignalLike } from '@azure/abort-controller';
 import { plainLine, withoutHtml } from '../../../lib/story-wiki.ts';
 import type { StoryWiki } from '../../../lib/story-wiki.ts';
 import { timedOut, timeoutSignal } from '../../../lib/timeout.ts';
-import { errorMessage, sleep } from '../../../lib/util.ts';
+import { errorMessage, isRecord, sleep } from '../../../lib/util.ts';
 import { mergeImportedEntries, normalizeLoreEntry } from '../core/lore.ts';
 import { read } from '../core/read.ts';
 import { entryDraft } from '../core/read-entry.ts';
@@ -23,7 +23,6 @@ import type { Store } from '../store/store.ts';
 import type { EntryDraft, NewLoreEntry } from '../types.ts';
 import * as prompts from '../upstream/prompts.ts';
 import { fill } from '../util.ts';
-import { isRecord } from '../../../lib/util.ts';
 import type { ChatState } from './chat-state.ts';
 
 /** Characters of source text one model call reads, and the most entries it may return: the userscript's importChunkSize and importMaxEntries. */
@@ -51,20 +50,16 @@ export interface ConverterDeps {
   keepRunning?: (title: string) => BackgroundHold;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
-  /** The first wait before a piece is asked again, doubling with each try up to 16 times. Default 1 second. */
-  backoffMs?: number;
 }
 
 /** What vectors the new pack got: how many, or why none were made. */
 export type EmbedResult = { count: number } | { skipped: string } | { failed: string };
 
 export interface ConvertReport {
-  packName: string;
   /** Entries stored. */
   added: number;
   chunks: number;
-  /** Pieces that gave entries, and pieces that gave none. */
-  ok: number;
+  /** Pieces that gave none. */
   empty: number;
   /** Null when nothing was stored, so nothing was embedded. */
   embed: EmbedResult | null;
@@ -184,7 +179,6 @@ export function createConverter(deps: ConverterDeps): Converter {
   const { store, state, generate, resolve, embeddings } = deps;
   const now = deps.now || Date.now;
   const wait = deps.wait || sleep;
-  const backoffMs = deps.backoffMs ?? 1000;
   let current: { abort(): void } | null = null;
   let conversion: Conversion | null = null;
   const listeners = new Set<() => void>();
@@ -246,7 +240,7 @@ export function createConverter(deps: ConverterDeps): Converter {
     }
     try {
       onProgress('생성한 로어를 검색 준비 중');
-      const opts = buildEmbeddingOpts(config, resolve, {}, { feature: 'importEmbed', chatKey });
+      const opts = buildEmbeddingOpts(config, resolve, { feature: 'importEmbed', chatKey });
       return {
         count: await embeddings.embedPack(packName, opts, (done, total) =>
           onProgress(`생성한 로어를 검색 준비 중: ${done}/${total}`),
@@ -295,7 +289,6 @@ export function createConverter(deps: ConverterDeps): Converter {
       { feature, chatKey },
     );
     const found: Array<EntryDraft> = [];
-    let ok = 0;
     let empty = 0;
     const failures: Array<string> = [];
 
@@ -319,23 +312,18 @@ export function createConverter(deps: ConverterDeps): Converter {
           }
         }
         if (!answered && attempt < MAX_ATTEMPTS) {
-          await wait(
-            Math.min(12 * backoffMs, backoffMs * 2 ** Math.min(4, attempt - 1)) +
-              Math.random() * backoffMs * 0.5,
-          );
+          await wait(Math.min(12_000, 1000 * 2 ** (attempt - 1)) + Math.random() * 500);
         }
       }
       if (!answered) {
         failures.push(error);
       } else if (answered.length) {
         found.push(...answered);
-        ok++;
       } else {
         empty++;
       }
     }
 
-    stopIfCutOff();
     if (failures.length) {
       throw new Error(
         `지식 변환 실패: 일부 구간 처리 실패로 저장을 취소함 (${failures.length}/${chunks.length}, ${failures[0] || '알 수 없음'})`,
@@ -367,10 +355,8 @@ export function createConverter(deps: ConverterDeps): Converter {
       updatePackCount(db, packName);
     }
     const report: ConvertReport = {
-      packName,
       added: merged.length,
       chunks: chunks.length,
-      ok,
       empty,
       embed: null,
     };

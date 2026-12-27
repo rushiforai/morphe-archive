@@ -1,6 +1,7 @@
 package app.morphe.patches.chmate
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -11,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /** Read the native palette instead of the extension Activity's fixed Android theme. */
 internal fun BytecodePatchContext.patchNativeUiTheme(version: String) {
@@ -100,4 +102,67 @@ internal fun BytecodePatchContext.patchDeviceThemeSelection(version: String) {
         }
     }
     check(found >= 2) { "$version native theme selection read sites changed" }
+}
+
+/** Skip Compose screen transitions that made HOME search feel laggy on 242. */
+internal fun BytecodePatchContext.patchComposeMotionDurationScale(version: String) {
+    if (version in setOf("0.8.10.191 dev", "0.8.10.226 dev", "0.8.10.242 dev")) {
+        val old = version == "0.8.10.191 dev"
+        val modern = version == "0.8.10.242 dev"
+        val screens = listOf(
+            if (old) "Lo/r8lambdaTb_p0z6z2AqSZIga1YhmAVmiTPk;" else if (modern) "Ljp/syoboi/a2chMate/ui/home/HomeFragment;" else "Ljp/syoboi/a2chMate/fragment/HomeFragment;",
+            if (old) "Lo/pa;" else "Ljp/syoboi/a2chMate/ui/reslist/ResListFragment;",
+            if (old) "Ljp/syoboi/a2chMate/fragment/SearchFragment;" else if (modern) "Lo/GNk49;" else "Lo/setUtf8okio;"
+        )
+        screens.forEach { type ->
+            val screen = mutableClassDefBy(type)
+            val signature = listOf("I", "Z", "I")
+            check(screen.methods.none { it.name == "onCreateAnimation" && it.parameterTypes == signature }) {
+                "$version native animation override changed: $type"
+            }
+            val parameters = signature.map { ImmutableMethodParameter(it, emptySet(), null) }
+            val override = MutableMethod(ImmutableMethod(type, "onCreateAnimation", parameters,
+                "Landroid/view/animation/Animation;", 1, emptySet(), emptySet(),
+                ImmutableMethodImplementation(5, emptyList(), emptyList(), emptyList())))
+            override.addInstructionsWithLabels(0, """
+                invoke-static {}, Lapp/morphe/extension/chmate/FastUiAnimations;->animation()Landroid/view/animation/Animation;
+                move-result-object v0
+                if-eqz v0, :native_animation
+                return-object v0
+                :native_animation
+                invoke-super/range {p0 .. p3}, ${screen.superclass}->onCreateAnimation(IZI)Landroid/view/animation/Animation;
+                move-result-object v0
+                return-object v0
+            """.trimIndent())
+            screen.methods.add(override)
+        }
+        if (!modern) return
+    }
+    if (version != "0.8.10.242 dev") return
+    // Leave InfiniteTransition's clock intact so indeterminate indicators keep spinning.
+    val scaleRead = "Lo/setMargin;->c(Lo/zzcaa;)F"
+    val finiteReaders = mapOf(
+        "Lo/setMargin;" to 3,
+        "Lo/setInteractionEnabled;" to 2,
+        "Lo/setOnConstraintsChanged\$IconCompatParcelizer;" to 1
+    )
+    for ((owner, expected) in finiteReaders) {
+        var patched = 0
+        for (method in mutableClassDefBy(owner).methods) {
+            val code = method.implementation?.instructions?.toList().orEmpty()
+            for (index in code.indices.reversed()) {
+                val ref = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+                if (ref?.toString() != scaleRead) continue
+                val result = code[index + 1]
+                check(result.opcode == Opcode.MOVE_RESULT)
+                val register = (result as OneRegisterInstruction).registerA
+                method.addInstructions(index + 2, """
+                    invoke-static/range {v$register .. v$register}, Lapp/morphe/extension/chmate/FastUiAnimations;->finiteScale(F)F
+                    move-result v$register
+                """.trimIndent())
+                patched++
+            }
+        }
+        check(patched == expected) { "$version finite animation scale sites changed: $owner" }
+    }
 }

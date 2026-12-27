@@ -5,17 +5,24 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
+import android.os.SystemClock;
 
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * 4-point Catmull-Rom cubic Hermite resampler with continuous phase across buffers,
- * plus hardware audio-path sample-rate capability probing.
+ * 4-point Catmull-Rom cubic Hermite resampler with anti-aliasing LPF on decimation,
+ * clean start-of-stream phase alignment, and cached hardware sample-rate probing.
  */
 public final class CubicResampler {
 
     public static final int[] CANDIDATE_RATES = {44100, 48000, 88200, 96000, 192000};
+    private static final long HW_CACHE_TTL_MS = 1500L;
+
+    private static volatile Set<Integer> cachedHwRates = Collections.emptySet();
+    private static volatile boolean hasCachedHwRates;
+    private static volatile long cachedHwRatesAtMs;
 
     private int inRate = 44100;
     private int outRate = 44100;
@@ -23,7 +30,11 @@ public final class CubicResampler {
 
     private double step = 1.0;
     private double phase = 0.0;
-    private final double[][] history = new double[8][4]; // up to 8 channels, 4 tap history
+    private boolean primed;
+    private boolean downsampling;
+    private final BiquadFilter aaLp1 = new BiquadFilter();
+    private final BiquadFilter aaLp2 = new BiquadFilter();
+    private final double[][] history = new double[8][4];
     private double[] padded = new double[0];
 
     public void configure(int inRate, int outRate, int channels) {
@@ -31,11 +42,22 @@ public final class CubicResampler {
         this.outRate = Math.max(8000, outRate);
         this.channels = Math.max(1, Math.min(8, channels));
         this.step = (double) this.inRate / this.outRate;
+        this.downsampling = this.outRate < this.inRate;
+        if (this.downsampling) {
+            double cutoff = Math.min(this.outRate * 0.43, this.inRate * 0.44);
+            aaLp1.setChannels(this.channels);
+            aaLp2.setChannels(this.channels);
+            aaLp1.lowPass(cutoff, 0.7071, this.inRate);
+            aaLp2.lowPass(cutoff, 0.7071, this.inRate);
+        }
         reset();
     }
 
     public void reset() {
         phase = 0.0;
+        primed = false;
+        aaLp1.clear();
+        aaLp2.clear();
         for (double[] ch : history) {
             ch[0] = ch[1] = ch[2] = ch[3] = 0.0;
         }
@@ -46,9 +68,6 @@ public final class CubicResampler {
         return (int) Math.ceil(inFrames / step) + 8;
     }
 
-    /**
-     * Resamples {@code inFrames} from {@code in} into {@code out}. Returns actual output frames produced.
-     */
     public int process(double[] in, int inFrames, double[] out) {
         if (inFrames <= 0) return 0;
         if (inRate == outRate) {
@@ -62,7 +81,6 @@ public final class CubicResampler {
             padded = new double[needed];
         }
 
-        // Prepend 4-sample history for seamless buffer boundaries
         for (int h = 0; h < 4; h++) {
             int base = h * channels;
             for (int c = 0; c < channels; c++) {
@@ -71,7 +89,15 @@ public final class CubicResampler {
         }
         System.arraycopy(in, 0, padded, 4 * channels, inFrames * channels);
 
-        // Save tail for next buffer
+        if (downsampling) {
+            for (int f = 0; f < inFrames; f++) {
+                int base = (4 + f) * channels;
+                for (int c = 0; c < channels; c++) {
+                    padded[base + c] = aaLp2.process(c, aaLp1.process(c, padded[base + c]));
+                }
+            }
+        }
+
         int tailStart = (totalIn - 4) * channels;
         for (int h = 0; h < 4; h++) {
             int base = tailStart + h * channels;
@@ -80,11 +106,16 @@ public final class CubicResampler {
             }
         }
 
-        // Interpolate frames with phase in [1 .. totalIn - 3]
+        if (!primed) {
+            primed = true;
+            // Start directly on in[0] (padded[4]) instead of emitting zero-padded lead-in samples
+            phase = 3.0;
+        }
+
         int outFrames = 0;
         double limit = inFrames + 1.0;
         while (phase < limit) {
-            double idx = phase + 1.0; // offset by 1 inside [0..totalIn-1]
+            double idx = phase + 1.0;
             int i1 = (int) Math.floor(idx);
             double t = idx - i1;
             int i0 = Math.max(0, i1 - 1);
@@ -103,7 +134,6 @@ public final class CubicResampler {
                 double y2 = padded[b2 + c];
                 double y3 = padded[b3 + c];
 
-                // Catmull-Rom spline
                 double a0 = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3;
                 double a1 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
                 double a2 = -0.5 * y0 + 0.5 * y2;
@@ -117,9 +147,6 @@ public final class CubicResampler {
         return outFrames;
     }
 
-    /**
-     * Checks whether the current audio path supports {@code sampleRate}.
-     */
     public static boolean isRateSupported(Context ctx, int sampleRate, int channels, int encoding) {
         if (sampleRate <= 0) return true;
         int chMask = channels == 1 ? AudioFormat.CHANNEL_OUT_MONO : AudioFormat.CHANNEL_OUT_STEREO;
@@ -131,11 +158,10 @@ public final class CubicResampler {
             return false;
         }
 
-        if (ctx != null) {
+        if (ctx != null && sampleRate > 48000) {
             Set<Integer> hwRates = queryActiveDeviceRates(ctx);
             if (!hwRates.isEmpty() && !hwRates.contains(sampleRate)) {
-                // High rates (>48kHz) should only be advertised if the active DAC/output reports them
-                if (sampleRate > 48000) return false;
+                return false;
             }
         }
         return true;
@@ -160,23 +186,32 @@ public final class CubicResampler {
     }
 
     public static Set<Integer> queryActiveDeviceRates(Context ctx) {
+        if (ctx == null) return Collections.emptySet();
+        long now = SystemClock.uptimeMillis();
+        if (hasCachedHwRates && (now - cachedHwRatesAtMs) < HW_CACHE_TTL_MS) {
+            return cachedHwRates;
+        }
         Set<Integer> out = new LinkedHashSet<>();
-        if (ctx == null) return out;
         try {
             AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return out;
-            AudioDeviceInfo best = pickActiveOutput(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
-            if (best != null) {
-                int[] rates = best.getSampleRates();
-                if (rates != null) {
-                    for (int r : rates) {
-                        if (r > 0) out.add(r);
+            if (am != null) {
+                AudioDeviceInfo best = pickActiveOutput(am.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
+                if (best != null) {
+                    int[] rates = best.getSampleRates();
+                    if (rates != null) {
+                        for (int r : rates) {
+                            if (r > 0) out.add(r);
+                        }
                     }
                 }
             }
         } catch (Throwable ignored) {
         }
-        return out;
+        Set<Integer> frozen = Collections.unmodifiableSet(out);
+        cachedHwRates = frozen;
+        cachedHwRatesAtMs = now;
+        hasCachedHwRates = true;
+        return frozen;
     }
 
     private static AudioDeviceInfo pickActiveOutput(AudioDeviceInfo[] devs) {

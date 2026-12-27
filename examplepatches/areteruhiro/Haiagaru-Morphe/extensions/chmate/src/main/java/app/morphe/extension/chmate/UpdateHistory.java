@@ -52,6 +52,9 @@ final class UpdateHistory {
         content.addView(status);
         CheckBox development = new CheckBox(context);
         development.setText("開発版（dev）の履歴も表示する");
+        // A dev build should open on its own release notes; otherwise the
+        // newest entry is hidden until the user discovers this checkbox.
+        development.setChecked(BuildConfig.HAIAGARU_VERSION.contains("-dev."));
         content.addView(development);
         LinearLayout history = new LinearLayout(context);
         history.setOrientation(LinearLayout.VERTICAL);
@@ -152,7 +155,7 @@ final class UpdateHistory {
         for(ReleaseHistoryText.Release release:visible) {
             Button heading=new Button(context);
             heading.setAllCaps(false);
-            String title=release.version+"  ·  "+release.date+(release.development?"  開発版":"  安定版");
+            String title=release.version+(release.date.isEmpty()?"":"  ·  "+release.date)+(release.development?"  開発版":"  安定版");
             TextView details=new TextView(context);
             details.setText(formatHistory(context,ReleaseHistoryText.displayNotes(release)));
             details.setTextSize(14);details.setTextIsSelectable(true);
@@ -312,7 +315,7 @@ final class UpdateHistory {
             case FUTABA: addSite(content, activity, "futaba"); break;
             case ANIMAN: addSite(content, activity, "animanch"); break;
             case REPORTER_SEARCH:
-                toggle(content, activity, FeatureSwitches.prefs(activity), ReporterSearchUi.ACTION,
+                toggle(content, activity, FeatureSwitches.prefs(activity), ReporterSearchUi.SETTING,
                         ReporterSearchUi.ENABLED, true, null); break;
             case REPORTER_MENU:
                 toggle(content, activity, FeatureSwitches.prefs(activity), "エッヂ・オルグ板の記者IDをレスメニューに表示",

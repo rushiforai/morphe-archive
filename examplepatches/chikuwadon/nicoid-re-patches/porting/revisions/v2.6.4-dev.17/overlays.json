@@ -1,0 +1,47 @@
+[
+  {
+    "payload": "nicoid/cast-sdk.zip!sdk-1.dex",
+    "type": "Lapp/nicoid/castmigration/NicoidCastSession;",
+    "kind": "replace",
+    "path": "deltas/app/nicoid/castmigration/NicoidCastSession.json",
+    "sha256": "2101ae25309ee025a9ddc3f6da92da51cdb3376f30acc8700fe8f63edc63b0d8",
+    "definition_sha256": "f0e33f519107a33d35f006e475c8b15ab5a1ee2830402b611f21bfa20c6f996b",
+    "parent_sha256": "072cdfdba88b023a69bc964da176ee19e2d3b45fad2256b75478b63e5d8892cd"
+  },
+  {
+    "type": "Le/e/a/PageCache;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "deltas/e/e/a/PageCache.json",
+    "sha256": "bbae6e29f1a13a50e29d8adae4c9d91cba808979a425bda870f96a8507dcb1d8",
+    "definition_sha256": "85cd4026162fac89f9690a0d860ff640dda83f7dd89a758f133b12adbfb0eb62",
+    "parent_sha256": "da8345ba70a99ce6b4934d9669cc54d935f021bc58ad87bf5ae8748ba148890e"
+  },
+  {
+    "type": "Le/e/a/PredictiveBack264;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "deltas/e/e/a/PredictiveBack264.json",
+    "sha256": "c5afb23e0f953d6ebbc810f8902153e55e4c881bdbd42f8151be8995654c228e",
+    "definition_sha256": "7f624bcd26ad89e84a771dcb1015c58637d0260eecd768255c24e15b41d5d854",
+    "parent_sha256": "4c3b37a29f212990eaa0ca38dff5a2b6ec9c44de0c34b828e14f51bae267d1af"
+  },
+  {
+    "type": "Le/e/a/SessionCookies194;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "deltas/e/e/a/SessionCookies194.json",
+    "sha256": "b126fcf7c9ba73625bef50c1364c48832eb94e81a0ae85adc28c3c0fbd017904",
+    "definition_sha256": "0646cd8bea526d170587fa5a39a09d5a572d93616613625d70a0138cd143ebef",
+    "parent_sha256": "27cce4a6634f1e3d9df14568a3aebd6937ab39ba8d81b389f03b40d1f406ac45"
+  },
+  {
+    "type": "Le/e/a/VideoTabInlineController248;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "deltas/e/e/a/VideoTabInlineController248.json",
+    "sha256": "d493708c1f6bd4870f3f6d86c8d96f16015021146f13bc7a357f9580bc9293a6",
+    "definition_sha256": "2c0c0c3414adfea81f061c92e87438d01e834cbb7adec85704568ffdee20267f",
+    "parent_sha256": "cde14b1b0fac76b0e07ca42f8477b87bd847de95b9036e445aaf21e49bdebe78"
+  }
+]

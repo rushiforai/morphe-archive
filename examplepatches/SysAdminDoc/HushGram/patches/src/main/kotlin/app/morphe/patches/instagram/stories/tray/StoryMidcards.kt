@@ -4,10 +4,10 @@
  */
 package app.morphe.patches.instagram.stories.tray
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -105,7 +105,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * One of the adders or those methods has to ask [SUGGESTED_USERS_REPOSITORY]. Fails before anything
  * changes when any of it isn't so, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryMidcards(): StoryMidcards {
+internal fun findStoryMidcards(): StoryMidcards {
     val mappers = classesLoadingString(SUGGESTED_USERS_MIDCARD).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMap { classDef ->
         classDef.methods.filter {
             it.isStatic() && it.parameters() == listOf(INTEGER) && it.returnType == STRING && loadsString(it, SUGGESTED_USERS_MIDCARD)
@@ -172,7 +172,7 @@ private class Around(val at: Int, val restored: Map<Int, Int>)
  * a build, does fine. A midcard built inline ([StoryMidcards.inline]) asks the same right after its
  * build, and a yes goes where Instagram goes on without that card ([aroundInlineMidcard]).
  */
-internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
+internal fun hideStoryMidcards(midcards: StoryMidcards) {
     // Where each check goes, the register holding the type there, and the instruction Instagram goes
     // on with, for every adder before any is written.
     val plans = midcards.adders.map { site ->
@@ -216,7 +216,7 @@ internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
         // Placed from the end so the indexes before each one still hold.
         checks.sortedByDescending { it.first }.forEach { (at, type, instagram) ->
             val free = method.freeLocalsAt(PATCH, at, 1, highest = 255).single()
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 at,
                 """
                     invoke-static/range { v$type .. v$type }, ${midcards.mapper}
@@ -233,7 +233,7 @@ internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
     }
     inlinePlans.forEach { (method, checks) ->
         checks.sortedByDescending { it.at }.forEach { check ->
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 check.at,
                 """
                     invoke-static/range { v${check.type} .. v${check.type} }, ${midcards.mapper}

@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.misc.sharelinks
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -53,7 +54,7 @@ class PermalinkParserTest {
     fun aParserLoadingBothNamesItselfCleansTheLink() {
         val context = PatchContexts.of(listOf(parser()))
 
-        assertNull(context.cleanPermalink())
+        assertNull(cleanPermalink())
 
         assertCleanedBeforeTheStore(context.parserCode())
     }
@@ -62,7 +63,7 @@ class PermalinkParserTest {
     fun aParserAskingAPoolForItsTypeCleansTheLink() {
         val context = PatchContexts.of(listOf(parser(pooledType = true), pool()))
 
-        assertNull(context.cleanPermalink())
+        assertNull(cleanPermalink())
 
         assertCleanedBeforeTheStore(context.parserCode())
     }
@@ -71,7 +72,7 @@ class PermalinkParserTest {
     fun aParserAskingAPoolForItsFieldCleansTheLink() {
         val context = PatchContexts.of(listOf(parser(pooledField = true), pool()))
 
-        assertNull(context.cleanPermalink())
+        assertNull(cleanPermalink())
 
         assertCleanedBeforeTheStore(context.parserCode())
     }
@@ -114,9 +115,11 @@ class PermalinkParserTest {
         assertEquals("$label: classes holding $MODEL_NAME with a parser", 1, parsers.size)
         val type = parsers.single().type
         val before = parsers.single().methods.single { it.isNativeParser() }.implementation!!.instructions.toList()
-        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, parsers))
+        val askers = FixtureDex.classesLoading(bundle, PERMALINK_PATH).filter { it.type != type }
+        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, parsers + askers))
 
-        assertNull(label, context.cleanPermalink())
+        assertNull(label, cleanPermalink())
+        asksRemembered(label, context, askers, type)
 
         val code = context.mutableClassDefBy(type).methods.single { it.isNativeParser() }.implementation!!.instructions.toList()
         assertEquals("$label: one call and its result added", before.size + 2, code.size)
@@ -134,6 +137,49 @@ class PermalinkParserTest {
             before.map { it.opcode },
             code.filterIndexed { index, _ -> index != hook && index != hook + 1 }.map { it.opcode },
         )
+    }
+
+    /**
+     * The ask for a post's link (#1178): of the methods loading its path, the one static method
+     * taking the session first and answering a request task, which the contract rule picks, is the
+     * one hooked. It reads the parser's instance, and hands [PERMALINK_ASKED] the one register the
+     * path's argument array is filled from, right before the array is made, which is filled from a
+     * String call's answer. Nothing else in it moves, and no other method calls the hook.
+     */
+    private fun asksRemembered(label: String, context: BytecodePatchContext, askers: List<ClassDef>, parser: String) {
+        fun Method.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+        val picked = askers.flatMap { it.methods }.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Lcom/instagram/common/api/base/HttpRequestTaskImpl;" &&
+                method.parameterTypes.firstOrNull()?.toString() == "Lcom/instagram/common/session/UserSession;"
+        }
+        assertEquals("$label: the contract rule's one ask for a post's link: ${picked.map { it.key() }}", 1, picked.size)
+        val stock = picked.single().implementation!!.instructions.toList()
+        assertTrue("$label: the ask reads the parser's instance", stock.any {
+            it.opcode == Opcode.SGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).definingClass == parser
+        })
+        val hooked = askers.flatMap { context.mutableClassDefBy(it.type).methods }
+            .filter { method -> method.implementation?.instructions?.any { it.call() == PERMALINK_ASKED } == true }
+        assertEquals("$label: the methods calling the hook", listOf(picked.single().key()), hooked.map { it.key() })
+        val code = hooked.single().implementation!!.instructions.toList()
+        val hook = code.indexOfFirst { it.call() == PERMALINK_ASKED }
+        assertEquals("$label: one call", 1, code.count { it.call() == PERMALINK_ASKED })
+        val id = (code[hook] as RegisterRangeInstruction).let {
+            assertEquals("$label: one register", 1, it.registerCount)
+            it.startRegister
+        }
+        val array = code[hook + 1]
+        assertTrue("$label: right before the path's arguments are made", array.opcode == Opcode.FILLED_NEW_ARRAY || array.opcode == Opcode.FILLED_NEW_ARRAY_RANGE)
+        assertEquals("$label: of objects", "[Ljava/lang/Object;", ((array as ReferenceInstruction).reference as TypeReference).type)
+        val filled = when (array) {
+            is RegisterRangeInstruction -> listOf(array.startRegister).takeIf { array.registerCount == 1 }
+            is FiveRegisterInstruction -> listOf(array.registerC).takeIf { array.registerCount == 1 }
+            else -> null
+        }
+        assertEquals("$label: from the id's register alone", listOf(id), filled)
+        val written = (hook - 1 downTo 1).first { (code[it] as? OneRegisterInstruction)?.registerA == id && code[it].opcode.setsRegister() }
+        assertEquals("$label: the id is a call's answer", Opcode.MOVE_RESULT_OBJECT, code[written].opcode)
+        assertEquals("$label: a String", STRING, ((code[written - 1] as ReferenceInstruction).reference as MethodReference).returnType)
+        assertEquals("$label: the rest as it was", stock.map { it.opcode }, code.filterIndexed { at, _ -> at != hook }.map { it.opcode })
     }
 
     /** The cleaner is called on the link's register right before the model's String field is stored, once. */
@@ -158,7 +204,7 @@ class PermalinkParserTest {
     private fun leftAlone(classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = context.parserCode().map { it.opcode }
-        assertEquals("expected one parser naming $PERMALINK_TYPE, found 0", context.cleanPermalink())
+        assertEquals("expected one parser naming $PERMALINK_TYPE, found 0", cleanPermalink())
         assertEquals(before, context.parserCode().map { it.opcode })
     }
 
@@ -213,7 +259,7 @@ class PermalinkParserTest {
                     AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                     ImmutableMethodImplementation(5, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) }.let(ImmutableMethod::of)
+            ).apply { addInstructions(0, body) }.let(ImmutableMethod::of)
             return ImmutableClassDef(PARSER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(method))
         }
 

@@ -1,3 +1,8 @@
+// Copied from heval99/Heval-Morphe-Patches (GPL-3.0), v3.3.0.
+// https://github.com/heval99/Heval-Morphe-Patches/blob/v3.3.0/patches/src/main/kotlin/app/template/patches/firefox/shared/FirefoxBytecode.kt
+// Copyright (C) 2026 heval99 and contributors.
+// Imported unchanged into XuXy Browser Patches on 2026-12-09; attribution added 2026-12-26.
+
 package app.template.patches.firefox.shared
 
 import app.morphe.patcher.patch.BytecodePatchContext

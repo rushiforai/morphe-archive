@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the audited playback preferences, async delivery and login Back changes."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 from io import BytesIO
 from pathlib import Path
@@ -232,14 +233,19 @@ def build(base, inputs, output):
                         *map(str, sorted(classes.rglob("*.class")))], check=True)
         injected = api.disassemble((dex / "classes.dex").read_bytes(), work / "new-helpers", cp)
         api.require(set(injected) == {DELIVERY, PREFS}, "Unexpected current helper definitions")
-        helper_dex = api.disassemble(original.read("nicoid/helpers.mpe"), work / "helpers", cp)
-        delta = api.disassemble(original.read("nicoid/method-delta.dex"), work / "delta", cp)
-        delta_changes = dict(patch_delta(delta))
-        api.require(set(delta_changes) == {"Le/e/a/t;", "Le/e/a/u;", "Le/e/a/d0;"}, "Missing playback call sites")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            sdk = pool.submit(patch_cast, original.read("nicoid/cast-sdk.zip"), work, cp, injected)
+            helper_dex = api.disassemble(original.read("nicoid/helpers.mpe"), work / "helpers", cp)
+            helper_result = assemble(helper_dex, work / "helpers", cp, helpers(helper_dex))
+            delta = api.disassemble(original.read("nicoid/method-delta.dex"), work / "delta", cp)
+            delta_changes = dict(patch_delta(delta))
+            api.require(set(delta_changes) == {"Le/e/a/t;", "Le/e/a/u;", "Le/e/a/d0;"}, "Missing playback call sites")
+            delta_result = assemble(delta, work / "delta", cp, delta_changes)
+            sdk_result = sdk.result()
         updates = {
-            "nicoid/helpers.mpe": assemble(helper_dex, work / "helpers", cp, helpers(helper_dex)),
-            "nicoid/method-delta.dex": assemble(delta, work / "delta", cp, delta_changes),
-            "nicoid/cast-sdk.zip": patch_cast(original.read("nicoid/cast-sdk.zip"), work, cp, injected),
+            "nicoid/helpers.mpe": helper_result,
+            "nicoid/method-delta.dex": delta_result,
+            "nicoid/cast-sdk.zip": sdk_result,
             "META-INF/MANIFEST.MF": replace(original.read("META-INF/MANIFEST.MF"),
                 f"Version: {PREVIOUS}\r\n".encode(), f"Version: {VERSION}\r\n".encode()),
         }

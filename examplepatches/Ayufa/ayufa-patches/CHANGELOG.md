@@ -1,3 +1,15 @@
+## [4.0.0](https://github.com/Ayufa/ayufa-patches/compare/v2.3.0...v4.0.0) (2026-12-26)
+
+### ✨ New Features
+
+* **simeji:** add MicroG Google Sign-In patch ([44039b2](https://github.com/Ayufa/ayufa-patches/commit/44039b2fa2ec989c11cd166720812778787d14b5))
+
+## [2.3.0](https://github.com/Ayufa/ayufa-patches/compare/v2.2.1...v2.3.0) (2026-12-26)
+
+### ✨ New Features
+
+* **simeji:** add MicroG Google Sign-In patch ([44039b2](https://github.com/Ayufa/ayufa-patches/commit/44039b2fa2ec989c11cd166720812778787d14b5))
+
 ## [2.2.1](https://github.com/Ayufa/ayufa-patches/compare/v2.2.0...v2.2.1) (2026-12-25)
 
 ### 🐛 Bug Fixes

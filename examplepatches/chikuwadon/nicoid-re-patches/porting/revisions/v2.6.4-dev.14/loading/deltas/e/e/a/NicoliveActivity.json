@@ -1,0 +1,34 @@
+[
+  [
+    4349,
+    4349,
+    [
+      "    iget-boolean v3,p0,Le/e/a/NicoliveActivity;->loading:Z\n"
+    ]
+  ],
+  [
+    4377,
+    4377,
+    [
+      "    invoke-static {p0,v3},Le/e/a/LoadingMotion314;->labelWhen(Landroid/widget/TextView;Z)V\n"
+    ]
+  ],
+  [
+    8326,
+    8326,
+    [
+      "    invoke-static/range {v2 .. v2}, Le/e/a/LoadingMotion314;->label(Landroid/widget/TextView;)V\n",
+      "\n",
+      "\n"
+    ]
+  ],
+  [
+    11834,
+    11834,
+    [
+      "    invoke-static/range {v0 .. v0}, Le/e/a/LoadingMotion314;->label(Landroid/widget/TextView;)V\n",
+      "\n",
+      "\n"
+    ]
+  ]
+]

@@ -13,7 +13,7 @@
 This source tree contains the patch set from GinArena stable v3.2.0. GitLab releases use their own version numbers. The catalog below describes **this source tree**, not necessarily the latest published GitLab bundle. Download a release to use its matching catalog and app versions.
 
 <!-- PATCHES_START -->
-> **Source catalog**&nbsp;&nbsp;•&nbsp;&nbsp;`source`&nbsp;&nbsp;•&nbsp;&nbsp;68 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[Published GitLab releases](https://gitlab.com/ginDoki19/gin-patches/-/releases)**
+> **Source catalog**&nbsp;&nbsp;•&nbsp;&nbsp;`source`&nbsp;&nbsp;•&nbsp;&nbsp;70 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[Published GitLab releases](https://gitlab.com/ginDoki19/gin-patches/-/releases)**
 <details>
 <summary>📦 FCTV33&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -52,6 +52,23 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 | [Immersive playback](#immersive-playback) | Keeps the notification and navigation bars hidden during playback — a tap only shows the playback controls — with a compact single-line scrolling (marquee) title. |  |
 | [Remove ads & bloat](#remove-ads--bloat) | Removes ads and online extras like Live TV, Tube, Shorts, and Games for a clean local player. |  |
 | [Remove bottom navigation bar](#remove-bottom-navigation-bar) | Removes the bottom navigation bar and moves Me to the top-right corner. |  |
+
+</details>
+
+<details>
+<summary>📦 Way2News&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 9.7 |
+| :---: |
+| Base APK, version 9.7 (415) |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Clean the feed](#clean-the-feed) | Choose whether to hide the Way2News logo on regular feed cards, video posters, and image cards. | • Hide logo from feed<br>• Hide logo from videos<br>• Hide logo from image cards |
+| [Suppress third-party feed ad requests](#suppress-third-party-feed-ad-requests) | Independently control third-party feed requests, internal panel ads, and backfill promotions. | • Block third-party feed ad requests<br>• Suppress internal panel ads<br>• Suppress backfill and promoted feed rows |
 
 </details>
 
@@ -140,7 +157,7 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Google Drive backup through MicroG-RE](#google-drive-backup-through-microg-re) | Enables Daylio Google Drive sign-in and backup through MicroG-RE. Off by default; requires a Google account in MicroG-RE. |  |
+| [Google Drive backup through MicroG-RE](#google-drive-backup-through-microg-re) | Enables Daylio Google Drive sign-in and backup through Morphe MicroG RE 8+. Off by default; requires a Google account in MicroG RE. |  |
 | [Hide in-app app promotions](#hide-in-app-app-promotions) | Hides Daylio app-promotion banners and the BetterHelp corner icon and popup. On by default. |  |
 | [Unlock premium](#unlock-premium) | Unlocks all premium features locally. |  |
 
@@ -158,8 +175,8 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Google sign-in through MicroG RE](#google-sign-in-through-microg-re) | Enables Google sign-in in WPS through MicroG RE. A Google account is required. | • Use WPS identity for sign-in<br>• Route Google services through MicroG<br>• Enable Google services availability<br>• Route notifications through MicroG<br>• Allow WPS to find MicroG |
-| [Reduce WPS ad and promo clutter](#reduce-wps-ad-and-promo-clutter) | Optional controls to block ads and hide upgrade promotions in WPS Office 26.12.1. Sign-in and premium access remain separate. | • Block ads<br>• Hide storage and export prompts<br>• Hide Me-tab campaigns<br>• Hide Pro+ promotions |
+| [Google sign-in through MicroG RE](#google-sign-in-through-microg-re) | Enables Google sign-in in WPS through Morphe MicroG RE 8+. A Google account is required. | • Use WPS identity for sign-in<br>• Route Google services through MicroG<br>• Enable Google services availability<br>• Route notifications through MicroG<br>• Allow WPS to find MicroG |
+| [Reduce WPS ad and promo clutter](#reduce-wps-ad-and-promo-clutter) | Blocks WPS ads and hides selected upgrade promotions by default in WPS Office 26.12.1. Sign-in and premium access remain separate. | • Block ads<br>• Hide storage and export prompts<br>• Hide Me-tab campaigns<br>• Hide Pro+ promotions |
 | [Unlock premium features](#unlock-premium-features) | Unlocks selected premium tools and hides related upgrade prompts. Sign in to WPS first. | • Unlock premium tools<br>• Show a Pro account<br>• Open Pro menus<br>• Pass ownership checks<br>• Remove ads<br>• Hide membership popup<br>• Hide tool-page upgrade banner<br>• Unlock Compress & Share<br>• Unlock scan editor tools<br>• Unlock premium scan effects<br>• Limit AI premium access<br>• Skip the ad check<br>• Use stock identity for analytics |
 
 </details>
@@ -370,7 +387,7 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 <!-- PATCHES_END -->
 
 <details>
-<summary><b>🗺️ Supported Apps at a Glance</b> — 19 apps, exact target builds &amp; input formats</summary>
+<summary><b>🗺️ Supported Apps at a Glance</b> — 20 apps, exact target builds &amp; input formats</summary>
 <br>
 
 | App | Package | Target Version (Build) | Input Format |
@@ -394,6 +411,7 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 | **FCTV33** | `com.fctv77.app` | `3.0.324` (`324`) | Universal APK |
 | **FalconCast** | `com.falconnew.live` | `4.3.4` (`14`) | Universal APK (phone + Android TV) |
 | **TFLIX** | `com.tflix.rebuilt` | `4.0` (`12`) | Universal APK (phone + Android TV) |
+| **Way2News** | `sun.way2sms.hyd.com` | `9.7` (`415`) | Base APK (Android 5.0+) |
 
 </details>
 
@@ -413,7 +431,7 @@ Supports **Daylio** (`net.daylio`) version **1.74.0**, build **297**, universal 
 
 #### Google Drive backup through MicroG-RE
 
-*Off by default.* Routes Daylio's Google sign-in and Drive-backup calls through **MicroG-RE 7.6.2**. Enable only if MicroG-RE is installed and the Google account is already added there. Leave off when using Google Play services. This is an opt-in sign-in compatibility patch, separate from Premium.
+*Off by default.* Routes Daylio's Google sign-in and Drive-backup calls through **Morphe MicroG RE 8+** (`app.morphe.android.gms`). Enable only if MicroG RE 8 or newer is installed and the Google account is already added there. Legacy ReVanced MicroG 7.x is not supported. Leave off when using Google Play services. Runtime compatibility remains to be verified with the test MPP; this opt-in patch is separate from Premium.
 
 #### Hide in-app app promotions
 
@@ -696,6 +714,39 @@ To change patch options, patch the fresh stock APK again. Reapplying an existing
 
 </details>
 
+
+<details>
+<summary><b>📦 Way2News</b> (<code>9.7</code>, build <code>415</code>) — feed cleanup, logo controls &amp; stock APK</summary>
+<br>
+
+Supports **Way2News** (`sun.way2sms.hyd.com`) version **9.7**, build **415**, base APK (Android 5.0+). Other versions and builds are not supported.
+
+#### Clean the feed
+
+*On by default.* Three independent logo options are on by default:
+
+- **Hide logo from feed:** Hides the Way2News mark on regular NewsNormal feed cards, while leaving video posters to their own option.
+- **Hide logo from videos:** Hides the Way2News mark on normal-feed video poster overlays.
+- **Hide logo from image cards:** Hides the built-in Way2News fallback mark in the image-card writer block; other reporter photos are unchanged.
+
+#### Suppress third-party feed ad requests
+
+*On by default.* Three independent ad-suppression options are on by default:
+
+- **Block third-party feed ad requests:** Disables the shared feed ad-request gate used by Google, Meta, and other providers.
+- **Suppress internal panel ads:** Disables the app-managed panel-ad insertion callbacks.
+- **Suppress backfill and promoted feed rows:** Disables the identified backfill fetch/insertion paths and promo-row insertion.
+
+These controls target the identified feed/logo paths; they do not remove ad SDK libraries or change push behavior. The refined MPP loaded and applied to the audited Way2News 9.7 APK, including separate CLI tests for each logo toggle. The refined configuration has not yet been device-tested.
+
+| Field | Value |
+|---|---|
+| Package &amp; target | `sun.way2sms.hyd.com` — **9.7** (`415`), base APK, Android 5.0+ |
+| Stock APK download | [APKCube — Way2News Daily News App](https://apkcube.com/way2news-daily-news-app/sun.way2sms.hyd.com/download) |
+| Signing certificate SHA-256 | `768cac508e58f01b8d369e76d37a4ffabfcb34ae2fc85525623c8e5acb622992` |
+
+</details>
+
 <details>
 <summary><b>📦 FalconCast</b> (<code>4.3.4</code>, build <code>14</code>) — Ads, playback controls, logo &amp; category pinning</summary>
 <br>
@@ -923,7 +974,7 @@ Makes **AK47 Sports 1.7** (`app.aksports.live`) load its full Events/Upcoming ca
 
 #### Google sign-in via MicroG RE
 
-*Off by default* — enable only when using MicroG RE (leave off with real Play Services). Keeps all 5 sub-options on: spoofs original package/cert to MicroG, routes calls/notifications through MicroG, reports Play Services available, and adds Android 11+ visibility.
+*Off by default* — enable only with Morphe MicroG RE **8 or newer** (`app.morphe.android.gms`); leave off with standard Google Play Services. Legacy ReVanced MicroG 7.x (`app.revanced.android.gms`) is not supported. Keeps all 5 sub-options on: spoofs original package/cert to MicroG, routes calls/notifications through MicroG, reports Play Services available, and adds Android 11+ visibility.
 
 | Field | Value |
 |---|---|
@@ -934,14 +985,14 @@ Makes **AK47 Sports 1.7** (`app.aksports.live`) load its full Events/Upcoming ca
 
 #### Reduce WPS ad and promo clutter
 
-*Off by default.* Optional controls to block ads and hide upgrade/promo surfaces in WPS Office 26.12.1. Sign-in and premium access are separate patches and are not affected.
+*On by default.* Blocks WPS ads and hides the selected upgrade/promo surfaces in WPS Office 26.12.1. Sign-in and premium access remain separate patches and are not changed.
 
 | Option | Default | Effect |
 |---|:---:|---|
-| Block ads | **off** | Stops covered in-app ad requests |
-| Hide storage and export prompts | **off** | Hides the selected storage/export upgrade tip bar |
-| Hide Me-tab campaigns | **off** | Hides campaign cards on the Me tab |
-| Hide Pro+ promotions | **off** | Hides covered Pro+ promotion cards/banners |
+| Block ads | **on** | Stops covered in-app ad requests |
+| Hide storage and export prompts | **on** | Hides the selected storage/export upgrade tip bar |
+| Hide Me-tab campaigns | **on** | Hides campaign cards on the Me tab |
+| Hide Pro+ promotions | **on** | Hides covered Pro+ promotion cards/banners |
 
 </details>
 
@@ -1041,8 +1092,8 @@ This patch also neuters Xodo's hidden self-verification (`XodoVerificationHelper
 
 - **Why does Android say "App not installed / conflicts with existing package"?**
   Patched APKs are signed with your Morphe key, not the original developer key. Back up your app data first, uninstall the stock build, then install the patched build.
-- **When do I enable the MicroG RE patches (WPS)?**
-  Only if your device uses MicroG RE instead of Google Play Services. Leave them **off** on devices with standard Google Play Services.
+- **When do I enable the MicroG RE patch (WPS)?**
+  Only with Morphe MicroG RE **8 or newer** (`app.morphe.android.gms`). Legacy ReVanced MicroG 7.x is not supported. Leave the patch **off** on devices with standard Google Play Services.
 - **Why aren't server-side AI or cloud features unlocked?**
   Client patches only modify on-device checks. Features verified or executed by a remote server (cloud storage, cloud AI, Play entitlements) cannot be unlocked locally.
 

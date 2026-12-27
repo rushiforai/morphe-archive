@@ -2,7 +2,7 @@
 param(
     [string]$BaseApk = 'C:\Users\ElectroUndead\Projects\gboard-voice-patches\build-cache\gboard-18.8.3-arm64-v8a.apk',
     [string]$OutApk = 'C:\Users\ElectroUndead\Desktop\Gboard-GigaAM\Gboard-18.8.3-Samsung-GigaAM-Dev-signed.apk',
-    [string]$PackageName = 'gboardsamsung.com.google.android.inputmethod.latin',
+    [string]$PackageName = 'gboardasr.com.google.android.inputmethod.latin',
     [int]$VersionCode = 176125117,
     [switch]$SkipGradleBuild
 )

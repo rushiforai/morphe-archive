@@ -46,6 +46,21 @@ it sent Back), `pointerdown` / `pointerup` / `click` (what they landed on), `cla
 
 Whichever flag makes the flash (or the ghost text) go away names the cause.
 
+## Is a change saved? The whole way, on an emulator
+
+`node tools/device/saved.js emulator-5554` walks through the installed app like a user, in about a minute: Morphe's settings show
+the row "Visual settings editor" with its title centered beside the switch, a tap on it opens the editor, a switch tapped on Feed
+is in Morphe's own file, still set after YouTube starts again, and put back by a second tap. It ends with exit code 1 and a
+screenshot at the first thing that is wrong, and when the editor logged an error on the way. The settings are left as they were.
+It takes emulators only (it needs `adb root`, and taps real settings), so it is not part of GitHub's checks: those have no patched YouTube.
+
+To put a build on the emulator: `./gradlew :patches:buildAndroid`, patch YouTube with the Morphe CLI, once with Morphe's own patches
+and once with `patches/build/libs/patches-<version>.mpp` (`-p` twice, `-e "Visual settings editor"`, `--striplibs x86_64`), with the
+keystore of the build that is installed, then `adb -s <serial> install -r`. Never the CLI's own `-i`: it takes the first device it finds.
+
+It taps the first switch on Feed that Morphe asks no question about. A setting with a question is saved only once its card is
+left and the question answered, so a file that does not change right after the tap is no fault there.
+
 ## Filming for flashes
 
 `node tools/device/flash.js <adb serial> <out folder> [bands|search|all] [runs] [try]` films sections folding and the search

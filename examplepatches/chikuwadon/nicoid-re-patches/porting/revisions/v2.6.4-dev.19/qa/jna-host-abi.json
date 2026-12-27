@@ -1,0 +1,83 @@
+{
+  "5.19.1": {
+    "family_classes": 1458,
+    "missing_referenced_members": [],
+    "missing_referenced_types": []
+  },
+  "5.6.0": {
+    "family_classes": 1320,
+    "missing_referenced_members": [],
+    "missing_referenced_types": []
+  },
+  "agp_parent_classes": 374,
+  "agp_referring_classes": [
+    "com/android/tools/analytics/CommonMetricsDataKt",
+    "com/android/tools/analytics/NativeIsWow64",
+    "com/android/utils/ComputerArchUtilsKt"
+  ],
+  "jna_class_ref_count": 12,
+  "jna_member_ref_count": 10,
+  "member_access_static_changes": [],
+  "resolved_members": [
+    [
+      "com/sun/jna/Memory",
+      "M",
+      "<init>",
+      "(J)V"
+    ],
+    [
+      "com/sun/jna/Memory",
+      "M",
+      "getInt",
+      "(J)I"
+    ],
+    [
+      "com/sun/jna/Native",
+      "M",
+      "load",
+      "(Ljava/lang/String;Ljava/lang/Class;Ljava/util/Map;)Lcom/sun/jna/Library;"
+    ],
+    [
+      "com/sun/jna/platform/win32/Kernel32",
+      "F",
+      "INSTANCE",
+      "Lcom/sun/jna/platform/win32/Kernel32;"
+    ],
+    [
+      "com/sun/jna/platform/win32/Kernel32",
+      "M",
+      "GetCurrentProcess",
+      "()Lcom/sun/jna/platform/win32/WinNT$HANDLE;"
+    ],
+    [
+      "com/sun/jna/platform/win32/WinDef$USHORT",
+      "M",
+      "intValue",
+      "()I"
+    ],
+    [
+      "com/sun/jna/platform/win32/WinDef$USHORTByReference",
+      "M",
+      "<init>",
+      "()V"
+    ],
+    [
+      "com/sun/jna/platform/win32/WinDef$USHORTByReference",
+      "M",
+      "getValue",
+      "()Lcom/sun/jna/platform/win32/WinDef$USHORT;"
+    ],
+    [
+      "com/sun/jna/ptr/IntByReference",
+      "M",
+      "<init>",
+      "(I)V"
+    ],
+    [
+      "com/sun/jna/win32/W32APIOptions",
+      "F",
+      "DEFAULT_OPTIONS",
+      "Ljava/util/Map;"
+    ]
+  ]
+}

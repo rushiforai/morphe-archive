@@ -295,5 +295,125 @@ class HealthSharingChecks(unittest.TestCase):
         self.assertIn("patch no-ops", detail)
 
 
+class SignInReturnChecks(unittest.TestCase):
+    RECEIVER, SCREEN = verify.RESPONSE_ACTIVITY, verify.SIGNIN_ACTIVITY
+    ACCESSOR = "Lp54;->getBoundReceiver()Ljava/lang/Object;"
+    # The stock redirect receiver: read the callback, call it with the URI, finish.
+    STOCK = [
+        ("sget-object", "v0, Lr0x;->i Ll5c;"),
+        ("if-eqz", "v0, +0009h"),
+        ("iget-object", "v0, v0, Ll5c;->a Ljava/lang/Object;"),
+        ("check-cast", "v0, Lb6d;"),
+        ("invoke-interface", f"v0, v3, {verify.FUNCTION1_INVOKE}"),
+        ("invoke-virtual", "v2, Landroid/app/Activity;->finish()V"),
+        ("return-void", ""),
+    ]
+    # The patch's block, as androguard renders it: ints stay in v1, references in v0/v3.
+    BLOCK = [
+        ("instance-of", "v1, v0, Lp54;"),
+        ("if-eqz", "v1, +0019h"),
+        ("invoke-virtual", f"v0, {ACCESSOR}"),
+        ("move-result-object", "v0"),
+        ("instance-of", f"v1, v0, {SCREEN}"),
+        ("if-eqz", "v1, +0011h"),
+        ("new-instance", "v3, Landroid/content/Intent;"),
+        ("const-class", f"v0, {SCREEN}"),
+        ("invoke-direct", f"v3, v2, v0, Landroid/content/Intent;-><init>(Landroid/content/Context; Ljava/lang/Class;)V"),
+        ("const/high16", "v1, 1677721600"),  # androguard renders the literal in decimal
+        ("invoke-virtual", "v3, v1, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;"),
+        ("invoke-virtual", "v2, v3, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V"),
+        ("invoke-virtual", "v2, Landroid/app/Activity;->finish()V"),  # the block's own finish
+        ("return-void", ""),
+    ]
+    STOCK_TAIL = [("invoke-virtual", "v2, Landroid/app/Activity;->finish()V"), ("return-void", "")]
+
+    def receiver(self, *insns):
+        return index_of((self.RECEIVER, [method("onCreate", "(Landroid/os/Bundle;)V", 4, *insns)]))
+
+    def patched(self, overrides=None):
+        """The patched receiver: stock dispatch, the block, then the stock finish()."""
+        overrides = overrides or {}
+        block = [overrides.get(k, insn) for k, insn in enumerate(self.BLOCK)]
+        return self.STOCK[:5] + block + self.STOCK[5:]
+
+    def handoff(self, *classes):
+        """A fake web sign-in hand-off: receiver, registering screen, function, accessor."""
+        return index_of(
+            (self.RECEIVER, [method("onCreate", "(Landroid/os/Bundle;)V", 4, *self.STOCK)]),
+            # finish() clears the callback slot and precedes onCreate in the class.
+            (self.SCREEN, [
+                method("finish", "()V", 0x11, ("const/4", "v0, 0x0"), ("sput-object", "v0, Lr0x;->i Ll5c;")),
+                method("onCreate", "(Landroid/os/Bundle;)V", 0x10, *self.SCREEN_INSNS),
+            ]),
+            ("Lx2;", [method("invoke", "(Ljava/lang/Object;)Ljava/lang/Object;", 0x11,
+                             ("iget-object", "v0, v0, Lp54;->receiver Ljava/lang/Object;"),
+                             ("check-cast", f"v0, {self.SCREEN}"))]),
+            *classes,
+        )
+
+    SCREEN_INSNS = [
+        ("new-instance", "v0, Lx2;"),
+        ("invoke-direct/range", "v0 ... v7, Lx2;-><init>(I Ljava/lang/Object; Ljava/lang/Class; Ljava/lang/String; Ljava/lang/String; I I)V"),
+        ("new-instance", "v1, Ll5c;"),
+        ("invoke-direct", "v1, v0, Ll5c;-><init>(Lkotlin/jvm/functions/Function1;)V"),
+        ("sput-object", "v1, Lr0x;->i Ll5c;"),
+    ]
+    ACCESSOR_BODY = [("iget-object", "v0, v0, Lp54;->receiver Ljava/lang/Object;"), ("return-object", "v0")]
+
+    def test_refront_verdicts(self):
+        ok, detail = verify.signin_return_refront(self.receiver(*self.patched()))
+        self.assertTrue(ok, detail)
+        self.assertIn("re-front block in place", detail)
+        self.assertIn("getBoundReceiver", detail)
+        # Stock: the receiver only finishes after the callback.
+        self.assertFalse(verify.signin_return_refront(self.receiver(*self.STOCK))[0])
+        # No hand-off at all: the patch no-ops and so does the check.
+        self.assertTrue(verify.signin_return_refront(self.receiver())[0])
+        self.assertTrue(verify.signin_return_refront({})[0])
+        # CLEAR_TOP without SINGLE_TOP would recreate the sign-in screen.
+        self.assertTrue(verify.signin_return_refront(self.receiver(*self.patched({9: ("const/high16", "v1, 0x64000000")})))[0])
+        alone = self.receiver(*self.patched({9: ("const/high16", "v1, 268435456")}))
+        self.assertIn("CLEAR_TOP | SINGLE_TOP", verify.signin_return_refront(alone)[1])
+        # Every register keeps its role: an int in the reference register is not the patch's block.
+        mixed = self.receiver(*self.patched({0: ("instance-of", "v3, v0, Lp54;")}))
+        self.assertIn("do not keep their roles", verify.signin_return_refront(mixed)[1])
+        # A block that no longer type-checks the bound screen differs from the patch's.
+        unchecked = self.receiver(*self.patched({4: ("nop", "")}))
+        self.assertIn("differs at instruction 4", verify.signin_return_refront(unchecked)[1])
+        # The stock finish must still follow the block.
+        truncated = self.receiver(*self.STOCK[:5], *self.BLOCK)
+        self.assertFalse(verify.signin_return_refront(truncated)[0])
+
+    def test_handoff_anchors_mirror_the_patch(self):
+        def accessor(*body, flags=preflight.PUBLIC, name="getBoundReceiver"):
+            return ("Lp54;", [method(name, "()Ljava/lang/Object;", flags, *body)])
+
+        good = accessor(*self.ACCESSOR_BODY)
+        index = self.handoff(good)
+        self.assertEqual(preflight.signin_return_anchors(index), "Lx2; via Lp54;->getBoundReceiver()")
+        h = heuristic(preflight.run_heuristics(index, []), "signin_return_handoff")
+        self.assertEqual((h["status"], h["hits"]), ("OK", 1))
+
+        def drift(index):
+            with self.assertRaises(preflight.SigninReturnDrift) as caught:
+                preflight.signin_return_anchors(index)
+            return str(caught.exception)
+
+        # The captured screen is protected: only a public instance accessor will do.
+        self.assertIn("no public accessor", drift(self.handoff()))
+        self.assertIn("no public accessor", drift(self.handoff(accessor(*self.ACCESSOR_BODY, flags=preflight.PUBLIC | preflight.STATIC))))
+        self.assertIn("no public accessor", drift(self.handoff(accessor(
+            ("iget-object", "v0, v0, Lp54;->owner Ljava/lang/Class;"), ("return-object", "v0")))))
+        # Nothing registering the callback in the sign-in screen.
+        self.assertIn("nothing in AuthenticatorActivity registers", drift(index_of(
+            (self.RECEIVER, [method("onCreate", "(Landroid/os/Bundle;)V", 4, *self.STOCK)]),
+            (self.SCREEN, [method("onCreate", "(Landroid/os/Bundle;)V", 0x10, ("return-void", ""))]),
+            good,
+        )))
+        missing = heuristic(preflight.run_heuristics({}, []), "signin_return_handoff")
+        self.assertEqual((missing["status"], missing["hits"]), ("INFO", 0))
+        self.assertTrue(missing["classes"][0].startswith("drift: "))
+
+
 if __name__ == "__main__":
     unittest.main()

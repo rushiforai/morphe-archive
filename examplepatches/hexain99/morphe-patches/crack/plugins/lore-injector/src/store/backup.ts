@@ -15,7 +15,8 @@ import type {
 } from '../types.ts';
 import { cloneJson } from '../util.ts';
 import { isRecord } from '../../../lib/util.ts';
-import type { TableName, Unsaved } from './db.ts';
+import { TABLE_NAMES } from './db.ts';
+import type { Unsaved } from './db.ts';
 import { deletePackData, recountPacks, uniqueName } from './packs.ts';
 import type { Store } from './store.ts';
 
@@ -24,23 +25,11 @@ const BACKUP_VERSION = 1;
 /** Written as the backup's appVersion. The userscript does not read it. */
 const APP_VERSION = '1.4.0.260706-universal.40+crack-android';
 
-const DB_TABLES = [
-  'packs',
-  'entries',
-  'embeddings',
-  'workingMemory',
-  'encounters',
-  'entryVersions',
-  'snapshots',
-] as const;
-
 /** The userscript's localStorage keys that a backup carries. The store keeps them in `values`. */
 const LS_KEYS = [
   'lore-active-packs-v1',
   'lore-turn-counters',
   'lore-last-mention',
-  'lore-api-cost-log',
-  'lore-api-cost-cumulative',
   'lore-local-migration-version',
   'lore-local-migration-status',
 ] as const;
@@ -99,7 +88,7 @@ export interface Backup {
   historyExcluded?: boolean;
   logsExcluded?: boolean;
   /** The settings as they were stored. They become typed when the store takes them. */
-  settings: Record<string, unknown> | null;
+  settings: Record<string, unknown>;
   /** Each value is the string the userscript keeps in localStorage. */
   localStorage: Record<string, string>;
   db: BackupTables;
@@ -120,11 +109,8 @@ export interface ConflictPlan {
 }
 
 export interface ImportReport {
-  packs: number;
   entries: number;
-  embeddings: number;
   touchedPacks: Array<string>;
-  mode: 'replace' | 'merge';
 }
 
 function toStorageString(key: string, value: unknown): string {
@@ -162,9 +148,6 @@ export function exportFullBackup(store: Store): Backup {
 
   const localStorage: Record<string, string> = {};
   LS_KEYS.forEach((key) => {
-    if (key.includes('cost')) {
-      return;
-    }
     const value = store.values.get<unknown>(key, null);
     if (value != null) {
       localStorage[key] = toStorageString(key, value);
@@ -219,29 +202,15 @@ const isBackup = (raw: unknown): raw is Backup =>
  * The backup in a parsed file or a decrypted cloud save. The userscript and this plugin write its
  * envelope and tables in the format above, so they are taken as written, as the userscript's own
  * import does; a table an older version did not have is empty. Entries hold what models wrote,
- * which neither checks, so they are read. Also accepts a bare lore pack (a list of entries,
- * or `{entries}`). Throws for anything else.
+ * which neither checks, so they are read. Throws for anything else.
  */
 export function readBackup(raw: unknown): Backup {
-  if (isBackup(raw)) {
-    return {
-      ...raw,
-      db: { ...NO_ROWS, ...raw.db, entries: read(entries, raw.db.entries) ?? [] },
-    };
-  }
-  if (!Array.isArray(raw) && !isRecord(raw)) {
-    throw new Error('백업 파일 형식 아님');
-  }
-  const legacy = read(entries, isRecord(raw) ? raw.entries : raw);
-  if (!legacy) {
+  if (!isBackup(raw)) {
     throw new Error('지원하지 않는 백업 형식');
   }
   return {
-    schema: 'legacy-lore-pack',
-    version: 0,
-    settings: null,
-    localStorage: {},
-    db: { ...NO_ROWS, entries: legacy },
+    ...raw,
+    db: { ...NO_ROWS, ...raw.db, entries: read(entries, raw.db.entries) ?? [] },
   };
 }
 
@@ -299,22 +268,16 @@ function applySettings(
   store.settings.replace(merged);
 }
 
-function applyLocalStorage(
-  store: Store,
-  data: Record<string, string>,
-  replace: boolean,
-  pageMode: PageMode,
-): void {
+function applyLocalStorage(store: Store, data: Record<string, string>, pageMode: PageMode): void {
   Object.keys(data).forEach((key) => {
     // The settings come from the backup's `settings`, never from a stray copy of their storage key.
     if (key === 'lore-injector-v5') {
       return;
     }
     const incoming = fromStorageString(key, data[key]);
-    const isPageKey = PAGE_LS_KEYS.has(key);
-    if (!replace && isPageKey && pageMode !== 'backup') {
+    if (PAGE_LS_KEYS.has(key) && pageMode !== 'backup') {
       store.values.set(key, mergeObjectMap(store.values.get<unknown>(key, {}), incoming, pageMode));
-    } else if (replace || pageMode === 'backup' || !isPageKey) {
+    } else {
       store.values.set(key, incoming);
     }
   });
@@ -327,9 +290,6 @@ export interface BackupAnalysis {
     embeddings: number;
     packConflicts: number;
     entryConflicts: number;
-    settingKeys: number;
-    pageSettingConflicts: number;
-    localStorageKeys: number;
   };
   packConflicts: Array<{
     name: string;
@@ -341,38 +301,39 @@ export interface BackupAnalysis {
   defaultPlan: Required<ConflictPlan>;
 }
 
+/** The packs a backup lists and those only its entries name, sorted. */
+const packNamesOf = ({ packs, entries }: BackupTables): Array<string> =>
+  Array.from(
+    new Set([
+      ...packs.map((pack) => pack.name),
+      ...entries.flatMap((entry) => entry.packName || []),
+    ]),
+  ).sort();
+
 /** What a merge of this backup would collide with, and the plan a merge uses by default. */
 export function analyzeBackupConflicts(store: Store, backup: Backup): BackupAnalysis {
   const { db } = store;
-  const { packs, entries, embeddings } = backup.db;
+  const { entries, embeddings } = backup.db;
   const existingPackNames = new Set(db.packs.all().map((pack) => pack.name));
-  const backupPackNames = new Set(packs.map((pack) => pack.name));
-  entries.forEach((entry) => {
-    if (entry.packName) {
-      backupPackNames.add(entry.packName);
-    }
-  });
+  const backupPackNames = packNamesOf(backup.db);
 
   const usedNames = new Set(existingPackNames);
   const packConflicts: BackupAnalysis['packConflicts'] = [];
   const packPlan: Required<ConflictPlan>['packPlan'] = {};
-  Array.from(backupPackNames)
-    .sort()
-    .forEach((name) => {
-      const hasConflict = existingPackNames.has(name);
-      const targetName = hasConflict ? uniqueName(name, usedNames) : name;
-      usedNames.add(targetName);
-      packPlan[name] = { action: hasConflict ? 'rename' : 'merge', targetName };
-      if (hasConflict) {
-        packConflicts.push({
-          name,
-          targetName,
-          incomingCount: entries.filter((entry) => (entry.packName || DEFAULT_PACK) === name)
-            .length,
-          existingCount: db.entries.filter((entry) => entry.packName === name).length,
-        });
-      }
-    });
+  backupPackNames.forEach((name) => {
+    const hasConflict = existingPackNames.has(name);
+    const targetName = hasConflict ? uniqueName(name, usedNames) : name;
+    usedNames.add(targetName);
+    packPlan[name] = { action: hasConflict ? 'rename' : 'merge', targetName };
+    if (hasConflict) {
+      packConflicts.push({
+        name,
+        targetName,
+        incomingCount: entries.filter((entry) => (entry.packName || DEFAULT_PACK) === name).length,
+        existingCount: db.entries.filter((entry) => entry.packName === name).length,
+      });
+    }
+  });
 
   const existingNames = new Set(
     db.entries.all().map((entry) => `${entry.packName}\n${entry.name}`),
@@ -380,21 +341,14 @@ export function analyzeBackupConflicts(store: Store, backup: Backup): BackupAnal
   const entryConflicts = entries.filter((entry) =>
     existingNames.has(`${entry.packName || DEFAULT_PACK}\n${entry.name}`),
   ).length;
-  const backupSettings = backup.settings || {};
-  const currentSettings: Record<string, unknown> = store.settings.config;
 
   return {
     summary: {
-      packs: backupPackNames.size,
+      packs: backupPackNames.length,
       entries: entries.length,
       embeddings: embeddings.length,
       packConflicts: packConflicts.length,
       entryConflicts,
-      settingKeys: Object.keys(backupSettings).length,
-      pageSettingConflicts: PAGE_SETTING_KEYS.filter(
-        (key) => backupSettings[key] && currentSettings[key],
-      ).length,
-      localStorageKeys: Object.keys(backup.localStorage).length,
     },
     packConflicts,
     defaultPlan: {
@@ -417,8 +371,7 @@ export function importFullBackup(
   conflictPlan: ConflictPlan = {},
 ): ImportReport {
   const { db } = store;
-  const tableNames: Array<TableName> = [...DB_TABLES];
-  const undoTables = db.checkpoint(tableNames);
+  const undoTables = db.checkpoint(TABLE_NAMES);
   const previousConfig = cloneJson(store.settings.config);
   const previousValues: Record<string, unknown> = {};
   store.values
@@ -459,10 +412,10 @@ function runImport(
   const idMap = new Map<number, number | null>();
 
   if (replace) {
-    DB_TABLES.forEach((name) => db[name].replaceAll([]));
+    TABLE_NAMES.forEach((name) => db[name].replaceAll([]));
   }
 
-  if (backup.settings && (replace || conflictPlan.settingsMode)) {
+  if (replace || conflictPlan.settingsMode) {
     applySettings(store, backup.settings, replace, conflictPlan);
   }
 
@@ -608,16 +561,12 @@ function runImport(
   applyLocalStorage(
     store,
     backup.localStorage,
-    replace,
     conflictPlan.pageMode || (replace ? 'backup' : 'add_missing'),
   );
 
   return {
-    packs: db.packs.all().length,
     entries: entries.length,
-    embeddings: embeddings.length,
     touchedPacks: Array.from(touchedPacks),
-    mode,
   };
 }
 
@@ -641,13 +590,7 @@ export interface BackupSummary {
 }
 
 export function backupSummary(backup: Backup): BackupSummary {
-  const { packs, entries, embeddings } = backup.db;
-  const packNames = new Set(packs.map((pack) => pack.name));
-  entries.forEach((entry) => {
-    if (entry.packName) {
-      packNames.add(entry.packName);
-    }
-  });
+  const { entries, embeddings } = backup.db;
   return {
     schema: backup.schema,
     version: backup.version,
@@ -655,13 +598,13 @@ export function backupSummary(backup: Backup): BackupSummary {
     appVersion: backup.appVersion || '',
     includeSecrets: !!backup.includeSecrets,
     serverSlim: !!backup.serverSlim,
-    packs: Array.from(packNames).sort(),
+    packs: packNamesOf(backup.db),
     entryCount: entries.length,
     embeddingCount: embeddings.length,
     embeddingExcluded: !!backup.embeddingExcluded,
     historyExcluded: !!backup.historyExcluded,
     logsExcluded: !!backup.logsExcluded,
-    settingCount: backup.settings ? Object.keys(backup.settings).length : 0,
+    settingCount: Object.keys(backup.settings).length,
     localStorageCount: Object.keys(backup.localStorage).length,
   };
 }

@@ -13,6 +13,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.cornerSizeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.favoritesTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.feedAutoScrollTimeRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homePostAgeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.feedSeekBarLookRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.captionLinesRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.feedSeekShapeRow;
@@ -22,6 +23,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.seekShapeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.slowsOlderPhones;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.turnsHdrOff;
 
 import android.content.Context;
 import android.preference.PreferenceCategory;
@@ -144,8 +146,8 @@ final class FeedCategory {
                             + "to expire. Pull down on Home to refresh after changing it.")));
             feed.addPreference(toggle(context, Settings.HIDE_FEED_SHOPPING, L10n.t("Hide shopping"),
                     L10n.t("Hides the rows of products to shop and live shopping that Instagram puts between posts, "
-                            + "and the shop tiles in Explore. Posts with tagged products don't show the shopping "
-                            + "bag.")));
+                            + "and the shop tiles in Explore. Posts don't show the shopping bag, the product labels a "
+                            + "tap brings up or the View shop bar, and profiles don't show the Shop button.")));
             feed.addPreference(toggle(context, Settings.HIDE_FEED_INTEREST, L10n.t("Hide 'Are you interested?' bubbles"),
                     L10n.t("Hides the bubble under a post that asks 'Are you interested in this post?' with Not "
                             + "interested and Interested buttons. Nothing is answered for you.")));
@@ -174,6 +176,12 @@ final class FeedCategory {
                     if (PatchFamily.favoritesSourceInBuild()) professional += " " + L10n.t("Favorites still shows them.");
                     feed.addPreference(toggle(context, Settings.HIDE_FEED_PROFESSIONAL,
                             L10n.t("Hide posts from business and creator accounts"), professional));
+                }
+                if (PatchFamily.homePostAgeInBuild()) {
+                    feed.addPreference(toggle(context, Settings.HIDE_OLD_HOME_POSTS, L10n.t("Hide older posts"),
+                            L10n.t("Removes posts older than Oldest post from Home and Following. Ads stay as they are. "
+                                    + "Pull down on Home to refresh after changing it.")));
+                    feed.addPreference(homePostAgeRow(context));
                 }
                 feed.addPreference(page.hiddenAccountsRow(context));
                 feed.addPreference(toggle(context, Settings.HIDDEN_KEEP_REELS, L10n.t("Keep hidden accounts' reels"),
@@ -234,6 +242,7 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.ASK_BEFORE_LIKE, L10n.t("Ask before a like"),
                     L10n.t("Asks before the Like button under a post, on a reel or on a comment likes or unlikes it, so a "
                             + "stray tap doesn't do it for you. Double taps aren't asked about.")));
+            if (PatchFamily.peekItemsInBuild()) feed.addPreference(page.peekItemsRow(context));
         }
         if (askRefresh) {
             feed.addPreference(toggle(context, Settings.ASK_BEFORE_REFRESH, L10n.t("Ask before a refresh"),
@@ -301,6 +310,11 @@ final class FeedCategory {
                             + "Watch again stays.")));
         }
         if (feedHoldFast) {
+            if (PatchFamily.feedSpeedButtonInBuild()) {
+                feed.addPreference(toggle(context, Settings.FEED_SPEED_BUTTON, L10n.t("Speed button on feed videos"),
+                        L10n.t("Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from "
+                                + "0.5x to 3x. The next video plays at normal speed.")));
+            }
             feed.addPreference(toggle(context, Settings.HOLD_FEED_VIDEO_FAST, L10n.t("Hold for 2x on feed videos"),
                     L10n.t("Press and hold a video in a feed to play it at 2x, and let go to go back to normal speed.")));
             feed.addPreference(toggle(context, Settings.HOLD_FEED_VIDEO_KEEP, L10n.t("Keep 2x after you let go"),
@@ -409,8 +423,9 @@ final class FeedCategory {
         }
         if (ambientLight) {
             feed.addPreference(onFlip(toggle(context, Settings.AMBIENT_LIGHT, L10n.t("Ambient light"),
-                    slowsOlderPhones(L10n.t("Puts a soft glow in a post's own colors around its photo or video, and in the bands "
-                            + "around a reel that doesn't fill the screen. The glow follows a video as it plays."))),
+                    slowsOlderPhones(turnsHdrOff(L10n.t("Puts a soft glow in a post's own colors around its photo or video, "
+                            + "and in the bands around a reel that doesn't fill the screen. The glow follows a video as it "
+                            + "plays.")))),
                     AmbientLight::switchChanged));
             feed.addPreference(ambientSpreadRow(context));
             feed.addPreference(ambientSpeedRow(context));
@@ -490,6 +505,12 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.HIDE_FEED_HASHTAGS, L10n.t("Hide hashtags in captions"),
                     L10n.t("Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying "
                             + "or sharing a post gives its whole caption.")));
+            // The caption tap the patch can go in without (discussion #1168).
+            if (PatchFamily.captionInPlaceInBuild()) {
+                feed.addPreference(toggle(context, Settings.FEED_CAPTION_IN_PLACE, L10n.t("Open captions on the post"),
+                        L10n.t("Tapping \"more\" or the caption on a post in your feed shows the whole caption right "
+                                + "there instead of opening the comments. The comment button still opens them.")));
+            }
         }
         if (homeTopBar) {
             feed.addPreference(toggle(context, Settings.KEEP_HOME_TOP_BAR, L10n.t("Keep Home's top bar"),

@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.reels.lowviews
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.profile.friendship.FRIENDSHIP_STATUS_KEY
 import app.morphe.patches.instagram.profile.friendship.RELATIONSHIP
@@ -79,14 +80,14 @@ private const val LONG = "Ljava/lang/Long;"
  * number. Asked for in #444 and #780.
  */
 @Suppress("unused")
-val hideLowViewReelsPatch = bytecodePatch(
+val hideLowViewReelsPatch = patch(
     name = "Hide reels with few views",
     description = "Leaves out reels in the Reels tab outside numbers you pick: views, likes, comments, shares, " +
         "saves, likes and comments per 1,000 views, video length and age. Can put reels newest first. Accounts you follow stay. " +
         "Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch, openedLinkPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
@@ -124,7 +125,7 @@ internal class LowViewReads(
  * tree-backed status gives the interface method. Fails before anything changes when any of it can't
  * be told, since without a count there's nothing to compare.
  */
-internal fun BytecodePatchContext.findLowViewReels(): LowViewReads {
+internal fun findLowViewReels(): LowViewReads {
     val extension = classDefByOrNull(LOW_VIEW_REELS) ?: refuse("the extension has no $LOW_VIEW_REELS")
     if (extension.methods.none { it.isStaticStub("page", listOf("Ljava/util/List;", "Ljava/lang/String;"), "Ljava/util/List;") }) {
         refuse("the extension has no static page(List, String)List")
@@ -197,7 +198,7 @@ internal fun BytecodePatchContext.findLowViewReels(): LowViewReads {
 }
 
 /** A stub's body that hands its argument, a Media, to its getter [name] answering [returns], and answers what it reads. */
-private fun BytecodePatchContext.getterBody(name: String, returns: String = INTEGER) = """
+private fun getterBody(name: String, returns: String = INTEGER) = """
     check-cast p0, $MEDIA
     invoke-virtual { p0 }, $MEDIA->$name()$returns
     move-result-object p0
@@ -211,7 +212,7 @@ private fun BytecodePatchContext.getterBody(name: String, returns: String = INTE
  * to [LOW_VIEW_SINGLE_FILTER] (#921). The page filter keeps a page whole when every reel on it would
  * go, and the data source's filter takes those out once the viewer holds reels (#780).
  */
-internal fun BytecodePatchContext.hideLowViewReels(
+internal fun hideLowViewReels(
     page: ReelsPageSites,
     reads: LowViewReads,
     inserts: ReelsItemInserts,

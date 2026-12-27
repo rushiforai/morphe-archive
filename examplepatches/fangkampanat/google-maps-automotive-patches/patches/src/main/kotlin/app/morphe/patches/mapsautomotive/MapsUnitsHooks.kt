@@ -17,8 +17,8 @@ import java.util.logging.Logger
 // of Maps writes every distance text, and one of its methods picks the unit: the car's own setting (a car property these
 // cars do not have), else the unit that came with the distance, else the language's. The hook gives the first two to
 // MapsUnits as the method starts and changes nothing.
-//   120003.E: qll (its constructor reads the language's "imperial" / "imperial_yards"), b(aizl) picks, g(apmh) reads the
-//   car's setting; aizl is the unit (KILOMETERS, MILES, MILES_YARDS, REGIONAL).
+//   300005.E: qbi (its c(String) reads the language's "imperial" / "imperial_yards"), b(aisu) picks, h(sup) reads the
+//   car's setting; aisu is the unit (KILOMETERS, MILES, MILES_YARDS, REGIONAL).
 // Required: a missing anchor, an ambiguity or an unknown layout fails the patch.
 
 private const val MAPS_UNITS_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/MapsUnits;"
@@ -36,7 +36,7 @@ internal fun BytecodePatchContext.followMapsUnits() {
     val writers = mutableListOf<String>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/morphe/extension/")) return@classDefForEach
-        if (classDef.methods.any { it.name == "<init>" && it.strings().containsAll(LANGUAGE_UNITS) }) writers += classDef.type
+        if (classDef.methods.any { it.strings().containsAll(LANGUAGE_UNITS) }) writers += classDef.type
     }
     val writer = writers.singleOrNull()
         ?: throw PatchException("Expected one class that writes distances, found ${writers.joinToString()}")
@@ -50,7 +50,7 @@ internal fun BytecodePatchContext.followMapsUnits() {
             } == true
     }.let { it.singleOrNull() ?: throw PatchException("Expected one method picking the unit in $writer, found ${it.joinToString()}") }
 
-    // "setting = read(...); if (setting != null) ...": the given unit is still in its parameter there.
+    // "setting = read(...); if (setting == null) ...": the given unit is still in its parameter there.
     val code = pick.implementation!!.instructions.toList()
     val given = pick.implementation!!.registerCount - 1
     val read = code.indices.singleOrNull {
@@ -59,7 +59,7 @@ internal fun BytecodePatchContext.followMapsUnits() {
     } ?: throw PatchException("$pick does not read the car's setting once")
     val setting = (code.getOrNull(read + 1) as? OneRegisterInstruction)?.registerA
     val check = code.getOrNull(read + 2)
-    if (code[read + 1].opcode != Opcode.MOVE_RESULT_OBJECT || check?.opcode != Opcode.IF_EQZ ||
+    if (code[read + 1].opcode != Opcode.MOVE_RESULT_OBJECT || check?.opcode !in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ) ||
         (check as OneRegisterInstruction).registerA != setting || setting == given || given > 15 ||
         // Nothing before it but the setting's reader from a field.
         code.take(read).any { it.opcode != Opcode.IGET_OBJECT || (it as OneRegisterInstruction).registerA == given } ||

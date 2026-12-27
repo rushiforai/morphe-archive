@@ -11,7 +11,7 @@ and provides:
 2. **Harness-like memory** — structured, versioned agent memory (core /
    knowledge / episodes / decisions / procedures + a working-memory handoff
    file), so a fresh sandbox can resume exactly where the last one stopped.
-3. **Big-binary storage** — APKs, keystores and test builds go to the
+3. **Big-binary storage** — only redistributable public test builds may go to the
    `sandbox-storage` GitHub prerelease via `bin/storage_upload.py`; git and
    this repo stay lean (the repo is public — see `memory/decisions/0002`).
 
@@ -28,11 +28,11 @@ harness/
 │   ├── episodes/        session log — one file per session
 │   ├── decisions/       architecture decision records (ADRs)
 │   └── procedures/      how-tos & lessons learned
-├── backup/sandbox/      rsync mirror of the live sandbox (filtered)
+├── backup/sandbox/      filtered mirror of the live sandbox (filtered)
 ├── state/
 │   ├── NEXT_SESSION.md  working memory — the handoff to the next session
 │   ├── LATEST.md        manifest of the last successful backup
-│   └── MANIFEST.txt     paths+sizes of the whole sandbox at last backup
+│   └── MANIFEST.txt     paths and sizes in the filtered snapshot
 └── bin/
     ├── backup.sh        sandbox → GitHub (the frequent backup)
     ├── restore.sh       GitHub → sandbox (post-recycle recovery)
@@ -41,77 +41,48 @@ harness/
     └── storage_upload.py  big binaries → the sandbox-storage prerelease
 ```
 
-## Fresh sandbox (bootstrap)
 
-The clone and the vault are gone after a recycle. With the
-token available (uploaded as `Vogelkop access key.txt`, or already at
-`.vault/github.token`):
+## Fresh sandbox
 
-```bash
-# 1. vault the token (skip if .vault/github.token already exists)
-mkdir -p /home/z/my-project/.vault
-cp "/home/z/my-project/upload/Vogelkop access key.txt" /home/z/my-project/.vault/github.token
-chmod 600 /home/z/my-project/.vault/github.token
+Use a dedicated folder for public project work. Never select a home directory, shared downloads, an entire Codespace or a parent of unrelated workspaces. The harness uses Bash, Git, Python 3.9+ and `flock`. Standard backups and overlay restores need no `rsync`.
 
-# 2. askpass helper (no secret inside) + clone
-printf '%s\n' '#!/bin/sh' 'case "$1" in' '  *sername*) echo maniesh-NR ;;' \
-  '  *) tr -d "[:space:]" < /home/z/my-project/.vault/github.token ;;' 'esac' \
-  > /home/z/my-project/.vault/askpass.sh
-chmod 700 /home/z/my-project/.vault/askpass.sh
-GIT_ASKPASS=/home/z/my-project/.vault/askpass.sh GIT_TERMINAL_PROMPT=0 \
-  git clone https://github.com/maniesh-NR/Vogelkop-MorphePatches.git \
-  /home/z/my-project/.harness/vogelkop
-
-# 3. finish setup + first backup
-bash /home/z/my-project/.harness/vogelkop/harness/bin/install.sh
-```
-
-Then restore sandbox files with `bin/restore.sh` if needed and re-download
-big binaries from the `sandbox-storage` prerelease. There is no cron job to
-re-create — backups run at the end of every execution plan (ADR 0004).
-
-## Everyday use
+Set `VOGELKOP_SANDBOX` to the dedicated folder. The default is `/home/z/my-project`. The installed backup script can also infer the root from its own `.harness/vogelkop/harness/bin` location.
 
 ```bash
-bash /home/z/my-project/.harness/vogelkop/harness/bin/backup.sh      # manual backup
-bash /home/z/my-project/.harness/vogelkop/harness/bin/restore.sh     # restore files
-python3 /home/z/my-project/.harness/vogelkop/harness/bin/storage_upload.py FILE  # big binary
-/home/z/my-project/.harness/vogelkop/harness/bin/session-log.sh "rung title"     # new episode
+export VOGELKOP_SANDBOX="$HOME/vogelkop-work"
+# Run from an existing checkout of the harness.
+bash harness/bin/install.sh
+cd "$VOGELKOP_SANDBOX/.harness/vogelkop"
+# Only on a fresh sandbox. Overlay can replace same-named files.
+bash harness/bin/restore.sh
 ```
 
-## How a backup runs
+Installation sets up a clone without pushing. Restore before the first backup to prevent a partial source directory from replacing existing files. The empty-source guard refuses to erase an existing mirror. The explicit legacy delete restore still needs rsync.
 
-1. `rsync` the sandbox into `harness/backup/sandbox/` — public-repo filters
-   (no `upload/`, no `skills/`, no secrets/binaries/caches; >95 MiB skipped).
-2. Regenerate `state/MANIFEST.txt` (paths + sizes of everything, names only).
-3. Guards: refuse to push oversize files or any content containing the
-   literal token value(s).
-4. Commit **only when something changed** (the commit also sweeps up any
-   uncommitted project work in the clone), then push — with rebase-retry on
-   divergence and automatic re-import of a re-uploaded key on auth failure.
+## Existing Git authentication
 
-## Backup policy
+Use the current Git credentials, SSH agent or a signed-in GitHub CLI with repository write access. The HTTPS helpers are scoped to this project's GitHub path. They can use `GH_TOKEN` or `GITHUB_TOKEN` when already provided by the host. Legacy fallback reads the file named by `VOGELKOP_TOKEN`, the old uploaded key file, or `.vault/github.token` without copying credentials into the vault. Keep any legacy file private. Never paste a token, print it or add it to a URL. GitHub connector access is separate from shell authentication.
 
-- **Event-driven, no timers** (ADR 0004): `bin/backup.sh` is the last step
-  of every execution plan — every prompt response ends with a backup. It
-  is a cheap no-op when nothing changed, so it runs even after trivial
-  turns.
-- There is no scheduled backup job; the former 8-hour platform cron job
-  was removed on 2026-11-12 by owner decision.
+```bash
+VOGELKOP_DRY_RUN=1 bash harness/bin/backup.sh
+git status --short
+bash harness/bin/backup.sh
+```
 
-## Security
+The preview refreshes the generated mirror and manifests using a temporary Git index. It does not commit or push. Review the **whole checkout** because the backup includes pending project changes. The Git path pushes only the current branch, retries a pending commit without creating an empty commit, and checks the remote tip. If a concurrent update requires a rebase, it tries once without forcing. Resolve conflicts before retrying. A clean checkout with no pending commits is a no-op.
 
-- The GitHub token lives only at `.vault/github.token` (chmod 600) or the
-  uploaded key file. Authentication goes through `GIT_ASKPASS`, so remote
-  URLs and `.git/config` never contain a secret.
-- The mirror never contains `upload/`, `skills/`, keystores, `.env` files or
-  binaries; the repo's root `.gitignore` is a second layer.
-- A secret guard greps the literal token value(s) across the clone before
-  every push and refuses to push on any hit.
+## Connector-only sessions
 
-## Relation to the project's own files
+A shell cannot read the connected app's credentials. The authenticated agent performs publication and returns the independent GitHub readback to the script. Do not export a token from the app.
 
-Release-level project state stays in the root `STATE.md`, `CHANGELOG.md` and
-`PATCHES.md`; this harness does not replace them — it automates persistence
-and keeps the *agent's* memory. See `memory/decisions/` for design rationale
-and `memory/episodes/` for the session history.
+1. Start from the branch tip in a dedicated Git checkout. When a shell clone is unavailable, reconstruct the checkout from a verified archive and any newer GitHub blobs. Compare both HEAD and its tree ID with the remote branch commit. Restore the prior mirror into an empty sandbox with `VOGELKOP_TRANSPORT=connector bash harness/bin/restore.sh`. Never use a scratch root containing private data.
+2. In the checkout run `VOGELKOP_TRANSPORT=connector bash harness/bin/backup.sh`. Exit **4** means prepared, **not published**. Inspect `../connector-plan.json` and `git diff --cached --stat`. Stop if the checkout, branch, parent or tree is unexpected. For a clean no-op, confirm the remote tip is still the local HEAD.
+3. With the GitHub connector, fetch the current branch commit and require its SHA and tree to equal the plan's `parent` and `base_tree`. Create a tree from that base using only the reviewed changes. Use staged bytes from `git cat-file blob <sha>` and preserve each mode. A null SHA denotes deletion. Verify the resulting tree ID equals the plan's `tree` **before** creating the commit. Commit with that single parent and update the branch without force. If it moved, re-sync and prepare again.
+4. Fetch the branch again with the connector using GitHub's `commits/<branch>` endpoint. Compare the returned SHA with the new commit. Feed this readback JSON (including `sha`, `commit.tree.sha` and `parents`) on stdin to `VOGELKOP_TRANSPORT=connector bash harness/bin/backup.sh --verify-connector`. The verifier checks the staged tree and parent. Do not use the commit creation response as proof of publication.
+5. Fast-forward the checkout to that verified commit before future work. If shell Git cannot fetch, use a fresh checkout at the verified tip. If interrupted after publication, compare the stored plan against the remote tip before retrying. Never overwrite a concurrent change.
+
+## Public mirror and tests
+
+`bin/snapshot.py` skips credentials, private and upload directories, symlinks, caches, APKs, ZIPs and files over 95 MiB. The public manifest records only included files. Previous inventories remain in Git history. The guard checks the staged tree and pending commits for known token values, credential patterns, excluded paths and oversized blobs. It cannot identify every private file. Keep recovery and signing materials outside both the clone and the sandbox.
+
+Exit 2 signals a credential guard failure. Exit 3 flags an oversized Git blob. Other errors such as denied access are failures, never evidence of a backup. Run `python3 -B harness/tests/test_backup.py -v` for offline tests against disposable local remotes. Backups remain event-driven. No schedule or Actions job is needed.

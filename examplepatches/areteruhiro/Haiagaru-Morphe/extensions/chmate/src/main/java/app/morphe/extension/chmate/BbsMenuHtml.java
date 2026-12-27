@@ -13,6 +13,8 @@ public final class BbsMenuHtml {
  private static final Pattern THREAD_PAGE=Pattern.compile(
      "(?is)<meta\\b[^>]*\\bog:type\\b[^>]*\\b(?:article|forum\\.topic)\\b[^>]*>");
  private static final Pattern THREAD_ADDRESS=Pattern.compile("(?i)/(?:test|bbs)/read\\.cgi/[^\\s'\"<>]+/[0-9]{9,}(?=[/'\"?#\\s>]|$)");
+ private static final Pattern MENU_ENTRY=Pattern.compile("(?is)<b\\b[^>]*>(.*?)</b\\s*>|<a\\b([^>]*?)>(.*?)</a\\s*>");
+ private static final Pattern HREF=Pattern.compile("(?is)(?:^|\\s)href\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
  private static final Pattern ENTITY = Pattern.compile("&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);");
  static String siteKey(String server){
   String host=server.toLowerCase(Locale.ROOT);
@@ -73,9 +75,54 @@ public final class BbsMenuHtml {
     &&(path==null||path.isEmpty()||path.equals("/")))return new URI(uri.getScheme(),null,uri.getHost(),uri.getPort(),"/liveedge/",null,null);
   }catch(Exception invalid){}return boardAddress(url);
  }
+ private static boolean afiMenu(String url){
+  try{
+   URI u=URI.create(url);
+   return ("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))
+    &&"bbsmenu.afi.click".equalsIgnoreCase(u.getHost())&&u.getUserInfo()==null
+    &&(u.getPort()==-1||u.getPort()==("https".equalsIgnoreCase(u.getScheme())?443:80))
+    &&("/vip2ch/bbsmenu.html".equalsIgnoreCase(u.getPath())
+     ||"/vip2ch_5ch_pink/bbsmenu.html".equalsIgnoreCase(u.getPath()));
+  }catch(Exception invalid){return false;}
+ }
+ private static boolean afiBoardHost(String host,boolean combined){
+  String h=host.toLowerCase(Locale.ROOT);
+  for(String domain:combined?new String[]{"vip2ch.com","5ch.io","5ch.net","bbspink.com"}:new String[]{"vip2ch.com"})
+   if(h.equals(domain)||h.endsWith("."+domain))return true;
+  return false;
+ }
+ private static String menuText(String value){
+  return decode(value.replaceAll("(?is)<[^>]*>","")).trim();
+ }
+ /** Convert the afi.click menu to the native line-oriented format. */
+ private static String prepareAfiMenu(String clean,boolean combined){
+  StringBuilder out=new StringBuilder("<html><body>\n");
+  Set<String> seen=new HashSet<>();String heading=combined?"板一覧":"VIPサービス vip2ch", emitted=null;
+  Matcher entry=MENU_ENTRY.matcher(clean);
+  while(entry.find()){
+   if(entry.group(1)!=null){String title=menuText(entry.group(1));if(!title.isEmpty())heading=title;continue;}
+   Matcher href=HREF.matcher(entry.group(2));if(!href.find())continue;
+   String link=href.group(1)!=null?href.group(1):href.group(2)!=null?href.group(2):href.group(3);
+   try{
+    URI u=URI.create(decode(link));String host=u.getHost(),path=u.getPath();
+    if(!("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))
+     ||host==null||!afiBoardHost(host,combined)
+     ||u.getUserInfo()!=null||u.getPort()!=-1||u.getQuery()!=null||u.getFragment()!=null
+     ||path==null||!path.matches("/[A-Za-z0-9_-]+/?"))continue;
+    String boardPath=path.replaceFirst("/+$","")+"/";
+    String address=new URI("https",null,host.toLowerCase(Locale.ROOT),-1,boardPath,null,null).toASCIIString();
+    String title=menuText(entry.group(3));if(title.isEmpty()||!seen.add(heading+"\n"+address))continue;
+    if(!heading.equals(emitted)){out.append("<B>").append(escape(heading)).append("</B><BR>\n");emitted=heading;}
+    out.append("<A HREF=\"").append(escape(address)).append("\">").append(escape(title)).append("</A><BR>\n");
+   }catch(Exception invalid){/* Ignore malformed links. */}
+  }
+  return out.append("</body></html>").toString();
+ }
  public static String prepare(String url,String html){
   if(html==null||!html.trim().startsWith("<"))return html;
-  String clean=RAW.matcher(html).replaceAll("");URI board=menuBoard(url);
+  String clean=RAW.matcher(html).replaceAll("");
+  if(afiMenu(url))return prepareAfiMenu(clean,URI.create(url).getPath().equalsIgnoreCase("/vip2ch_5ch_pink/bbsmenu.html"));
+  URI board=menuBoard(url);
   if(board==null)return clean;
   String path=board.getPath().replaceAll("^/+|/+$","");
   boolean boardPage=clean.contains("/test/read.cgi/"+path+"/")||clean.contains("/bbs/read.cgi/"+path+"/")

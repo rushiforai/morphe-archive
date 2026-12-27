@@ -5,7 +5,7 @@
 import type { CheckpointCause } from '../schema.ts';
 import { pairKey } from './facts.ts';
 import type { Graph, HistoricalEntry, Step } from './graph.ts';
-import { visibleRows } from './view.ts';
+import { isOn, PINNED, visibleRows } from './view.ts';
 
 type Entry = Pick<HistoricalEntry, 'revision' | 'nodeId' | 'title' | 'body'>;
 
@@ -31,6 +31,14 @@ export interface LogItem {
   /** For a change of collections, which ones, from what release to what, null for off. */
   collections?: Array<{ title: string; was: number | null; release: number | null }>;
   changes: Array<EntryChange>;
+  /** The entries it put on the standing list (added) or took off it (removed). An entry that is gone is only among `changes`. */
+  list: Array<EntryChange>;
+}
+
+/** What a room showed at a step, by node: its entries, and those of them on its standing list. */
+interface Shown {
+  entries: Map<string, Entry>;
+  listed: Map<string, Entry>;
 }
 
 export interface Changelog {
@@ -51,13 +59,25 @@ export interface ChangelogDeps {
 
 const PLAYER: ReadonlySet<CheckpointCause | null> = new Set(['edit', 'delete', 'restore']);
 
-function entriesAt(rows: Array<HistoricalEntry>, checkpoint: number) {
+function shownAt(rows: Array<HistoricalEntry>, checkpoint: number): Shown {
   const current = rows.filter(
     (row) => row.from <= checkpoint && (row.until === null || checkpoint < row.until),
   );
-  const { entries } = visibleRows(current, (row) => row.roles);
-  return new Map<string, Entry>(entries.map((entry) => [entry.nodeId, entry]));
+  const { visible, entries } = visibleRows(current, (row) => row.roles);
+  const on = new Set(
+    visible
+      .filter((row) => row.predicate === PINNED && isOn(row.value))
+      .flatMap((row) => row.roles.map((role) => role.target)),
+  );
+  const byNode = (shown: Array<HistoricalEntry>) =>
+    new Map<string, Entry>(shown.map((entry) => [entry.nodeId, entry]));
+  return {
+    entries: byNode(entries),
+    listed: byNode(entries.filter((entry) => on.has(entry.nodeId))),
+  };
 }
+
+const NOTHING: Shown = { entries: new Map(), listed: new Map() };
 
 /** How many steps' versions one read covers at most. */
 const VIEWS_READ = 100;
@@ -72,14 +92,14 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
   const steps = await graph.chain(head.head);
   let rows: Array<HistoricalEntry> = [];
   let oldest = -1;
-  let last: { index: number; entries: Map<string, Entry> } | undefined;
+  let last: { index: number; shown: Shown } | undefined;
   /** What the room showed at a step. Ask for steps from the newest to the oldest. */
-  const viewAt = async (index: number) => {
+  const viewAt = async (index: number): Promise<Shown> => {
     if (index >= steps.length) {
-      return new Map<string, Entry>();
+      return NOTHING;
     }
     if (last?.index === index) {
-      return last.entries;
+      return last.shown;
     }
     if (index > oldest) {
       oldest = index;
@@ -89,9 +109,9 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
       }
       rows = await graph.historyEntries(steps[index].id, steps[oldest].id);
     }
-    const entries = entriesAt(rows, steps[index].id);
-    last = { index, entries };
-    return entries;
+    const shown = shownAt(rows, steps[index].id);
+    last = { index, shown };
+    return shown;
   };
   const titles = new Map(
     (await graph.collections()).map((collection) => [collection.id, collection.title]),
@@ -121,7 +141,7 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
 
   /**
    * What a step did, or null for one the history leaves out: a root, a player's step that changed
-   * no entry, and one that only turned on or off a collection deleted since.
+   * neither an entry nor the standing list, and one that only turned on or off a collection deleted since.
    */
   async function itemAt(index: number): Promise<LogItem | null> {
     const step = steps[index];
@@ -130,28 +150,31 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
       return null;
     }
     const current = await viewAt(index);
-    let before: Map<string, Entry>;
+    let before: Shown;
     if (cause === 'rewind') {
       const left = step.rewoundFrom;
-      before =
-        left === null
-          ? new Map<string, Entry>()
-          : entriesAt(await graph.historyEntries(left, left), left);
+      before = left === null ? NOTHING : shownAt(await graph.historyEntries(left, left), left);
     } else {
       before = await viewAt(index + 1);
     }
     const changes: Array<EntryChange> = [];
-    for (const [nodeId, entry] of current) {
-      const was = before.get(nodeId);
+    for (const [nodeId, entry] of current.entries) {
+      const was = before.entries.get(nodeId);
       if (!was) {
         changes.push({ change: 'added', entry });
       } else if (was.revision !== entry.revision) {
         changes.push({ change: 'changed', entry, before: was });
       }
     }
-    for (const [nodeId, entry] of before) {
-      if (!current.has(nodeId)) {
+    for (const [nodeId, entry] of before.entries) {
+      if (!current.entries.has(nodeId)) {
         changes.push({ change: 'removed', entry });
+      }
+    }
+    const list: Array<EntryChange> = [];
+    for (const [nodeId, entry] of current.entries) {
+      if (current.listed.has(nodeId) !== before.listed.has(nodeId)) {
+        list.push({ change: current.listed.has(nodeId) ? 'added' : 'removed', entry });
       }
     }
     // Taking out deleted messages leaves an entry that others still support saying what it said.
@@ -169,10 +192,10 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
       }
     }
     const unpinned = cause === 'pin' && !step.pins.length;
-    if (!changes.length && (PLAYER.has(cause) || cause === 'forget' || unpinned)) {
+    if (!changes.length && !list.length && (PLAYER.has(cause) || cause === 'forget' || unpinned)) {
       return null;
     }
-    const item: LogItem = { checkpoint: step.id, at: step.at, cause, changes };
+    const item: LogItem = { checkpoint: step.id, at: step.at, cause, changes, list };
     if (step.learned && cause !== 'forget' && cause !== 'reset') {
       item.messages = { from: (learnedThrough.get(step.id) || 0) + 1, through: step.throughPos };
     }
@@ -217,7 +240,7 @@ export async function readChangelog(
     return { items: [], more: false, head: null, present: new Set() };
   }
   const { steps, viewAt, itemAt } = history;
-  const present = new Set((await viewAt(0)).keys());
+  const present = new Set((await viewAt(0)).entries.keys());
   const head = steps[0].id;
   if (only !== undefined) {
     const index = steps.findIndex((step) => step.id === only);

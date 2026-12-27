@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.profile.tabs
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -65,13 +65,13 @@ class HideProfileTabsHookTest {
     @Test
     fun aProfileModelsMakerTellsTheExtensionWhichUserItCameFrom() {
         val context = PatchContexts.of(models() + builder(takes = profile) + caller() + maker() + ExtensionDex.classDef(PROFILE_TABS))
-        val site = context.findTabList()
+        val site = findTabList()
         val found = site.maker!!
         assertEquals(makerType, found.type)
         assertEquals("the user's register", 1, found.user)
         assertEquals("the return and the model's register", listOf(2 to 0), found.returns)
 
-        context.hideProfileTabs(site)
+        hideProfileTabs(site)
 
         val made = context.mutableClassDefBy(makerType).methods.single { it.name == "make" }.code()
         assertEquals(listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_STATIC, Opcode.RETURN_OBJECT), made.map { it.opcode })
@@ -95,7 +95,7 @@ class HideProfileTabsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(models() + builder(takes = profile) + classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findTabList() }
+            val failure = assertThrows(expected, PatchException::class.java) { findTabList() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
 
@@ -105,10 +105,10 @@ class HideProfileTabsHookTest {
             PROFILE_TABS, shipped.accessFlags, shipped.superclass, null, null, null, null, shipped.methods.filter { it.name != "made" },
         )
         val context = PatchContexts.of(models() + builder(takes = profile) + caller() + maker() + withoutMade)
-        val site = context.findTabList()
+        val site = findTabList()
         val buildBefore = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
         val makeBefore = context.mutableClassDefBy(makerType).methods.single { it.name == "make" }.code().map { it.shape() }
-        val failure = assertThrows(PatchException::class.java) { context.hideProfileTabs(site) }
+        val failure = assertThrows(PatchException::class.java) { hideProfileTabs(site) }
         assertTrue(failure.message, failure.message!!.contains("has no static made("))
         assertEquals(buildBefore, context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() })
         assertEquals(makeBefore, context.mutableClassDefBy(makerType).methods.single { it.name == "make" }.code().map { it.shape() })
@@ -123,7 +123,7 @@ class HideProfileTabsHookTest {
         val context = PatchContexts.of(models() + builder() + ExtensionDex.classDef(PROFILE_TABS))
         val before = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
 
-        context.hideProfileTabs(context.findTabList())
+        hideProfileTabs(findTabList())
 
         val after = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code()
         assertEquals(before.size + 2, after.size)
@@ -150,12 +150,12 @@ class HideProfileTabsHookTest {
     fun aBuilderAndUserPastV15AreCopiedDownForTheCall() {
         val context = PatchContexts.of(models() + builder(registers = 20) + ExtensionDex.classDef(PROFILE_TABS))
         val before = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
-        val site = context.findTabList()
+        val site = findTabList()
         // Eighteen locals, so this is v18 and the user v19. The list is in v0, which is all the return reads.
         assertEquals("this, the user, the list", listOf(18, 19, 0), listOf(site.self, site.user, site.register))
         assertEquals("the free locals", listOf(1, 2), site.scratch)
 
-        context.hideProfileTabs(site)
+        hideProfileTabs(site)
 
         val after = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code()
         val at = after.indexOfFirst { it.reference() == TABS_HOOK }
@@ -178,7 +178,7 @@ class HideProfileTabsHookTest {
     fun anInlinedIdGetterIsFoundByItsCode() {
         val context = PatchContexts.of(models(inlinesId = true) + builder())
 
-        assertEquals("$user->getId()$string", context.findTabList().userId)
+        assertEquals("$user->getId()$string", findTabList().userId)
     }
 
     /** A build the patch can't read fails at patch time, saying what it found, with nothing changed. */
@@ -203,7 +203,7 @@ class HideProfileTabsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findTabList() }
+            val failure = assertThrows(expected, PatchException::class.java) { findTabList() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -222,9 +222,9 @@ class HideProfileTabsHookTest {
     fun anExtensionWithoutTheReadersFailsBeforeAnythingChanges() {
         val bare = ImmutableClassDef(PROFILE_TABS, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, null)
         val context = PatchContexts.of(models() + builder() + bare)
-        val site = context.findTabList()
+        val site = findTabList()
         val before = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
-        val failure = assertThrows(PatchException::class.java) { context.hideProfileTabs(site) }
+        val failure = assertThrows(PatchException::class.java) { hideProfileTabs(site) }
         assertTrue(failure.message, failure.message!!.contains("has no static $string profileId"))
         assertEquals(before, context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() })
     }
@@ -282,7 +282,7 @@ class HideProfileTabsHookTest {
         }
         val classes = (pooled + models + makers).distinctBy { it.type }
         val context = PatchContexts.of(classes + ExtensionDex.classDef(PROFILE_TABS))
-        val site = context.findTabList()
+        val site = findTabList()
         assertEquals("$label: a maker exactly when the builder takes a profile model", takes != user, site.maker != null)
         val makerBefore = site.maker?.let { maker ->
             context.mutableClassDefBy(maker.type).methods.single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameters }
@@ -297,7 +297,7 @@ class HideProfileTabsHookTest {
         assertEquals("$label: every tab the settings offer is one this builder adds", emptySet<String>(), offeredKeys() - loaded)
         val before = method.code().map { it.shape() }
 
-        context.hideProfileTabs(site)
+        PatchContexts.on(context) { hideProfileTabs(site) }
 
         val after = context.mutableClassDefBy(site.type).methods.single { it.isSite() }.code()
         val at = after.indexOfFirst { it.reference() == TABS_HOOK }
@@ -460,7 +460,7 @@ class HideProfileTabsHookTest {
                     type, "build", listOf(ImmutableMethodParameter(takes, null, null)), returns, flags, null, null,
                     ImmutableMethodImplementation(if (static) registers - 1 else registers, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) },
+            ).apply { addInstructions(0, body) },
         )
         val fieldFlags = if (publicSession) AccessFlags.PUBLIC.value or AccessFlags.FINAL.value else AccessFlags.PRIVATE.value
         val fields = (0 until sessions).map { ImmutableField(type, "session" + (if (it == 0) "" else "$it"), session, fieldFlags, null, null, null) }
@@ -482,7 +482,7 @@ class HideProfileTabsHookTest {
                     type, "make", listOf(ImmutableMethodParameter(user, null, null)), profile, flags, null, null,
                     ImmutableMethodImplementation(if (static) 2 else 3, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) },
+            ).apply { addInstructions(0, body) },
         )
         return classOf(type, emptyList(), listOf(make))
     }
@@ -505,7 +505,7 @@ class HideProfileTabsHookTest {
                     "Lfixture/Caller;", "open", listOf(ImmutableMethodParameter(user, null, null)), "V", AccessFlags.PUBLIC.value, null, null,
                     ImmutableMethodImplementation(4, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) },
+            ).apply { addInstructions(0, body) },
         )
         return classOf("Lfixture/Caller;", emptyList(), listOf(open))
     }
@@ -518,7 +518,7 @@ class HideProfileTabsHookTest {
                     AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body.trimIndent()) },
+            ).apply { addInstructions(0, body.trimIndent()) },
         )
 
     private fun classOf(type: String, fields: List<ImmutableField>, methods: List<Method>): ClassDef =

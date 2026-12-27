@@ -1,0 +1,195 @@
+[
+  [
+    30,
+    30,
+    [
+      "\n",
+      ".field private static detailsEpoch314:J\n"
+    ]
+  ],
+  [
+    1532,
+    1596,
+    [
+      "    .registers 1\n",
+      "    invoke-static {}, Le/e/a/SessionCookies194;->read314()Ljava/lang/String;\n",
+      "    move-result-object v0\n"
+    ]
+  ],
+  [
+    1597,
+    1603,
+    [
+      ".end method\n"
+    ]
+  ],
+  [
+    1906,
+    2001,
+    [
+      "    .registers 1\n",
+      "    invoke-static {p0}, Le/e/a/SessionCookies194;->initialize314(Landroid/content/Context;)V\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ],
+  [
+    3182,
+    3182,
+    [
+      "\n",
+      "    invoke-static/range {v0 .. v0}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n"
+    ]
+  ],
+  [
+    3506,
+    3506,
+    [
+      "    invoke-static {}, Le/e/a/VideoDetails;->syncDetailsEpoch314()V\n"
+    ]
+  ],
+  [
+    3517,
+    3517,
+    [
+      "    invoke-static {}, Le/e/a/VideoDetails;->syncDetailsEpoch314()V\n",
+      "\n"
+    ]
+  ],
+  [
+    4159,
+    4160,
+    [
+      "    .registers 16\n"
+    ]
+  ],
+  [
+    4166,
+    4166,
+    [
+      "    move v10, p2\n",
+      "    invoke-static {}, Le/e/a/SessionCookies194;->currentGeneration314()J\n",
+      "    move-result-wide v8\n",
+      "\n"
+    ]
+  ],
+  [
+    4229,
+    4229,
+    [
+      "\n",
+      "    invoke-static {v8, v9}, Le/e/a/SessionCookies194;->same314(J)Z\n",
+      "    move-result v2\n",
+      "    if-nez v2, :auth_header_current314\n",
+      "    new-instance v2, Ljava/io/IOException;\n",
+      "    const-string v3, \"Session changed\"\n",
+      "    invoke-direct {v2, v3}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V\n",
+      "    throw v2\n",
+      "    :auth_header_current314\n",
+      "    invoke-virtual {p2}, Ljava/lang/String;->isEmpty()Z\n",
+      "    move-result v2\n",
+      "    if-nez v2, :auth_empty314\n",
+      "    const/4 v10, 0x2\n",
+      "    :auth_empty314\n"
+    ]
+  ],
+  [
+    4317,
+    4317,
+    [
+      "    const/4 v2, 0x2\n",
+      "    if-ne v10, v2, :auth_status_done314\n",
+      "    invoke-static {v8,v9,p4}, Le/e/a/SessionCookies194;->status314(JI)V\n",
+      "    :auth_status_done314\n",
+      "\n"
+    ]
+  ],
+  [
+    4400,
+    4400,
+    [
+      "    const/4 v3, 0x2\n",
+      "    if-ne v10, v3, :auth_meta_done314\n",
+      "    invoke-static {v8,v9,p1}, Le/e/a/SessionCookies194;->status314(JI)V\n",
+      "    :auth_meta_done314\n"
+    ]
+  ],
+  [
+    4421,
+    4421,
+    [
+      "    if-eqz v10, :auth_return314\n",
+      "    invoke-static {v8,v9}, Le/e/a/SessionCookies194;->same314(J)Z\n",
+      "    move-result v2\n",
+      "    if-nez v2, :auth_return314\n",
+      "    new-instance v2, Ljava/io/IOException;\n",
+      "    const-string v3, \"Session changed\"\n",
+      "    invoke-direct {v2, v3}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V\n",
+      "    throw v2\n",
+      "    :auth_return314\n"
+    ]
+  ],
+  [
+    4683,
+    4683,
+    [
+      "    invoke-static/range {v6 .. v6}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ],
+  [
+    4688,
+    4688,
+    [
+      "    invoke-static {}, Le/e/a/VideoDetails;->syncDetailsEpoch314()V\n",
+      "\n"
+    ]
+  ],
+  [
+    5203,
+    5203,
+    [
+      "\n",
+      "\n",
+      ".method public static clearSessionDetails314()V\n",
+      "    .registers 3\n",
+      "    sget-object v0, Le/e/a/VideoDetails;->DETAILS:Ljava/util/Map;\n",
+      "    monitor-enter v0\n",
+      "    :try_start_314\n",
+      "    invoke-interface {v0}, Ljava/util/Map;->clear()V\n",
+      "    monitor-exit v0\n",
+      "    :try_end_314\n",
+      "    .catchall {:try_start_314 .. :try_end_314} :catch_314\n",
+      "    return-void\n",
+      "    :catch_314\n",
+      "    move-exception v1\n",
+      "    monitor-exit v0\n",
+      "    throw v1\n",
+      ".end method\n",
+      "\n",
+      "\n",
+      ".method private static syncDetailsEpoch314()V\n",
+      "    .registers 6\n",
+      "    invoke-static {}, Le/e/a/SessionCookies194;->currentGeneration314()J\n",
+      "    move-result-wide v0\n",
+      "    sget-object v2, Le/e/a/VideoDetails;->DETAILS:Ljava/util/Map;\n",
+      "    monitor-enter v2\n",
+      "    :try_start_epoch314\n",
+      "    sget-wide v3, Le/e/a/VideoDetails;->detailsEpoch314:J\n",
+      "    cmp-long v5,v0,v3\n",
+      "    if-eqz v5, :epoch_equal314\n",
+      "    invoke-interface {v2},Ljava/util/Map;->clear()V\n",
+      "    sput-wide v0,Le/e/a/VideoDetails;->detailsEpoch314:J\n",
+      "    :epoch_equal314\n",
+      "    monitor-exit v2\n",
+      "    :try_end_epoch314\n",
+      "    .catchall {:try_start_epoch314 .. :try_end_epoch314} :epoch_error314\n",
+      "    return-void\n",
+      "    :epoch_error314\n",
+      "    move-exception v0\n",
+      "    monitor-exit v2\n",
+      "    throw v0\n",
+      ".end method\n"
+    ]
+  ]
+]

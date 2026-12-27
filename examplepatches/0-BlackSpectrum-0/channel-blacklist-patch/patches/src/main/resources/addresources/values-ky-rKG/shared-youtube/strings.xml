@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Тиркеменин аталышы</string>
   <string name="morphe_custom_branding_name_ai_hint">Лаунчерде тиркеменин айконуна астында көрсөтүлгөн аталышы</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Коңуру теманын фону</string>
+  <string name="morphe_theme_colors_title">Теманын түстөрү</string>
+  <string name="morphe_theme_colors_summary">Тиркеменин фонунун, текстинин жана акценттик түстөрү</string>
+  <string name="morphe_theme_colors_dark">Коңуру тема</string>
+  <string name="morphe_theme_colors_light">Жарык тема</string>
+  <string name="morphe_theme_colors_background">Фон</string>
+  <string name="morphe_theme_colors_foreground">Текст жана белгилер</string>
+  <string name="morphe_theme_colors_accent">Акцент</string>
+  <string name="morphe_theme_colors_system">Системалык түс</string>
   <string name="morphe_theme_color_dark_entry_2">Таза кара</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Таза кара)</string>
   <string name="morphe_theme_color_dark_entry_9">Классикалык YouTube</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Койу сары</string>
   <string name="morphe_theme_color_dark_entry_14">Койу кызгылт сары</string>
   <string name="morphe_theme_color_dark_entry_15">Коюу кызыл</string>
-  <string name="morphe_theme_color_dark_custom_title">Ыйыкталган кара фон</string>
   <string name="morphe_theme_color_entry_1">Тиркеменин стандарттуу жөндөөсү</string>
   <string name="morphe_theme_color_entry_4">Material You (Нейтралдуу)</string>
   <string name="morphe_theme_color_entry_5">Material You (Негизги)</string>
@@ -118,6 +124,8 @@ Second \"item\" text"</string>
   <string name="morphe_spoof_video_streams_summary">"Шайкеш видео агымын суроо менен көпчүлүк колдонуучулар үчүн ойнотуу көйгөйлөрүн оңдойт
 
 Эгер сиз YouTube Premium колдонуучусу болсоңуз, бул жөндөө талап кылынбашы мүмкүн"</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Бул функцияны колдонуу үчүн \'Morphe MicroG стрим spoofing\' функциясын өчүрүңүз</string>
   <string name="morphe_spoof_video_streams_ai_hint">Оynалбаган, жүктөлө берген же буферизацияланган, же ойнотуу катасын же \"мазмун жеткиликсиз\" деген билдирүүнү көрсөткөн видеолорду оңдойт</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Клиенттик стримдерди алуу мүмкүн болгон жок</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,23 +188,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Веб-сайт баракчасынын скриптлеттери иштеген жок: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google адаттан тыш трафик үчүн веб-клиент баракчасын бөгөттөд (google.com/sorry). Бул YouTube бот-текшериси эмес. Башка клиентти колдонуу</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">\"Android VR\" кирип кирүү</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' үчүн өзүнчө каттоосунан кирүү талап кылынат. Улантуу үчүн бул жерди басыңыз</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Учурда \'Android VR\' каттоосунан киргенсиз</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Бул функцияны колдонуу үчүн \'Стандарттуу клиент\' параметрин \'Android VR\'ге өзгөртүңүз</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"MicroG-RE тарабынан башкарылат
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"MicroG тарабынан башкарылат
 
-Эски кирүү жолун колдонуу үчүн 'Google колдонмолоруна кирүү' функциясын өчүрүңүз"</string>
+Эски кирүү жолун колдонуу үчүн, \"Google колдонмолоруна кирүү\" функциясын өчүрүңүз"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">\'Android VR\' каттоосунан кириңиз</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR'-ге кирүү айрым колдонуучулар үчүн ойнотуу көйгөйлөрүн чече алат
 
 Кирүү үчүн төмөндөгү 'улантуу' баскычын басыңыз"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Чыгуу</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Нускамалар</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Активдештирүү коду: %s
 
 1. Төмөндөгү 'Веб-сайтты ачуу' баскычын басып, 'Түзмөктү туташтыруу' веб-сайтын ачыңыз
@@ -249,9 +258,12 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_hide_notification_media_prev_next_summary">Медиа билдирүүлөрүндө, бөгөттөөчү экранда жана кулакчын башкарууларында Мурунку жана Кийинки баскычтарын жашырат</string>
   <string name="morphe_disable_notification_media_seekbar_title">Издөө тилкесин өчүрүү</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Бөгөттөөчү экранда жана билдирүүлөр панелинде издөө тилкесин сүйрөөнү болтурбайт</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Мурунку &amp; Кийинки баскычтары менен издөө</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Билдирүү жана লক-экран баскычтары тректерди алмаштыруунун ордуна алдыга жана артка өткөрүп жиберүү функциясын аткарат</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Видеолорду алмаштыруунун ордуна издөө үчүн медиа билдирүүлөрүнүн, кулпуланган экрандын жана кулакчындын башкаруу элементтерин өзгөртөт</string>
+  <string name="morphe_notification_media_prev_next_title">Алдыңкы &amp; Кийинки баскычтары</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Билдирме жана кулпуланган экрандагы баскычтар тректерди которбостон, алдыга жана артка өткөрүп жиберсин</string>
+  <string name="morphe_notification_media_prev_next_summary">Медиа билдирмеси, кулпуланган экран жана гарнитура башкаруу элементтери үчүн</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Видеолорду өзгөртүү</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Артка жана алдыга оролтуу</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Жашыруу</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Кайтуу узундугу</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Мурунку баскычы менен кайтуу секундтары</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Алдыга жылдыруу узундугу</string>
@@ -361,29 +373,18 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Көрүүчү эскертмесинин диалогун алып салуу</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Бул жаш чектөөсүн айланып өтбөйт. Ал аны жөн гана автоматтык түрдө кабыл алат</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">PoToken провайдери</string>
-  <string name="morphe_potoken_provider_screen_summary">Плеердеги көйгөйлөрдү алдын алуу үчүн PoToken провайдерин конфигурациялаңыз</string>
-  <string name="morphe_external_potoken_provider_title">Сырткы PoToken провайдери</string>
-  <string name="morphe_external_potoken_provider_summary">"Сырткы PoToken minter колдонуу менен ойнотуудагы көйгөйлөрдү оңдойт (Эксперименталдык)
-
-Эгерде сиз YouTube Premium колдонуучусу болсоңуз, бул жөндөө талап кылынбашы мүмкүн"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Тышкы PoToken минтерин колдонуу менен ойнотуу көйгөйлөрүн оңдойт (Эксперименталдык)
-
-Bул функцияны колдонуу үчүн, 'Видео агымдарын имитациялоо' функциясын өчүрүңүз"</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Эгерде иштебесе, MicroG тиркемесин мажбурлап жабууну байкап көрүңүз</string>
-  <string name="morphe_external_potoken_provider_settings_summary">PotHelper жөндөөлөрүн ачуу</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Бул функция учурда иштелип жатат жана иштебеши мүмкүн
-
-PotHelper тиркемесин жүктөө үчүн бул жерди басыңыз"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper эми иштебейт</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Morphe MicroG стрим spoofing</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Иштен чыгарылган</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Morphe MicroG жергиликтүү спуфинг (сунушталат)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Morphe MicroG API спуфинг</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">MicroG версиясын жаңылаңыз. Орнотулган версия стрим spoofing функциясын колдобойт</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Morphe MicroG стрим spoofing иштебейт</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"PotHelper'дин бул версиясына орнотулган токен эми иштебейт
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG видеолорду ойнотуу үчүн керектүү маалыматты ала алган жок
 
-Плеерди оңдоо үчүн 'Видео агымдарын имитациялоо' функциясын күйгүзүңүз"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Күйгүзүү</string>
+Кайра ойнотууну оңдоо үчүн \"Видео агымдарын имитациялоо\" функциясын күйгүзүңүз"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Күйгүзүү</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Тиркеменин версиясын имитациялоо</string>
   <string name="morphe_spoof_app_version_ai_hint">Тиркеменин мурунку көрүнүшүн жана түзүлүшүн кайтарыңыз</string>
@@ -504,6 +505,10 @@ PotHelper тиркемесин жүктөө үчүн бул жерди басы�
   <string name="morphe_glass_category_title">Айнек</string>
   <string name="morphe_cancel">Жокко чыгаруу</string>
   <string name="morphe_comments_screen_summary">Комментарийлер бөлүмүндө кайсы компоненттер көрүнөрүн тандаңыз</string>
+  <string name="morphe_comment_translate_title">Пикирлерди которуу</string>
+  <string name="morphe_comment_translate_summary">Пикирлер экранда пайда болгондон кийин аларды которот</string>
+  <string name="morphe_comment_translate_style_title">Которуу стили</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Оригинал (которулган)</string>
   <string name="morphe_copy_code">Кодду көчүрүү</string>
   <string name="morphe_corner_radius_title">Бурчтун радиусу</string>
   <string name="morphe_do_not_show_again">Кайра көрсөтпөө</string>
@@ -544,7 +549,9 @@ PotHelper тиркемесин жүктөө үчүн бул жерди басы�
   <string name="morphe_private_user_id_title">Сиздин жеке колдонуучу ID\'ңыз</string>
   <string name="morphe_rename">Атын өзгөртүү</string>
   <string name="morphe_show_settings_button_title">Оңдоолор баскычын көрсөтүү</string>
-  <string name="morphe_show_settings_button_type_title">Жөндөөлөр баскычынын аракеті</string>
+  <string name="morphe_settings_button_entry_off">Өчүк</string>
+  <string name="morphe_settings_button_entry_morphe">Басканда Morphe жөндөөлөрү ачылат, узак басканда колдонмонун жөндөөлөрү ачылат</string>
+  <string name="morphe_settings_button_entry_app">Басканда колдонмонун жөндөөлөрү ачылат, узак басканда Morphe жөндөөлөрү ачылат</string>
   <string name="morphe_show_video_effect_menu_title">Видео эффекттер менюсун көрсөтүү</string>
   <string name="morphe_submit">Жөнөтүү</string>
   <string name="morphe_time_adjustment_step_title">Убакытты жөндөө кадамы</string>

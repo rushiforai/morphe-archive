@@ -1,0 +1,376 @@
+Skip to content
+Rashedul0103
+nuvio-in-youtube
+Repository navigation
+Code
+Issues
+Pull requests
+Agents
+Actions
+Projects
+Wiki
+Security and quality
+Build and Publish Morphe Patch Bundle
+feat(stremio): add Instant Play feature and refine UI themes #43
+All jobs
+Run details
+Annotations
+1 error and 2 warnings
+build-and-publish
+failed 25 minutes ago in 52s
+Search logs
+2s
+3s
+0s
+8s
+9s
+24s
+Run gradle buildAndroid -PpatchVersion="1.0.43" --no-daemon --stacktrace
+  gradle buildAndroid -PpatchVersion="1.0.43" --no-daemon --stacktrace
+  shell: /usr/bin/bash -e {0}
+  env:
+    JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+    JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+    GRADLE_ACTION_ID: gradle/actions/setup-gradle
+    GRADLE_USER_HOME: /home/runner/.gradle
+    GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+    GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+    DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+    DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+    GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :patches:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :extensions:stremio:preBuild UP-TO-DATE
+> Task :extensions:stremio:preReleaseBuild UP-TO-DATE
+> Task :extensions:stremio:generateReleaseResources
+> Task :extensions:stremio:checkReleaseDuplicateClasses
+> Task :extensions:stremio:packageReleaseResources
+> Task :extensions:stremio:processReleaseNavigationResources
+> Task :extensions:stremio:javaPreCompileRelease
+> Task :extensions:stremio:mergeReleaseArtProfile
+> Task :extensions:stremio:parseReleaseLocalResources
+> Task :extensions:stremio:checkReleaseAarMetadata
+> Task :extensions:stremio:mapReleaseSourceSetPaths
+> Task :extensions:stremio:compileReleaseNavigationResources
+> Task :extensions:stremio:generateReleaseRFile
+> Task :extensions:stremio:compileReleaseKotlin NO-SOURCE
+> Task :extensions:stremio:mergeReleaseResources
+warning: unknown enum constant Scope.LIBRARY_GROUP
+
+  reason: class file for androidx.annotation.RestrictTo$Scope not found
+> Task :extensions:stremio:compileReleaseJavaWithJavac
+warning: unknown enum constant Scope.LIBRARY_GROUP
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5237: error: cannot find symbol
+                if (prefAddon != null && !prefAddon.isEmpty()
+                    ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5237: error: cannot find symbol
+                if (prefAddon != null && !prefAddon.isEmpty()
+                                          ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5238: error: cannot find symbol
+                    && (addon.name == null || !addon.name.trim().equalsIgnoreCase(prefAddon))) {
+                                                                                  ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5244: error: cannot find symbol
+                String msg = (prefAddon != null && !prefAddon.isEmpty())
+                              ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5244: error: cannot find symbol
+                String msg = (prefAddon != null && !prefAddon.isEmpty())
+                                                    ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5245: error: cannot find symbol
+                    ? "Preferred addon \"" + prefAddon + "\" has no streams here — opening Details."
+                                             ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+6 errors
+2 warnings
+
+> Task :extensions:stremio:compileReleaseJavaWithJavac FAILED
+
+> Task :patches:compileKotlin
+w: file:///home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/patches/src/main/kotlin/app/tubestream/youtube/stremio/StremioPatch.kt:16:37 'fun resourcePatch(name: String? = ..., description: String? = ..., default: Boolean = ..., block: ResourcePatchBuilder.() -> Unit = ...): ResourcePatch' is deprecated. Use patch(), which can use both bytecode and resources.
+w: file:///home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/patches/src/main/kotlin/app/tubestream/youtube/stremio/StremioPatch.kt:20:9 'fun document(path: String): Document' is deprecated. Use the global function.
+w: file:///home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/patches/src/main/kotlin/app/tubestream/youtube/stremio/StremioPatch.kt:55:9 'fun document(path: String): Document' is deprecated. Use the global function.
+w: file:///home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/patches/src/main/kotlin/app/tubestream/youtube/stremio/StremioPatch.kt:74:31 'fun bytecodePatch(name: String? = ..., description: String? = ..., default: Boolean = ..., block: BytecodePatchBuilder.() -> Unit = ...): BytecodePatch' is deprecated. Use patch(), which can use both bytecode and resources.
+w: file:///home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/patches/src/main/kotlin/app/tubestream/youtube/stremio/StremioPatch.kt:98:51 'fun classDefByOrNull(classType: String): ClassDef?' is deprecated. Use the global function.
+w: file:///home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/patches/src/main/kotlin/app/tubestream/youtube/stremio/StremioPatch.kt:130:28 'fun classDefByOrNull(classType: String): ClassDef?' is deprecated. Use the global function.
+w: file:///home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/patches/src/main/kotlin/app/tubestream/youtube/stremio/StremioPatch.kt:138:27 'fun mutableClassDefBy(classType: String): MutableClass' is deprecated. Use the global function.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798308381134.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':extensions:stremio:compileReleaseJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  warning: unknown enum constant Scope.LIBRARY_GROUP
+    reason: class file for androidx.annotation.RestrictTo$Scope not found
+  warning: unknown enum constant Scope.LIBRARY_GROUP
+  Note: Recompile with -Xlint:deprecation for details.
+  /home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5237: error: cannot find symbol
+                  if (prefAddon != null && !prefAddon.isEmpty()
+                      ^
+    symbol:   variable prefAddon
+    location: class StremioActivity
+  /home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5237: error: cannot find symbol
+14 actionable tasks: 14 executed
+                  if (prefAddon != null && !prefAddon.isEmpty()
+                                            ^
+    symbol:   variable prefAddon
+    location: class StremioActivity
+  /home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5238: error: cannot find symbol
+                      && (addon.name == null || !addon.name.trim().equalsIgnoreCase(prefAddon))) {
+                                                                                    ^
+    symbol:   variable prefAddon
+    location: class StremioActivity
+  /home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5244: error: cannot find symbol
+                  String msg = (prefAddon != null && !prefAddon.isEmpty())
+                                ^
+    symbol:   variable prefAddon
+    location: class StremioActivity
+  /home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5244: error: cannot find symbol
+                  String msg = (prefAddon != null && !prefAddon.isEmpty())
+                                                      ^
+    symbol:   variable prefAddon
+    location: class StremioActivity
+  /home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5245: error: cannot find symbol
+                      ? "Preferred addon \"" + prefAddon + "\" has no streams here — opening Details."
+                                               ^
+    symbol:   variable prefAddon
+    location: class StremioActivity
+  Note: Some input files use or override a deprecated API.
+  6 errors
+  2 warnings
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':extensions:stremio:compileReleaseJavaWithJavac' (registered by plugin 'com.android.internal.application').
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler output below.
+warning: unknown enum constant Scope.LIBRARY_GROUP
+  reason: class file for androidx.annotation.RestrictTo$Scope not found
+warning: unknown enum constant Scope.LIBRARY_GROUP
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5237: error: cannot find symbol
+                if (prefAddon != null && !prefAddon.isEmpty()
+                    ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5237: error: cannot find symbol
+                if (prefAddon != null && !prefAddon.isEmpty()
+                                          ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5238: error: cannot find symbol
+                    && (addon.name == null || !addon.name.trim().equalsIgnoreCase(prefAddon))) {
+                                                                                  ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5244: error: cannot find symbol
+                String msg = (prefAddon != null && !prefAddon.isEmpty())
+                              ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5244: error: cannot find symbol
+                String msg = (prefAddon != null && !prefAddon.isEmpty())
+                                                    ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+/home/runner/work/nuvio-in-youtube/nuvio-in-youtube/morphe-patch/extensions/stremio/src/main/java/app/tubestream/extension/stremio/StremioActivity.java:5245: error: cannot find symbol
+                    ? "Preferred addon \"" + prefAddon + "\" has no streams here — opening Details."
+                                             ^
+  symbol:   variable prefAddon
+  location: class StremioActivity
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+6 errors
+2 warnings
+	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:88)
+	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:49)
+	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
+	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:52)
+	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:38)
+	at org.gradle.api.internal.tasks.compile.AnnotationProcessorDiscoveringCompiler.execute(AnnotationProcessorDiscoveringCompiler.java:52)
+	at org.gradle.api.internal.tasks.compile.AnnotationProcessorDiscoveringCompiler.execute(AnnotationProcessorDiscoveringCompiler.java:38)
+	at org.gradle.api.internal.tasks.compile.ModuleApplicationNameWritingCompiler.execute(ModuleApplicationNameWritingCompiler.java:46)
+	at org.gradle.api.internal.tasks.compile.ModuleApplicationNameWritingCompiler.execute(ModuleApplicationNameWritingCompiler.java:36)
+	at org.gradle.jvm.toolchain.internal.DefaultToolchainJavaCompiler.execute(DefaultToolchainJavaCompiler.java:57)
+	at org.gradle.api.tasks.compile.JavaCompile.lambda$createToolchainCompiler$3(JavaCompile.java:206)
+	at org.gradle.api.internal.tasks.compile.CleaningJavaCompiler.execute(CleaningJavaCompiler.java:53)
+	at org.gradle.api.internal.tasks.compile.incremental.IncrementalCompilerFactory.lambda$createRebuildAllCompiler$0(IncrementalCompilerFactory.java:55)
+	at org.gradle.api.internal.tasks.compile.incremental.SelectiveCompiler.execute(SelectiveCompiler.java:70)
+	at org.gradle.api.internal.tasks.compile.incremental.SelectiveCompiler.execute(SelectiveCompiler.java:44)
+	at org.gradle.api.internal.tasks.compile.incremental.IncrementalResultStoringCompiler.execute(IncrementalResultStoringCompiler.java:66)
+	at org.gradle.api.internal.tasks.compile.incremental.IncrementalResultStoringCompiler.execute(IncrementalResultStoringCompiler.java:52)
+	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler$CompileOperation.call(CompileJavaBuildOperationReportingCompiler.java:78)
+	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler$CompileOperation.call(CompileJavaBuildOperationReportingCompiler.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler.execute(CompileJavaBuildOperationReportingCompiler.java:49)
+	at org.gradle.api.tasks.compile.JavaCompile.performCompilation(JavaCompile.java:224)
+	at org.gradle.api.tasks.compile.JavaCompile.performIncrementalCompilation(JavaCompile.java:165)
+	at org.gradle.api.tasks.compile.JavaCompile.compile(JavaCompile.java:150)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.IncrementalTaskAction.doExecute(IncrementalTaskAction.java:45)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.IncrementalTaskAction.execute(IncrementalTaskAction.java:26)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 30 more
+
+
+BUILD FAILED in 23s
+Error: Process completed with exit code 1.
+0s
+0s
+0s
+2s
+1s
+0s
+0s

@@ -62,6 +62,12 @@ final class DashManifest {
         /** Frames a second, rounded so 30000/1001 reads as 30, or 0 when the manifest doesn't say. */
         final int frameRate;
 
+        /**
+         * Where the track's index is, from its {@code SegmentBase}, so a save asks for the file in
+         * the segments Instagram's player asks for, or null to ask for it whole.
+         */
+        final Downloader.Segments segments;
+
         Track(String mime, String codecs, int width, int height, long bandwidth, String url) {
             this(mime, codecs, width, height, bandwidth, url, 0);
         }
@@ -76,6 +82,11 @@ final class DashManifest {
 
         Track(String mime, String codecs, int width, int height, long bandwidth, String url, int label, boolean hdr,
                 int frameRate) {
+            this(mime, codecs, width, height, bandwidth, url, label, hdr, frameRate, null);
+        }
+
+        Track(String mime, String codecs, int width, int height, long bandwidth, String url, int label, boolean hdr,
+                int frameRate, Downloader.Segments segments) {
             this.mime = mime;
             this.codecs = codecs;
             this.width = width;
@@ -85,6 +96,7 @@ final class DashManifest {
             this.label = label;
             this.hdr = hdr;
             this.frameRate = frameRate;
+            this.segments = segments;
         }
 
         boolean isVideo() {
@@ -170,6 +182,10 @@ final class DashManifest {
 
     private static final Pattern BASE_URL = Pattern.compile("<BaseURL[^>]*>(.*?)</BaseURL>", Pattern.DOTALL);
 
+    private static final Pattern SEGMENT_BASE = Pattern.compile("<SegmentBase\\b([^>]*)>(.*?)</SegmentBase>", Pattern.DOTALL);
+
+    private static final Pattern INITIALIZATION = Pattern.compile("<Initialization\\b([^>]*?)/?>");
+
     /**
      * The longest manifest that's kept or read, in characters. The captured one in the tests is
      * 6.7 KB with nine tracks, and a track with Facebook's full signed address runs to about 1.5 KB.
@@ -228,6 +244,40 @@ final class DashManifest {
         return tracks;
     }
 
+    /**
+     * The tracks of [manifest] that {@link #parse} leaves out, each as {@link Track#toString} would
+     * describe it and why it's left out: no file of its own, as for a track in segments, an address
+     * that isn't https, or no type. For the report, so never an address. Empty for a manifest over
+     * the limits, which isn't read. Never throws, and never returns {@code null}.
+     */
+    static List<String> leftOut(String manifest) {
+        List<String> left = new ArrayList<>();
+        if (!withinLimits(manifest)) return left;
+
+        try {
+            Matcher sets = ADAPTATION_SET.matcher(manifest);
+            while (sets.find()) {
+                String setAttributes = sets.group(1);
+                Matcher representations = REPRESENTATION.matcher(sets.group(2));
+                while (representations.find()) {
+                    String attributes = representations.group(1);
+                    String why = whyLeftOut(setAttributes, attributes, representations.group(2));
+                    if (why == null) continue;
+                    String mime = mimeOf(setAttributes, attributes);
+                    Track track = new Track(mime == null ? "no type" : mime.toLowerCase(Locale.US),
+                        codecsOf(setAttributes, attributes), number(attribute(attributes, "width")),
+                        number(attribute(attributes, "height")), number(attribute(attributes, "bandwidth")), "",
+                        qualityLabel(attribute(attributes, "FBQualityLabel")));
+                    left.add(track + " (" + why + ")");
+                }
+            }
+        } catch (Throwable ignored) {
+            // A manifest of an unexpected shape answers with what was read so far, as parse does.
+        }
+
+        return left;
+    }
+
     /** The best supported video track, using the same ranking as retries. */
     static Track bestVideo(List<Track> tracks, boolean allowAv1) {
         return pickVideo(tracks, allowAv1, DownloadQuality.BEST);
@@ -269,8 +319,8 @@ final class DashManifest {
      * Negative when [a]'s picture is preferred, before comparing bitrates or codecs.
      */
     private static int comparePicture(Track a, Track b, DownloadQuality wanted) {
-        int order = wanted.compare(wanted == DownloadQuality.BEST ? a.shortSide() : a.quality(),
-                wanted == DownloadQuality.BEST ? b.shortSide() : b.quality());
+        int order = wanted.compare(wanted.best() ? a.shortSide() : a.quality(),
+                wanted.best() ? b.shortSide() : b.quality());
         if (order != 0) return order;
         if (wanted == DownloadQuality.SMALLEST) return 0;
 
@@ -346,7 +396,16 @@ final class DashManifest {
      * their sound (#14).
      */
     static Track bestAudio(List<Track> tracks) {
-        List<Track> ranked = rankedAudio(tracks, false);
+        return bestAudio(tracks, false);
+    }
+
+    /**
+     * As above. With [original], Keep the original sound, the sound with the highest bitrate
+     * whatever its AAC profile, as PR #1058 had it: on Instagram that's xHE-AAC, which some players
+     * and galleries can't play.
+     */
+    static Track bestAudio(List<Track> tracks, boolean original) {
+        List<Track> ranked = rankedAudio(tracks, false, original);
         return ranked.isEmpty() ? null : ranked.get(0);
     }
 
@@ -360,13 +419,22 @@ final class DashManifest {
      * apps refuse.
      */
     static List<Track> rankedAudio(List<Track> tracks, boolean compatible) {
+        return rankedAudio(tracks, compatible, false);
+    }
+
+    /**
+     * As above. With [original] and not [compatible], the higher bitrate first whatever the profile,
+     * so the xHE-AAC Instagram streams above its AAC-LC leads.
+     */
+    static List<Track> rankedAudio(List<Track> tracks, boolean compatible, boolean original) {
+        boolean byBitrate = original && !compatible;
         List<Track> ranked = new ArrayList<>();
         for (Track track : tracks) {
             if (!track.isAudio() || !track.codecs.startsWith("mp4a")) continue;
             if (!compatible || compatibleAudioRank(track) > 0) ranked.add(track);
         }
         ranked.sort((a, b) -> {
-            int order = Integer.compare(compatibleAudioRank(b), compatibleAudioRank(a));
+            int order = byBitrate ? 0 : Integer.compare(compatibleAudioRank(b), compatibleAudioRank(a));
             if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, false);
             return order != 0 ? order : a.url.compareTo(b.url);
         });
@@ -455,9 +523,15 @@ final class DashManifest {
      * one: the caller saves the single file instead.
      */
     static Pick pick(List<Track> tracks, boolean allowAv1, DownloadQuality quality, boolean compatible) {
+        return pick(tracks, allowAv1, quality, compatible, false);
+    }
+
+    /** As above. With [original] and not [compatible], the sound is {@link #bestAudio}'s original one. */
+    static Pick pick(List<Track> tracks, boolean allowAv1, DownloadQuality quality, boolean compatible,
+            boolean original) {
         if (!compatible) {
             Track video = pickVideo(tracks, allowAv1, quality);
-            Track audio = bestAudio(tracks);
+            Track audio = bestAudio(tracks, original);
             // A supported picture beside unsupported sound must not become a silent save.
             if (video == null || (audio == null && hasSound(tracks))) return null;
             return new Pick(video, audio);
@@ -497,6 +571,17 @@ final class DashManifest {
         }
         Track video = pickVideo(pictures, allowAv1, quality);
         if (video == null) return null;
+        if (video.hdr) {
+            // Converted, HDR only loses its range: a standard range picture that suits as well is
+            // the better source (#1093).
+            List<Track> standard = new ArrayList<>();
+            for (Track track : pictures) if (!track.hdr) standard.add(track);
+            Track plain = pickVideo(standard, allowAv1, quality);
+            if (plain != null && (quality.best() ? plain.shortSide() >= video.shortSide()
+                    : quality.compare(plain.quality(), video.quality()) <= 0)) {
+                video = plain;
+            }
+        }
 
         Track audio = bestCompatibleAudio(tracks);
         if (audio == null && hasSound(tracks) && !soundElsewhere) return null;
@@ -526,26 +611,13 @@ final class DashManifest {
     }
 
     private static Track track(String setAttributes, boolean setHdr, String attributes, String body) {
-        if (body == null) return null;
+        if (whyLeftOut(setAttributes, attributes, body) != null) return null;
 
         Matcher base = BASE_URL.matcher(body);
-        if (!base.find()) return null;
-
+        base.find();
         String url = unescape(base.group(1).trim());
-        if (!url.toLowerCase(Locale.US).startsWith("https://")) return null;
-
-        // A track gives its type on itself or on its adaptation set.
-        String mime = attribute(attributes, "mimeType");
-        if (mime == null) mime = attribute(setAttributes, "mimeType");
-        if (mime == null) {
-            String content = attribute(setAttributes, "contentType");
-            if (content != null) mime = content + "/mp4";
-        }
-        if (mime == null) return null;
-
-        String codecs = attribute(attributes, "codecs");
-        if (codecs == null) codecs = attribute(setAttributes, "codecs");
-        codecs = codecs == null ? "" : codecs.toLowerCase(Locale.US);
+        String mime = mimeOf(setAttributes, attributes);
+        String codecs = codecsOf(setAttributes, attributes);
         String rate = attribute(attributes, "frameRate");
 
         return new Track(
@@ -557,8 +629,55 @@ final class DashManifest {
             url,
             qualityLabel(attribute(attributes, "FBQualityLabel")),
             setHdr || hdrSignalled(body) || hdrCodecs(codecs),
-            frameRate(rate == null ? attribute(setAttributes, "frameRate") : rate)
+            frameRate(rate == null ? attribute(setAttributes, "frameRate") : rate),
+            segments(body)
         );
+    }
+
+    /**
+     * Why {@link #track} leaves the track [attributes] and [body] describe out, in the report's
+     * words, or null when it reads it: one fetch of a {@code BaseURL} of its own must get the whole
+     * track, over https, and the track must say what it is.
+     */
+    private static String whyLeftOut(String setAttributes, String attributes, String body) {
+        if (body == null) return "no file of its own";
+        Matcher base = BASE_URL.matcher(body);
+        if (!base.find()) return "no file of its own";
+        if (!unescape(base.group(1).trim()).toLowerCase(Locale.US).startsWith("https://")) {
+            return "an address that isn't https";
+        }
+        return mimeOf(setAttributes, attributes) == null ? "no type" : null;
+    }
+
+    /** A track's type, which it gives on itself or on its adaptation set, or null. */
+    private static String mimeOf(String setAttributes, String attributes) {
+        String mime = attribute(attributes, "mimeType");
+        if (mime == null) mime = attribute(setAttributes, "mimeType");
+        if (mime == null) {
+            String content = attribute(setAttributes, "contentType");
+            if (content != null) mime = content + "/mp4";
+        }
+        return mime;
+    }
+
+    /** A track's codecs, on itself or on its adaptation set, in lower case; empty when neither says. */
+    private static String codecsOf(String setAttributes, String attributes) {
+        String codecs = attribute(attributes, "codecs");
+        if (codecs == null) codecs = attribute(setAttributes, "codecs");
+        return codecs == null ? "" : codecs.toLowerCase(Locale.US);
+    }
+
+    /**
+     * The index a track's {@code SegmentBase} names, with its {@code Initialization} range, as
+     * Meta writes them: {@code <SegmentBase indexRange="827-1014"><Initialization range="0-826"/>}.
+     * Null for a track without one, or with one laid out otherwise.
+     */
+    private static Downloader.Segments segments(String body) {
+        Matcher base = SEGMENT_BASE.matcher(body);
+        if (!base.find()) return null;
+        Matcher initialization = INITIALIZATION.matcher(base.group(2));
+        if (!initialization.find()) return null;
+        return Downloader.Segments.of(attribute(initialization.group(1), "range"), attribute(base.group(1), "indexRange"));
     }
 
     /** A DASH frame rate, {@code 30} or {@code 30000/1001}, rounded to whole frames, or 0 for anything else. */

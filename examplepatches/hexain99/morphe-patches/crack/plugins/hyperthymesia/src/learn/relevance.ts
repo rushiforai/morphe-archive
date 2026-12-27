@@ -12,8 +12,8 @@ import type { AbortSignalLike } from '@azure/abort-controller';
 import { sentences } from '../check/candidates.ts';
 import type { Semantic } from '../embed/semantic.ts';
 import { indexEntries } from '../store/search.ts';
+import { byRecency } from '../store/view.ts';
 import type { Known } from '../store/view.ts';
-import { byRecency } from './contract.ts';
 
 /** About how long a passage of a line is when it is encoded, in code points: an encoder reads only the start of a long text. */
 const PASSAGE = 400;
@@ -56,16 +56,8 @@ export function createRanker(
       );
       return near && near.map((match) => match.revision);
     }
-    const index = indexEntries(
-      recent.map(({ revision, nodeId, kind, title, body, source }) => ({
-        revision,
-        nodeId,
-        kind,
-        title,
-        body,
-        source,
-      })),
-    );
-    return index.matches(texts.join('\n')).map((match) => match.entry.revision);
+    return indexEntries(recent)
+      .matches(texts.join('\n'))
+      .map((match) => match.entry.revision);
   };
 }

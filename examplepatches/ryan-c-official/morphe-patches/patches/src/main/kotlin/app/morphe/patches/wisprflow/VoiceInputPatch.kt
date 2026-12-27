@@ -19,7 +19,7 @@
  *     ships in the extension dex that build.sh bundles as extensions/extension.mpe
  *     and that extendWith() merges into the patched APK.
  *
- * FlowVoiceInputService is a thin bridge: onStartListening() starts FlowService with
+ * FlowVoiceInputService is a thin raw-Binder bridge: startListening starts FlowService with
  * ACTION_SHOW so the usual dictation bubble appears; onStopListening()/onCancel()
  * send ACTION_HIDE. Text insertion stays on Wispr's existing accessibility path, so
  * the RecognitionService callback is answered with ERROR_CLIENT ("handled
@@ -54,7 +54,7 @@ private const val EXTENSION_SERVICE_CLASS =
 /** Metadata resource the platform reads for recognition-service feature flags. */
 private const val RECOGNITION_METADATA_PATH = "res/xml/wispr_recognition_service.xml"
 
-private val COMPATIBILITY_WISPR_FLOW = Compatibility(
+internal val COMPATIBILITY_WISPR_FLOW = Compatibility(
     packageName = COMPATIBLE_PACKAGE,
     name = "Wispr Flow",
     apkFileType = ApkFileType.APKM,
@@ -118,9 +118,11 @@ private val voiceInputManifestPatch = resourcePatch {
  * keyboard's mic button is pressed - the user speaks, Wispr transcribes, and text is
  * inserted at the cursor via the existing accessibility pipeline.
  *
- * The patch injects a `RecognitionService` (compiled in the extension module) that
- * bridges Android's SpeechRecognizer API to Wispr Flow's `FlowService`. No existing
- * app bytecode is modified.
+ * INSTEAD it injects an extension service that speaks the platform's `IRecognitionService`
+ * Binder protocol directly (it does not extend `RecognitionService`, whose pre-callback
+ * PermissionChecker call fails when the recognizer and caller are different apps) and
+ * bridges Android's SpeechRecognizer API to Wispr Flow's `FlowService`. No existing app
+ * bytecode is modified.
  */
 @Suppress("unused")
 val voiceInputPatch: Patch = bytecodePatch(

@@ -48,8 +48,12 @@ app's supported-version file:
 - Codewords: `scripts/latest-codewords-version.txt`
 
 When a store reports a different version, it opens (or reuses) a GitLab issue per
-app titled `App update available: <app> <version>`, which notifies by email and
-in the To-Do list.
+app titled `App update available: <app> <version>`.
+
+The issue is created with the maintainer's own token, and GitLab does not email people
+about their own activity by default. To get the email, turn on **Receive notifications
+about your own activity** under
+[Preferences → Notifications](https://gitlab.com/-/profile/notifications).
 
 To run the check locally without creating issues:
 
@@ -145,26 +149,36 @@ a template) and renaming the split files to `config.<qualifier>.apk`.
 Decompile the new APK with jadx and/or apktool, then check the references each app's
 patches depend on:
 
-- **Child Growth Tracker** `A.2026.11.12` / `A.2026.11.07` (R8-obfuscated, so names can change):
+- **Child Growth Tracker** `A.2026.12.15` / `A.2026.11.12` / `A.2026.11.07` (R8-obfuscated; class
+  names change every release, so everything is located through strings and structure and one
+  implementation covers all versions). Names below are `A.2026.12.15` / `A.2026.11.12`:
+  - **Preferences** (`shared/AppPreferences.kt`): constants are resolved by DataStore key from the `<clinit>` of the class containing `purch_adfree` (`v95` / `mu4`). Reads are overridden in the only static `(?, PreferenceKey)Object` method (`at.c` / `xq.c`). Used for the purchase flags and sets, `trial_mode`, `enable_analytics`, `enable_crashlytics` and `asked_for_review`.
   - **PairIP bypass**: `com.pairip.licensecheck.LicenseClient.checkLicense(Context)` — not obfuscated, usually unchanged.
-  - **EntitlementState**: located via the exact string prefix `EntitlementState(hasAdFree=`; the four-boolean constructor (`<init>(ZZZZ)V`) must still exist.
-  - **DataStore purchase flags**: `Lmu4;->u:Liu4;` (ad-free), `v` (premium), `z` (premium+), `w`/`x` (local/all purchase sets), `A` (unlimited).
-  - **Preference reader**: `PreferenceValueReaderFingerprint` should match `xq.c(La44;Liu4;)Ljava/lang/Object;` (parameter types + calls to `La44.c`, `Lui2.invoke`, `Lf56.getValue`).
-  - **Upgrade catalog loader**: `Lqn6;->invoke` — first `sget-object` of `Lvz5;->M:Lf56;` marks the catalog header, and `iget-object ... Lqn6;->f:Lsi2;` marks the footer start. The injected `a0` uses the original outer group key `-0x62b57b19`.
-  - **Credential Manager**: `CredentialManagerGoogleIdFingerprint` matches `d71.onGetCredential` (string `com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL` followed by `setIsSystemProviderRequired`).
-  - **MicroG**: exact GMS strings in `microg/MicroGStrings.kt`; `TYPE_GOOGLE_ID_TOKEN_CREDENTIAL` is redirected to `app.revanced...`, while `TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL` and the AIDL descriptor must stay unchanged.
-  - **True black OLED**: dark Material3 `ColorScheme` (`yr0`) built in `rr.<clinit>` (surface/background argument registers), the dark `ThemedAppColors` (`vd6`) built as `ur0.x0` for the top/bottom bars, and the dark splash color in `res/values-night-v31/styles.xml`. The patch asserts the constructor register counts (97 for `ColorScheme`, 19 for `ThemedAppColors`) so mismatches fail loudly after an app update.
+  - **Install validation bypass** (`misc/InstallValidationPatch.kt`, a dependency of every patch): suspend function with the strings `App is not valid`, `fail_signature` and `fail_package` (`qi9.j` / `au8.k`). It compares the signing certificate and package, sends a `piracy` record to the `logAppValidation` cloud function, and sets `trial_mode` when the Remote Config value `trial_mode_on_invald` (sic) is true. That value defaults to true after a 10 s timeout, so always test a first launch without network: the status line must read "Not logged in", not "Trial mode". The callers must still ignore the result other than comparing it with `COROUTINE_SUSPENDED`. App information keeps showing "Authentic Install ✗", which is a separate check.
+  - **EntitlementState**: string prefix `EntitlementState(hasAdFree=`; the four-boolean constructor must still exist. Purchase enum: the enum class containing `PREMIUM_PLUS` (`ct` / `zq`).
+  - **Upgrade catalog** (`fc7.invoke` / `qn6.invoke`): three-parameter lambda with `purch_error_msg` and the Compose group key `-0x62b57b19`. The catalog starts at the first `sget-object` followed by `getValue()` and ends at the second-last `iget-object` on the lambda itself.
+  - **True black OLED**: `ColorScheme(primary=` (97 constructor registers) and `ThemedAppColors(` (19) built in static initializers, the splash color in `res/values-night-v31/styles.xml`, and for widgets `widget_background` and `glance_colorWidgetBackground` in `res/values-night*/colors.xml`. Register counts are asserted, so mismatches fail loudly.
+  - **Disable telemetry**: preferences above plus the manifest permissions and Firebase flags. Logcat must show `App measurement deactivated via the manifest`.
+  - **Fix unexpected logouts** (`ty.b` / `aw.b`): reloads the Firebase user at every start and signs out on any error except `network error`, including the cancellation when the activity (such as the widget settings) closes. The patch turns the `if-eqz` after the `network error` check into a `nop`; the earlier `User auth no longer valid` branch must stay.
+  - **Credential Manager**: `CredentialManagerGoogleIdFingerprint` matches `onGetCredential` (string `com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL` followed by `setIsSystemProviderRequired`).
+  - **MicroG**: exact GMS strings in `microg/MicroGStrings.kt`; `TYPE_GOOGLE_ID_TOKEN_CREDENTIAL` is redirected to `app.morphe...` (MicroG 8.0+; 7.x used `app.revanced`), while `TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL` and the AIDL descriptor must stay unchanged.
 - **TuneIn** `40.0` only (R8-obfuscated):
-  - **Unlock Premium**: `Lft/K;->isSubscribed()Z` (forced true), `Lft/K;->canSubscribe(...)` (forced false), `UpsellForwardActivity` / `UpsellWebViewActivity` (finish immediately), compact prompt banner collapse (`Lys/f;->onBind` + `row_view_model_compact_prompt_cell.xml`), browse/feed premium section filters (`LRr/b;->toUiData`, `LUo/c;->updateVisibleItems`), server-side `is_preroll` stripping (`LUj/p$a;->onResponseSuccess`, `LBk/b;->a`/`b`, `Lkk/b;->createPlaylist`/`createBumperPlaylist`), and broadcaster SSAI User-Agent override (`LG3/b;->open` → `StreamRequestHelper.resolveUserAgent`).
-  - **True black OLED**: `tunein/theme/TrueBlackOledPatch.kt` (colors/styles resources).
-  - **Station home shortcuts**: `LUs/D;->showPopup` and `onMenuItemClick` → `StationShortcutHelper.pinShortcut` (`extensions/extension`).
-  - **Skip walls & prompts**: `RegWallActivity.onCreate`, `Lft/s;->inAppUpdatesEnabled`, `Lct/d;` ratings gates, `SplashScreenFragment.startAnimation`, `LCk/b;->isAutoPlayEnabled` (reads `player.autoplay.flow.setting` with default `true`), `Lnt/n;->onChanged` + `LDq/l;->access$displayUi` + `LDq/k;->invoke` (card-less background autoplay).
-  - **Block telemetry & tracking**: TuneIn event bus (`Lip/f;`, `Lwp/a;`, `Lzp/e;`), local metrics (`Ldp/g;`, `Lnp/a;`, `Lnp/e;`), legacy/listening/stream/attribution reporters (`Ltunein/analytics/c;`, `Lyk/A;`, `WorkManagerListeningReporter`, `Lyk/x$c;`, `DurableAttributionReporter`), third-party SDKs (Comscore `Lhp/a;`, `CrashReporter` `Ltunein/analytics/b$a;`, Braze `Ldp/k;`/`Lkj/b;`/`Llj/b;`/`BrazeConsentPropertyWorker`, Branch `LVs/c;`/`Ljj/d;`, Lotame `LXo/e;`, AdSwizz `LDp/b;`, Amazon APS `LDi/d;`, AppLovin MAX `LHi/b;`, GAM `Lzi/c;`), ad-targeting IDs (`Lft/b;`, `Lck/b;` — leaving `isPassLocationEnabled()` untouched for Local Radio), plus `AndroidManifest.xml` provider disabling and Firebase/Facebook opt-out `<meta-data>`.
+  - **Unlock Premium**: `Lft/K;->isSubscribed()Z` (forced true), `Lft/K;->canSubscribe(...)` (forced false), `LVi/c;->getRankings` (both overloads forced null to disable `AdRanker`), `UpsellForwardActivity` / `UpsellWebViewActivity` (finish immediately), compact prompt banner collapse (`Lys/f;->onBind` + `row_view_model_compact_prompt_cell.xml`), browse/feed premium section filters (`LRr/b;->toUiData`, `LUo/c;->updateVisibleItems`), server-side `is_preroll` stripping (`LUj/p$a;->onResponseSuccess`, `LBk/b;->a`/`b`, `Lkk/b;->createPlaylist`/`createBumperPlaylist`), and broadcaster SSAI User-Agent override (`LG3/b;->open` → `StreamRequestHelper.resolveUserAgent`).
+  - **True black OLED**: `tunein/theme/TrueBlackOledPatch.kt` (`res/values-night/colors.xml` + `Lft/h;->getTheme()Lft/g;` default fallback changed from `LIGHT` to `USE_SYSTEM`).
+  - **Station home shortcuts**: `LUs/D;->showPopup` and `onMenuItemClick` → `StationShortcutHelper.pinShortcut` (`extensions/extension`, composites artwork inside the adaptive icon safe zone on a border-matched background).
+  - **Skip walls & prompts**: `Lwt/a;->shouldShowRegWallPlayAction`, `Lwt/b;->maybeShowRegWallAfterFavoriteAdd`, `LXt/c;->invoke` (tags Profile's explicit `LOGIN / SIGN UP` intent), `RegWallActivity.onCreate` (allows tagged explicit logins through; skips unprompted walls with `0x14000000` flags), `Lft/s;->inAppUpdatesEnabled`, `Lct/d;` ratings gates, `SplashScreenFragment.startAnimation`, `LCk/b;->isAutoPlayEnabled` (reads `player.autoplay.flow.setting` with default `true`), `Lnt/n;->onChanged` + `LDq/l;->access$displayUi` + `LDq/k;->invoke` (card-less background autoplay).
+  - **Block telemetry & tracking**: TuneIn event bus (`Lip/f;`, `Lwp/a;`, `Lzp/e;`), local metrics (`Ldp/g;`, `Lnp/a;`, `Lnp/e;`), legacy/listening/stream/attribution reporters (`Ltunein/analytics/c;`, `Lyk/A;`, `WorkManagerListeningReporter`, `Lyk/x$c;`, `DurableAttributionReporter`), third-party SDKs (Comscore `Lhp/a;`, `CrashReporter` `Ltunein/analytics/b$a;`, Braze `Ldp/k;`/`Lkj/b;`/`Llj/b;`/`BrazeConsentPropertyWorker`, Branch `LVs/c;`/`Ljj/d;`, Lotame `LXo/e;`, OneTrust CMP `Lvj/e;`, OM SDK `LIq/f;`/`Lft/s;->isOmSdkAdsTrackingEnabled`, AdSwizz `LDp/b;`, Amazon APS `LDi/d;`, AppLovin MAX `LHi/b;`, GAM `Lzi/c;`, Facebook `AppEventsLoggerImpl$Companion.activateApp`, AdServices `Lj5/b$a;->obtain`), ad-targeting IDs (`Lft/b;`, `Lck/b;` — leaving `isPassLocationEnabled()` untouched for Local Radio), plus `AndroidManifest.xml` provider/service/receiver disabling and Firebase/Facebook opt-out `<meta-data>`.
   - **Unlock developer settings**: `DeveloperSettings.getEnableDevPrefs()` (`Lft/o;`) forced true so `Lrt/s;->onCreatePreferences` loads `dev_preferences.xml` without changing `isDev()`.
   - Newer versions (41+) are deliberately not targeted: their native `libpairipcore.so` PairIP check prevents re-signed builds from starting at all — see README.md. Do not add them back without a working native-level approach.
-- **Unolingo** `1.9.8` (not obfuscated): `UnolingoDatabase.onCreate(SQLiteDatabase)`
-  (seed strings `CREATE TABLE levels/puzzles/...`, `loadStoreTables` calls) and
-  the `purchased` flag handling in `UnolingoProvider.onCreate()Z`.
+- **Unolingo** `1.9.8` (85, unobfuscated, original SHA-1 `882fbe098b3dba71208c5d162e5e9268dc755e1e`)
+  - **Unlock all puzzles** — verify `UnolingoDatabase.onCreate` schema and `UnolingoProvider.onCreate()Z` helper initialization. `Puzzles.ensureCatalog` checks for missing packs or puzzles before opening a write transaction. The original intro seed runs first.
+  - **Fix next puzzle navigation, Random puzzle, Puzzle filters** — check `UnolingoPlayActivity.startNextPuzzle`, `DifficultyListActivity.onCreate`, `PuzzleListActivity.onCreate/onResume` and the selection register of `startQuery`. Verify the puzzles/scores join, pack IDs, `difficulty_id` and `puzzle_id` extras. Complete #4271 first and check Next opens #4001.
+  - **Autosave progress, Undo and redo** — hook all returns of `UnolingoGame.setValue/setAudit/reset` including jump targets and attach history in `UnolingoPlayActivity.onResume`. Check the game clock, moves, audited array, board, keyboard and button map fields accessed by `Moves.java`, plus `savePuzzleState`. Test a forced relaunch and replay.
+  - **Skip confirmation dialogs, Hide shop and purchase prompts** — check dialog IDs 4/5 (Hint/Audit) and 8 (store) in `showAlertDialog` and `onAlertPositive`, plus home, difficulty, puzzles and stats layout IDs.
+  - **Disable telemetry** — check `UnolingoApp.onCreate` Firebase initialization, `AnalyticsUtils.track*` and manifest Firebase, measurement and transport components.
+  - **Remove promotional content, Skip introductory screens** — check `HomeActivity.onResume` Facebook visibility, `RatingReminder.onAppStartup`, `Helpers.showWhatsNew`, `SettingsFragment.getDisplay*Help`, home layout and settings XML.
+  - **Dark theme** — verify `Theme.Unolingo.Default`, keyboard/button selectors, gradients and both hint palettes. The home footer logo (first child of `home_footer`) is inverted at runtime by `Theme.java`, hooked after `HomeActivity.onCreate` sets its layout.
+  - **Backup and restore progress** — verify `SettingsActivity.onCreate`, the preferences container and `unolingo.db` puzzles/scores columns in `Progress.java`. Round-trip a completed puzzle and a replay through the system document picker. A malformed row must roll back the whole import.
 - **Codewords** `4.12` (R8-obfuscated; `net.lrstudios.codewords`):
   - **Unlock all puzzles**: `Lqx;->c(Ljava/lang/String;)Z` forced true. This is the
     single pack-ownership check (`"unlock_all_packs"` product or the pack SKU via
@@ -297,6 +311,8 @@ patches depend on:
     If the DLL SHA-256 or IL prefixes change in an update, locate these methods again and update
     the offsets and prefixes in the patch. `AdHelper.InitializeAdBanner` has exception handlers and
     is left untouched; its effects are neutralised by the stubbed methods above.
+    LG2–LG5 also preload a rewarded ad on every board: `patchRewardAds` empties
+    `InitializeRewardAds`/`PreloadRewardAds` and makes `get_IsRewardLoaded` return false.
   - **Remove ads (layout)**: the same DLL edit also (a) stubs
     `BaseBoardPage.CreateRulesInfoPanel()` (PE offset `0x29e9c`, keeping its first 7 IL bytes that
     set `bottomPanelInitialized = true`) — the “Tap … for Rules / for Hint” help labels live in the
@@ -322,28 +338,11 @@ patches depend on:
     LG 1.2.4.2) with pop + branch to the open-puzzle path, unlocking every set (LG–LG5 only);
     (b) stubs the promo navigation
     helpers (`GoToSharePage`, `GoToPleaseReviewPage`, `GoToPleaseCheckOtherGame`,
-    `GoToPleaseCheckParksLandscapesPage`/`GoToPleaseCheckParksCanticaPage`, `OpenMoreGamesPage`) and hides the
-    main-page promo button (`roundButtons[4]` fade-in in `StartButtonsAnimation` becomes
-    `set_Visibility(GONE)`); (c) stubs `BaseBoardPage.CheckGameServicesFirstNotice` -> true,
+    `GoToPleaseCheckParksLandscapesPage`/`GoToPleaseCheckParksCanticaPage`, `OpenMoreGamesPage`); (c) stubs `BaseBoardPage.CheckGameServicesFirstNotice` -> true,
     `GameServicesPage.Helper_OnSignInFailed` -> void and `GameServicesHelper.SignIn`/`Connect`
-    -> void (Play Games cannot sign in on a re-signed build); (d) makes the hint wait read
-    `AppDelegate.ClickSound` at runtime — in LG 1.2.4.2 by rewriting both `GiveHint`
-    remaining-seconds computations and branching over its clock-skew guard, in LG2–LG5 by
-    rewriting the bonanza threshold in `BaseBoardPage.get_SecondsBeforeNextHint` (and raising
-    its 420 s skew guard to 600 s), and in Parks/T&C by rewriting `GiveHint`'s threshold
-    compare and remaining-seconds segment — and changes the fresh-install default
-    `ClickSound` 3 -> 0 in `InitializeSettingsDefaults`; (e) converts the dead settings
-    rows (Play Games Services, “More Free Logic Games”, other-games links) to `Separator`
-    in the embedded types array and blanks their title/description strings in
-    `SettingsListView.ctor`, and repurposes one dead row as a `CycleText` Hint wait row
-    (type 3, title/description shortened in place in the #US heap, icon blanked) — row 2
-    (the former “Upgrade to Remove Ads” row) where present, otherwise row 0 (Play Games
-    Services; LG4/Parks/T&C) — both cycle rows share the `ClickSound` value through the
-    existing handler/display init, so hint wait and tap sound are coupled. Note Parks/T&C
-    hard-code their CycleText rows by position in `SettingsAdapter.GetView` (position 3 =
-    tap sound, 4 = Parks theme), so their two `position != 3` tests are widened to
-    `position > 3` (`patchCycleTextPositionChecks`) or the position-0 Hint wait row falls
-    through with no view created and crashes in `Setup`;
+    -> void (Play Games cannot sign in on a re-signed build); (d) adds the
+    Hint wait and Counters settings and the shared bug fixes (`patchFamilyFixes`, below);
+    (e) converts dead settings rows to `Separator` and blanks their labels;
     (f) drops the `GetWebAddress` call in
     `DownloadHelper.DownloadConfigFile` (pop/pop) so no config is downloaded (cached config
     still loads); (g) removes the `SetMaxLines(2)` cap in `InstructionsListViewItemCell.ctor`
@@ -375,6 +374,56 @@ patches depend on:
     is `height/12` and the extension's `InsetsHelper` pads every activity's content by the
     display-cutout top inset (plus the navigation-bar bottom inset on the first-launch
     page), keeping content clear of punch-hole cameras under edge-to-edge.
+  - **Shared managed edits**: `logicgames/pro/FamilyPatches.kt` holds everything that is the
+    same in all seven apps. Its edits name members and instruction patterns instead of
+    offsets, through the small metadata reader and IL assembler in `ManagedDll.kt` (syntax in
+    the KDoc of `Method.replace`). A pattern that no longer matches fails the patch. The DLL
+    cannot grow and has no room for new members, so new code goes into unused methods and new
+    strings overwrite longer unused ones. `replace` does not raise `maxstack`, so check the
+    depth of new code. When updating an app, confirm that nothing calls `GetMaxScore` or
+    `AppDelegate.get_Version`.
+    - **Hint wait**: the unused `ProgressHelper.GetMaxScore` returns `HintWait` from
+      the game's preferences (`LG2Preferences` in LG2–LG5, else `LGPreferences`; the key overwrites
+      `Version=`). `GiveHint` (LG/Parks/T&C) and `get_SecondsBeforeNextHint` (LG2–LG5) call it.
+    - **Bug fixes in QoL**: null guard in `LevelHasError`; `get_Updated` tests that swallowed the first
+      tap after an update; cached news; the promo that replaced Instructions every few solved
+      levels in LG2–LG5; the transparent but clickable promo button; the special sets in Parks/T&C and
+      the level-by-level lock in Parks (its text mentions a Season pack that no longer exists).
+    - **`unfinishedResume`** (QoL and Resume depend on it) clears the resume reference in
+      `PuzzleSolved` before saving, since the returning activity resumes before the old board
+      stops, and `MainActivity.OnResume` ignores solved entries. In Parks it also records solved daily
+      puzzles in `SolvedDailyPuzzles`, which the app reads but never filled.
+    - **Skip startup animations** sets the real layout margins in `StartButtonsAnimation`. A short
+      ObjectAnimator can calculate its translation before the initial layout and clip the logo
+      and title. Test the top edge of Puzzles.
+    - **Skip puzzle loading animation** replaces the timers in `DoFadeInAction` (one tile per tick) and
+      `DoLoadStatusAction` (one saved move per tick) with loops. Continue in a new message after
+      the tiles, as some `OnPuzzleLoadCompleted` overrides need the layout. `Handler.PostDelayed`
+      has `Action` and `IRunnable` overloads: an edit resolves to the one its method already uses.
+      Test a new and a saved board.
+    - **Puzzle page navigation** (`Pages.java`) covers the game's `moreButton` (a `DraggableButton` in LG5, else
+      `SimpleButton`), which stays hidden, and taps it
+      to change the page. Both directions use the `SelectedLevel` extra of `GameBoardListPage`:
+      `FillGameBoards` writes the number of levels, Java the page to open. The current page is read from
+      the first tile. The Parks daily set keeps its own button.
+    - **Next unsolved level** depends on QoL. The unused `AppDelegate.get_Version` takes the
+      signature of `OpenGamePuzzle` and the locals of `GetMaxScore`, and `BaseBoardPage.CheckWinning` calls it in
+      place of Play Games. It passes the result to Java in the `NextUnsolved` intent extra. Daily puzzles are
+      skipped. Check that the action row sits above the clickable `WinningPopup` only after a win.
+  - **Shared extension**: `Play.java` registers one lifecycle callback for all selected features.
+    `Game.java` holds what differs per app and finds the app by its Application class name.
+    - **Puzzle favorites and search** builds a filtered list from the app's bound puzzle rows, up
+      to the header of the developer's other apps.
+    - **Counters**: verify moves, hints and time are still children 0, 1 and 2 in
+      `PuzzleStatusBar.InitializeControls`. Hide determines only the initial values.
+    - **Backup and restore progress** stages bounded ZIP entries in private storage, checks the
+      app and version, IDs, counts and board layout, and asks before replacing progress on cold
+      start. LogicGames saves boards as MessagePack (`BoardFile.java`), the other six with
+      BinaryFormatter (`FormatterFile.java`, which only accepts the game's own types because
+      BinaryFormatter creates any type a file names). Update the format in `Game.java`
+      when an app version changes its boards. Keep app configuration and the serialized
+      Resume object out of the ZIP. Test a malformed archive, cancellation and a round trip
+      with both a solved and an unfinished puzzle.
   - **True black OLED**: `logicgames/theme/TrueBlackOledPatch.kt` switches the application theme
     from `Theme.Holo.NoActionBar.Fullscreen` to `Theme.Black.NoTitleBar.Fullscreen` so the window
     background is solid `#000000` behind pages that do not paint their own background. The dark
@@ -416,10 +465,10 @@ extensions/extension/src/main/java/io/github/slyakotdev/extension/
 patches/src/main/kotlin/io/github/slyakotdev/patches/
 ├── childgrowthtracker/
 │   ├── microg/   Fingerprints.kt, MicroGSignInPatch.kt, MicroGStrings.kt
-│   ├── misc/     PairIpBypassPatch.kt (+ fingerprint)
+│   ├── misc/     PairIpBypassPatch.kt (+ fingerprint), InstallValidationPatch.kt, DisableTelemetryPatch.kt, SkipReviewPromptPatch.kt, FixUnexpectedLogoutsPatch.kt
 │   ├── pro/      UnlockPaidFeaturesPatch.kt (+ fingerprints)
 │   ├── theme/    TrueBlackOledPatch.kt
-│   └── shared/   Constants.kt (compatibility declaration)
+│   └── shared/   Constants.kt (compatibility declaration), AppPreferences.kt (preference overrides)
 ├── tunein/
 │   ├── pro/      Fingerprints.kt, UnlockPremiumPatch.kt, StationShortcutsPatch.kt, QolPatch.kt, BlockTelemetryPatch.kt, DeveloperSettingsPatch.kt
 │   ├── theme/    TrueBlackOledPatch.kt
@@ -433,6 +482,8 @@ patches/src/main/kotlin/io/github/slyakotdev/patches/
 │   ├── theme/    TrueBlackOledPatch.kt (+ fingerprints)
 │   └── shared/   Constants.kt
 └── unolingo/
+    ├── misc/     Runtime.kt, PlayPatches.kt, InterfacePatches.kt
+    ├── theme/    DarkThemePatch.kt
     ├── pro/      UnlockAllPuzzlesPatch.kt (+ fingerprints)
     └── shared/   Constants.kt
 ```

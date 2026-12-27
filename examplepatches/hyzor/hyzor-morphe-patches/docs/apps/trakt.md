@@ -1,6 +1,6 @@
 # Trakt
 
-Package `tv.trakt.trakt`, supported target `3.34.1` (versionCode `460`, APKM bundle, minSdk 32 /
+Package `tv.trakt.trakt`, supported target `3.34.2` (versionCode `461`, APKM bundle, minSdk 32 /
 Android 12L).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/trakt/`](../../patches/src/main/kotlin/dev/hyzor/patches/trakt/).
 
@@ -10,8 +10,8 @@ All three patches are on by default.
 
 VIP is one boolean on the Kotlinx-serialized account model
 `tv.trakt.trakt.common.model.User`. The class name survives R8 because it is `@Serializable`;
-the field letters do not. `User.toString()` still spells the field order out, and in 3.34.1 it is
-the 3.32.0 layout with one field appended:
+the field letters do not. `User.toString()` still spells the field order out, and 3.34.2 keeps
+the 3.34.1 layout:
 
 ```text
 a=Ids  b..f=Strings  g=isPrivate  h=isVip  i=isVipEp  j=isVipOg  k=vipYears(Integer)
@@ -21,7 +21,7 @@ l=isDirector  m=Images  n=Streamings  o=Settings  p=veteran(VipVeteran)  q=joine
 `p` is the Pro/Veteran/Elite/Legend badge model, `k` was added in 3.32.0 and `q` in 3.34.1. They are
 display state, so the patch leaves them alone, but each one changes the constructors' argument lists.
 
-`h` is read at 19 `iget-boolean` sites across 17 methods in 3.34.1 — the VIP upsell and badge
+`h` is read at 19 `iget-boolean` sites in 3.34.2 — the VIP upsell and badge
 code (`User.d()` is `isVip || isVipEp || isVipOg`), the recap screen and the other UI surfaces
 that consult the flag. `isVipEp`, `isVipOg` and `isDirector` are badge/staff flags rather than
 feature gates, so the patch deliberately leaves them alone.
@@ -39,7 +39,7 @@ the instruction, so the injection stays correct even if R8 renumbers the argumen
 
 ## Third-party telemetry
 
-3.34.1 bundles no ad SDK (there are no `com.google.android.gms.ads` classes) and none of
+3.34.2 bundles no ad SDK (there are no `com.google.android.gms.ads` classes) and none of
 Amplitude, Sentry, Segment, AppsFlyer, Adjust or the Facebook SDK. What it reports is Google's:
 
 | Component | What it reports | Where in the build |
@@ -67,7 +67,7 @@ reads the advertising ID by default whenever the permission is present.
 | Hook | Effect |
 |---|---|
 | `FirebaseAnalytics.logEvent` (R8-renamed `a(String, Bundle)`) → `return-void` | every app event, including the `hal` queue and any tracker a future build adds, dies at the SDK boundary |
-| `i33.p()` (Crashlytics `isCollectionEnabled()`) → `false` | Crashlytics never collects or uploads, whatever the app's runtime enable did |
+| `m43.p()` (Crashlytics `isCollectionEnabled()`) → `false` | Crashlytics never collects or uploads, whatever the app's runtime enable did |
 | manifest flags (`firebase_analytics_collection_enabled`, `…_deactivated`, `firebase_crashlytics_collection_enabled`, `firebase_sessions_enabled`, `firebase_data_collection_default_enabled`, `google_analytics_adid_collection_enabled`) | stops the SDKs' *automatic* events (`first_open`, `session_start`, `user_engagement`, screen views) and the advertising-ID read, which `logEvent` alone cannot do |
 | removed permissions | no advertising ID, no Play install attribution |
 | disabled services (`AppMeasurementService`, `AppMeasurementJobService`, `SessionLifecycleService`) | no Analytics upload service/job and no Sessions lifecycle service |
@@ -87,13 +87,13 @@ fingerprint`) and Chrome never delivers the code. The app then falls back to the
 longer sign in". The official Play build signs in normally, so the cause is the signature.
 
 The app has a second, AuthTab-free path: a regular Custom Tab using the *same* HTTPS redirect.
-`MainActivity.x(Uri)` accepts that callback and starts the token exchange. `Fix sign-in` routes
+`MainActivity.v(Uri)` accepts that callback and starts the token exchange. `Fix sign-in` routes
 the flow there with two hooks:
 
 1. it forces the `mobile_https_auth_callback_enabled_2` Remote Config read to `true`, so the app
    builds the HTTPS redirect even when Firebase Remote Config cannot be fetched;
 2. it makes the inlined AuthTab capability query (`IntentFilter.hasCategory("androidx.browser.auth.category.AuthTab")`)
-   answer `false`, so the auth coroutine (`rt3.u`) takes its regular Custom Tab branch instead
+   answer `false`, so the auth coroutine (`yu3.u`) takes its regular Custom Tab branch instead
    of AuthTab.
 
 Chrome then treats the callback as an app link. If Trakt is already the approved handler for
@@ -112,14 +112,14 @@ their real tier; this port hooks both. *Fix sign-in* and *Disable tracking* are 
 
 The obfuscated anchors move with every release; the shapes have held:
 
-| Role | 3.34.1 | Anchor that survives |
+| Role | 3.34.2 | Anchor that survives |
 |---|---|---|
 | VIP store | `User.h` | field position in `User.toString()` (`h` follows `g`, `isPrivate`) |
-| auth coroutine | `rt3.u(Object)` | `mobile_https_auth_callback_enabled_2` + `Object` return |
-| Remote Config getter | `kw4.a(String)Z` | call shape `(String)Z` inside the coroutine |
-| AuthTab capability check | inlined in `rt3.u` | `androidx.browser.auth.category.AuthTab` literal + `IntentFilter.hasCategory(String)Z` call |
-| OAuth callback | `MainActivity.x(Uri)` | manifest app-link filter `https://app.trakt.tv/callback/app/trakt` |
-| Crashlytics gate | `i33.p()Z` | `()Z` reading the `i` override field; `r(Z)` logs "Crashlytics automatic data collection …" |
+| auth coroutine | `yu3.u(Object)` | `mobile_https_auth_callback_enabled_2` + `Object` return |
+| Remote Config getter | `px4.a(String)Z` | call shape `(String)Z` inside the coroutine |
+| AuthTab capability check | inlined in `yu3.u` | `androidx.browser.auth.category.AuthTab` literal + `IntentFilter.hasCategory(String)Z` call |
+| OAuth callback | `MainActivity.v(Uri)` | manifest app-link filter `https://app.trakt.tv/callback/app/trakt` |
+| Crashlytics gate | `m43.p()Z` | `()Z` reading the `i` override field; `r(Z)` logs "Crashlytics automatic data collection …" |
 | Analytics gateway | `FirebaseAnalytics.a(String, Bundle)V` | class + `(String, Bundle)V` shape |
 
 - **A new `User` field changes the fingerprints, not the patch.** Update both constructor parameter
@@ -130,15 +130,17 @@ The obfuscated anchors move with every release; the shapes have held:
 - **The AuthTab check was its own method until 3.32.0.** R8 then inlined it, so
   `disableAuthTabSupport` now overwrites the result of the `hasCategory` call whose argument is the
   AuthTab literal.
-- **The two APKMirror bundles of 3.34.1 disagree on `minSdkVersion`:** the universal one declares 32, the
-  arm64-v8a 640dpi one 31. The target uses 32, because Morphe reports an error when a target declares
-  less than the APK and only a warning when it declares more. Android 12 (API 31) devices are therefore
-  not offered 3.34.1.
-- Trakt ships as a bundle, so the target is `APKM`; there is no plain APK.
+- **The two APKMirror bundles of 3.34.1 disagreed on `minSdkVersion`:** the universal one declared 32, the
+  arm64-v8a 640dpi one 31. 3.34.2's universal base declares 32; its other variants were not checked. The
+  target uses 32, because Morphe reports an error when a target declares less than the APK and only a
+  warning when it declares more. Android 12 (API 31) devices are therefore not offered the target.
+- Trakt ships as a bundle, so the target is `APKM`; there is no plain APK. Uptodown carries the same
+  Trakt-signed splits as an XAPK, which also applies with `--validate`.
 
 ## First-run onboarding
 
-Recorded on a clean-data 3.34.1 install (physical Pixel 9, 2026-12-23). The app opens on a welcome card
+FILL: re-record on a clean 3.34.2 install. The path below is from 3.34.1 (physical Pixel 9, clean data,
+2026-12-23). The app opens on a welcome card
 (**Discover** / **Track** / **Share**, "Join Trakt") with one **Get started** button:
 
 1. **Get started** → "Everything you watch. In one place." page, **Continue** button (and a
@@ -162,28 +164,32 @@ every check continues from a signed-in state:
 ## Push registration on a re-signed build
 
 Every public patch depends on `spoofCertificateHeaderPatch`
-([why](../architecture.md#signing-and-what-it-breaks)). Checked statically on 3.34.1 (2026-12-24): the
-stock SHA-1 is in the patched DEX. Whether the API key is restricted, and push delivery, were not tested.
+([why](../architecture.md#signing-and-what-it-breaks)). The four header hooks were confirmed in the
+patched 3.34.2 DEX (2026-12-27, static). Whether the API key is restricted, and push delivery, were not tested.
 
 ## Verification
 
-3.34.1, Morphe 2.8.0, all three patches applied with `--validate`, 4 of 22,336 classes mutable. The hooks,
-manifest flags, removed permissions and disabled services were confirmed in the patched APK. The
-universal bundle applies without an `ERROR` line with `minSdk = 32` (2026-12-24, static); the arm64-v8a
-bundle was not re-applied after that change.
+3.34.2 (2026-12-27): Uptodown's universal XAPK, Morphe 2.8.0, all
+three patches applied with `--validate` and no `ERROR` line, 8 of 22,463 classes mutable (four hooked here,
+four by the certificate-header patch). A bytecode diff against stock shows only those methods changed. The
+manifest flags, removed permissions and disabled services were confirmed in the patched APK. The APKMirror
+APKM was not tested.
 
-On a physical Pixel 9 (Android 17, arm64-v8a, 2026-12-23), both as an in-place update from 3.31.0 (session
-kept) and with cleared data, signed in with a **free** account:
+On a physical Pixel 9 (Android 17, arm64-v8a, 2026-12-27), as an in-place update from 3.34.1, signed in:
 
-- No fatal exception. **Join Trakt** opens `auth.trakt.tv` in a regular Custom Tab, sign-in completes and
-  a cold start restores the session.
-- The profile shows the **VIP** badge, and **Filters** opens the VIP-only advanced panel.
+- No fatal exception, and the session is kept.
+- The profile shows the **VIP** badge, and **Filters** on Home opens the VIP-only advanced panel. On Discover
+  the filter icon was greyed out and did nothing while the seasonal (Christmas tree) toggle was lit; whether the
+  toggle is the cause was not checked.
 - `logcat` shows `FA: App measurement deactivated via the manifest` and `FirebaseSessions: Sessions SDK
   disabled through data collection`, with no `firebase-settings.crashlytics.com` request.
 - `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission.
 
 Older evidence that still matters:
 
+- A fresh sign-in was last run on 3.34.1 (same phone, cleared data, free account, 2026-12-23): **Join Trakt**
+  opens `auth.trakt.tv` in a regular Custom Tab, sign-in completes and a cold start restores the session. On
+  3.34.2 the sign-in hooks were only checked in the patched DEX.
 - On 3.28.0, both constructors were run through `app_process` with `isVip = false`: stock gave `false`
   twice, patched gave `true` twice. Later builds use the same injected instructions.
 - On 3.31.0, `HalSendWorker` still returned `SUCCESS`, so stopping `logEvent` doesn't break the app's

@@ -191,6 +191,12 @@ final class OfflineCenterPage implements HarpyPage {
                 : HarpyI18n.tf("offline.queue_count",
                         "%d action(s) waiting to sync", Integer.valueOf(queue.size()))),
                 topMargin(4));
+        long dropped = DurableActionsQueue.droppedCount(activity);
+        long deadLetters = DurableActionsQueue.deadLetterCount(activity);
+        card.addView(cardSub(HarpyI18n.tf("offline.dropped_count",
+                "%d dropped action(s)", Long.valueOf(dropped))), topMargin(4));
+        card.addView(cardSub(HarpyI18n.tf("offline.dead_letter_count",
+                "%d dead-letter action(s)", Long.valueOf(deadLetters))), topMargin(4));
 
         int preview = Math.min(5, queue.size());
         for (int i = 0; i < preview; i++) {

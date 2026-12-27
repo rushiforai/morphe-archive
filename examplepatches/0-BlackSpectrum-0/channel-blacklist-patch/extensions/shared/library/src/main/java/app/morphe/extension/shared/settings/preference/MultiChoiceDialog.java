@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import app.morphe.extension.shared.theme.ThemeUtils;
+import app.morphe.extension.shared.ui.AccessibilityActions;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.DragGrip;
@@ -70,8 +71,8 @@ public final class MultiChoiceDialog {
     private record Row(Choice choice, boolean picked) {
     }
 
-    private static final int ACTION_MOVE_UP = View.generateViewId();
-    private static final int ACTION_MOVE_DOWN = View.generateViewId();
+    private static final int ACTION_MOVE_UP = AccessibilityActions.FIRST_ID;
+    private static final int ACTION_MOVE_DOWN = AccessibilityActions.FIRST_ID + 1;
 
     public static final class Builder {
         private final Context context;
@@ -205,8 +206,6 @@ public final class MultiChoiceDialog {
     private final Adapter adapter = new Adapter();
     private final CustomDialog customDialog;
     private final ListView list;
-    @Nullable
-    private final EditText search;
     private String query = "";
 
     private MultiChoiceDialog(Builder builder) {
@@ -241,10 +240,8 @@ public final class MultiChoiceDialog {
             dialog.addContent(view);
         }
 
-        if (builder.searchHint == null) {
-            search = null;
-        } else {
-            search = CustomDialog.createSearchBar(context, builder.searchHint.toString(), text -> {
+        if (builder.searchHint != null) {
+            EditText search = CustomDialog.createSearchBar(context, builder.searchHint.toString(), text -> {
                 query = text.trim().toLowerCase(Locale.ROOT);
                 refresh();
             });
@@ -287,10 +284,11 @@ public final class MultiChoiceDialog {
     }
 
     private void hideKeyboard() {
-        if (search == null) return;
+        // The search box, or a text field of the content above it.
+        if (!(customDialog.getDialog().getCurrentFocus() instanceof EditText field)) return;
         InputMethodManager manager = context.getSystemService(InputMethodManager.class);
-        if (manager != null) manager.hideSoftInputFromWindow(search.getWindowToken(), 0);
-        search.clearFocus();
+        if (manager != null) manager.hideSoftInputFromWindow(field.getWindowToken(), 0);
+        field.clearFocus();
     }
 
     private void toggle(Row row) {
@@ -485,12 +483,10 @@ public final class MultiChoiceDialog {
 
             final int index = picked.indexOf(row.choice().value());
             if (index > 0) {
-                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
-                        ACTION_MOVE_UP, str("morphe_settings_move_up")));
+                AccessibilityActions.add(info, ACTION_MOVE_UP, str("morphe_settings_move_up"));
             }
             if (index + 1 < picked.size()) {
-                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
-                        ACTION_MOVE_DOWN, str("morphe_settings_move_down")));
+                AccessibilityActions.add(info, ACTION_MOVE_DOWN, str("morphe_settings_move_down"));
             }
         }
 

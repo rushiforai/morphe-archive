@@ -18,17 +18,6 @@ import type { Option } from '../../../../lib/kit.tsx';
 import { Fragment, h, useEffect, useState } from '../../../../lib/react.ts';
 import type { Screen, Ui } from '../ui.ts';
 
-function formatTime(timestamp: number | undefined): string {
-  if (!timestamp) {
-    return '-';
-  }
-  try {
-    return new Date(timestamp).toLocaleString();
-  } catch {
-    return String(timestamp);
-  }
-}
-
 /** One cloud save as a line: when it was made and what is in it. */
 function backupLabel(item: CloudBackupItem): string {
   const meta = item.meta;
@@ -40,9 +29,10 @@ function backupLabel(item: CloudBackupItem): string {
     : meta
       ? ` / 검색 준비 ${meta.embeddingCount || 0}개`
       : '';
+  const time = item.createdAt ? new Date(item.createdAt).toLocaleString() : '-';
   const slim = meta?.historyExcluded ? ' / 이력 제외' : '';
   const compressed = meta?.payloadCompressed ? ' / 압축됨' : '';
-  return `${formatTime(item.createdAt)} / ${label} / 로어 ${meta?.entryCount ?? '?'}개${embeddings}${slim}${compressed}`;
+  return `${time} / ${label} / 로어 ${meta?.entryCount ?? '?'}개${embeddings}${slim}${compressed}`;
 }
 
 interface Status {
@@ -267,10 +257,6 @@ function CloudSaves(props: { ui: Ui }) {
     job: (say: (message: string) => void) => Promise<string | null>,
     failed: string,
   ): Promise<void> {
-    if (busy) {
-      ui.alert('다른 서버 작업 처리 중. 잠시 뒤 다시 시도할 것.');
-      return;
-    }
     setBusy(true);
     const say = (text: string) => setStatus({ text, ok: true });
     say(start);

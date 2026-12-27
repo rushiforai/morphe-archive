@@ -22,6 +22,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.CheckBox;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -129,13 +130,58 @@ final class GboardClipboardClearAllButton {
                         : "Clipboard is already empty");
                 return;
             }
-            handles.deleteClipsMethod.invoke(null, context, allIds);
-            refreshRecyclerAdapter(recycler, handles);
-            int count = allIds.size();
-            showToast(context, isRussian(context)
-                    ? "Очищено записей: " + count
-                    : "Cleared " + count + " item" + (count == 1 ? "" : "s"));
+            Runnable performDeleteAndRefresh = () -> support.runSafely("commit clipboard clear", () -> {
+                if (recycler instanceof ViewGroup vg) {
+                    resetChildrenAnimationState(vg);
+                }
+                handles.deleteClipsMethod.invoke(null, context, allIds);
+                refreshRecyclerAdapter(recycler, handles, context, clipboardUri);
+                int count = allIds.size();
+                showToast(context, isRussian(context)
+                        ? "Очищено записей: " + count
+                        : "Cleared " + count + " item" + (count == 1 ? "" : "s"));
+            });
+            if (recycler instanceof ViewGroup vg && vg.getChildCount() > 0 && recycler.isAttachedToWindow()) {
+                animateClearChildren(vg, performDeleteAndRefresh);
+            } else {
+                performDeleteAndRefresh.run();
+            }
         });
+    }
+
+    private static void animateClearChildren(ViewGroup recycler, Runnable onComplete) {
+        DecelerateInterpolator interpolator = new DecelerateInterpolator();
+        int count = recycler.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View child = recycler.getChildAt(i);
+            if (child == null || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            long stagger = Math.min(i * 18L, 90L);
+            child.animate()
+                    .alpha(0f)
+                    .scaleX(0.86f)
+                    .scaleY(0.86f)
+                    .translationY(-14f)
+                    .setStartDelay(stagger)
+                    .setDuration(190L)
+                    .setInterpolator(interpolator)
+                    .start();
+        }
+        recycler.postDelayed(onComplete, 260L);
+    }
+
+    private static void resetChildrenAnimationState(ViewGroup recycler) {
+        for (int i = 0; i < recycler.getChildCount(); i++) {
+            View child = recycler.getChildAt(i);
+            if (child != null) {
+                child.animate().cancel();
+                child.setAlpha(1f);
+                child.setScaleX(1f);
+                child.setScaleY(1f);
+                child.setTranslationY(0f);
+            }
+        }
     }
 
     static List<Long> queryAllIds(
@@ -168,7 +214,16 @@ final class GboardClipboardClearAllButton {
 
     private static void refreshRecyclerAdapter(
             View recycler,
-            GboardClipboardRuntimeSupport.ReflectionHandles handles) {
+            GboardClipboardRuntimeSupport.ReflectionHandles handles,
+            Context context,
+            Uri clipboardUri) {
+        if (context != null && clipboardUri != null) {
+            try {
+                context.getContentResolver().notifyChange(clipboardUri, null);
+            } catch (Throwable ignored) {
+                // Best-effort ContentObserver notification.
+            }
+        }
         if (recycler == null || handles == null) {
             return;
         }
@@ -214,16 +269,27 @@ final class GboardClipboardClearAllButton {
             } catch (Throwable ignored) {
                 // Best-effort empty-state toggle.
             }
+            boolean notified = false;
             try {
                 // gO() is RecyclerView.Adapter.notifyDataSetChanged() in this build.
                 adapter.getClass().getMethod("gO").invoke(adapter);
+                notified = true;
             } catch (Throwable ignored) {
                 try {
                     adapter.getClass().getMethod("notifyDataSetChanged").invoke(adapter);
+                    notified = true;
                 } catch (Throwable ignoredAgain) {
-                    // Best-effort immediate UI refresh; ContentObserver also updates stock list.
+                    // Fall through to layout invalidation.
                 }
             }
+            if (!notified && handles.adapterRefreshMethod != null) {
+                try {
+                    handles.adapterRefreshMethod.invoke(adapter);
+                } catch (Throwable ignored) {
+                }
+            }
+            recycler.invalidate();
+            recycler.requestLayout();
         } catch (Throwable ignored) {
             // Best-effort immediate UI refresh; ContentObserver also updates stock list.
         }

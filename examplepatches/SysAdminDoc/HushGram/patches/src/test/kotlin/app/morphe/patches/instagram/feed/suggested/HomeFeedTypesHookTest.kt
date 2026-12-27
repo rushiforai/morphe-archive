@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.suggested
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
@@ -145,6 +145,7 @@ class HomeFeedTypesHookTest {
     private fun media(
         getters: List<Method> = listOf(
             integerGetter("A6L", "like_count"), integerGetter("A6M", "media_type"), likedGetter(), userGetter(), coauthorsGetter(),
+            mediaGetter("A7q", "taken_at", "Ljava/lang/Long;"),
         ),
     ) = type(MEDIA, *getters.toTypedArray())
 
@@ -159,7 +160,7 @@ class HomeFeedTypesHookTest {
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(3, emptyList(), null, null),
             ),
         )
-        parser.addInstructionsWithLabels(
+        parser.addInstructions(
             0,
             """
                 const-string v0, "feed_items"
@@ -236,7 +237,7 @@ class HomeFeedTypesHookTest {
         for (branching in listOf(false, true)) {
             val context = PatchContexts.of(classes(branching = branching))
 
-            requireNotNull(context.homeFeedTypesOrWarn()).write()
+            requireNotNull(homeFeedTypesOrWarn()).write()
 
             val code = context.mutableClassDefBy(response).methods.single().instructions()
             assertTrue("branching $branching: the start first", code[0].calls(HOME_PAGE_STARTS))
@@ -280,7 +281,7 @@ class HomeFeedTypesHookTest {
                 }
             }
             val context = PatchContexts.of(classes.distinctBy { it.type })
-            val parser = context.uniqueMethod("test", "Home's feed response parser", HomeFeedResponseFingerprint)
+            val parser = uniqueMethod("test", "Home's feed response parser", HomeFeedResponseFingerprint)
             val reads = HomeFeedReads(FeedItemStandIns.ITEM, listOf(parser to emptyList<Pair<Int, Int>>()))
             val returns = reads.pageReturns()
             assertTrue("$where: the parser returns", returns > 0)
@@ -310,7 +311,7 @@ class HomeFeedTypesHookTest {
     fun onlyHomesReadsAnswerThroughTheTypeFilter() {
         val context = PatchContexts.of(classes())
 
-        assertEquals(2, requireNotNull(context.homeFeedTypesOrWarn()).write())
+        assertEquals(2, requireNotNull(homeFeedTypesOrWarn()).write())
 
         for (owner in listOf(response, store)) {
             val code = context.mutableClassDefBy(owner).methods.single().instructions()
@@ -344,7 +345,7 @@ class HomeFeedTypesHookTest {
     fun theStubsReadTheFactorysPostFieldAndItsType() {
         val context = PatchContexts.of(classes())
 
-        requireNotNull(context.homeFeedTypesOrWarn()).write()
+        requireNotNull(homeFeedTypesOrWarn()).write()
 
         assertReadsField("itemPost", stub(context, "itemPost"), FeedItemStandIns.ITEM, "${FeedItemStandIns.ITEM}->A0u:$MEDIA")
         val code = stub(context, "mediaType")
@@ -366,11 +367,29 @@ class HomeFeedTypesHookTest {
      * Hide posts you've liked's stub takes a post and answers its has_liked, unboxed, through the
      * Boolean getter holding its hash, returning 0 when the post doesn't say, so it stays.
      */
+    /** Hide older posts' stub takes a post and answers its taken_at through the getter holding its hash, with p0 alone (#1047). */
+    @Test
+    fun theAgeStubReadsThePostsTakenAt() {
+        val context = PatchContexts.of(classes())
+
+        requireNotNull(homePostAgeOrWarn()).write()
+
+        val code = stub(context, "takenAt")
+        assertEquals(
+            listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+            code.take(4).map { it.opcode },
+        )
+        assertEquals(MEDIA, ((code[0] as ReferenceInstruction).reference as TypeReference).type)
+        assertEquals("$MEDIA->A7q()Ljava/lang/Long;", ((code[1] as ReferenceInstruction).reference as MethodReference).toString())
+        val p0 = (code[0] as OneRegisterInstruction).registerA
+        assertTrue("the body uses p0 alone", code.take(4).filterIsInstance<OneRegisterInstruction>().all { it.registerA == p0 })
+    }
+
     @Test
     fun theLikedStubReadsThePostsHasLiked() {
         val context = PatchContexts.of(classes())
 
-        requireNotNull(context.homeFeedTypesOrWarn()).write()
+        requireNotNull(homeFeedTypesOrWarn()).write()
 
         val code = stub(context, "liked")
         assertEquals(
@@ -396,7 +415,7 @@ class HomeFeedTypesHookTest {
     fun theSuggestedPostUnitsStubsReadItsPosts() {
         val context = PatchContexts.of(withStory(classes()))
 
-        requireNotNull(context.homeFeedTypesOrWarn()).write()
+        requireNotNull(homeFeedTypesOrWarn()).write()
 
         assertReadsField("exploreStory", stub(context, "exploreStory"), FeedItemStandIns.ITEM, "${FeedItemStandIns.ITEM}->A04:$story")
         assertReadsField("storyPost", stub(context, "storyPost"), story, "$story->A03:$MEDIA")
@@ -418,7 +437,7 @@ class HomeFeedTypesHookTest {
         )) {
             val context = PatchContexts.of(built)
 
-            requireNotNull(context.homeFeedTypesOrWarn()) { case }.write()
+            requireNotNull(homeFeedTypesOrWarn()) { case }.write()
 
             for (name in listOf("exploreStory", "storyPost", "storyMedia")) {
                 assertEquals("$case: $name", asBuilt, stub(context, name).map { it.opcode })
@@ -435,7 +454,7 @@ class HomeFeedTypesHookTest {
     fun thePostAuthorStubReadsTheMediasUserAndTheUsername() {
         val context = PatchContexts.of(classes())
 
-        requireNotNull(context.homeFeedTypesOrWarn()).write()
+        requireNotNull(homeFeedTypesOrWarn()).write()
 
         val code = context.mutableClassDefBy(HIDDEN_ACCOUNTS).methods.single { it.name == "authorOfPost" }.instructions()
         assertEquals(
@@ -463,7 +482,7 @@ class HomeFeedTypesHookTest {
     fun theProfessionalStubsReadThePostsAccountsAndTheirTypes() {
         val context = PatchContexts.of(classes())
 
-        requireNotNull(context.homeProfessionalOrWarn()).write()
+        requireNotNull(homeProfessionalOrWarn()).write()
 
         for ((name, getter) in listOf("postUser" to "A3R()$USER", "coauthors" to "A8y()Ljava/util/List;")) {
             val code = stub(context, name)
@@ -507,8 +526,8 @@ class HomeFeedTypesHookTest {
         val asBuilt = ExtensionDex.classDef(FEED_SUGGESTIONS).methods.single { it.name == "professional" }.instructions().map { it.opcode }
         val context = PatchContexts.of(classes().map { if (it.type == USER) user(accountType = false) else it })
 
-        assertNull(context.homeProfessionalOrWarn())
-        requireNotNull(context.homeFeedTypesOrWarn()).write()
+        assertNull(homeProfessionalOrWarn())
+        requireNotNull(homeFeedTypesOrWarn()).write()
 
         assertEquals(asBuilt, stub(context, "professional").map { it.opcode })
         assertEquals(asBuilt, stub(context, "accountType").map { it.opcode })
@@ -524,9 +543,9 @@ class HomeFeedTypesHookTest {
     fun besideHideTheHomeFeedEachReadPassesBothFiltersOnce() {
         for (homeFirst in listOf(true, false)) {
             val context = PatchContexts.of(classes())
-            if (homeFirst) context.filterHomeFeedItems()
-            requireNotNull(context.homeFeedTypesOrWarn()).write()
-            if (!homeFirst) context.filterHomeFeedItems()
+            if (homeFirst) filterHomeFeedItems()
+            requireNotNull(homeFeedTypesOrWarn()).write()
+            if (!homeFirst) filterHomeFeedItems()
 
             for (owner in listOf(response, store)) {
                 val filters = filtersAfterRead(context.mutableClassDefBy(owner).methods.single().instructions())
@@ -544,7 +563,7 @@ class HomeFeedTypesHookTest {
             val context = PatchContexts.of(built)
             val before = built.associate { it.type to it.methods.sumOf { m -> m.instructions().size } }
 
-            assertNull("factory writing $writes", context.homeFeedTypesOrWarn())
+            assertNull("factory writing $writes", homeFeedTypesOrWarn())
 
             val after = built.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.instructions().size } }
             assertEquals(before, after)
@@ -602,7 +621,7 @@ class HomeFeedTypesHookTest {
             val context = PatchContexts.of(built)
             val before = built.associate { it.type to it.methods.sumOf { m -> m.instructions().size } }
 
-            assertNull(case, context.homeFeedTypesOrWarn())
+            assertNull(case, homeFeedTypesOrWarn())
 
             val after = built.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.instructions().size } }
             assertEquals(case, before, after)
@@ -620,8 +639,8 @@ class HomeFeedTypesHookTest {
             val MEDIA = FixtureDex.models(fixture.bundle).media
             val context = PatchContexts.of(fixture.classes)
 
-            val post = context.itemPost(fixture.itemType)
-            val getter = context.pandoGetter("test", MEDIA, "media_type", "Ljava/lang/Integer;")
+            val post = itemPost(fixture.itemType)
+            val getter = pandoGetter("test", MEDIA, "media_type", "Ljava/lang/Integer;")
             assertTrue("$name: Media is public", AccessFlags.PUBLIC.isSet(context.classDefBy(MEDIA).accessFlags))
             assertTrue("$name: ${getter.name} is public", AccessFlags.PUBLIC.isSet(getter.accessFlags))
 
@@ -637,7 +656,7 @@ class HomeFeedTypesHookTest {
             assertTrue("$name: the parser fills ${post.name} among $filled", post.name in filled)
 
             // Every suggested post on 451's Home comes in this unit, the item's own post field empty (#192).
-            val unit = context.exploreStoryPosts(fixture.itemType)
+            val unit = exploreStoryPosts(fixture.itemType)
             assertTrue("$name: the unit's two posts are two fields", unit.mediaOrAd.name != unit.media.name)
         }
     }
@@ -670,7 +689,7 @@ class HomeFeedTypesHookTest {
                 Triple(USER, "is_professional_account", "Ljava/lang/Boolean;"), Triple(USER, "account_type", "Ljava/lang/Integer;"),
                 Triple(MEDIA, "coauthor_producers", "Ljava/util/List;"),
             )) {
-                val getter = context.pandoGetter("test", owner, field, returns)
+                val getter = pandoGetter("test", owner, field, returns)
                 assertTrue("$where: ${getter.name} for $field is public", AccessFlags.PUBLIC.isSet(getter.accessFlags))
                 assertFalse("$where: ${getter.name} for $field is static", AccessFlags.STATIC.isSet(getter.accessFlags))
             }

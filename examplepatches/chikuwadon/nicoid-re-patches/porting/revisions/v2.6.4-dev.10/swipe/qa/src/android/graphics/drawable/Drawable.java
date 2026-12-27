@@ -1,0 +1,1 @@
+package android.graphics.drawable;public class Drawable{public int left,right;public void setBounds(int l,int t,int r,int b){left=l;right=r;}}

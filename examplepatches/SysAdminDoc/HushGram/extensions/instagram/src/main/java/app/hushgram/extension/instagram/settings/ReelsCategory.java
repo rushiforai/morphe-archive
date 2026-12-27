@@ -32,9 +32,11 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.likeAnimationRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelCapBreakRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelCapCountRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelRowLowerRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelSeekGapRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelSkipLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelTabBarGapRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.scrollBreakDailyRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.scrollBreakLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.scrollBreakRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
@@ -49,6 +51,7 @@ import java.util.List;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.feed.HideCaptions;
+import app.hushgram.extension.instagram.reels.ReelPinchReport;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Reels category of HushGram settings. */
@@ -59,6 +62,15 @@ final class ReelsCategory {
     static String fillSummary() {
         return L10n.t("Reels that are nearly the screen's shape fill it, cut a little at the sides, instead of "
                 + "showing black bars above and below. Square and wide videos still fit.");
+    }
+
+    /**
+     * A pinch row's [summary], with a line under it when this account's reels viewer doesn't hand its
+     * pinch to the listener the patch found (#1234).
+     */
+    static String pinchNoted(String summary) {
+        String note = ReelPinchReport.rowNote();
+        return note == null ? summary : summary + "\n" + note;
     }
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
@@ -92,6 +104,8 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_AI_LABELED_REELS, L10n.t("Hide AI-labeled reels"),
                     L10n.t("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, "
                             + "even if AI made it.")));
+            reels.add(toggle(context, Settings.HIDE_AI_LABELED_POSTS, L10n.t("Hide AI-labeled posts on Home"),
+                    L10n.t("Also leaves out posts with that label on Home and in Explore, and stories that carry it.")));
         }
         if (build.contains(PatchFamily.FEED_HEADER_LINE)) {
             reels.add(toggle(context, Settings.HIDE_AI_HEADER_LABELS, L10n.t("Hide AI labels under names"),
@@ -228,7 +242,7 @@ final class ReelsCategory {
                             + "like the ones you open from Explore or a profile, so the reel, its buttons and the seek "
                             + "bar don't move down.")));
             reels.add(toggle(context, Settings.HIDE_REEL_REPLY_BAR, L10n.t("Hide the reply bar on reels from chats"),
-                    L10n.t("The Reply to box under a reel you open from a chat, with its reactions and plus button. "
+                    L10n.t("Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. "
                             + "The chat's own message box stays.")));
             reels.add(toggle(context, Settings.HIDE_REELS_TOP_BAR, L10n.t("Hide the top bar on the Reels tab"),
                     L10n.t("Takes away the row at the top of the Reels tab, with the Reels title, the camera button and "
@@ -289,6 +303,10 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_BUTTONS_IN_A_ROW, L10n.t("Reel buttons in a row"),
                     L10n.t("Moves the column of buttons beside a reel into a row next to the author's name, so they're "
                             + "off the video. They still fade in clear mode and with Burn-in guard.")));
+            reels.add(reelRowLowerRow(context));
+            reels.add(toggle(context, Settings.REEL_NAME_SHADOW, L10n.t("Shadow behind the reel's name"),
+                    L10n.t("Puts a soft dark shadow round a reel's author name and the lines under it, so white text "
+                            + "stays readable on a white reel.")));
             reels.add(burnInGuardRow(context));
             reels.add(burnInWaitRow(context));
             reels.add(toggle(context, Settings.BURN_IN_STAY_DIM, L10n.t("Stay dim when I tap"),
@@ -321,8 +339,8 @@ final class ReelsCategory {
                     L10n.t("Keeps the seek bar on a reel in clear mode, and you can still drag it, while the other "
                             + "buttons stay hidden. Short reels get a bar too, in clear mode or not.")));
             reels.add(toggle(context, Settings.PINCH_CLEAR_MODE, L10n.t("Pinch for clear mode"),
-                    L10n.t("Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While "
-                            + "Pinch to zoom is on, two fingers zoom instead.")));
+                    pinchNoted(L10n.t("Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. "
+                            + "While Pinch to zoom is on, two fingers zoom instead."))));
             reels.add(toggle(context, Settings.HIDE_CLEAR_MODE_EXIT_BUTTON, L10n.t("Hide the exit button in clear mode"),
                     L10n.t("Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. "
                             + "The button stays while Pinch to zoom is on.")));
@@ -392,6 +410,12 @@ final class ReelsCategory {
                             + "top so the clock stays easy to read. The Reels top bar sits below the clock. When Full "
                             + "screen Reels hides the status bar, that comes first.")));
             reels.add(reelTabBarGapRow(context));
+            // Its hooks can miss a build the rest of the patch fits (#1173).
+            if (PatchFamily.reelsLightBarsInBuild()) {
+                reels.add(toggle(context, Settings.REELS_LIGHT_BARS, L10n.t("Light bars on Reels"),
+                        L10n.t("In the light theme, the status bar, the tab bar and the navigation bar stay light on "
+                                + "the Reels tab, like on the other tabs. See-through status bar on Reels comes first.")));
+            }
         }
         if (build.contains(PatchFamily.KEEP_REEL_SPEED)) {
             reels.add(toggle(context, Settings.KEEP_REEL_SPEED, L10n.t("Keep the reel speed"),
@@ -471,8 +495,14 @@ final class ReelsCategory {
         }
         if (build.contains(PatchFamily.REEL_ZOOM)) {
             reels.add(toggle(context, Settings.PINCH_ZOOM_REELS, L10n.t("Pinch to zoom"),
-                    L10n.t("Two fingers zoom into a playing reel, the way a photo zooms. Lift them and it goes back. "
-                            + "Restart Instagram to see the change.")));
+                    pinchNoted(L10n.t("Two fingers zoom into a playing reel, the way a photo zooms. Lift them and it goes "
+                            + "back. Restart Instagram to see the change."))));
+            // Its hooks can miss a build the rest of the patch fits (#1233).
+            if (PatchFamily.reelZoomStaysInBuild()) {
+                reels.add(toggle(context, Settings.REEL_ZOOM_STAYS, L10n.t("Keep the zoom"),
+                        L10n.t("With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one "
+                                + "finger to look around. A tap lets it go back.")));
+            }
         }
         if (build.contains(PatchFamily.REEL_DOUBLE_TAP_SKIP)) {
             reels.add(toggle(context, Settings.DOUBLE_TAP_SKIP_REELS, L10n.t("Double tap to skip"),
@@ -498,7 +528,7 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_AUTO_ADVANCE, L10n.t("Move on when a reel ends"),
                     L10n.t("When a reel ends, Reels moves on to the next one instead of playing it again. It uses "
                             + "Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. "
-                            + "While it's on, Instagram's own Auto scroll switch can't turn it off. "
+                            + "Turning Instagram's own Auto scroll off turns this off too. "
                             + "Restart Instagram to see the change.")));
             if (build.contains(PatchFamily.REEL_DOWNLOAD)) {
                 reels.add(toggle(context, Settings.AUTO_SCROLL_IN_REEL_MENU, L10n.t("Auto scroll in the reel menu"),
@@ -532,6 +562,7 @@ final class ReelsCategory {
             reels.add(reelCapBreakRow(context));
             reels.add(scrollBreakRow(context));
             reels.add(scrollBreakLengthRow(context));
+            reels.add(scrollBreakDailyRow(context));
         }
         if (build.contains(PatchFamily.SAVED_REELS_SWIPE)) {
             reels.add(toggle(context, Settings.SWIPE_SAVED_REELS, L10n.t("Swipe through saved reels"),
@@ -641,6 +672,9 @@ final class ReelsCategory {
                     L10n.t("A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button "
                             + "to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel "
                             + "set to Mute, a tap mutes instead.")));
+            reels.add(toggle(context, Settings.REEL_HOLD_TO_PAUSE, L10n.t("Hold a reel to pause it"),
+                    L10n.t("Holding a playing reel pauses it until you let go, in place of Instagram's menu or 2x "
+                            + "speed. Hold a paused reel to open the menu.")));
             reels.add(toggle(context, Settings.REEL_LONG_PRESS_BUTTONS, L10n.t("Floating buttons on a long press"),
                     L10n.t("A long press on a reel pauses it and shows round buttons around your finger instead of "
                             + "Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap "
@@ -650,6 +684,12 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_NO_LONG_PRESS_MENU, L10n.t("No menu on a long press"),
                     L10n.t("Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, "
                             + "and Floating buttons on a long press still shows its buttons when it's on.")));
+            reels.add(toggle(context, Settings.REEL_LONG_PRESS_SLIDE, L10n.t("Slide onto the long press menu"),
+                    L10n.t("When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and "
+                            + "let go to pick it. Let go without sliding and the menu stays for a tap.")));
+            reels.add(toggle(context, Settings.REEL_CAPTIONS_WHEN_MUTED, L10n.t("Captions when the sound is off"),
+                    L10n.t("Shows Instagram's captions on reels and feed videos that play with the sound off. With the sound on, "
+                            + "captions follow Instagram's own Captions switch.")));
         }
         if (!reels.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Reels"), SettingsIcons.REELS,

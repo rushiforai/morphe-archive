@@ -1,0 +1,1 @@
+Actual shared-thumbnail helper host checks=76

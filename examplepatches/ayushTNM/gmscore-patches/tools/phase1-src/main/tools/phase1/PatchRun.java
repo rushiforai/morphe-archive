@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import kotlin.Unit;
 import kotlin.coroutines.EmptyCoroutineContext;
 import kotlinx.coroutines.BuildersKt;
@@ -66,6 +67,8 @@ final class PatchRun {
 
             List<Patch> expected = new ArrayList<>(selection.dependencies());
             expected.addAll(selection.roots());
+            // The patcher reports a patch again when it runs its finalize block.
+            selection.roots().stream().filter(root -> root.getFinalizeBlock$morphe_patcher() != null).forEach(expected::add);
             if (!sameOnce(executed, expected)) throw new IllegalStateException("Expected every patch to execute once");
             for (Patch patch : executed) {
                 List<Patch> earlier = executed.subList(0, executed.indexOf(patch));
@@ -77,8 +80,12 @@ final class PatchRun {
         }
     }
 
+    private static Map<Patch, Long> counts(List<Patch> patches) {
+        return patches.stream().collect(Collectors.groupingBy(patch -> patch, Collectors.counting()));
+    }
+
     /** The patcher orders independent patches itself. */
     private static boolean sameOnce(List<Patch> actual, List<Patch> expected) {
-        return actual.size() == expected.size() && Set.copyOf(actual).equals(Set.copyOf(expected));
+        return actual.size() == expected.size() && counts(actual).equals(counts(expected));
     }
 }

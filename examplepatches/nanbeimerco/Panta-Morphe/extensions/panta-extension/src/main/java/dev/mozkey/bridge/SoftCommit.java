@@ -108,7 +108,7 @@ public final class SoftCommit extends InputConnectionWrapper {
 
     /** Called from the patched LatinIME.getCurrentInputConnection(). */
     public static InputConnection wrap(InputConnection ic) {
-        if (ic == null) return null;
+        if (ic == null || InputMode.simple()) return ic;
         // Inside commitContent: InputMethodService.exposeContent grants the editor read access
         // to the image only if getCurrentInputConnection() is the very connection that asks.
         if (exposing) return ic;

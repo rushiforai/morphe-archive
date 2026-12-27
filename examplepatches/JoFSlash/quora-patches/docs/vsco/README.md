@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 5 patches. Supported VSCO versions: 508.
+Version 1.18.0, 5 patches. Supported VSCO versions: 508.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

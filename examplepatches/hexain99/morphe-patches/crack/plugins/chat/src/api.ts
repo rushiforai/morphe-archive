@@ -4,6 +4,7 @@
 // importing this file adds none of the chat plugin's code to a plugin's script.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { ScreenChat } from '../../lib/chat-screen.ts';
+import type { Detail } from '../../lib/kit.tsx';
 
 export type Room = Readonly<ScreenChat>;
 
@@ -53,12 +54,7 @@ export type ChatEvent = Readonly<
     )
 >;
 
-/** One row of what a chip's dialog shows under its text. */
-export type Detail = Readonly<{
-  label: string;
-  value: string | ReadonlyArray<string>;
-  quote?: string;
-}>;
+export type { Detail };
 
 /** One thing a block adds, as the composer shows it. The ID is unique within its plugin and names the revision shown. */
 export type Chip = Readonly<{

@@ -40,3 +40,8 @@ fun setOrGetFallbackPackageName(fallbackPackageName: String): String {
 
     return fallbackPackageName
 }
+
+/** Changes the package name to use. Upstream's MicroG support patch calls this. */
+internal fun setPackageName(packageName: String) {
+    targetPackageName = packageName
+}

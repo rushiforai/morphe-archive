@@ -20,8 +20,8 @@
 // account's story chats, those in folders too, 40 to a page at most, and takes no story to filter
 // by, so every page is read, once per visit from the page.
 import type { ScreenChat } from '../../lib/chat-screen.ts';
-import { cursorTrail, errorMessage, isRecord } from '../../lib/util.ts';
-import { markdownOf, withDirections } from '../../lib/crack-chat.ts';
+import { cursorTrail, isRecord } from '../../lib/util.ts';
+import { BASES, idOf, markdownOf, payload, withDirections } from '../../lib/crack-chat.ts';
 import type { CrackRequest } from '../../lib/crack-chat.ts';
 import { urlsIn } from './comments.ts';
 import type { GalleryRoom, StoryRoom } from './store.ts';
@@ -44,10 +44,6 @@ interface Message {
 
 const MESSAGES = { name: 'messages', limit: 20 };
 const CHATS = { name: 'chats', limit: 40 };
-const BASES: Record<ScreenChat['kind'], (chatId: string) => string> = {
-  episode: (chatId) => `/v3/chats/${chatId}`,
-  character: (chatId) => `/character-chats/${chatId}`,
-};
 
 /** An address the same whether a message wrote it percent-encoded or not. */
 function keyOf(url: string): string {
@@ -57,22 +53,6 @@ function keyOf(url: string): string {
     return url;
   }
 }
-
-/** A page of a list Crack answers under `name`, however deep in {result, data}. */
-function pageOf(body: unknown, name: string): { rows: Array<unknown>; nextCursor: unknown } | null {
-  let value = body;
-  for (let depth = 0; depth < 3 && isRecord(value); depth++) {
-    const rows = value[name];
-    if (Array.isArray(rows)) {
-      return { rows, nextCursor: value.nextCursor };
-    }
-    value = value.data;
-  }
-  return null;
-}
-
-const idOf = (row: Record<string, unknown>) =>
-  typeof row._id === 'string' || typeof row._id === 'number' ? String(row._id) : '';
 
 const toMessage = (row: Record<string, unknown>): Message => ({
   id: idOf(row),
@@ -88,29 +68,22 @@ type MessageClient = Record<'patch' | 'delete', (path: string) => PromiseLike<un
  * Calls back with every message Crack's API client edited or deleted, once the request has settled:
  * one that failed, such as by timing out, may still have changed the message. Returns the undo.
  */
-export function watchChanges(
-  changed: Seen['changed'],
-  warn: (message: string) => void,
-): () => void {
+export function watchChanges(changed: Seen['changed']): () => void {
   const undo: Array<() => void> = [];
   undo.push(
     palace.modules.getModules(
       palace.modules.withProps<{ ApiInstance: { CrackGen: MessageClient } }>('ApiInstance'),
       ({ ApiInstance: { CrackGen } }) => {
         for (const method of ['patch', 'delete'] as const) {
-          try {
-            undo.push(
-              palace.patcher.after(CrackGen, method, (result, [path]) => {
-                const [, chatId, messageId] = MESSAGE_PATH.exec(path) ?? [];
-                if (chatId && messageId) {
-                  const settled = () => changed(chatId, messageId);
-                  result.then(settled, settled);
-                }
-              }),
-            );
-          } catch (error) {
-            warn(`Cannot watch for changed messages: ${errorMessage(error)}`);
-          }
+          undo.push(
+            palace.patcher.after(CrackGen, method, (result, [path]) => {
+              const [, chatId, messageId] = MESSAGE_PATH.exec(path) ?? [];
+              if (chatId && messageId) {
+                const settled = () => changed(chatId, messageId);
+                result.then(settled, settled);
+              }
+            }),
+          );
         }
       },
       { max: 1 },
@@ -137,18 +110,19 @@ export function createSeen(request: CrackRequest): Seen {
     const follow = cursorTrail();
     let cursor: unknown;
     for (;;) {
-      const page = pageOf(
+      const page = payload(
         await request('CrackGen', 'get', path, {
           ...params,
           limit: list.limit,
           ...(cursor === undefined ? null : { cursor }),
         }),
-        list.name,
+        (value): value is Record<string, unknown> => Array.isArray(value[list.name]),
       );
-      if (!page) {
+      const rows = page?.[list.name];
+      if (!page || !Array.isArray(rows)) {
         throw new Error('크랙이 채팅 기록을 알 수 없는 형식으로 보냈습니다.');
       }
-      if (visit(page.rows.filter(isRecord), Boolean(page.nextCursor)) || !page.nextCursor) {
+      if (visit(rows.filter(isRecord), Boolean(page.nextCursor)) || !page.nextCursor) {
         return;
       }
       follow(page.nextCursor);

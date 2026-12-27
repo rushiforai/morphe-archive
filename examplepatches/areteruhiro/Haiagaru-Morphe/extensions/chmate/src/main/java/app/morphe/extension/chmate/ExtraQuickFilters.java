@@ -42,6 +42,7 @@ public final class ExtraQuickFilters {
             for(Object adapter:reset)try{rebuild(adapter);}catch(Exception error){Log.w("Haiagaru","Disable extra filters",error);}
         }
         for(WeakReference<Bar> ref:new ArrayList<>(BARS.values())){Bar bar=ref.get();if(bar!=null)bar.post(bar::update);}
+        for(WeakReference<BottomControls> ref:new ArrayList<>(BOTTOMS.values())){BottomControls bottom=ref.get();if(bottom!=null)bottom.post(bottom::redraw);}
         for(WeakReference<Object> ref:new ArrayList<>(OWNERS))if(ref.get()!=null){FloatingFilterButton.update(ref.get());updatePinned(ref.get());}
     }
     private static void styleButton(ToggleButton button){
@@ -56,6 +57,13 @@ public final class ExtraQuickFilters {
             states.addState(checked?new int[]{android.R.attr.state_checked}:new int[0],shape);
         }
         button.setBackground(states);button.setMinWidth((int)(80*density));
+    }
+    private static final Map<ToggleButton,android.content.res.ColorStateList> BUTTON_TEXT=new WeakHashMap<>();
+    private static void styleBottomButton(ToggleButton button,boolean black){
+        android.content.res.ColorStateList original=BUTTON_TEXT.get(button);
+        if(original==null){original=button.getTextColors();BUTTON_TEXT.put(button,original);}
+        if(black)button.setTextColor(android.graphics.Color.WHITE);else button.setTextColor(original);
+        styleButton(button);
     }
     private static int themeColor(Context context,int attr,int fallback){
         android.content.res.TypedArray colors=context.obtainStyledAttributes(new int[]{attr});
@@ -93,9 +101,39 @@ public final class ExtraQuickFilters {
     /** Same controls for the transient popup and the non-modal, persistent panel. */
     private static final class BottomControls extends LinearLayout {
         final Object adapter;final ToggleButton[] buttons=new ToggleButton[7];
-        final Activity activity;final ScrollView scroll;Runnable resized=()->{};
+        final Activity activity;final ScrollView scroll;final View handle;Runnable resized=()->{};
+        int liveHeight;float downY;int startHeight,previousHeight;Boolean blackStyle;
         BottomControls(Activity activity,Object adapter,Runnable beforeImage){
             super(activity);this.activity=activity;this.adapter=adapter;setOrientation(VERTICAL);
+            android.widget.TextView grip=new android.widget.TextView(activity);
+            handle=grip;grip.setText("━");grip.setGravity(android.view.Gravity.CENTER);
+            grip.setContentDescription("下部フィルターの高さをドラッグして変更");
+            grip.setTextColor(themeColor(activity,android.R.attr.textColorSecondary,android.graphics.Color.GRAY));
+            addView(grip,new LinearLayout.LayoutParams(-1,dp(20)));
+            grip.setOnTouchListener((v,event)->{
+                switch(event.getActionMasked()){
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downY=event.getRawY();startHeight=getHeight();previousHeight=liveHeight;
+                        if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        liveHeight=clamp(startHeight+Math.round(downY-event.getRawY()));
+                        requestLayout();return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                        liveHeight=clamp(startHeight+Math.round(downY-event.getRawY()));
+                        int heightDp=Math.round(liveHeight/getResources().getDisplayMetrics().density);
+                        activity.getSharedPreferences(WacchoiSearchOptions.PREFS,0).edit()
+                                .putInt(QuickFilterOptions.HEIGHT,heightDp).apply();
+                        liveHeight=0;requestLayout();post(resized);
+                        if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
+                        return true;
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        liveHeight=previousHeight;requestLayout();post(resized);
+                        if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
+                        return true;
+                    default:return true;
+                }
+            });
             LinearLayout grid=new LinearLayout(activity);grid.setOrientation(HORIZONTAL);
             HorizontalScrollView choicesScroll=new HorizontalScrollView(activity);choicesScroll.setHorizontalScrollBarEnabled(false);choicesScroll.addView(grid,new HorizontalScrollView.LayoutParams(-2,-2));
             int pad=Math.round(8*getResources().getDisplayMetrics().density);grid.setPadding(pad,pad,pad,pad);
@@ -103,7 +141,7 @@ public final class ExtraQuickFilters {
             addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
             updateBackground();
             for(int i=0;i<buttons.length;i++){
-                final int index=i;ToggleButton button=new ToggleButton(activity);buttons[i]=button;button.setAllCaps(false);button.setTextSize(14);styleButton(button);
+                final int index=i;ToggleButton button=new ToggleButton(activity);buttons[i]=button;button.setAllCaps(false);button.setTextSize(14);styleBottomButton(button,Boolean.TRUE.equals(blackStyle));
                 int buttonHeight=dp(52);button.setGravity(android.view.Gravity.CENTER);button.setMinHeight(buttonHeight);button.setHeight(buttonHeight);button.setPadding(dp(14),0,dp(14),0);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,buttonHeight);params.setMargins(2,dp(1),2,dp(1));grid.addView(button,params);
                 button.setOnClickListener(v->{try{
                     boolean requested=button.isChecked();toggle(adapter,index,false,true);
@@ -120,14 +158,24 @@ public final class ExtraQuickFilters {
             redraw();
         }
         int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
-        void updateBackground(){setBackground(FeatureSwitches.enabled(QuickFilterOptions.TRANSPARENT,false)?null:new android.graphics.drawable.ColorDrawable(themeColor(activity,android.R.attr.colorBackground,android.graphics.Color.DKGRAY)));}
+        void updateBackground(){
+            boolean transparent=FeatureSwitches.enabled(QuickFilterOptions.TRANSPARENT,false);
+            boolean black=!transparent&&FeatureSwitches.enabled(QuickFilterOptions.BLACK,false);
+            setBackground(transparent?null:new android.graphics.drawable.ColorDrawable(black?android.graphics.Color.BLACK:themeColor(activity,android.R.attr.colorBackground,android.graphics.Color.DKGRAY)));
+            if(blackStyle==null||blackStyle!=black){blackStyle=black;for(ToggleButton button:buttons)if(button!=null)styleBottomButton(button,black);}
+            if(handle instanceof TextView)((TextView)handle).setTextColor(black?android.graphics.Color.WHITE:themeColor(activity,android.R.attr.textColorSecondary,android.graphics.Color.GRAY));
+        }
         int clamp(int value){
             android.graphics.Rect visible=new android.graphics.Rect();activity.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
             int available=visible.height();if(available<=0)available=getResources().getDisplayMetrics().heightPixels;
             return Math.max(Math.min(dp(64),available),Math.min(value,Math.max(dp(64),available*3/5)));
         }
         @Override protected void onMeasure(int width,int height){
-            super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(clamp(Integer.MAX_VALUE),View.MeasureSpec.AT_MOST));
+            int saved=activity.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getInt(QuickFilterOptions.HEIGHT,0);
+            int desired=liveHeight>0?liveHeight:saved>0?dp(saved):0;
+            super.onMeasure(width,desired>0
+                    ?View.MeasureSpec.makeMeasureSpec(clamp(desired),View.MeasureSpec.EXACTLY)
+                    :View.MeasureSpec.makeMeasureSpec(clamp(Integer.MAX_VALUE),View.MeasureSpec.AT_MOST));
         }
         @Override protected void onSizeChanged(int width,int height,int oldWidth,int oldHeight){
             super.onSizeChanged(width,height,oldWidth,oldHeight);
@@ -135,6 +183,7 @@ public final class ExtraQuickFilters {
         }
         void redraw(){try{
             updateBackground();
+            handle.setVisibility(QuickFilterOptions.resizeHandle()?View.VISIBLE:View.GONE);
             boolean[] on=selected(adapter);String[] names=labels(adapter);
             for(int i=0;i<buttons.length;i++){
                 ToggleButton button=buttons[i];

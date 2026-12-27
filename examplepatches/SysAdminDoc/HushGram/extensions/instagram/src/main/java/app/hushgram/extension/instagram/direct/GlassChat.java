@@ -60,6 +60,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * header shows its tint over the chat's own colour. Each button gets a disc behind it, over whatever
  * background it had, which the disc keeps and gives back.
  *
+ * <p>Some accounts get Instagram's floating header instead (#1249, #1205), drawn in Compose in a frame inside the
+ * chat's header bar, with no back button or row of buttons to find it by, so the glass, the message bar's pill
+ * and the rest never went on there. The bar holding that frame is taken for the header then ({@link ChatHeader}).
+ * Its buttons are Instagram's own glass already and get no discs. Instagram runs the messages on up under that
+ * header itself, and the glass leaves them where it put them.
+ *
  * <p>The chat's message bar takes the glass too, as a pill over Instagram's own (#391), blurring the messages
  * that scroll under it. Some of Instagram's message bars hide that pill's picture and draw the pill on the row
  * after it, which then takes the glass in place of its fill (#759). With Glass reply box on stories, the Send message box on each story page the viewer
@@ -73,13 +79,15 @@ public final class GlassChat {
     static final String HOOK = "chat header glass";
     static final String STORY_HOOK = "story reply box glass";
     static final String COUNT_HEADERS = "chat headers found";
+    /** Counted once Instagram's floating header is found, which some accounts get in place of the older one. */
+    static final String COUNT_FLOATING = "floating chat headers found";
     static final String COUNT_DISCS = "chat buttons given a disc";
     static final String COUNT_NAMES = "chat names given a shadow";
 
-    /** The names of the views Instagram's header looks up. */
-    static final String BACK = "header_left_button";
-    static final String BUTTONS = "header_right_buttons";
-    static final String CHAT = "thread_view_root";
+    /** The names of the views Instagram's header looks up, as {@link ChatHeader} has them. */
+    static final String BACK = ChatHeader.BACK;
+    static final String BUTTONS = ChatHeader.BUTTON_ROW;
+    static final String CHAT = ChatHeader.CHAT;
     /** The message bar's pill, and the view drawing the messages before the bar. */
     static final String MESSAGE_BOX = "blurred_text_area_background";
     static final String MESSAGES = "direct_thread_content_below_action_bar";
@@ -87,6 +95,13 @@ public final class GlassChat {
     static final String MESSAGE_BOX_BUTTON = "row_thread_composer_shortcut_viewgroup";
     /** The list of messages in it, run on under the header's glass (#684). */
     static final String MESSAGE_LIST = "message_list";
+    /**
+     * The Compose list Instagram 460 draws some chats' messages in, beside the old list, which it hides then (#1210,
+     * #1249). See {@link #shownList}.
+     */
+    static final String LAZY_LIST = "direct_thread_lazy_column_host";
+    /** The bar for a pinned message, right below the header over the list (#900). */
+    static final String PINNED = "pinned_message_container";
     /** The story viewer, one person's page in it, which draws the story first, and the page's reply box. */
     static final String STORY_VIEWER = "reel_viewer_root";
     static final String STORY_PAGE = "reel_view_group";
@@ -131,8 +146,8 @@ public final class GlassChat {
     /** The soft shadow under light glass, which has little to stand out against, as the tab bar's has. */
     static final int SHADE_LIGHT = 0x1f000000;
     /** The names of the chat's name and the line under it, which Shadow behind a chat's name lifts off the glass (#966). */
-    static final String TITLE = "header_title";
-    static final String SUBTITLE = "header_subtitle";
+    static final String TITLE = ChatHeader.TITLES[0];
+    static final String SUBTITLE = ChatHeader.SUBTITLE;
     /** How deep into a name's view its text is looked for, when the view holds the text rather than being it. */
     static final int NAME_DEPTH = 2;
     /** The name's shadow, in dp: soft and close, so it reads as a lift and not as a second, blurred name. */
@@ -160,6 +175,7 @@ public final class GlassChat {
     /** The look again a skipped search waits for, while it's waiting. */
     @Nullable private static Runnable lookAgain;
     private static boolean counted;
+    private static boolean floatingCounted;
 
     /** Ids by name, misses included: they don't change while the process runs. */
     private static final Map<String, Integer> IDS = new ConcurrentHashMap<>();
@@ -185,9 +201,12 @@ public final class GlassChat {
         return Utils.settingsReady() && Settings.GLASS_CHAT.get();
     }
 
-    /** Whether the top bar's glass is wanted now: the round buttons and the message bar keep theirs without it (#670). */
+    /**
+     * Whether the top bar's glass is wanted now: the round buttons and the message bar keep theirs without it (#670).
+     * Not over a locked chat, whose messages it would show through (discussion #900).
+     */
     static boolean topBarOn() {
-        return on() && Settings.GLASS_CHAT_TOP_BAR.get();
+        return on() && Settings.GLASS_CHAT_TOP_BAR.get() && !MessagesLock.hidesChat();
     }
 
     /** Whether the shadow behind the chat's name is wanted now: only over the top bar's glass (#966). */
@@ -276,21 +295,39 @@ public final class GlassChat {
     @Nullable
     static View find(Activity activity) {
         int chat = id(activity, CHAT);
-        int back = id(activity, BACK);
-        int buttons = id(activity, BUTTONS);
-        if (chat == 0 || back == 0 || buttons == 0) return null;
+        if (chat == 0) return null;
         View root = activity.findViewById(chat);
         if (root == null || !root.isShown()) return null;
-        View left = nearest(root, back);
-        View right = nearest(root, buttons);
-        if (left == null || right == null) return null;
-        View at = left;
-        for (int up = 0; up < 5 && at != null; up++) {
-            if (at != right && contains(at, right)) return at;
-            ViewParent parent = at.getParent();
-            at = parent instanceof View ? (View) parent : null;
+        ChatHeader found = ChatHeader.of(root, GlassChat::id, REACH);
+        View holder = found == null ? null : found.holder;
+        if (holder == null || !found.centered()) return holder;
+        // The centered header's bar, which has no back button or row of buttons to find it by (#1249, #1205).
+        if (!holder.isShown()) return null;
+        if (!floatingCounted) {
+            floatingCounted = true;
+            HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_FLOATING);
+        }
+        return holder;
+    }
+
+    /**
+     * The list a chat's messages show in, in [root] or the nearest of its parents: the old list while it shows, else
+     * the Compose list Instagram 460 draws some chats' messages in (#1210, #1249). Null when neither shows.
+     */
+    @Nullable
+    static View shownList(Context context, View root) {
+        for (String name : new String[] {MESSAGE_LIST, LAZY_LIST}) {
+            int id = id(context, name);
+            View found = id == 0 ? null : nearest(root, id);
+            if (found != null && found.isShown()) return found;
         }
         return null;
+    }
+
+    /** Whether [list] is the Compose list, whose messages are no views of their own. */
+    static boolean lazy(Context context, View list) {
+        int id = id(context, LAZY_LIST);
+        return id != 0 && list.getId() == id;
     }
 
     /** The view with [id] in [root] or in the nearest of its parents, at most {@link #REACH} up. */
@@ -304,13 +341,6 @@ public final class GlassChat {
             at = parent instanceof View ? (View) parent : null;
         }
         return null;
-    }
-
-    private static boolean contains(View ancestor, View view) {
-        for (ViewParent at = view.getParent(); at != null; at = at.getParent()) {
-            if (at == ancestor) return true;
-        }
-        return false;
     }
 
     /**
@@ -454,7 +484,8 @@ public final class GlassChat {
     }
 
     private static void dress(View container, Activity activity) {
-        GlassTopBar.glazeChat(container, id(activity, MESSAGES), id(activity, MESSAGE_LIST), GlassChat::topBarOn);
+        GlassTopBar.glazeChat(container, id(activity, MESSAGES), id(activity, MESSAGE_LIST), id(activity, LAZY_LIST),
+                id(activity, PINNED), GlassChat::topBarOn);
         View box = messageBox(activity);
         View hidden = hiddenPill.get();
         if (box != null && hidden != null) {
@@ -558,7 +589,9 @@ public final class GlassChat {
     /**
      * Puts a glass disc under [button]'s background, the one a chat's header buttons sit on, for the other
      * screens' buttons to wear too (#912): Home's header and a story's. A button that has one already only
-     * takes the new shade. Answers whether a disc went on now; the caller keeps the button to take it off.
+     * takes the new shade. A round chip Instagram drew on the button ({@link #chipSize}) gives way to the disc,
+     * which takes its size, so no ring of the disc shows round it (#1083). Answers whether a disc went on now; the
+     * caller keeps the button to take it off.
      */
     public static boolean putDisc(View button, boolean night, float density) {
         Drawable now = button.getBackground();
@@ -569,8 +602,23 @@ public final class GlassChat {
             rim.invalidateSelf();
             return false;
         }
-        button.setBackground(new Rim(new Disc(night, density), now));
+        int chip = chipSize(now);
+        button.setBackground(new Rim(new Disc(night, density, chip), now, chip > 0));
         return true;
+    }
+
+    /**
+     * How wide [background] is when it's a round chip Instagram drew itself: one oval of a set size in a plain layer,
+     * as each of Home's header buttons wears while Instagram floats them over the feed you scroll (#1083), or 0.
+     * Under it the disc showed a thin ring round the chip, like an outline left behind.
+     */
+    static int chipSize(@Nullable Drawable background) {
+        if (background == null || background.getClass() != LayerDrawable.class) return 0;
+        LayerDrawable layers = (LayerDrawable) background;
+        if (layers.getNumberOfLayers() != 1 || !(layers.getDrawable(0) instanceof GradientDrawable)) return 0;
+        if (((GradientDrawable) layers.getDrawable(0)).getShape() != GradientDrawable.OVAL) return 0;
+        int wide = layers.getLayerWidth(0);
+        return wide > 0 && wide == layers.getLayerHeight(0) ? wide : 0;
     }
 
     /** Takes the disc {@link #putDisc} put on [button] off, giving back the background it had. */
@@ -626,10 +674,18 @@ public final class GlassChat {
         private float shapedY = Float.NaN;
         private float shapedRadius = Float.NaN;
         private boolean shapedNight;
+        /** The widest the disc draws, in pixels: {@link #DISC_DP}, or the size of the chip it stands in for. */
+        private final float widest;
 
         Disc(boolean night, float density) {
+            this(night, density, 0);
+        }
+
+        /** A disc at most [chip] pixels wide when that's more than 0, the round chip it takes the place of. */
+        Disc(boolean night, float density, int chip) {
             this.night = night;
             this.density = density;
+            widest = chip > 0 ? chip : DISC_DP * density;
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(Math.max(1f, density));
             shade.setColor(SHADE_LIGHT);
@@ -638,7 +694,7 @@ public final class GlassChat {
         /** The diameter drawn in [bounds], its shadow included: {@link #DISC_GAP_DP} in from its nearest sides. */
         float diameter(Rect bounds) {
             float side = Math.min(bounds.width(), bounds.height()) - 2f * DISC_GAP_DP * density;
-            return Math.max(0f, Math.min(side, DISC_DP * density));
+            return Math.max(0f, Math.min(side, widest));
         }
 
         @Override
@@ -685,13 +741,16 @@ public final class GlassChat {
         }
     }
 
-    /** A button's background while it has a disc: the disc under the background it had, kept as it was. */
+    /**
+     * A button's background while it has a disc: the disc under the background it had, kept as it was, or the disc
+     * alone in place of a round chip Instagram drew ([replaces], #1083), which comes back with the disc's removal.
+     */
     static final class Rim extends LayerDrawable {
         final Disc disc;
         @Nullable final Drawable original;
 
-        Rim(Disc disc, @Nullable Drawable original) {
-            super(original == null ? new Drawable[] {disc} : new Drawable[] {disc, original});
+        Rim(Disc disc, @Nullable Drawable original, boolean replaces) {
+            super(original == null || replaces ? new Drawable[] {disc} : new Drawable[] {disc, original});
             this.disc = disc;
             this.original = original;
         }

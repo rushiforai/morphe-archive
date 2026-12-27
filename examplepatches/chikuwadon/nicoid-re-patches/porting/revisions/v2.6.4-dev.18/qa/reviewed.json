@@ -1,0 +1,26 @@
+{
+  "apk": "cd1e7d6749b1076508719ddf2ba4652e5b0a7534608341f64b5c6716dbc08170",
+  "apk_scope": {
+    "added": {},
+    "changed": {
+      "Le/e/a/PageCache;": "b8e968f08e7e64bb1c337bf9220807205a5d9b4df6de09f5b65a070c3c325823",
+      "Le/e/a/PatchVersion237;": "2dfcf0cc692e4e784053a202321317ceb2b7db0c376c7bb87cbefe132d78f90d",
+      "Le/e/a/PredictiveBack264;": "5f748f85ab1339c6b2084fe4f76d2d5161ee271666102f7217950effad180198"
+    }
+  },
+  "changed_entries": {
+    "nicoid/helpers.mpe": "6dd5db9c091beadecf83f09a2130117fffda97c3a69dd82280b538e536988102"
+  },
+  "encoding": {},
+  "mpp": "dbad3b7f135ae666c597022e312b0b7141863d66ebf0482e6e3c719bc23cf342",
+  "payloads": {
+    "nicoid/helpers.mpe": {
+      "added": {},
+      "changed": {
+        "Le/e/a/PageCache;": "b8e968f08e7e64bb1c337bf9220807205a5d9b4df6de09f5b65a070c3c325823",
+        "Le/e/a/PatchVersion237;": "2dfcf0cc692e4e784053a202321317ceb2b7db0c376c7bb87cbefe132d78f90d",
+        "Le/e/a/PredictiveBack264;": "5f748f85ab1339c6b2084fe4f76d2d5161ee271666102f7217950effad180198"
+      }
+    }
+  }
+}

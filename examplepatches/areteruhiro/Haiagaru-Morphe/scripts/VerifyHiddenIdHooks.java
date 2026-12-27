@@ -30,7 +30,7 @@ public final class VerifyHiddenIdHooks {
             check(calls("Lo/m9ExternalSyntheticLambda1;","SE_",PROGRAM,"mergeLegacyResponseFlags"),"191 flags connected");
             check(calls(PROGRAM,"mergeLegacyResponseFlags",NG,"merge"),"191 built-in NG independent of scripts");
         }else if(args[1].equals("226")){
-            check(calls("Lo/listener;","b",NG,"prepare"),"226 rebuild connected");
+            check(calls("Lo/listener;","b",PROGRAM,"prepareModernResponses"),"226 rebuild connected");
             check(calls("Lo/listener;","d",PROGRAM,"mergeModernResponseFlags"),"226 flags connected");
             check(calls(PROGRAM,"mergeModernResponseFlags",NG,"merge"),"226 built-in NG independent of scripts");
         }else{
@@ -41,6 +41,9 @@ public final class VerifyHiddenIdHooks {
                 for(var i:m.getImplementation().getInstructions())if(i instanceof ReferenceInstruction r&&r.getReference() instanceof MethodReference ref
                         &&ref.getDefiningClass().equals(NG)&&ref.getName().equals("modernFlags"))hooks++;
             check(hooks==2,"242 full and compact typed map overlays");
+            String red="Lapp/morphe/extension/chmate/RedIdAutoNg;";
+            check(calls("Lo/WorkSourceUtil;","b",red,"renderFlags242"),"242 current row receives red ID flags");
+            check(calls("Lo/WorkSourceUtil;","b",red,"showBody242"),"242 aboon body visibility connected");
         }
         System.out.println("PASS "+args[1]+" hidden-ID DEX hook checks");
     }

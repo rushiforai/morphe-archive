@@ -2,7 +2,9 @@ package app.hushmessenger.extension;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
+import android.os.Build;
 import android.os.Bundle;
 
 /**
@@ -32,10 +34,21 @@ public final class CallVideoConsent extends Activity {
         try {
             MediaProjectionManager projections = getSystemService(MediaProjectionManager.class);
             if (projections == null) throw new IllegalStateException("no screen capture on this phone");
-            startActivityForResult(projections.createScreenCaptureIntent(), REQUEST);
+            startActivityForResult(question(projections), REQUEST);
         } catch (RuntimeException refused) {
             answer(RESULT_CANCELED, null, refused);
         }
+    }
+
+    /**
+     * Android's question, for the whole screen. From Android 14 it can also offer one app, and a recording of one app
+     * is black whenever that app's window isn't in front, so a call screen in a window of its own came out as a black
+     * video with sound (#426). The default display's config leaves the whole screen as the only choice.
+     */
+    static Intent question(MediaProjectionManager projections) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            return projections.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay());
+        return projections.createScreenCaptureIntent();
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {

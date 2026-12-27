@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.ambient
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -96,7 +96,7 @@ class AmbientLightHookTest {
         )
         for ((shape, message) in cases) {
             val context = PatchContexts.of(listOfNotNull(layout(shape)))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.hookCornerRadius() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { hookCornerRadius() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(message))
             assertEquals("$shape: something was written", 0, context.radiusCalls())
         }
@@ -106,8 +106,8 @@ class AmbientLightHookTest {
     @Test
     fun aSecondRunRefuses() {
         val context = PatchContexts.of(listOf(layout()!!))
-        context.hookCornerRadius()
-        val failure = assertThrows(PatchException::class.java) { context.hookCornerRadius() }
+        hookCornerRadius()
+        val failure = assertThrows(PatchException::class.java) { hookCornerRadius() }
         assertTrue(failure.message, failure.message!!.contains("already calls the extension"))
         assertEquals(1, context.radiusCalls())
     }
@@ -205,7 +205,7 @@ class AmbientLightHookTest {
                 null, null, ImmutableMethodImplementation(3, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n"))
+        mutable.addInstructions(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n"))
         return ImmutableMethod.of(mutable)
     }
 

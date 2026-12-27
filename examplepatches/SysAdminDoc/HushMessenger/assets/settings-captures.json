@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "rendered_on": "ccb8986ae5882d0349b8ee22cb48e8c28967ea7b",
+  "rendered_on": "c7199e251bde7c43d2350441446b5a0325411b03",
   "producer": "SettingsScreenshotTest.captureProductionPagesAndDialogsInBothThemes",
   "controls": 161,
   "catalog_sha256": "7aaf33d46a92478a42be89fbf8388ffddab3c942afd5c033f0ff9a23b75b5013",
   "images": {
-    "assets/settings-dark.png": "7bcecba8d1b240ca0e66e107f0fe31e1bb2e0699f3ac4199c154b61faee6d20a",
-    "assets/settings-light.png": "ad140800b32da888c684caad9055ca413e5477395d22d3f8b9cf91cf43d3c169",
+    "assets/settings-dark.png": "f45f31ef3ccd2ccb4f3ebc2bd96f3c50a957109d70ff0b48851a8eebc2ad1260",
+    "assets/settings-light.png": "86e67d52aca083c7e524c7c3aa3209860341b4f1b884f761467c4b969ec02f20",
     "assets/settings-app-dark.png": "638e0dda567254a1e3d1eac0523f0402025f9943ebc1c6afdf689aa073d4d53b",
     "assets/settings-app-light.png": "b4a5faa73237f686516afad1aad3c45c3ed94ebf4cf438e047bb3e37f00e5250"
   }

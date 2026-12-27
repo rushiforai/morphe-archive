@@ -164,7 +164,6 @@ const rankComponents = object({
   relationshipGraph: number,
   unresolved: number,
   temporal: number,
-  maintenance: number,
   timelineRecall: number,
 });
 /** How much each signal added to an entry's rank in one search. */

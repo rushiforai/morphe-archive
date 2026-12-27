@@ -2,9 +2,9 @@ package app.crack.extension
 
 import android.util.Log
 import org.json.JSONObject
+import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
@@ -149,7 +149,7 @@ internal object UrlPlugins {
      */
     private fun check(file: File) {
         val header = ByteArray(HEADER_BYTES)
-        file.inputStream().use { if (!readFully(it, header)) throw IOException("Not Hermes bytecode: $file") }
+        DataInputStream(file.inputStream()).use { it.readFully(header) }
         val fields = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
         if (fields.getLong(0) != HERMES_MAGIC) throw IOException("Not Hermes bytecode: $file")
         val version = fields.getInt(8)
@@ -166,9 +166,7 @@ internal object UrlPlugins {
     fun bytecodeVersion(): Int {
         if (bytecodeVersion == 0) {
             val header = ByteArray(12)
-            ScriptLoader.context.assets.open("index.android.bundle").use {
-                if (!readFully(it, header)) throw IOException("Crack's bundle is cut off")
-            }
+            DataInputStream(ScriptLoader.context.assets.open("index.android.bundle")).use { it.readFully(header) }
             val fields = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
             if (fields.getLong(0) != HERMES_MAGIC) throw IOException("Crack's bundle is not Hermes bytecode")
             bytecodeVersion = fields.getInt(8)
@@ -183,15 +181,5 @@ internal object UrlPlugins {
         require(ID.matcher(id).matches()) { "Bad plugin ID: $id" }
         require(SHA256.matcher(sha256).matches()) { "Bad SHA-256: $sha256" }
         return File(File(directory(), id), "$sha256.hbc")
-    }
-
-    private fun readFully(input: InputStream, buffer: ByteArray): Boolean {
-        var read = 0
-        while (read < buffer.size) {
-            val n = input.read(buffer, read, buffer.size - read)
-            if (n == -1) return false
-            read += n
-        }
-        return true
     }
 }

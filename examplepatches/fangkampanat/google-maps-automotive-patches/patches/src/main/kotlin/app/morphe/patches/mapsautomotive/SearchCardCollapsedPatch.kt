@@ -14,13 +14,13 @@ import java.util.logging.Logger
 
 // The home screen's search card (search box, category buttons, suggested destinations) has a
 // chevron that collapses it to the search box. Its state is a small interface of six methods
-// (ird in 26.10.120003.E: reset()V, toggle()V, two (Z)V updates, collapsed()Z, expanded()Z) with two
-// implementations, one per card layout (ire, iqu). Each has one boolean field, false when created and
-// after a reset, so the card always opens expanded: in ire it is "collapsed" itself; in iqu the state is
+// (ijg in 26.11.300005.E: reset()V, toggle()V, two (Z)V updates, collapsed()Z, expanded()Z) with two
+// implementations, one per card layout (ijh, iiy). Each has one boolean field, false when created and
+// after a reset, so the card always opens expanded: in ijh it is "collapsed" itself; in iiy the state is
 // an int and the boolean is the choice it takes when the card shows. The patch stores
 // SearchCard.startCollapsed() (true while the switch is on) into that field at the end of the
 // constructor and of the reset, so the card opens collapsed; the chevron still expands it. With the
-// switch off the stored value is false, as Maps' own. The card's view model (irg) holds three fields of
+// switch off the stored value is false, as Maps' own. The card's view model (iji) holds three fields of
 // the interface's type, which tells it apart from other interfaces of the same shape. The reset is the
 // ()V method that reads no field in either implementation (the toggle reads the state).
 // Required anchors: a missing or ambiguous interface, reset or an implementation of another shape fails the patch.

@@ -4,12 +4,19 @@
  */
 package app.morphe.patches.instagram.stories.seekbar
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -63,7 +70,7 @@ internal class StoryScrubberSite(val field: String, val constructors: List<List<
  * from a Parcel, the options read back what was stored. Instagram's own checks on each story still
  * decide where the scrubber shows.
  */
-internal fun BytecodePatchContext.findStoryScrubber(): StoryScrubberSite {
+internal fun findStoryScrubber(): StoryScrubberSite {
     val extension = classDefByOrNull(STORY_SCRUBBER) ?: refuseScrubber("the extension has no $STORY_SCRUBBER")
     extension.methods.singleOrNull {
         it.name == "scrubber" && AccessFlags.STATIC.isSet(it.accessFlags) && it.scrubberShape() == "(I)Z"
@@ -122,7 +129,7 @@ private fun Method.readsViewerOptions(): Boolean = when (scrubberParameters()) {
 }
 
 /** Passes the flag through StoryScrubber.scrubber right before each constructor [findStoryScrubber] found stores it. */
-internal fun BytecodePatchContext.hookStoryScrubber(site: StoryScrubberSite) {
+internal fun hookStoryScrubber(site: StoryScrubberSite) {
     val config = mutableClassDefBy(REEL_VIEWER_CONFIG)
     for (parameters in site.constructors) {
         val constructor = config.methods.single { it.name == "<init>" && it.scrubberParameters() == parameters }
@@ -170,6 +177,108 @@ private fun Instruction.scrubberRegisters(): List<Int> = when (this) {
     is TwoRegisterInstruction -> listOf(registerA, registerB)
     is OneRegisterInstruction -> listOf(registerA)
     else -> emptyList()
+}
+
+internal const val STORY_SCRUBBER_COMPARED = "$STORY_SCRUBBER->reelCompared(I)V"
+internal const val STORY_SCRUBBER_KEEP = "$STORY_SCRUBBER->keepShown()Z"
+
+/** The pager the scrubber's thumbnails sit in, a class Redex keeps the name of. */
+internal const val REBOUND_VIEW_PAGER = "Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;"
+private const val OBJECT_EQUALS = "Ljava/lang/Object;->equals(Ljava/lang/Object;)Z"
+private const val REQUIRE_VIEW = "Landroid/view/View;->requireViewById(I)Landroid/view/View;"
+private const val SCRUBBER_VIEW = "Landroid/view/View;"
+
+/** The scrubber's binder, by class and name, with the index of its reel comparison's answer and of its hide. */
+internal class StoryScrubberBinder(val type: String, val name: String, val compared: Int, val hide: Int)
+
+/**
+ * The story viewer scrubber's binder (#1000): the one instance (Object)V method of a class calling into
+ * [REBOUND_VIEW_PAGER] that inflates the scrubber's stub (requireViewById, or the helper other builds
+ * moved it into), compares the story's reel with
+ * the one it last bound once (Object.equals), moves its pager to an item ((IF)V, and (I)V after building
+ * its list) and, at the end of the path that builds the list again, snaps the scrubber's fade spring to 0
+ * (a no-argument call on a field it reads right there) before returning. 0W3s.A0B on 460's 386614099.
+ *
+ * Instagram builds the list again when the reel isn't the one it last bound, or when its thumbnails don't
+ * add up to the reel's items, which happens for a story opened from a profile before its items have all
+ * loaded. Each bind on that path hides the scrubber, so it closed at every move through that reel.
+ * Answers null, with a note, when the binder can't be read: Scrub through stories then goes in
+ * without it, and the scrubber closes there as Instagram has it.
+ */
+internal fun findStoryScrubberBinder(): StoryScrubberBinder? =
+    try {
+        val found = classesCallingInto(REBOUND_VIEW_PAGER).flatMap { owner ->
+            owner.methods.mapNotNull { method -> method.scrubberBinder()?.let { (compared, hide) ->
+                StoryScrubberBinder(owner.type, method.name, compared, hide)
+            } }
+        }
+        found.singleOrNull() ?: refuseScrubber("expected one story scrubber binder, found ${found.size}")
+    } catch (refusal: PatchException) {
+        patchLog.info("${refusal.message}. Scrub through stories goes in without keeping the scrubber open through a reel's items.")
+        null
+    }
+
+/**
+ * Whether this is the scrubber's binder, with the index right after its reel comparison's move-result
+ * and the index of the field read its hide starts with. Null for any other method.
+ */
+private fun Method.scrubberBinder(): Pair<Int, Int>? {
+    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || scrubberParameters() != listOf("Ljava/lang/Object;")) return null
+    val code = scrubberCode()
+    val calls = code.map { it.scrubberMethod() }
+    if (code.indices.none { code[it].looksUpView(calls[it]) }) return null
+    fun pager(parameters: List<String>) = code.indices.filter { at ->
+        val called = calls[at]
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && called != null && called.definingClass == REBOUND_VIEW_PAGER &&
+            called.returnType == "V" && called.parameterTypes.map(Any::toString) == parameters
+    }
+    if (pager(listOf("I", "F")).isEmpty()) return null
+    val moved = pager(listOf("I")).lastOrNull() ?: return null
+    val equals = code.indices.filter { calls[it]?.toString() == OBJECT_EQUALS }
+    val compare = equals.singleOrNull() ?: return null
+    if (code.getOrNull(compare + 1)?.opcode != Opcode.MOVE_RESULT) return null
+    val read = moved + 1
+    val hide = code.getOrNull(read + 1)
+    if (code.getOrNull(read)?.opcode != Opcode.IGET_OBJECT || hide?.opcode != Opcode.INVOKE_VIRTUAL ||
+        code.getOrNull(read + 2)?.opcode != Opcode.RETURN_VOID) return null
+    val spring = (code[read] as TwoRegisterInstruction).registerA
+    val stop = calls[read + 1]!!
+    if (stop.returnType != "V" || stop.parameterTypes.isNotEmpty() || (hide as? FiveRegisterInstruction)?.registerC != spring) return null
+    val targets = jumpTargets()
+    if (compare + 2 in targets || read in targets) return null
+    return compare + 2 to read
+}
+
+/**
+ * Whether this call looks a view up by id: requireViewById itself, as arm64 has it, or the static
+ * (View, int) View helper Redex moved it into on armeabi-v7a (00Wp.A02) and x86 (00Ve.A02).
+ */
+private fun Instruction.looksUpView(called: MethodReference?): Boolean =
+    called != null && (called.toString() == REQUIRE_VIEW || opcode == Opcode.INVOKE_STATIC && called.returnType == SCRUBBER_VIEW &&
+        called.parameterTypes.map(Any::toString) == listOf(SCRUBBER_VIEW, "I"))
+
+/**
+ * Tells StoryScrubber whether the binder's reel is the one it last bound, right after the comparison,
+ * and before the hide asks it whether the scrubber stays open: yes skips the hide to the return.
+ */
+internal fun hookStoryScrubberBinder(binder: StoryScrubberBinder) {
+    val method = mutableClassDefBy(binder.type).methods.single { it.name == binder.name && it.scrubberBinder() != null }
+    val (compared, read) = method.scrubberBinder()!!
+    if (compared != binder.compared || read != binder.hide) refuseScrubber("the story scrubber binder moved since it was found")
+    val code = method.scrubberCode()
+    val answer = (code[compared - 1] as OneRegisterInstruction).registerA
+    val spring = (code[read] as TwoRegisterInstruction).registerA
+    // The later site first, so the earlier index still holds.
+    method.addInstructions(
+        read,
+        """
+            invoke-static {}, $STORY_SCRUBBER_KEEP
+            move-result v$spring
+            if-nez v$spring, :kept
+        """,
+        ExternalLabel("kept", method.getInstruction(read + 2)),
+    )
+    method.addInstructions(compared, "invoke-static/range { v$answer .. v$answer }, $STORY_SCRUBBER_COMPARED")
 }
 
 private fun refuseScrubber(detail: String): Nothing = throw PatchException("$SCRUBBER_PATCH: Scrub through stories: $detail")

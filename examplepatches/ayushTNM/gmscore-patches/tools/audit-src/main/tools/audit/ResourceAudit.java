@@ -39,7 +39,7 @@ final class ResourceAudit {
     }
 
     /** Every XML document and the table read twice, then the checks that a list of changes does not make by itself. */
-    static void check(ZipArchive in, ZipArchive out, Consumer<String> report) {
+    static void check(ZipArchive in, ZipArchive out, PatchProfile profile, Consumer<String> report) {
         for (ZipArchive side : List.of(in, out)) {
             for (String name : side.order) {
                 if (!name.equals(MANIFEST) && !(name.startsWith("res/") && name.endsWith(".xml"))) continue;
@@ -51,9 +51,12 @@ final class ResourceAudit {
         byte[] after = out.entries.get(TABLE).data();
         ArscTable tin = ArscTable.read(before);
         ArscTable tout = ArscTable.read(after);
-        compareTables(tin, tout, report);
+        String target = profile == PatchProfile.ALONE ? PACKAGE : TARGET_PACKAGE;
+        compareTables(tin, tout, target, report);
         crossCheck(before, tin);
         crossCheck(after, tout);
+        // Without the companion microG keeps its own names, and the list shows every change of the manifest.
+        if (profile == PatchProfile.ALONE) return;
         BinaryXml manifest = BinaryXml.read(MANIFEST, out.entries.get(MANIFEST).data());
         guards(manifest, report);
         ownedIdentities(manifest, report);
@@ -67,24 +70,24 @@ final class ResourceAudit {
         return "";
     }
 
-    static void compareTables(ArscTable in, ArscTable out, Consumer<String> report) {
+    static void compareTables(ArscTable in, ArscTable out, String target, Consumer<String> report) {
         String c = "table/semantic";
         int packageId = 0;
         // The global value pool keeps every input string at its index and gains exactly one appended string,
         // the package_id target (ruling resources-4).
         int pool = in.values.strings.size();
         AuditFailure.require(!in.values.strings.contains(TARGET_PACKAGE), c, "input value pool already holds " + TARGET_PACKAGE);
-        AuditFailure.require(out.values.strings.size() == pool + 1
-                && out.values.strings.subList(0, pool).equals(in.values.strings)
-                && out.values.strings.get(pool).equals(TARGET_PACKAGE), c, "value string pool is not the input's "
-                + pool + " strings plus one appended " + TARGET_PACKAGE + " (output holds " + out.values.strings.size() + ")");
+        List<String> strings = new ArrayList<>(in.values.strings);
+        if (!target.equals(PACKAGE)) strings.add(target);
+        AuditFailure.require(out.values.strings.equals(strings), c, "value string pool is not the input's " + pool
+                + " strings plus an appended new name (output holds " + out.values.strings.size() + ")");
         AuditFailure.require(in.values.styles.equals(out.values.styles), c, "value string pool styles differ");
         AuditFailure.require(in.values.utf8 == out.values.utf8 && in.values.sorted == out.values.sorted, c, "value pool flags");
         ArscTable.Package a = in.single();
         ArscTable.Package b = out.single();
         AuditFailure.require(a.id == 0x7f && b.id == 0x7f, c, "package id " + a.id + " -> " + b.id);
         AuditFailure.require(a.name.equals(PACKAGE), c, "input package name " + a.name);
-        AuditFailure.require(b.name.equals(TARGET_PACKAGE), c, "output package name " + b.name + ", expected " + TARGET_PACKAGE);
+        AuditFailure.require(b.name.equals(target), c, "output package name " + b.name + ", expected " + target);
         AuditFailure.require(a.headerSize == b.headerSize && a.typeIdOffset == b.typeIdOffset, c, "package header size/typeIdOffset");
         // ResTable_package lastPublicType/lastPublicKey (decision, see answers): either unchanged, or exactly
         // the pinned ARSCLib writer's value, which stores the type/key pool sizes there
@@ -119,9 +122,9 @@ final class ResourceAudit {
                 if (id == PACKAGE_ID) {
                     packageId++;
                     AuditFailure.require(key.substring(3 + 8).matches("0*"), c, "string/package_id outside the default configuration: " + key);
-                    String stock = before.replace("s:" + PACKAGE, "s:" + TARGET_PACKAGE);
+                    String stock = before.replace("s:" + PACKAGE, "s:" + target);
                     AuditFailure.require(before.contains("s:" + PACKAGE + " ") && after.equals(stock), c,
-                            "string/package_id " + before + " -> " + after + ", expected the string " + TARGET_PACKAGE);
+                            "string/package_id " + before + " -> " + after + ", expected the string " + target);
                     continue;
                 }
                 AuditFailure.require(before.equals(after), c, "entry " + index + " of " + key + ": " + before + " -> " + after);
@@ -130,8 +133,8 @@ final class ResourceAudit {
         AuditFailure.require(packageId == 1, c, "string/package_id in " + packageId + " configurations, expected 1");
         AuditFailure.require(a.other.equals(b.other), c, "library/overlayable/staged-alias chunks differ");
         report.accept("table: package 0x7f " + a.name + " -> " + b.name + ", " + b.entryCount() + " entries in "
-                + b.typeChunks + " type chunks, " + b.specs.size() + " specs, pools " + in.values.strings.size() + "+1/"
-                + b.typeStrings.strings.size() + "/" + b.keyStrings.strings.size() + "; only string/package_id -> " + TARGET_PACKAGE
+                + b.typeChunks + " type chunks, " + b.specs.size() + " specs, pools " + in.values.strings.size() + "+" + (strings.size() - pool) + "/"
+                + b.typeStrings.strings.size() + "/" + b.keyStrings.strings.size() + "; only string/package_id -> " + target
                 + " changed (values compared by resolved string); lastPublicType "
                 + a.lastPublicType + "->" + b.lastPublicType + ", lastPublicKey " + a.lastPublicKey + "->" + b.lastPublicKey);
     }

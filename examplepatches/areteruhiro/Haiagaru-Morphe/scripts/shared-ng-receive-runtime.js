@@ -14,10 +14,10 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>{
  const rules=[{id:'a'.repeat(64),board:'5ch/android',kind:'id',value:'SyntheticId',period:'2026-10-22',votes:5,minVotes:5,minLevel:3},{id:'b'.repeat(64),board:'5ch/android',kind:'suffix',value:'Ab12',period:'2026-10-22',votes:10,minVotes:10,minLevel:4}];
  field.set(null,S.decode(Array.$new.overload('java.lang.String').call(Array,JSON.stringify(rules))));S.reload();
  check(match('https://egg.5ch.io/android/','SyntheticId','','2026/10/22'),'ID applies to exact day');
- check(!match('https://egg.5ch.io/android/','SyntheticId','','2026/10/23'),'ID expires by post day');
+ check(match('https://egg.5ch.io/android/','SyntheticId','','2026/10/23'),'ID remains available across days');
  check(match('https://egg.5ch.io/android/','','zz99-Ab12','2026/10/28'),'lower four applies within week');
- check(!match('https://egg.5ch.io/android/','','zz99-Ab12','2026/10/29'),'lower four expires next week');
- check(!match('https://egg.5ch.io/other/','','zz99-Ab12','2026/10/28'),'board isolation');
+ check(match('https://egg.5ch.io/android/','','zz99-Ab12','2026/10/29'),'lower four remains available across weeks');
+ check(!match('https://bbs.eddibb.cc/liveedge/','','zz99-Ab12','2026/10/28'),'parent board isolation');
  const excluded=Java.use('java.util.HashSet').$new();excluded.add(Java.use('java.lang.String').$new('b'.repeat(64)));prefs.edit().putStringSet('exceptions',excluded).commit();S.reload();check(!match('https://egg.5ch.io/android/','','zz99-Ab12','2026/10/28'),'individual exception');prefs.edit().putStringSet('exceptions',Java.use('java.util.HashSet').$new()).commit();S.reload();
  prefs.edit().putBoolean('kind.suffix',false).commit();check(!match('https://egg.5ch.io/android/','','zz99-Ab12','2026/10/28'),'kind toggle OFF');
  prefs.edit().putBoolean('kind.suffix',true).putInt('filterLevel',3).commit();S.reload();check(match('https://egg.5ch.io/android/','','zz99-Ab12','2026/10/28'),'obsolete strength preference does not restrict lower four');

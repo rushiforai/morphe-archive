@@ -39,12 +39,11 @@ import java.util.Locale;
 import app.morphe.extension.mapsautomotive.patches.BydBatteryPatch;
 import app.morphe.extension.mapsautomotive.patches.CarAdb;
 import app.morphe.extension.mapsautomotive.patches.M3;
+import app.morphe.extension.mapsautomotive.patches.MicroG;
 import app.morphe.extension.mapsautomotive.patches.MicroGNotice;
 import app.morphe.extension.mapsautomotive.patches.MicroGReminders;
 import app.morphe.extension.mapsautomotive.patches.UiDensityPatch;
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.requests.Route;
@@ -115,7 +114,7 @@ public class GmsCoreSupportPatch {
         return UiDensityPatch.isThai(context) ? thai : english;
     }
 
-    /** MicroG-RE's package on the battery whitelist: the command Do it now runs, shown when the car's ADB is closed. */
+    /** Morphe MicroG's package on the battery whitelist: the command Do it now runs, shown when the car's ADB is closed. */
     private static final String WHITELIST_COMMAND = "adb shell dumpsys deviceidle whitelist +" + GMS_CORE_PACKAGE_NAME;
 
     // [offerDontShow]: "Don't show again" too, on the battery whitelist reminder where the command cannot be run
@@ -125,7 +124,7 @@ public class GmsCoreSupportPatch {
                                                       String positiveButtonText,
                                                       DialogInterface.OnClickListener onPositiveClickListener,
                                                       boolean offerDontShow) {
-        showDialog(context, text(context, "ต้องตั้งค่า MicroG-RE", "MicroG-RE needs a setting"), dialogMessage,
+        showDialog(context, text(context, "ต้องตั้งค่า Morphe MicroG", "Morphe MicroG needs a setting"), dialogMessage,
                 positiveButtonText, onPositiveClickListener, null, offerDontShow);
     }
 
@@ -133,7 +132,7 @@ public class GmsCoreSupportPatch {
         return text(context, "ไม่ต้องเตือนอีก", "Don't show again");
     }
 
-    // Turns the battery whitelist reminder off; Settings > MicroG-RE reminder turns it on again.
+    // Turns the battery whitelist reminder off; Settings > Morphe MicroG reminder turns it on again.
     private static void dontShowAgain(Context context) {
         MicroGReminders.setWhitelistReminder(context, false, "the dialog");
     }
@@ -156,7 +155,7 @@ public class GmsCoreSupportPatch {
         Utils.runOnMainThreadDelayed(() -> {
             // Maps Car's Material 3 dialog: Later beside Do it now.
             Dialog dialog = new M3.Builder(context)
-                    .setTitle(text(context, "ต้องตั้งค่า MicroG-RE", "MicroG-RE needs a setting"))
+                    .setTitle(text(context, "ต้องตั้งค่า Morphe MicroG", "Morphe MicroG needs a setting"))
                     .setMessage(withButton)
                     .setPositiveButton(text(context, "ทำให้เลย", "Do it now"),
                             (shown, which) -> CarAdb.whitelist(context, GMS_CORE_PACKAGE_NAME, WHITELIST_COMMAND))
@@ -202,10 +201,7 @@ public class GmsCoreSupportPatch {
             // Verify the user has not included GmsCore for a root installation.
             // GmsCore Support changes the package name, but with a mounted installation
             // all manifest changes are ignored and the original package name is used.
-            // Must check both original package name and if resources load correctly
-            // to allow changing to original package name with YT Music.
-            if (isPackageNameOriginal(context) && ResourceUtils.getIdentifier(
-                    ResourceType.STRING, "gms_core_dialog_title") == 0) {
+            if (isPackageNameOriginal(context)) {
                 Logger.printInfo(() -> "App is mounted with root, but GmsCore patch was included");
                 // Cannot use localize text here, since the app will load resources
                 // from the unpatched app and all patch strings are missing.
@@ -225,15 +221,12 @@ public class GmsCoreSupportPatch {
                 manager.getPackageInfo(GMS_CORE_PACKAGE_NAME, PackageManager.GET_ACTIVITIES);
             } catch (PackageManager.NameNotFoundException exception) {
                 Logger.printInfo(() -> "GmsCore was not found");
-                // Cannot show a dialog and must show a toast,
-                // because on some installations the app crashes before a dialog can be displayed.
-                Utils.showToastLong(text(context, "ยังไม่ได้ติดตั้ง MicroG-RE ติดตั้งก่อนเปิดแอปนี้",
-                        "MicroG-RE is not installed. Install it first."));
-                open(context, getGmsCoreDownload());
+                // Not a dialog here: without GmsCore the app can crash before one is displayed.
+                MicroG.openMissing(context);
                 return;
             }
 
-            // Another GmsCore build under MicroG-RE's package name: warned once per build.
+            // Another GmsCore build under Morphe MicroG's package name: warned once per build.
             if (warnOtherProvider(context)) return;
 
             // A MicroG-RE version that the report server lists as breaking Maps: once per version and notice.
@@ -251,9 +244,9 @@ public class GmsCoreSupportPatch {
                 if (!reminder) Logger.printInfo(() -> "MicroG-RE whitelist reminder off (Don't show again)");
                 if (SharedSettings.GMS_CORE_BATTERY_OPTIMIZATION_DIALOG.get() && reminder) {
                     String reason = text(context,
-                            "MicroG-RE ยังไม่อยู่ใน whitelist แบต ตำแหน่งอาจหยุดอัปเดตและ Send to car อาจไม่ทำงาน",
-                            "MicroG-RE is not on the battery whitelist, so location can stop updating and Send to car may"
-                                    + " not work.");
+                            "Morphe MicroG ยังไม่อยู่ใน whitelist แบต ตำแหน่งอาจหยุดอัปเดตและ Send to car อาจไม่ทำงาน",
+                            "Morphe MicroG is not on the battery whitelist, so location can stop updating and Send to car"
+                                    + " may not work.");
                     // On a BYD the system's dialog opens but does not whitelist MicroG-RE (DiLink 3): only the ADB
                     // command does. When the car's own ADB answers (owners turn on its wireless ADB to install), the
                     // dialog offers to run it there; otherwise it shows the command and the button only closes. Other
@@ -284,10 +277,10 @@ public class GmsCoreSupportPatch {
 
                     if (SharedSettings.GMS_CORE_BATTERY_OPTIMIZATION_DIALOG.get()) {
                         String message = text(context,
-                                "MicroG-RE ไม่ได้ทำงานเบื้องหลัง แอปนี้จึงใช้บัญชี Google และตำแหน่งไม่ได้"
-                                        + " เปิด MicroG-RE หนึ่งครั้ง และปิด MicroG-RE ใน BYD Disable Autostart",
-                                "MicroG-RE is not running in the background, so this app cannot use the Google account or"
-                                        + " location. Open MicroG-RE once, and turn MicroG-RE off in BYD Disable Autostart.");
+                                "Morphe MicroG ไม่ได้ทำงานเบื้องหลัง แอปนี้จึงใช้บัญชี Google และตำแหน่งไม่ได้"
+                                        + " เปิด Morphe MicroG หนึ่งครั้ง และปิด Morphe MicroG ใน BYD Disable Autostart",
+                                "Morphe MicroG is not running in the background, so this app cannot use the Google account or"
+                                        + " location. Open Morphe MicroG once, and turn it off in BYD Disable Autostart.");
                         // A head unit seldom has a browser for the guide's page: on a BYD the button only closes.
                         if (BydBatteryPatch.isByd()) {
                             showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK"), (dialog, id) -> { }, false);
@@ -306,7 +299,7 @@ public class GmsCoreSupportPatch {
         }
     }
 
-    /** SHA-256 of MicroG-RE's signing certificate (its releases 7.2.1 to 7.3.1, also 7.4.x and 7.5.0). */
+    /** SHA-256 of MicroG-RE's signing certificate (its releases since 7.2.1, also Morphe MicroG 8.0.0). */
     public static final String MICROG_RE_SIGNER = "0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7";
     private static final String CHECKS = "morphe_gms_check", PROVIDER_WARNED = "provider_warned";
 
@@ -336,8 +329,9 @@ public class GmsCoreSupportPatch {
     }
 
     /**
-     * Maps Car is built and checked with MicroG-RE. Another GmsCore under the same package name (an older ReVanced
-     * GmsCore, for one) has made Maps crash at start, so the user hears once per installed build which one to use.
+     * Maps Car is built and checked with Morphe MicroG. Another GmsCore under the same package name (under the one
+     * before it, an older ReVanced GmsCore) has made Maps crash at start, so the user hears once per installed build
+     * which one to use.
      * True when the warning is shown.
      */
     @SuppressWarnings("deprecation")
@@ -351,13 +345,14 @@ public class GmsCoreSupportPatch {
             Logger.printInfo(() -> "GmsCore is not MicroG-RE: " + build);
             String version = info.versionName != null ? info.versionName : "?";
             String message = text(context,
-                    "แอปนี้ใช้กับ MicroG-RE 7.3.0 แต่ MicroG ที่ติดตั้งอยู่เป็นตัวอื่น (" + version + ") แอปอาจปิดเองหรือ"
-                            + " ใช้บัญชี Google ไม่ได้ ให้ถอน MicroG ตัวนี้ออก แล้วติดตั้ง MicroG-RE 7.3.0 (ขั้นตอนติดตั้งข้อ 1)",
-                    "This app is made for MicroG-RE 7.3.0, but another MicroG is installed (" + version + "). The app may"
-                            + " close by itself or lose the Google account. Uninstall this MicroG, then install MicroG-RE 7.3.0"
-                            + " (Install step 1).");
+                    "แอปนี้ใช้กับ Morphe MicroG " + MicroG.VERSION + " แต่ MicroG ที่ติดตั้งอยู่เป็นตัวอื่น (" + version + ")"
+                            + " แอปอาจปิดเองหรือใช้บัญชี Google ไม่ได้ ให้ถอน MicroG ตัวนี้ออก แล้วติดตั้ง Morphe MicroG "
+                            + MicroG.VERSION + " (ขั้นตอนติดตั้งข้อ 1)",
+                    "This app is made for Morphe MicroG " + MicroG.VERSION + ", but another MicroG is installed (" + version
+                            + "). The app may close by itself or lose the Google account. Uninstall this MicroG, then install"
+                            + " Morphe MicroG " + MicroG.VERSION + " (Install step 1).");
             // Marked as warned once the dialog is on screen: a start that ends before it shows warns again next time.
-            showDialog(context, text(context, "MicroG ไม่ใช่ MicroG-RE", "This MicroG is not MicroG-RE"), message,
+            showDialog(context, text(context, "MicroG ตัวนี้ไม่ใช่ Morphe MicroG", "This MicroG is not Morphe MicroG"), message,
                     text(context, "ตกลง", "OK"), (dialog, id) -> { },
                     () -> checks.edit().putString(PROVIDER_WARNED, build).apply(), false);
             return true;
@@ -375,7 +370,7 @@ public class GmsCoreSupportPatch {
             activity.startActivityForResult(intent, 0);
         } catch (RuntimeException ex) {
             // A head unit's settings may lack this screen (ActivityNotFoundException); the dialog also shows the ADB
-            // command. Reached on cars other than BYD, e.g. Android 9 units where Maps runs without car services.
+            // command. Reached on cars other than BYD.
             Logger.printInfo(() -> "battery optimization settings did not open", ex);
             Utils.showToastLong(text(activity, "ระบบนี้เปิดหน้าตั้งค่านี้ไม่ได้ ใช้คำสั่ง ADB แทน",
                     "This system can't open that setting. Use the ADB command instead."));
@@ -441,11 +436,7 @@ public class GmsCoreSupportPatch {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
     }
 
-    private static String getGmsCoreDownload() {
-        return "https://github.com/MorpheApp/MicroG-RE/releases/tag/7.3.0";
-    }
-
     private static String getGmsCoreVendorGroupId() {
-        return "app.revanced"; // Modified during patching.
+        return "app.morphe"; // Modified during patching.
     }
 }

@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/AetherMagee/xposed-patches/compare/v1.2.0...v1.3.0) (2026-12-26)
+
+### ✨ New Features
+
+* support NewX 12.53.0-prod.01 ([09dea14](https://github.com/AetherMagee/xposed-patches/commit/09dea14bf3ae83e57d2342b43f4b707cc9fdd6a8))
+
 ## [1.2.0](https://github.com/AetherMagee/xposed-patches/compare/v1.1.0...v1.2.0) (2026-12-13)
 
 ### ✨ New Features

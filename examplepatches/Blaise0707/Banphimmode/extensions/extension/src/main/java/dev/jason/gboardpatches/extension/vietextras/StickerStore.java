@@ -48,6 +48,9 @@ final class StickerStore {
     private static final String OUTLINED = "-o2";
     /** An empty file that says that this sticker is to have a white edge. */
     private static final String MARK = ".outline";
+    /** An empty file that says that this one was made from typed words, for sending only once. */
+    private static final String ONCE = ".once";
+    private static final int KEPT_ONCE = 30;
     private static final int ID_LENGTH = 36;
     private static final int MAX_BYTES = 20 * 1024 * 1024;
     private static final int MAX_WEBP_BYTES = 100 * 1024;
@@ -150,6 +153,13 @@ final class StickerStore {
 
     /** Most recently used first. */
     static List<String> list(Context context) {
+        Set<String> once = idsWith(context, ONCE);
+        List<String> ids = everything(context);
+        ids.removeAll(once);
+        return ids;
+    }
+
+    private static List<String> everything(Context context) {
         File[] files = directory(context).listFiles(
                 (dir, name) -> name.length() == ID_LENGTH + 4 && name.endsWith(".png"));
         List<String> ids = new ArrayList<>();
@@ -175,9 +185,11 @@ final class StickerStore {
     /** The first of these will be the first of all. */
     static void moveToFront(Context context, List<String> ids) {
         long now = System.currentTimeMillis();
-        // Whole seconds, in case the file system keeps no more than that.
+        // Whole seconds, in case the file system keeps no more than that. But with many of them,
+        // one that is used next would not get to the front for a long time.
+        long first = ids.size() <= 60 ? now + ids.size() * 1000L : now;
         for (int i = 0; i < ids.size(); i++) {
-            png(context, ids.get(i)).setLastModified(now + (ids.size() - i) * 1000L);
+            png(context, ids.get(i)).setLastModified(first - i * 1000L);
         }
     }
 
@@ -212,6 +224,7 @@ final class StickerStore {
         File[] files = directory(context).listFiles((dir, name) -> name.startsWith(id));
         if (files == null) return;
         for (File file : files) file.delete();
+        StickerWords.set(context, id, "");
     }
 
     /** Removes copies to be made anew: all of them, or only those of earlier versions. */
@@ -221,7 +234,8 @@ final class StickerStore {
         for (File file : files) {
             String end = file.getName().substring(ID_LENGTH);
             boolean original = end.equals(Variant.PNG.extension)
-                    || end.equals(Variant.GIF.extension) || end.equals(MARK);
+                    || end.equals(Variant.GIF.extension) || end.equals(MARK)
+                    || end.equals(ONCE);
             boolean current = end.startsWith(ROUNDED) || end.startsWith(OUTLINED);
             if (!original && (all || !current)) file.delete();
         }
@@ -313,20 +327,58 @@ final class StickerStore {
 
     /** Copies an image into the store. Call off the main thread. */
     static void add(Context context, Uri uri) throws IOException {
-        if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
-            throw new IOException("Only content URIs are accepted");
-        }
-        String authority = uri.getAuthority();
-        // The import screen is exported: never let another app point it at this app's own providers.
-        if (authority == null || authority.contains(context.getPackageName())) {
-            throw new IOException("Refusing internal URI");
-        }
+        refuseOwn(context, uri);
         byte[] raw = read(context, uri);
         Bitmap sticker = normalize(decode(raw), SIZE, MARGIN);
         String id = UUID.randomUUID().toString();
         if (isGif(raw)) write(file(context, id, Variant.GIF), raw);
         // The PNG goes last: list() only shows stickers whose PNG exists.
         write(png(context, id), encode(sticker, Bitmap.CompressFormat.PNG, 100));
+    }
+
+    /** The import screen is exported: another app must not point it at this app's own files. */
+    static void refuseOwn(Context context, Uri uri) throws IOException {
+        if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+            throw new IOException("Only content URIs are accepted");
+        }
+        String authority = uri.getAuthority();
+        if (authority == null || authority.contains(context.getPackageName())) {
+            throw new IOException("Refusing internal URI");
+        }
+    }
+
+    /** One from a pack or a backup, which has an id already. {@code gif} can be null. */
+    static void addAs(Context context, String id, byte[] raw, byte[] gif) throws IOException {
+        if (!isValidId(id)) throw new IOException("Not an id");
+        Bitmap bitmap = decode(raw);
+        boolean ready = bitmap.getWidth() == SIZE && bitmap.getHeight() == SIZE
+                && raw.length > 4 && raw[1] == 'P' && raw[2] == 'N' && raw[3] == 'G';
+        if (gif != null && isGif(gif)) write(file(context, id, Variant.GIF), gif);
+        write(png(context, id), ready ? raw
+                : encode(normalize(bitmap, SIZE, MARGIN), Bitmap.CompressFormat.PNG, 100));
+    }
+
+    /** Adds a picture that was drawn here and returns its id. Call off the main thread. */
+    static String add(Context context, Bitmap drawn, boolean once) throws IOException {
+        String id = UUID.randomUUID().toString();
+        if (once) {
+            new File(directory(context), id + ONCE).createNewFile();
+            // The app that got one may still be loading it, so the last ones stay for a while.
+            List<String> old = everything(context);
+            old.retainAll(idsWith(context, ONCE));
+            for (String last : old.subList(Math.min(old.size(), KEPT_ONCE), old.size())) {
+                delete(context, last);
+            }
+        }
+        write(png(context, id),
+                encode(normalize(drawn, SIZE, MARGIN), Bitmap.CompressFormat.PNG, 100));
+        return id;
+    }
+
+    /** The picture of a sticker as it looks when it is sent, or null. */
+    static Bitmap picture(Context context, String id) throws IOException {
+        Bitmap bitmap = BitmapFactory.decodeFile(png(context, id).getPath());
+        return bitmap == null ? null : shape(bitmap, outlined(context).contains(id));
     }
 
     private static boolean isGif(byte[] raw) {

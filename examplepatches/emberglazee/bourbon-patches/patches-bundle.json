@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-19T11:34:19",
-  "description": "## 1.5.0 (2026-12-19)\n\n### ✨ New Features\n\n* add Wplace (live.wplace.twa) install-source spoof patch for 1.0.33 ([9a0223e](https://github.com/emberglazee/bourbon-patches/commit/9a0223eec36f73f165b0e4c51808d7dce8effeee))",
-  "download_url": "https://github.com/emberglazee/bourbon-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2026-12-26T12:11:42",
+  "description": "## 1.6.0 (2026-12-26)\n\n### ✨ New Features\n\n* add Material Capsule 20.8/20.9 unlock-pro and PairIP bypass patches ([934aaa6](https://github.com/emberglazee/bourbon-patches/commit/934aaa60207a51c922126d19539b216b4f512576))",
+  "download_url": "https://github.com/emberglazee/bourbon-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
   "signature_download_url": "",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "public_key": "Qad/OJ9w+3L6+0UciuvaDMIxuNKScqao+kuAqBZf8/g="
 }

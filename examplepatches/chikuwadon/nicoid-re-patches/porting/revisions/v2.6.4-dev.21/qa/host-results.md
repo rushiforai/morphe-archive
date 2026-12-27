@@ -1,0 +1,10 @@
+# Host evidence (actual candidate, not Android device results)
+
+- Morphe Patcher 2.9.1 applied the MPP to the fixed stock nicoid v6.49. Four DEX files; v2/v3 test signing verified. Delivery is the private MPP, not a signed APK
+- The 12-slot LRU was independently exercised over 12,000 operations; prior Watch guards and cache bridge register typing passed in both MPP and applied APK. Actual-DEX comment following: 10,826 assertions per baseline/candidate
+- Image arrival: 76 retained + 56 additional helper assertions; 300 shuffled old/new callback sequences (4,974 assertions). Native receipt tests include stale work from a second Activity and a re-used ImageView; 139 integration assertions on the applied APK
+- Disk thumbnail decode: injected successful decodes, null, decoder/close exceptions and repeated reads on actual post-open instructions; unclosed streams after 256 reads: 256 before, 0 after. This is a controlled host leak test, not an Android RSS/power measurement
+- Cast session owner: 176 assertions on the applied APK. Misrouted sends/volume updates 4 of 8 mismatch fixtures before, 0 of 8 after for both. SDK state is simulated, not a live receiver
+- The canonical APK inventory has 21,251 definitions with no new/deleted/relocated types; five changed types. All 2,866 non-DEX resources match. The minimum free method slots of the four DEX files is 15,466. Typed register analysis on these five types covered 23 methods, 320 invocation sites, 148 field sites, 26 returns and 11 wide pairs; no unresolved owner at completion
+- Package-only resource reordering vs dev.20 alone: 47,201 B saved from MPP, same official patcher output (full APK SHA-256 410981441af98874e3c22df181b10c57bbc96d7afa81d9520f030208c5667fe2). Same-host unpack A/B, 32 pairs: wall +0.335%, CPU −0.315%, not evidence of faster playback or installation
+- No production account, device-specific TLS provider, Cast receiver, physical refresh rate, game or Surface transition test. Preserve TLS checks; high-risk transitions are not declared implemented

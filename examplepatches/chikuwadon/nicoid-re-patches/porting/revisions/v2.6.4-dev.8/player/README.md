@@ -1,0 +1,23 @@
+# Player presentation, dev.8
+
+- Normal portrait/landscape and popup player play/pause: morph the existing triangle and bars over 185 ms using the shared bounded fast-effects curve. The action, label, tint, player/session and click listener still change by the existing route; the graphic does not run a timer at rest. Input can reverse the morph from its last displayed shape. Installed layout audit: resource ID 0x7f0801da is a Button in old_player/player/popup/videoinfo_activity/layout-land/player; the active implementation therefore handles the ControlRipple content layer **and** a direct ImageView glyph. Initial bind/rebinding the same state does not trigger a fake change.
+- Video seek: native SeekBar's circular thumb expands from 12 to 16 dp on press/focus and returns on release, always centered on its native progress bounds. Stable bounds/half-width offset; actual progress, touch handling and live seeking policy are not animated or replaced. Disabled thumb stays hidden. Native straight background/played/buffer layers, time labels, glass source and session remain unchanged. No track wave, vertical handle, preview download or interpolation of playback position.
+- Mini-player HUD: only the strip of controls brightens from 84% to its normal opacity when newly shown (160 ms scaled by system). Visibility, interaction, and the existing four-second hide timer are immediate; repeat taps do not restart the appearance. Hide clears only the animation owned by this strip. Double-tap size uses the same existing width/placement animator with a bounded fast-effects curve, 200 ms unless reduced motion requests immediate completion. Direct pinch, drag, fling settings, persistence and media Surface remain untouched.
+
+The code uses View APIs already available to the project plus ExpressiveMotion264, without another library. Platform references: [drawable state/callback](https://developer.android.com/reference/android/graphics/drawable/Drawable), [ValueAnimator](https://developer.android.com/reference/android/animation/ValueAnimator), [native SeekBar thumb offset](https://developer.android.com/reference/android/widget/AbsSeekBar). Source twins in src are the two added helper types; replacements retain original layout owners, package visibility and type names. Private donor creation used ECJ -8, D8 --no-desugaring --min-api 19, smali API 28; only the two compiled helper types enter the app, never the test doubles/stubs.
+
+## Decisions
+
+| Route | Decision |
+|---|---|
+| Play/pause | Added state-driven morph; existing press ripple remains. No interception of media callbacks. Separate mini compound-glyph styling unchanged. |
+| Seek | Added bounded diameter feedback and native coordinates; no redundant animated playback position/thumbnail time guess, no live seek override. |
+| Normal/popup/mini/fullscreen | Mini resizing and HUD improved. No cross-window video-surface scale/copy/share transition: the production player has separate Window and Surface/session owners, and a frame-accurate handoff or black-frame absence could not be demonstrated on supported Android devices. |
+| Speed, quality, sound, brightness | Existing selector/modal and live drag/value feedback remain active; no competing animation of their actual values. System-backed brightness/volume feedback not claimed migrated. |
+| Toggle, Cast, buffering | Existing state-driven commands/SDK connect UI remain; no animation predicts a successful cast/session, buffer completion or duplicate network request. Cast hardware and reducer sequence not measured. |
+
+## Evidence
+
+Run `python3 test_player.py FINAL_APPLIED.apk /path/to/enjarify /path/to/ecj.jar` (can also take .mpp or a donor DEX). It executes extracted compiled methods with test doubles for Canvas, frame delivery, surface ownership and View properties: repeated bind, reversal, disabled/reduced motion, wrapped/direct callback, seek movement/focus/alpha at 3 pixel sizes, miniature HUD ownership and time scaling. This is not a render-thread, network, live-stream or device performance measurement.
+
+On a device use the stock video page, not a synthetic demo: tap play/pause rapidly in portrait, landscape, and popup; drag and reverse seek at display edges, tap seek, focus via D-pad, try live/non-seekable media. Open a mini while playing and paused, tap to show controls twice, hide/resume, double-tap size, pinch, fling, rotate and return. Verify pause/time/comments continuity, no white/black flash, album of themes/Glass combinations, animator scale 0/0.5/1/2, TalkBack and power saver. Capture framestats/thermal state at 60/90/120Hz; no Android visual, frame-time, power or handoff claim here.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+### Removed
+
+- **YouTube Music (Android Automotive):** its **MicroG-RE support** and **Android 10 support** patches (added in 1.3.0) are gone. The phone YouTube Music 9.35.54 keeps **Assistant autoplay** and **Live card: Now playing support**, and nothing changes for Spotify: no need to patch either again if you did with 1.5.0.
+
 ## 1.5.0
 
 ### Changed

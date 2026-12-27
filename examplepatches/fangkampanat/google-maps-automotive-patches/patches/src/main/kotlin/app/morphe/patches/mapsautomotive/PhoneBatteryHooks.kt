@@ -13,9 +13,11 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -84,10 +86,11 @@ internal fun BytecodePatchContext.usePhoneBattery() {
 // Maps' timer for the live vehicle info task. The task's runnable (class R) holds the work name live-vehicle-info-task in
 // its run method and enqueues it through a static method of class G; G holds one static Duration, the period. The timer
 // is the one static call (Runnable, long, long, TimeUnit, ...) whose runnable was created as an R in the same method and
-// whose period is G's Duration in milliseconds. Before that call the runnable passes to PhoneBattery.liveTask, which keeps
+// whose period is G's Duration in milliseconds. R8 may put several runnables into R; then the number R's constructor gets
+// must be the one of the case with the work name in its run method. Before that call the runnable passes to PhoneBattery.liveTask, which keeps
 // it to run once more soon after the battery percent drops.
 private fun BytecodePatchContext.keepLiveTask() {
-    val enqueues = mutableListOf<Pair<Method, MethodReference>>()
+    val enqueues = mutableListOf<Triple<Method, Int, MethodReference>>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/morphe/extension/")) return@classDefForEach
         classDef.methods.forEach { method ->
@@ -97,16 +100,17 @@ private fun BytecodePatchContext.keepLiveTask() {
                 val call = (index + 1 until minOf(code.size, index + 4)).firstOrNull {
                     code[it].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) && name in code[it].argumentRegisters()
                 } ?: throw PatchException("Unexpected $LIVE_TASK_NAME use in $method")
-                enqueues += method to code[call].invoked()!!
+                enqueues += Triple(method, index, code[call].invoked()!!)
             }
         }
     }
-    val (run, enqueue) = enqueues.singleOrNull()
+    val (run, nameAt, enqueue) = enqueues.singleOrNull()
         ?: throw PatchException("Expected one use of $LIVE_TASK_NAME, found ${enqueues.map { it.first }}")
     if (run.name != "run" || run.parameterTypes.isNotEmpty() || run.returnType != "V") {
         throw PatchException("$LIVE_TASK_NAME is not enqueued from a runnable's run(): $run")
     }
     val runnableClass = run.definingClass
+    val runnableCase = caseOf(run, nameAt)
     val scheduler = classDefByOrNull(enqueue.definingClass)
         ?: throw PatchException("Missing class ${enqueue.definingClass} of $enqueue")
     val periods = scheduler.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == DURATION }
@@ -127,6 +131,18 @@ private fun BytecodePatchContext.keepLiveTask() {
                 val created = code.lastWriteBefore(index, arguments[0])
                 if (created == null || code[created].opcode != Opcode.NEW_INSTANCE || code[created].typeOf() != runnableClass) {
                     return@forEach
+                }
+                if (runnableCase != null) {
+                    val init = (created + 1 until index).firstOrNull {
+                        code[it].opcode == Opcode.INVOKE_DIRECT && code[it].invoked()?.definingClass == runnableClass &&
+                            code[it].argumentRegisters().first() == arguments[0]
+                    } ?: return@forEach
+                    if (code[init].invoked()!!.parameterTypes.last().toString() != "I") {
+                        throw PatchException("Unexpected constructor of $runnableClass in $method")
+                    }
+                    val number = code.lastWriteBefore(init, code[init].argumentRegisters().last())?.let { code[it] }
+                    if (number == null || number.opcode !in CONSTANTS) throw PatchException("No case number for $runnableClass in $method at $init")
+                    if ((number as NarrowLiteralInstruction).narrowLiteral != runnableCase) return@forEach
                 }
                 // The period: the second long, after the runnable and the delay.
                 val millis = code.lastWriteBefore(index, arguments[3])
@@ -157,8 +173,23 @@ private fun BytecodePatchContext.keepLiveTask() {
     )
     phoneLogger.info(
         "Battery on the phone: the live vehicle info timer in $timerMethod at $call (runnable $runnableClass in v$runnable, " +
-            "period $periodField) passes its runnable to PhoneBattery.liveTask",
+            "period $periodField) passes its runnable${runnableCase?.let { " (case $it)" }.orEmpty()} to PhoneBattery.liveTask",
     )
+}
+
+// The key of the switch case in [method] that holds the instruction at [index]; null when the method has no switch.
+private fun caseOf(method: Method, index: Int): Int? {
+    val code = method.implementation!!.instructions.toList()
+    val switches = code.indices.filter { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH }
+    if (switches.isEmpty()) return null
+    val switch = switches.singleOrNull() ?: throw PatchException("Expected one switch in $method, found ${switches.size}")
+    val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    val payload = code.getOrNull(addresses.indexOf(addresses[switch] + (code[switch] as OffsetInstruction).codeOffset)) as? SwitchPayload
+        ?: throw PatchException("No switch payload in $method")
+    val cases = payload.switchElements.groupBy({ addresses[switch] + it.offset }, { it.key })
+    // The code right after the switch is the default case.
+    val start = (cases.keys + addresses[switch + 1]).filter { it <= addresses[index] }.maxOrNull()
+    return cases[start]?.singleOrNull() ?: throw PatchException("The instruction at $index of $method is not in one switch case")
 }
 
 // The index of the last instruction before [before] that writes [register] (a wide write covers two registers).
@@ -393,11 +424,14 @@ private val BRANCHES = setOf(
 )
 private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 
+private val FILLED_ARRAYS = setOf(Opcode.FILLED_NEW_ARRAY, Opcode.FILLED_NEW_ARRAY_RANGE)
+
 private object ArrayValue
 
-// The info string and objects in [method], if it builds a message info: straight-line code from a new Object[] to the
-// constructor call, its indices constants set there or before the method's first branch.
-private fun messageInfo(method: Method): Pair<String, List<Any?>>? {
+// The info string and objects in [method], if it builds a message info: straight-line code from a new Object[], filled
+// by one instruction or element by element (its indices constants set there or before the method's first branch), to
+// the constructor call.
+internal fun messageInfo(method: Method): Pair<String, List<Any?>>? {
     val code = method.implementation?.instructions?.toList() ?: return null
     val build = code.indexOfFirst { instruction ->
         instruction.opcode == Opcode.INVOKE_DIRECT && instruction.invoked()?.let {
@@ -408,7 +442,7 @@ private fun messageInfo(method: Method): Pair<String, List<Any?>>? {
     }
     if (build < 0) return null
     val newArray = (build - 1 downTo 0).firstOrNull {
-        code[it].opcode == Opcode.NEW_ARRAY && code[it].typeOf() == "[Ljava/lang/Object;"
+        (code[it].opcode == Opcode.NEW_ARRAY || code[it].opcode in FILLED_ARRAYS) && code[it].typeOf() == "[Ljava/lang/Object;"
     } ?: return null
     val blockStart = (newArray - 1 downTo 0).firstOrNull { code[it].opcode in BRANCHES }?.plus(1) ?: 0
     val registers = HashMap<Int, Any?>()
@@ -430,6 +464,12 @@ private fun messageInfo(method: Method): Pair<String, List<Any?>>? {
                 size = registers[(instruction as TwoRegisterInstruction).registerB] as? Int ?: return null
                 registers[instruction.registerA] = ArrayValue
             }
+            in FILLED_ARRAYS -> {
+                if (index != newArray) return null
+                val elements = instruction.argumentRegisters()
+                size = elements.size
+                elements.forEachIndexed { position, register -> array[position] = registers[register] ?: return null }
+            }
             Opcode.APUT_OBJECT -> {
                 val aput = instruction as ThreeRegisterInstruction
                 if (registers[aput.registerB] !== ArrayValue) return null
@@ -441,6 +481,7 @@ private fun messageInfo(method: Method): Pair<String, List<Any?>>? {
                 registers[register] = when (instruction.opcode) {
                     Opcode.CONST_CLASS -> "class " + instruction.typeOf()
                     Opcode.SGET_OBJECT -> "field " + instruction.fieldOf()?.signature()
+                    Opcode.MOVE_RESULT_OBJECT -> if (index == newArray + 1) ArrayValue else null
                     else -> null
                 }
                 if (instruction.opcode.setsWideRegister()) registers[register + 1] = null

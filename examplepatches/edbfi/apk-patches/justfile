@@ -121,7 +121,7 @@ _device-webview serial:
 [no-exit-message]
 [positional-arguments]
 skills-update *args:
-    @python3 scripts/dev/skills_update.py "$@"
+    @uv run --no-project python scripts/dev/skills_update.py "$@"
 
 # Restore this worktree's skills and Claude links without installing the shared rea server
 skills-install:

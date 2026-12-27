@@ -1,143 +1,313 @@
-# Maps-AA-AnyMode-Morphe:Android Auto 上的 Google Maps 機車導航
+# Pamogug
 
 [English](README.md) | **中文**
 
-讓 **Google Maps 在 Android Auto 車機上用原生介面導航,並可使用機車(two-wheeler)路線**。適合裝在機車上的 Android Auto 螢幕:原廠 Google Maps 在 Android Auto 上只允許開車路線,會擋下機車導航。
+Pamogug 是一個 Android App。它在你的手機上修補你自己下載的 Google 地圖，讓修補後的地圖可以在 Android Auto 車機上用**機車或汽車**導航，並在導航時提示台灣的測速照相、區間測速與科技執法。
 
-用 [Morphe](https://morphe.software) 修補,修補後的 Maps 以另一個 package 安裝,**與原廠 Google Maps 並存**:原廠的照常拿來開車,修補版拿來騎機車。
+適合在機車或汽車上使用 Android Auto 螢幕，而且人在台灣的人。修補和安裝都在手機上完成，不需要電腦，也不需要 root。
 
-> 實驗性專案。2026-11-14 使用者確認：**Galaxy S25（Android 16）＋ Pernis MS700CL，透過無線 Android Auto 18 可使用修補版 Maps**；關鍵是使用 **KingInstaller Classic** 安裝修補完成的 APK。成功案例使用 1.0.3 bundle（含 template-only patch）。先前也已在 headunit 模擬車機（USB）驗證。其他手機與車機尚不能保證相容，上路前請先停車測試，並依現地交通標誌行駛。
+> **原名 Maps-AA-AnyMode-Morphe**，2026 年 12 月 27 日起改版，改名為 Pamogug。
+> - **不用再另外安裝 Morphe Manager 和 KingInstaller**，在 Pamogug 裡就可以直接修補和安裝。
+> - **測速照相、區間測速與科技執法的提示目前僅限台灣**，其他地方沒有資料，不會提示。
+
+> **第 2 版還沒有發布。** 這裡是 v2.0.0 的原始碼，還沒有可以下載的安裝檔。
+> 目前能下載的是 [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3)：它支援的是 Google 地圖 26.44，要用 Morphe Manager 修補，沒有 Pamogug，也沒有測速照相與科技執法的提示。它的說明和原始碼都在 [`archive/v1.0.3`](archive/v1.0.3/README.zh-TW.md) 資料夾。
+> 以下說明寫的都是第 2 版。
+
+> **請先知道：**
+> - 這不是 Google 的產品，與 Google 無關，也未經 Google 認可。
+> - 這裡不提供任何 Google 的 APK。Google 地圖要由你自己從 APKMirror 下載。
+> - 測速與執法資料可能過時或有缺漏。一律以現場標誌、標線、號誌與速限為準。
+> - 這是實驗性專案，不提供任何擔保。上路前請先停車測試。哪些項目測過、哪些還沒有，見[測試情形](#測試情形)。
 
 ## 功能
 
-- 車機上顯示 Google Maps 原生地圖與轉彎卡片
-- 選**機車**走機車路線、選**汽車**走汽車路線,車機不會再跳「To navigate on Android Auto, switch to ... directions」
-- 可在車機上搜尋目的地,也可連續導航多個目的地
-- 可登入 Google 帳號(透過 MicroG-RE)、定位正常
+**Android Auto 導航**
 
-## 支援版本
+- 在車機上顯示 Google 地圖的原生地圖與轉彎卡片。
+- 選機車就走機車路線，選汽車就走汽車路線。車機不會再因為模式不同而拒絕導航。
+- 修補版地圖和原廠 Google 地圖並存，兩個都能用。
 
-**只支援 Google Maps `26.44.06.1006895251`(versionCode `1068856906`,arm64-v8a)**。所有修改都綁定這個版本的混淆名稱,其他版本會直接 patch 失敗(不會裝出壞掉的 App)。修補版裝好後**不要更新**。
+**普通重型機車與大型重型機車**
 
-本專案不提供 Google Maps 安裝檔,請自行從 APKMirror 等處取得上述版本的原始 APKM。
+- 普通重型機車：使用 Google 的機車路線。
+- 大型重型機車（實驗功能）：機車路線改用「避開高速公路」的汽車路線計算。它不知道哪些路段禁止大型重型機車，使用前請先看[已知限制](#已知限制)。
+
+**導航中的提示**（預設關閉，要自己開啟）
+
+- 測速照相：固定測速照相的位置顯示在地圖上，約 30 秒前出現提示卡並發出聲音。
+- 區間測速：在區間內顯示平均車速與剩餘距離，區間的路段用不同顏色標示。白天是藍綠色，晚上是亮綠色。起點有「區間起點」的標籤，終點有方格旗。
+- 科技執法：取締闖紅燈、未禮讓行人、違規變換車道等的路口，約 20 秒前提示。
+- 左下角的圓牌顯示到下一支的距離，下方是速限與車速。超過速限時，下半部變成紅色。
+- 提示音：接近、進入區間、通過或離開區間、超速，各有不同的聲音。設定頁可以試聽。
+
+**地圖連結**
+
+- 在其他 App 按「分享」，選「在地圖開啟」，就能用修補版地圖開啟 Google 地圖的連結，包括 `maps.app.goo.gl` 短網址。
+- 想要點一下連結就直接開啟，需要多做一次設定，見[常見問題](#常見問題)。
+
+**Pamogug App**
+
+- 檢查你選的檔案是不是 Google 簽署的 Google 地圖、版本對不對、檔案是否完整。
+- 修補、簽署、安裝，並檢查 Android Auto 會不會接受這次安裝。
+- 下載並安裝 MicroG。登入 Google 帳號需要它。
+- 備份與匯入簽署金鑰。
 
 ## 需要的東西
 
-| 項目 | 下載 |
+| 項目 | 說明 |
 |---|---|
-| Morphe Manager | <https://morphe.software> |
-| KingInstaller（本次 Samsung 實體車機成功案例使用的安裝工具） | [官方專案與下載](https://github.com/fcaronte/KingInstaller) |
-| **該版本的 MicroG-RE**(必須用這版) | [shuili1013/MicroG-RE releases](https://github.com/shuili1013/MicroG-RE/releases/tag/v7.3.0-maps-fix) → `microg-re-maps-fix-7.3.0.apk` |
-| 本專案的 patch bundle | 在 Morphe 加入 remote source `github.com/shuili1013/Maps-AA-AnyMode-Morphe`(或從 [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases) 下載 `patches-1.0.3.mpp`,用 Local 方式加入) |
+| 手機 | Android 12L（API 32）以上，64 位元 ARM（arm64-v8a）。只在一支 Samsung Galaxy S25（Android 16）上實際測過 |
+| Google 地圖 | **只支援 `26.49.01.1032234246`**，APKM 格式，由你自己從 APKMirror 下載 |
+| MicroG | 登入 Google 帳號需要。可以在 Pamogug 裡下載，約 127 MB |
+| Android Auto | 手機上要有完整版本，不能只有出廠的空殼版本。安裝來源的規則是依 18.3 版核對 |
+| 空間 | 建議留 2 GB |
 
-這個 bundle 已經包含所需的 Dutch App Patches 功能,**不用再另外加入 Dutch App Patches**。
+## 安裝
 
-### 為什麼一定要用該版本的 MicroG-RE
+第 2 版發布以後，照下面的步驟安裝。在那之前，只能[從原始碼建置](#從原始碼建置)。
 
-官方 MicroG-RE 對修補過的 Google Maps 有兩個問題,該版本的 MicroG-RE 已修正:
+第一次大約要做五件事：裝 Pamogug、裝 MicroG、修補地圖、開啟提示、連接車機。請在停車時操作。
 
-1. **無法登入、地圖/搜尋失敗**:MicroG-RE 只對白名單內的 Google App 提供帳號存取,白名單裡沒有 Google Maps(log:`GmsAuthProvider: Not granting extended access`)。
-2. **無法定位**:Maps 用原始的 `com.google.android.location.internal.GoogleLocationManagerService.START` 連定位服務,官方版只接受 `app.revanced` 前綴的名稱(log:`Unable to start service ... not found`)。
+### 1. 安裝 Pamogug
 
-已經裝了官方 MicroG-RE 的話,要**先解除安裝**再裝該版本的 MicroG-RE(簽章不同,不能直接覆蓋)。裝好後打開 MicroG 設定跑一次 Self-Check。
+1. 到 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載最新的 `Pamogug-[版本].apk`。
+2. 打開檔案。Android 可能會要求允許瀏覽器或檔案管理員「安裝不明應用程式」，照畫面開啟後再安裝。
 
-## 安裝步驟
+以前用 Morphe Manager 裝過 1.0.3 或更早版本的人，請先看[從舊版升級](#從舊版升級)。
 
-### 1. 準備 MicroG-RE 與修補 Maps
+### 2. 安裝 MicroG
 
-1. **安裝 MicroG-RE**(上表連結),打開它跑 Self-Check。
-2. **Morphe 設定 → Patching → 開啟 Expert mode**。
-3. **Sources → + → Remote →** 輸入 `github.com/shuili1013/Maps-AA-AnyMode-Morphe`。之前如果為了 Maps 加過 Dutch App Patches,請先停用。
-4. **Patch Google Maps**(選 26.44 的 APKM),在 **Maps-AA-AnyMode-Morphe** 這個 source 勾選以下 patch(預設都是勾選的):
-   - `Change package name`
-   - `Bypass Play Services checks`
-   - `Add microG-RE support`
-   - `Native navigation for Gearslip and Android Auto`
-   - `Allow any travel mode on Android Auto`
-   - `Always two-wheeler on Android Auto`
-   - `Skip private Android Auto car connection`
-   - `Android Auto template-only app`
+1. 打開 Pamogug。首頁的 **MicroG** 區塊有「**下載並安裝（約 127 MB）**」，按下去。
+2. 若出現「需要允許安裝」，按「**前往設定**」，允許 Pamogug 安裝 App，再回來。
+3. 安裝完會出現「MicroG 已安裝」。按「**開啟 MicroG 設定**」，登入 Google 帳號，並允許它要求的權限。
 
-   不要再從其他 source 勾 Maps 的 patch(例如官方 Morphe Patches 的 `Clone app`)。
+已經有別人簽署的 MicroG 時，首頁不會出現這個區塊。如果登入與定位都正常，可以不必更換。要更換請到「**檢查**」頁選「**改用本專案的 MicroG**」。更換會刪除原本 MicroG 裡的 Google 帳號與設定，用到它的其他 App 也會登出。
 
-   `Android Auto template-only app` 會移除舊 projection 與通知入口，只保留 CAL 導航入口。它**不能**單獨讓車機接受修補版，安裝來源驗證仍然要靠下一節的 KingInstaller。**這個 patch 從 1.0.3 開始提供**，更舊的 bundle 沒有。
+### 3. 修補並安裝地圖
 
-5. 修補完成後，使用 Morphe 的儲存／匯出功能，保留**修補完成且已簽名的完整單一 APK**。原始輸入是 APKM，但交給 KingInstaller 的必須是成品 APK；不要選原始 APKM，也不要只抽出缺少 splits 的 base APK 安裝。
+1. 在首頁按「**安裝**」。
+2. 按「**到 APKMirror 下載**」，下載 `26.49.01.1032234246` 的 APKM。請下載完整的 APKM，不要只拿其中的 base APK。
+3. 回到 Pamogug，按「**選擇 APKM 檔案**」，選剛才下載的檔案。
+4. 確認四項檢查都通過：「是 Google 地圖」「有 Google 的簽章」「版本支援」「檔案完整，適合這支手機」。
+5. 按「**開始修補**」。Android 可能會先問能不能傳送通知，用來顯示進度；不允許也能修補。
+6. 出現「修補完成，可以安裝」後，按「**安裝**」，再到 Android 的畫面確認。
+7. 看安裝後的結果。顯示「**Android Auto 接受安裝來源**」就可以接車機。若顯示「**車機上可能看不到地圖**」，見[常見問題](#常見問題)。
 
-### 2. 用 KingInstaller Classic 安裝成品 APK
+### 4. 允許定位並開啟提示
 
-1. 從上表的官方專案下載並安裝 KingInstaller，打開它。
-2. **Root、Shizuku 兩個開關都不要開。**這就是 Classic 模式，也是本次 S25 成功的方法，無須 root 或啟動 Shizuku。
-3. 選取剛才從 Morphe 匯出的成品 APK，按安裝按鈕（部分版本顯示 `Install as king`）。若 Android 要求允許 KingInstaller 安裝不明應用程式，依提示開啟。
-4. 在手機跳出的**系統套件安裝畫面**確認安裝。若已裝過相同簽章的修補版，先嘗試覆蓋更新。不要為了重設來源紀錄直接刪 App；若遇簽章衝突，先確認簽章或備份資料，再處理解除安裝。
-5. 回 KingInstaller 主畫面，按選 APK 按鈕下方、**AA** 按鈕旁的 **Check and Reinstall App**。
-6. 搜尋 `maps`，點修補版 **`org.ungoogled.android.apps.maps.microg`**。名稱可能顯示 Maps 或 Ungoogled Maps，請用 package 確認，別選到原廠 Maps。
-7. 同時檢查兩個欄位。本次成功的 S25 顯示：
+1. 打開修補版地圖，允許**精確位置**。
+2. 回到 Pamogug，按「**設定**」。
+3. 在「**機車**」選「**普通重型機車**」或「**大型重型機車**」。只影響機車導航，不影響汽車導航。
+4. 在「**提示**」開啟「**測速照相**」和「**科技執法**」。兩個預設都是關閉。
 
-   | 欄位 | 成功案例的值 |
-   |---|---|
-   | Initiating Installer（安裝發起者） | Package installer（`com.google.android.packageinstaller`） |
-   | Installing Installer（安裝者） | Google Play Store（`com.android.vending`） |
+### 5. 連接車機
 
-   下方顯示綠色 **This app should work in Android Auto**。這是工具根據來源紀錄做的判斷，是否真的可用仍要接車機確認。
+1. 重新連接手機與車機。
+2. 在車機上開啟修補版地圖。原廠地圖也可能出現在清單中，請確認開的是修補版。
+3. 停車時先試一次導航，確認地圖、轉彎卡片與聲音都正常。
+4. 出發前看一下車機上是機車還是汽車路線。
 
-8. 在手機打開修補版 Maps，授予導航／定位所需權限，確認地圖與定位正常；需要帳號功能時再透過 MicroG-RE 登入。
+最後請**備份簽署金鑰**，見[更新](#更新)。沒有備份，日後可能只能刪除地圖的資料重新安裝。
 
-**往後更新成品 APK，也請再次經由 KingInstaller Classic 安裝並檢查這兩欄。**改用 Morphe 或 ADB 更新可能改掉來源紀錄。KingInstaller 雖支援安裝 split APK，但其文件說明 split 安裝不具相同的 AA 來源繞過效果，因此本流程使用完整單一 APK。詳見 [KingInstaller 說明](https://github.com/fcaronte/KingInstaller)。
+## 從舊版升級
 
-### 3. 連接實體車機
+1.0.3 以前的版本是用 Morphe Manager 修補的，簽署金鑰存在 Morphe Manager 裡。要保留地圖的資料，就要用同一把金鑰。
 
-1. 打開手機的 Android Auto 設定。需要開發人員模式時，連點版本資訊約 10 次，再從右上選單開啟開發人員設定。原先測試環境有開啟**不明來源**，可保留，但它**不足以放行 CAL 導航 App**；Google 官方明確說此例外不適用於 Car App Library（[官方測試文件](https://developer.android.com/training/cars/testing)）。
-2. 中斷 Android Auto，再重新連接 MS700CL。必要時在手機 Android Auto 的「自訂啟動器／Customize launcher」檢查修補版 Maps，若有列出但未勾選則勾選。
-3. 在車機選修補版 Maps，搜尋目的地並選機車導航。原廠 Maps 也可能出現在清單中，請確認開啟的是修補版。
-4. 停車確認車機能顯示地圖與轉彎卡片。本次使用者在完成 KingInstaller Classic 安裝後，已確認實體 MS700CL 可以使用。
+1. 在 Morphe Manager 匯出簽署金鑰的備份檔。**先不要移除 Morphe Manager。**
+2. 在 Pamogug 到「**設定**」→「**進階**」→「**簽署金鑰**」→「**匯入**」，按「**選擇備份檔**」。沒改過密碼的話，密碼欄可以留空。
+3. 照上面的步驟 3 修補並安裝，會直接更新舊版。
 
-### 常見問題與排查
+沒有當初的金鑰時，Pamogug 會顯示「金鑰不同，無法直接更新」。這時只能解除安裝舊版，該 App 內的離線地圖、設定與登入狀態都會刪除。原廠 Google 地圖不受影響。
 
-- **App 清單完全沒有 Maps：**先檢查上述兩個安裝來源欄位。手機能成功安裝，不代表 Android Auto 已接受它。
-- **開啟後顯示 `No new messages during this drive`：**舊的通知入口可能在 CAL 導航入口被拒後仍然顯示。template-only patch 會移除這個誤導入口，但不能單靠它解決來源驗證。
-- **不明來源開著仍不顯示：**這個設定不適用於 CAL App，請重新確認 KingInstaller 的安裝流程與來源欄位。
-- **`adb install -i com.android.vending` 沒用：**本次已測過無效。這種安裝可能只改安裝者，發起者仍是 shell；本次 Classic 安裝取得了上表兩個不同的值，並成功在實體車機運作。
-- **「Maps 遇到了未預期的錯誤」：**單靠這個訊息不能確定原因，請保留同次連線的 `CAR.VALIDATOR`、`PlayGearheadService` log 再判斷。
+## 設定
 
-先前除錯把 Play 的 `app owners empty` 視為完整原因；這次 Classic 成功證明，在本次環境還有其他可接受安裝來源的路徑。KingInstaller 並沒有恢復 Google 原始簽章，也不會讓 Play 真正擁有修補版 package。
+設定改完不必重新修補。
+
+| 設定 | 選項 | 何時生效 |
+|---|---|---|
+| 機車 | 普通重型機車、大型重型機車 | 下一次搜尋路線。正在導航的話，請結束後重新開始 |
+| 測速照相 | 開、關（預設關） | 開啟：下一次導航。關閉：立即 |
+| 科技執法 | 開、關（預設關） | 同上 |
+| 超速提示音 | 關閉、連續 3 秒、連續 5 秒（預設）、連續 10 秒、直到降到速限以下 | 接近相機或在區間內，車速超過速限 5 km/h 以上才會響 |
+| 主題、動態色彩 | Pamogug 自己的外觀 | 立即 |
+| 簽署金鑰 | 備份、匯入 | 下一次修補 |
+
+地圖從 Pamogug 讀取這些設定和執法點資料，所以請保留 Pamogug。移除它以後，地圖下次啟動會恢復為普通重型機車；兩種提示維持移除前的開關，繼續使用地圖自己保存的資料。存在 Pamogug 裡的簽署金鑰會一起刪除。
+
+設定頁的「提示」下方會寫執法點的數量、資料日期，以及 Maps 是否已取用。
+
+## 更新
+
+**請先備份金鑰：**「**設定**」→「**進階**」→「**簽署金鑰**」→「**備份**」，輸入密碼後按「**建立備份檔**」。把檔案存到手機以外的地方。忘記密碼就無法還原。
+
+- **更新 Pamogug**：它不會自己檢查新版本。請到 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載新版，直接安裝覆蓋。
+- **更新地圖**：每一版 Pamogug 只支援指定的 Google 地圖版本。等新版 Pamogug 支援後，再下載對應的 APKM，按首頁的「**更新**」或「**重新修補**」。
+- **執法點資料**：放在 Pamogug 裡，由地圖讀取。更新 Pamogug 後開啟一次地圖，就會換成新的資料，**不必重新修補**。導航途中不會換，等導航結束後才換。
+- Pamogug **還不會自己下載新的資料**，要等新版的 Pamogug。目前的資料是 2026-12-27 整理的。
+- 警政署的測速照相名單例外：開啟「測速照相」後，如果 Pamogug 帶來的名單已經超過一週，地圖會自己下載較新的，最多每週一次。
+
+想回到某一版地圖，可以在修補完成後用「**另存 APK**」留一份。
+
+## 測試情形
+
+「模擬」是指用電腦上的 Android 模擬器，或在手機上播放模擬的行車位置，不是真的上路。
+
+真的手機和車機跑過的，是目前這份程式之前的測試版。**目前這份程式只在模擬器上跑過**；和上一個測試版相比，多了車機時速表的修正，並改了版本號。
+
+| 項目 | 真的手機（Galaxy S25，Android 16） | 真的車機 | 模擬器 |
+|---|---|---|---|
+| 修補、安裝、直接更新已安裝的地圖 | 正常 | — | 正常 |
+| 測速照相與科技執法的提示卡、聲音 | 正常 | 正常。較早的測試版用無線 Android Auto 實際上路一次，經過 8 支，提示卡與通過音都有出現 | 正常 |
+| 區間測速的平均車速、剩餘距離 | 用模擬行車看過 | 有線連接、用模擬行車看過。**還沒**在真實道路上測過 | 正常 |
+| 區間路段上色 | 用模擬行車看過 | 有線連接、用模擬行車看過 | 正常 |
+| 上一個測試版用無線 Android Auto | — | **還沒** | — |
+| Google 從遠端關掉車機時速表時，仍顯示車速與距離 | — | **還沒** | 正常。關掉的情況是模擬的 |
+| 地圖改用 Pamogug 帶來的較新資料 | **還沒**。那次兩邊的資料相同 | — | 正常 |
+| 分辨高架與平面道路的相機 | **還沒** | **還沒** | 只用已存的路線計算比對過 |
+| 在 Pamogug 下載並安裝 MicroG | **沒有紀錄** | — | 正常 |
+| 機車模式與機車路線（26.49） | **還沒** | **還沒**。舊版 1.0.3 在 Pernis MS700CL 上確認過 | **沒有紀錄** |
+| 大型重型機車的路線 | **還沒** | **還沒** | **沒有紀錄** |
+| 用新版登入 Google 帳號 | **沒有紀錄** | — | — |
+| 點連結直接開啟 | 用電腦下指令設定後正常 | — | 正常 |
+| 分享「在地圖開啟」、用 Shizuku 設定連結 | **還沒** | — | — |
+
+其他手機、車機與 Android 版本都沒有測過，不能保證可以使用。
 
 ## 已知限制
 
-- Android Auto 側欄的「下一個轉彎」資訊不會顯示;車機主畫面的地圖與轉彎卡片正常。
-- 上述組合的實體 MS700CL／無線 Android Auto 已由使用者確認可用；偏航重算、長程實際道路及其他硬體仍未完整驗證。
-- 從手機上開始導航再交給車機,比在車機上搜尋開始的情況測試得少。
+**安裝與車機**
 
-## Bundle 內的 patch
+- Android Auto 只顯示被記為來自 Play 商店的導航 App。Pamogug 安裝地圖時，會請 Android 的安裝程式這樣記錄。這不是 Google 提供的方法，日後可能失效。
+- 較新的 Android 可能擋下這種安裝方式。Android 17 的真實手機沒有測過。
+- 不支援其他版本的 Google 地圖。修補版也不會從 Play 商店更新。
+- 在車機上直接搜尋目的地時，新版會走機車還是汽車路線，還沒在真的車機上確認。開車的人請特別留意。
+- 有使用者回報車機下方的工具列不見，還沒解決，見 [issue 1](https://github.com/shuili1013/Pamogug/issues/1)。
 
-| Patch | 來源 | 說明 |
-|---|---|---|
-| `Change package name` | Dutch App Patches | 以另一個 package 名稱安裝,與原廠 Google Maps 並存。 |
-| `Bypass Play Services checks` | Dutch App Patches | 讓重新簽名的 Maps 能載入地圖、搜尋與路線。 |
-| `Add microG-RE support` | Dutch App Patches | 透過 MicroG-RE 登入 Google 帳號。 |
-| `Native navigation for Gearslip and Android Auto` | Dutch App Patches,本專案修正為支援 26.44 | 在 Android Auto 上執行 Maps 原生的車機地圖與導航介面。 |
-| `Skip private Android Auto car connection` | 本專案 | Maps 的 `CarConnectionHandler.onCarConnected` 會呼叫 Android Auto 私有服務,重新簽名的 App 一律被拒(`Wrong signature - go/gearhead-retail-device`)並閃退。改為直接略過。 |
-| `Always two-wheeler on Android Auto` | 本專案 | Android Auto 的「支援模式」改為機車,讓在車機上搜尋的目的地預設走機車路線。 |
-| `Allow any travel mode on Android Auto` | 本專案 | 移除「模式不符就擋下/結束車機導航」的兩道檢查。 |
-| `Android Auto template-only app`(1.0.3 起) | 本專案 | 保留 CAL 導航能力，移除舊 projection／通知入口；仍須通過安裝來源驗證。 |
+**大型重型機車（實驗功能）**
 
-原始碼在 `patch/`。本專案的 patch 在 `patch/patches/src/main/kotlin/tw/maps/`;收錄的 Dutch App Patches 程式碼在 `patch/patches/src/main/kotlin/dutch/`、`patch/extensions/`、`patch/support/`(改了哪些地方見 [NOTICE](NOTICE))。完整除錯過程、logcat 證據與 26.44 的名稱對應見 [findings.md](findings.md)。
+- 路線可能有錯。時間、路況與語音都是汽車的。
+- 它不知道哪些路段禁止大型重型機車。機車禁止行駛國道，只有少數公告路段例外；部分快速公路路段也禁止大型重型機車。即使路線導向這些路段，也不要駛入。
+- 離線路線仍是普通重型機車的路線。
 
-## 原始來源與致謝
+**提示**
 
-本專案建立在以下專案之上:
+- 只有政府公布的固定地點，沒有流動測速，也沒有臨時的取締。
+- 資料可能過時、漏掉、位置或方向不準。已經移除的相機可能還會提示，新設的可能沒有提示。
+- 目前共 3306 點，其中 3250 點會提示。39 點尚待確認，不會提示。另有 17 點還沒開始取締或暫停使用；有公布開始日期的，會依手機的日期自動開始提示。
+- 有 139 點已不在警察局較新的公告裡，可能已經移除，多半在新北市與屏東縣。目前照樣提示。
+- 有些公告沒有座標，或座標明顯不準，我們改用路口的位置。約有 20 處查不到位置，沒有收錄。連江縣的測速照相還沒有位置，也沒有收錄。
+- 不少科技執法路口的公告沒有寫取締方向，所以兩個方向都會提示。
+- 高架與平面道路上下重疊時，可能提示到另一層的相機。
+- 有些區間測速的資料不足以算出起點與終點，只會當成單一地點提示，沒有平均車速。
+- 平均車速只供參考。隧道內定位不準；從區間中途才開始導航時，不會顯示平均車速。
+- Google 可以從遠端關掉車機的時速表。這一版已改成照樣顯示，但只在模擬器上測過。
+- 只在導航時提示。只有提示音，導航語音不會唸出相機。
+- 車機螢幕較小或分割畫面時，可能不顯示平均車速。
 
-- **[Morphe](https://github.com/MorpheApp)**:patcher、Manager 與 [patches template](https://github.com/MorpheApp/morphe-patches-template)。
-- **[Dutch App Patches](https://codeberg.org/JohninNL/nl-morphe-patches)**(JohninNL,GPLv3;[GitLab 鏡像](https://gitlab.com/johninnld/nl-morphe-patches)):Android Auto 原生導航轉接器、`Change package name`、`Bypass Play Services checks`、`Add microG-RE support` 收錄自 v1.53.9。轉接器的 26.44 修正另以 patch 形式記錄在 [`third_party/dutch-app-patches/`](third_party/dutch-app-patches/)。
-- **[bearinmind patches](https://github.com/bearinmindcat/morphe-patches)**(bearinmindcat):Dutch App Patches 中 Maps 功能的原始來源。
-- **[MicroG-RE](https://github.com/MorpheApp/MicroG-RE)**(MorpheApp)與 **[microG](https://github.com/microg/GmsCore)**(microG Project,Apache-2.0):該版本的 MicroG-RE([shuili1013/MicroG-RE](https://github.com/shuili1013/MicroG-RE))以此為基礎。
+**其他**
 
-## 授權
+- 使用 MicroG 8 時，地圖的推播通知沒有作用。
 
-- 本 repo(含 patch bundle):**GPLv3**,見 [LICENSE](LICENSE) 與 [NOTICE](NOTICE)。
-- 該版本的 MicroG-RE:Apache-2.0,同上游。
-- 本專案不散布任何 Google 的 APK。
+## 常見問題
 
-## 研究紀錄
+**這是 Google 的 App 嗎？**
+不是。Google 地圖與 Android Auto 是 Google LLC 的商標，這裡只用來說明用途。
 
-最初的逆向研究(DEX 反組譯腳本、離線測試、交接文件)保留在 [handoff.md](handoff.md)、[findings.md](findings.md)、`scripts/`、`tests/` 與 [patch/README.md](patch/README.md)。
+**我的 Google 帳號安全嗎？**
+不能保證。這是修改過的地圖，並透過非 Google 的 MicroG 登入。Google 可能限制這種使用方式。如果擔心，請不要登入，或使用另一個不重要的帳號。
+
+**會影響原本的 Google 地圖嗎？**
+不會。修補版用另一個套件名稱安裝，資料也分開。
+
+**汽車也能用嗎？**
+可以。提示在汽車與機車導航時都有。
+
+**安裝後顯示「車機上可能看不到地圖」？**
+表示 Android 沒有把這次安裝記成來自 Play 商店。可以按「重新安裝」再試一次，然後重新連接車機。較新的 Android 會擋下這種安裝方式，重新安裝也可能沒有用。這時地圖仍可在手機上使用。
+
+**車機上沒有出現修補版地圖？**
+到 Pamogug 的「檢查」頁看「安裝來源」與「Android Auto」是否正常，再重新連接車機。也請看看手機 Android Auto 設定裡的啟動器有沒有勾選它。
+
+**點地圖連結會開到瀏覽器或原廠地圖？**
+最簡單的方法是在其他 App 按「分享」，選「在地圖開啟」。想要點一下就開，請到「檢查」頁的 `maps.app.goo.gl` 或 `www.google.com/maps`：有 [Shizuku](https://shizuku.rikka.app/) 的話按「用 Shizuku 設定」，或按「複製電腦用的指令」，用電腦執行一次。解除安裝地圖後，下次安裝要再設定。
+
+**相機位置錯了或已經拆除？**
+請用「相機有誤或缺少」的 issue 範本回報。資料來自政府，只有原提供機關能更正官方資料。
+
+**要附紀錄才能回報問題嗎？**
+修補或安裝失敗時，請用 Pamogug 的「分享紀錄」。它會寫手機型號與地圖版本，設計上不寫帳號、位置與金鑰，但貼出前仍請自己看一遍。**不要貼整份手機系統紀錄（logcat）**：MicroG 會把登入權杖寫在裡面，也可能有電子郵件與位置。
+
+**可以把修補好的地圖傳給別人嗎？**
+請不要。裡面有 Google 的程式。請對方自己下載並修補。
+
+## 隱私
+
+- **Pamogug** 不收集任何資料。它只有在你下載 MicroG 時才會連網，而且只連到 GitHub。
+- Pamogug 把執法點資料提供給地圖讀取，也不會送出任何東西。
+- Pamogug 的四項設定（機車種類、兩個提示開關、超速提示音）可以被手機上的其他 App 讀取，但不能被修改。裡面沒有個人資料。
+- **修補版地圖**仍然是 Google 地圖，會照常與 Google 的伺服器連線，包括路線與位置。這部分適用 Google 自己的政策。
+- 本專案在地圖裡加了兩種連線：開啟「測速照相」時，最多每週一次向內政部的伺服器下載公開名單（手上的名單不到一週舊就不下載）；開啟短網址時，向 `maps.app.goo.gl` 查詢它指向哪裡。兩者都不會附上你的位置或帳號，但伺服器會看到你的 IP 位址，Google 也會知道你開了哪個連結。
+- 測速與執法的比對在手機上進行，本專案不會收到你的位置。
+- **MicroG** 會與 Google 連線以登入帳號，並把登入權杖寫進手機的系統紀錄。請不要公開那份紀錄。
+
+## 資料來源
+
+以下資料經過整理與修改，不屬於本專案的 GPLv3 授權範圍。各機關並未為本專案背書。除了各警察局網站的公告另依網站自己的規定，都依[政府資料開放授權條款第 1 版](https://data.gov.tw/license)使用。
+
+- **測速照相與部分區間測速**：內政部警政署 [2026] [測速執法設置點](https://data.gov.tw/dataset/7320)
+- **科技執法、區間測速與其他固定桿**：共 58 份資料集，提供機關為國道公路警察局、臺北市政府警察局交通警察大隊、新北市政府警察局、基隆市警察局、桃園市政府警察局、新竹市警察局、新竹縣政府警察局、苗栗縣警察局、臺中市政府警察局、彰化縣警察局、南投縣政府、雲林縣警察局、嘉義縣警察局、嘉義市政府、高雄市政府警察局、屏東縣政府警察局、宜蘭縣政府、臺東縣政府、澎湖縣政府、金門縣警察局。每一份的名稱、更新日期與網址見 [SOURCE.txt](patch/patches/src/main/resources/tw_tech_enforcement/SOURCE.txt)
+- **後來補上的資料集**：[屏東縣固定測速照相](https://data.gov.tw/dataset/146681)、[新北市路口安全自動偵測系統](https://data.gov.tw/dataset/164507)、[新竹縣固定式測速照相設備](https://data.gov.tw/dataset/173211)、[國道公路固定式測速照相地點](https://data.gov.tw/dataset/13940)
+- **各警察局網站的公告**：臺北市、新北市、桃園市、苗栗縣、臺中市、雲林縣、嘉義市、臺南市、宜蘭縣、花蓮縣與國道公路警察局。網址見 [NOTICE](NOTICE)
+- **用來查出位置**：內政部國土測繪中心[交叉路口](https://data.gov.tw/dataset/167920)、交通部高速公路局[國道百公尺里程樁](https://data.gov.tw/dataset/95016)
+- **只用來換算拍攝方向的地名**：內政部地政司[聚落類地名](https://data.gov.tw/dataset/53677)與[公共設施類地名](https://data.gov.tw/dataset/40454)、國營臺灣鐵路股份有限公司[臺鐵車站基本資料集](https://data.gov.tw/dataset/33425)、農業部[台灣地區漁港位置圖](https://data.gov.tw/dataset/41755)。詳見 [SOURCE.txt](patch/patches/src/main/resources/tw_speed_cameras/SOURCE.txt)
+
+> 此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。
+> 政府資料開放授權條款：https://data.gov.tw/license
+
+## 從原始碼建置
+
+需要 JDK 21、Android SDK（平台 37）與 git。修補內容的建置工具放在 GitHub Packages，需要一個有 `read:packages` 權限的 GitHub 權杖。
+
+1. 在使用者資料夾的 `.gradle/gradle.properties` 寫入 `gpr.user=你的 GitHub 帳號` 與 `gpr.key=你的權杖`。這個檔案不要放進專案，也不要公開。
+2. 建置修補內容，成品在 `patch/patches/build/libs/`：
+
+   ```sh
+   cd patch
+   ./gradlew :patches:buildAndroid
+   ```
+
+3. 建置 Pamogug，它會自動帶入上一步的成品：
+
+   ```sh
+   cd ../manager
+   ./gradlew :app:testDebugUnitTest
+   ./gradlew :app:assembleRelease
+   ```
+
+`assembleRelease` 的成品沒有簽署，要用你自己的金鑰簽署才能安裝。加上 `-PsignWithDebugKey` 可以產生測試用的版本，不要發布這種版本。Windows 請把 `./gradlew` 換成 `gradlew.bat`。
+
+## 授權與致謝
+
+本專案以 GNU GPL 第 3 版或更新版本釋出，見 [LICENSE](LICENSE)。使用的第三方程式、修改紀錄與附加條款見 [NOTICE](NOTICE)。每個發布版本的完整原始碼就是該版本標籤的內容。
+
+- [Dutch App Patches](https://codeberg.org/JohninNL/nl-morphe-patches)（JohninNL 與貢獻者，GPLv3）：地圖修補與 Android Auto 導航的基礎。
+- [bearinmind patches](https://github.com/bearinmindcat/morphe-patches)（bearinmindcat 與貢獻者，GPLv3）：上述地圖功能的原始來源。
+- [Ungoogled Maps AA](https://github.com/bart594/Ungoogled-Maps-AA-DutchPharaoh)（DutchPharaoh、bart594 與貢獻者，GPLv3）：車機清單捲動的修正。
+- [Morphe Patcher](https://github.com/MorpheApp/morphe-patcher)（GPLv3）：Pamogug 使用的修補引擎。
+- [KingInstaller](https://github.com/fcaronte/KingInstaller)（fcaronte，GPLv3）：安裝方法的來源，程式是重新寫的。
+- [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) 與 [microG](https://github.com/microg/GmsCore)（Apache-2.0）：登入 Google 帳號。Pamogug 下載的是[這個修改版](https://github.com/shuili1013/MicroG-RE)。
+- [Shizuku API](https://github.com/RikkaApps/Shizuku-API)（RikkaW，MIT）：設定連結。
+- [Aliucord Manager](https://github.com/Aliucord/Manager)：介面設計的靈感，沒有使用它的程式或圖示。
+
+Pamogug 是獨立的專案，不是 Morphe 或上述任何專案的官方版本，也未經它們認可。
+
+## 之後打算做的
+
+第 3 版預計加入使用者回報與自己的地點、語音唸出提示，以及在地圖上顯示拍攝方向的扇形。這些現在都還沒有，也沒有預定日期。
+
+## 免責聲明
+
+本軟體依現狀提供，不附任何擔保。使用者自行承擔風險，包括帳號受限、資料遺失、路線錯誤與交通違規。修改與使用 Google 地圖可能不符合 Google 的服務條款，請自行判斷。提示只供參考，不能取代注意路況與遵守速限。騎車或開車時不要操作手機。
+
+參與方式見 [CONTRIBUTING.md](CONTRIBUTING.md)，各版本的變更見 [CHANGELOG.md](CHANGELOG.md)。

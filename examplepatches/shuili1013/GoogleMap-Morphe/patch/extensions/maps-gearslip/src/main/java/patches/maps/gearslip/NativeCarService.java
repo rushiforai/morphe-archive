@@ -249,7 +249,10 @@ public final class NativeCarService extends Service {
             if(!session.navigating){CarProtocol.send(session.navigationHost,NAVIGATION_HOST,2,data->{});session.navigating=true;}
             Bundle trip=CarProtocol.trip(snapshot,System.currentTimeMillis());
             CarProtocol.send(session.navigationHost,NAVIGATION_HOST,4,data->{data.writeInt(1);data.writeBundle(trip);});
-        }catch(Exception error){failed(session,error);}
+        }catch(Exception error){
+            // Trip updates are an extra beside the native map, which must outlive a host that refuses one.
+            Log.w("MapsNativeCar","Host trip update failed",error);
+        }
     }
 
     private IBinder hostService(IBinder host,String name)throws Exception{
@@ -309,9 +312,9 @@ public final class NativeCarService extends Service {
                     data -> data.writeStrongBinder(new SurfaceBinder(session)));
             if(session.failure==null){
                 // Host-side trip guidance is optional: the native renderer already draws
-                // the map and turn cards on the car surface. On Maps 26.44 the Dagger path
-                // NativeGuidance reflects through (rI/rJ/bR, blkt/blku) was renamed, so a
-                // failure here must not take the whole car session down with it.
+                // the map and turn cards on the car surface. NativeGuidance reflects through
+                // names every Maps release changes, so a failure here must not take the
+                // whole car session down with it.
                 try{
                     session.guidance=new NativeGuidance(this,main,snapshot->navigation(session,snapshot),
                             error->android.util.Log.w("MapsNativeCar","Native guidance stopped",error));

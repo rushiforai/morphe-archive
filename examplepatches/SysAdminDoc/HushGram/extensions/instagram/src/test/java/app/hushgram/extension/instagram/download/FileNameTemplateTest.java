@@ -254,7 +254,6 @@ public class FileNameTemplateTest {
         assertTrue(FileNameTemplate.isImportable("{posted} {caption_no_hashtags}"));
         assertTrue(FileNameTemplate.namesPhotos("{caption}"));
         assertTrue(FileNameTemplate.namesPhotos("{caption_no_hashtags}"));
-        assertFalse(FileNameTemplate.namesPhotos("{owner}_{posted}"));
 
         PostDetails details = full().withCaption("Sunset at the pier\nwith: friends / family?  #travel #sun_set");
         String name = FileNameTemplate.videoName("{owner}_{caption}", when(), details);
@@ -287,6 +286,44 @@ public class FileNameTemplateTest {
 
         // A report never shows the caption.
         assertFalse(details.toString(), details.toString().contains("Sunset"));
+    }
+
+    /**
+     * #1103: {display_name} is the name the poster's profile shows, cleaned like the account name
+     * with its braces taken out, or the account name when the save knows none. It names photos too,
+     * keeps saves apart as the account name does, and survives page and worker copies.
+     */
+    @Test
+    public void aDisplayNameIsATokenThatFallsBackToTheAccountName() {
+        assertEquals("{display_name}_{posted}", FileNameTemplate.sanitize("{display_name}_{posted}"));
+        assertTrue(FileNameTemplate.isImportable("{display_name}"));
+        assertTrue(FileNameTemplate.namesPhotos("{display_name}"));
+
+        PostDetails details = full().withDisplayName("Daily {owner}: News / Weather\n");
+        assertEquals("Daily owner_ News _ Weather", details.displayName);
+        assertEquals("Daily owner_ News _ Weather_Stevi Ous_" + DAY,
+                FileNameTemplate.videoName("{display_name}_{owner}_{posted}", when(), details));
+        assertEquals("IG_IMG_Daily owner_ News _ Weather_" + DAY,
+                FileNameTemplate.photoName("IG_IMG_{display_name}_{posted}", when(), details, false));
+
+        // No display name, or a blank one: the account name stands in, and with neither it's left out.
+        assertEquals("Stevi Ous_" + DAY, FileNameTemplate.videoName("{display_name}_{posted}", when(), full()));
+        assertEquals("Stevi Ous_" + DAY, FileNameTemplate.videoName("{display_name}_{posted}", when(),
+                full().withDisplayName(" \n ")));
+        assertEquals("IG_VID_" + STAMP, FileNameTemplate.videoName("{display_name}", when(), PostDetails.NONE));
+
+        // A long display name is what gets cut, never the day after it.
+        String name = FileNameTemplate.videoName("{display_name}_{posted}", when(),
+                full().withDisplayName(repeat("Long name ", 40)));
+        assertTrue(name, name.endsWith("_" + DAY));
+        assertTrue(name, name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= FileNameTemplate.MAX_NAME_BYTES);
+
+        PostDetails page = details.withPostId("3549837394260045367").withCaption("Pier").onPage(2);
+        assertEquals(details.displayName, page.displayName);
+        assertEquals(details.displayName, new MediaSave.Item(false, null, null, page).details.displayName);
+        assertEquals(details.displayName, page.fromComment().displayName);
+        assertSame(page, page.withDisplayName("Daily {owner}: News / Weather"));
+        assertFalse("a report never shows the display name", details.toString().contains("Daily"));
     }
 
     /**
@@ -709,6 +746,24 @@ public class FileNameTemplateTest {
         assertTrue(nameOf(gallery.rows.get(2L)), nameOf(gallery.rows.get(2L)).matches("IG_IMG_\\d{8}_\\d{6}\\.webp"));
         video.abandon();
         photo.abandon();
+    }
+
+    /**
+     * #1213: the poster and the day name a photo as they name a video, with a photo's own prefix, and
+     * a template of the date or the video's number still leaves photos alone.
+     */
+    @Test
+    public void thePosterAndTheDayNamePhotosToo() throws Exception {
+        assertTrue(FileNameTemplate.namesPhotos("{posted}"));
+        assertFalse(FileNameTemplate.namesPhotos("Clip {date}"));
+        assertFalse(FileNameTemplate.namesPhotos("{video_id}"));
+        assertEquals("IG_IMG_Stevi Ous_" + STAMP, FileNameTemplate.photoName("IG_VID_{owner}_{date}", when(), full(), false));
+
+        Settings.FILENAME_TEMPLATE.save("{owner}_{date}");
+        SaveProgressTest.Gallery gallery = gallery();
+        writable(gallery, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, 1);
+        new MediaStoreWriter(context, false, full()).open("image/jpeg").close();
+        assertTrue(nameOf(gallery.rows.get(1L)), nameOf(gallery.rows.get(1L)).matches("Stevi Ous_\\d{8}_\\d{6}\\.jpg"));
     }
 
     /** A template names videos and leaves photos alone; the id fills in when the save has one. */

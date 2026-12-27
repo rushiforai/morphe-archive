@@ -1,0 +1,14 @@
+[
+  [
+    202,
+    202,
+    [
+      "    iget-object v0, p0, Le/e/a/SearchSuggestions$CandidateAdapter;->values:Ljava/util/List;\n",
+      "    invoke-interface {v0, p1}, Ljava/util/List;->equals(Ljava/lang/Object;)Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :changed\n",
+      "    return-void\n",
+      "    :changed\n"
+    ]
+  ]
+]

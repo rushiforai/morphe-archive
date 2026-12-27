@@ -7,6 +7,7 @@ import android.widget.TextView;
 final class QuickFilterOptions {
     static final String HANDLE="bottomQuickFilterResizeHandle",HEIGHT="bottomQuickFilterHeightDp";
     static final String TRANSPARENT="bottomQuickFilterTransparent";
+    static final String BLACK="bottomQuickFilterBlack";
     static boolean resizeHandle(){return FeatureSwitches.enabled(HANDLE,true);}
     static boolean counts(){return FeatureSwitches.enabled("quickFilterCounts",false);}
     static boolean extras(){
@@ -32,6 +33,14 @@ final class QuickFilterOptions {
         add(bottom,activity,"bottomQuickFilterPanel","下部フィルターパネルを使う（外側タップで閉じる）",false);
         add(bottom,activity,"persistentBottomQuickFilters","下部フィルターを常に表示",false);
         add(bottom,activity,TRANSPARENT,"下部フィルターの背景を透過する",false);
+        add(bottom,activity,BLACK,"下部フィルターの背景を黒にする",false);
+        TextView backgroundHelp=new TextView(activity);backgroundHelp.setText("黒背景は透過がオフのときに適用します。両方オフではテーマの背景色を使います。");bottom.addView(backgroundHelp);
+        add(bottom,activity,HANDLE,"下部フィルターの高さ変更ハンドルを表示",true);
+        android.widget.Button resetHeight=new android.widget.Button(activity);
+        resetHeight.setText("下部フィルターの高さを初期値に戻す");
+        resetHeight.setOnClickListener(v->{activity.getSharedPreferences(WacchoiSearchOptions.PREFS,0)
+                .edit().remove(HEIGHT).apply();ExtraQuickFilters.updateOptions(activity);});
+        bottom.addView(resetHeight);
         TextView pinnedHelp=new TextView(activity);pinnedHelp.setText("スレ本文の下端にフィルターを固定します。外側をタップしても閉じず、上部フィルターとも併用できます。オフにすると固定表示を解除します。");bottom.addView(pinnedHelp);
         add(root,activity,"floatingQuickFilterButton","フィルターのフローティングボタンを表示",false);
         TextView help=new TextView(activity);help.setText("件数表示をオンにすると、レスの抽出後に件数を集計します。包括的な最適化は初期OFFです。上部フィルターと下部パネルは個別に表示できます。下部パネルは上部フィルターを隠しません。長押ししてドラッグすると位置を変更できます。必死チェッカーの表示領域は「同じIDの投稿を調べる」設定で上部タイトルを省略して広げられます。");root.addView(help);

@@ -8,11 +8,13 @@ import app.morphe.patcher.patch.ResourcePatchContext
 import org.w3c.dom.Element
 
 private lateinit var vietnamese: Option<Boolean>
+private lateinit var japanese: Option<Boolean>
 private lateinit var russian: Option<Boolean>
 
 internal fun selectedLanguages() = buildList {
     if (vietnamese.value == true) add("vi")
     if (russian.value == true) add("ru")
+    if (japanese.value == true) add("ja")
     if (isEmpty()) throw PatchException("Select at least one language in Add Extra languages")
 }
 
@@ -25,8 +27,9 @@ val extraLanguagesPatch = resourcePatch(
     compatibleWith(soundcloud)
     category(INTERFACE)
     vietnamese = booleanOption(key = "vi", title = "Tiếng Việt", default = true, description = "Vietnamese")
+    japanese = booleanOption(key = "ja", title = "日本語", default = false, description = "Japanese")
     russian = booleanOption(key = "ru", title = "Русский", default = false, description = "Russian")
-    dependsOn(serverLabels)
+    dependsOn(serverLabels, morpheSettingsResourcePatch)
     execute {
         for (language in selectedLanguages()) addLanguage(language)
     }
@@ -54,7 +57,7 @@ private fun ResourcePatchContext.addLanguage(language: String) {
     }
 
     for ((file, tag) in listOf("strings" to "string", "plurals" to "plurals", "arrays" to "string-array")) {
-        if (language == "ru" && file == "arrays") continue
+        if (language != "vi" && file == "arrays") continue
         val path = "res/values/$file.xml"
         if (!get(path).isFile) continue
         val allowed = document(path).use { doc ->

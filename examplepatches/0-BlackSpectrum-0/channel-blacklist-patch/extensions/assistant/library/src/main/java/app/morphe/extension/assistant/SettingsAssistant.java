@@ -13,7 +13,6 @@ import static app.morphe.extension.shared.settings.Setting.ImportExport;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.PowerManager;
 
@@ -32,7 +31,7 @@ import app.morphe.extension.shared.settings.search.SearchAssistant;
 import app.morphe.extension.shared.ui.Dim;
 
 /**
- * Finds settings by what the user describes, in the settings search bar. By default Gemini Nano
+ * Finds settings by what the user describes, in the settings search bar. By default, Gemini Nano
  * is used if the phone has it. Otherwise, a search model is downloaded by itself on an unmetered
  * network, and settings are indexed on a low priority thread, so it is ready by the time it is
  * used. The user can also pick either of them.
@@ -88,6 +87,7 @@ public final class SettingsAssistant {
     /**
      * @return If Gemini Nano is used when the phone has it.
      */
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     static boolean allowsGeminiNano() {
         AiSearchType type = getType();
         return type == AiSearchType.DEFAULT || type == AiSearchType.GEMINI_NANO;
@@ -96,6 +96,7 @@ public final class SettingsAssistant {
     /**
      * @return If the downloaded search model is used, now or once Gemini Nano is found missing.
      */
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     static boolean allowsLocalModel() {
         AiSearchType type = getType();
         return type == AiSearchType.DEFAULT || type == AiSearchType.GEMMA_EMBEDDINGS;
@@ -104,6 +105,7 @@ public final class SettingsAssistant {
     /**
      * @return If the downloaded search model is used now.
      */
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     static boolean usesLocalModel() {
         return switch (getType()) {
             case DEFAULT -> AssistantModel.isUnavailable();
@@ -484,7 +486,7 @@ public final class SettingsAssistant {
         int accent = host.getAccentColor();
         int base = accent != 0 ? accent : host.getTextColor();
         int tint = base != 0
-                ? Color.argb(26, Color.red(base), Color.green(base), Color.blue(base))
+                ? Utils.withAlpha(base, 26)
                 : 0x14888888;
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.RECTANGLE);

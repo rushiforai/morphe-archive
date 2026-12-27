@@ -4,7 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * These are the permission names, intent actions and content provider authorities that
- * need to be redirected from Google Play services (com.google.*) to MicroG RE (app.revanced.*).
+ * need to be redirected from Google Play services (com.google.*) to Morphe MicroG (app.morphe.*).
  */
 package io.github.slyakotdev.patches.childgrowthtracker.microg
 

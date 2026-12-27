@@ -185,6 +185,7 @@ call_captions_shown_title	Hiện phụ đề bằng
 call_captions_shown_hint	Phụ đề được dịch ngay trên điện thoại sang ngôn ngữ này. Danh sách là những gì điện thoại báo, và hàng cuối mở các ngôn ngữ khác mà nó biết.
 call_captions_phone_language	Ngôn ngữ của điện thoại (%1$s)
 call_captions_detect	Tự nhận diện ngôn ngữ
+call_captions_detect_needs_two	Để phụ đề tự nhận ra ngôn ngữ họ nói, điện thoại cần có hai ngôn ngữ trong số này. Chọn một ngôn ngữ có ghi tải xuống trước, rồi mở lại danh sách này để thấy 'Tự nhận diện ngôn ngữ'.
 call_captions_untranslated_choice	Giữ nguyên, không dịch
 call_captions_loading	Đang xem điện thoại của bạn có gì
 call_captions_download	%1$s (tải xuống trước)
@@ -214,6 +215,8 @@ local_pin_kept	Đã ghim trên điện thoại này
 local_pin_removed	Đã bỏ ghim
 pinned_chats_by_activity	Sắp xếp cuộc trò chuyện đã ghim theo tin nhắn mới nhất
 pinned_chats_by_activity_help	Xếp các cuộc trò chuyện đã ghim theo tin nhắn mới nhất, mới nhất lên đầu, cả những cuộc Messenger giữ lẫn những cuộc ghim trên điện thoại này. Các cuộc trò chuyện khác vẫn ở nguyên chỗ. Tính năng này vẫn chạy khi Ghim nhiều cuộc trò chuyện hơn đang tắt, và khi đó xếp những cuộc Messenger giữ.
+exact_time_full	Luôn hiện ngày và giờ
+exact_time_full_help	Mỗi đoạn chat trong danh sách hiện ngày, kèm năm, và giờ tin nhắn cuối đến, theo thứ tự ngày của điện thoại, thay vì chỉ giờ cho hôm nay và thứ trong tuần cho tuần này. Cách này chiếm nhiều chỗ hơn nên tin nhắn cuối hiện ít hơn.
 hidden_chats_hide	Ẩn khỏi danh sách trò chuyện
 hidden_chats_show	Hiện trong danh sách trò chuyện
 hidden_chats_hidden	Đã ẩn khỏi danh sách trò chuyện
@@ -600,6 +603,16 @@ tab_badges_keep_menu	Giữ huy hiệu menu
 tab_badges_keep_facebook	Giữ huy hiệu nút Facebook
 experimental	Tính năng thử nghiệm
 new_setting	Mới
+new_setting_mark	Đánh dấu cài đặt mới
+new_setting_mark_off	Tắt
+new_setting_mark_visit	Đến khi tôi rời trang
+new_setting_mark_3d	3 ngày
+new_setting_mark_7d	7 ngày
+new_setting_mark_help_off	Cài đặt do bản cập nhật thêm vào không có dấu chấm.
+new_setting_mark_help_visit	Một dấu chấm đánh dấu mỗi cài đặt do bản cập nhật thêm vào, cho đến khi bạn rời trang chứa nó.
+new_setting_mark_help_days	Một dấu chấm đánh dấu mỗi cài đặt do bản cập nhật thêm vào, trong %1$s kể từ lần đầu bạn mở trang của nó.
+new_setting_mark_hint	Chọn thời gian dấu chấm hiển thị bên cạnh mỗi cài đặt do bản cập nhật thêm vào.
+new_setting_mark_picked	Cài đặt mới: %1$s
 choice_on	Đã bật: %s
 choice_off	Đã tắt: %s
 appearance	Giao diện

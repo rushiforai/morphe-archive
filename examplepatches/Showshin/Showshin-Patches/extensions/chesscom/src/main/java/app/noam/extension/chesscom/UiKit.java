@@ -49,10 +49,20 @@ public final class UiKit {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
-    /** Dark ink on light accents, white ink on dark accents. */
+    /**
+     * White ink on rich/dark accents (including Chess.com green and Sunset), dark ink on genuinely
+     * bright/pastel accents (Gold, Ice, yellow, white) using WCAG relative luminance.
+     */
     public static int contrast(int color) {
-        double lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
-        return lum > 0.60 ? 0xFF191815 : TEXT;
+        double lum = 0.2126 * linearize(Color.red(color))
+            + 0.7152 * linearize(Color.green(color))
+            + 0.0722 * linearize(Color.blue(color));
+        return lum > 0.46 ? 0xFF191815 : TEXT;
+    }
+
+    private static double linearize(int channel) {
+        double s = channel / 255.0;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
     }
 
     public static int alpha(int color, int a) {
@@ -124,11 +134,12 @@ public final class UiKit {
         layered.setLayerInset(1, 0, 0, 0, lipPx);
         GradientDrawable mask = rounded(context, Color.WHITE, 12, 0);
 
-        TextView btn = text(context, label, 14.5f, contrast(solid));
+        int ink = contrast(solid);
+        TextView btn = text(context, label, 14.5f, ink);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setGravity(Gravity.CENTER);
         btn.setPadding(dp(context, 16), dp(context, 11), dp(context, 16), dp(context, 11) + lipPx);
-        btn.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), layered, mask));
+        btn.setBackground(new RippleDrawable(ColorStateList.valueOf(ink == TEXT ? 0x33FFFFFF : 0x24000000), layered, mask));
         return btn;
     }
 

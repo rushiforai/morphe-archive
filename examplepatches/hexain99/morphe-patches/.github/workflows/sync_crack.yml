@@ -28,7 +28,12 @@ env:
 jobs:
   sync:
     name: Sync
-    runs-on: ubuntu-latest
+    runs-on:
+      - nscloud-ubuntu-26.04-amd64-8x16-with-cache
+      - nscloud-cache-tag-morphe-patches-build
+      - nscloud-cache-size-20gb
+      # Other branches read the volume, but what they write to it is dropped.
+      - nscloud-cache-allow-commit-from-main
     timeout-minutes: 60
     permissions:
       contents: write
@@ -41,6 +46,26 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
+
+      # Directories on this repository's Namespace cache volume, shared by the Release and Crack Sync
+      # workflows, so a job installs and builds only what changed since the last run on main. Keeping
+      # the NDK installed also keeps its timestamps, which ccache identifies the compiler by. With
+      # .gradle, Gradle skips `npm ci` for node_modules until package-lock.json changes.
+      - name: Mount the build caches
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.rustup
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cache/crack-cargo-target
+            ~/.cache/ccache
+            /usr/local/lib/android/sdk/ndk
+            /usr/local/lib/android/sdk/cmake
+            .gradle
+            crack/plugins/node_modules
 
       # An open pull request already holds earlier syncs, so this one builds on it. Otherwise the
       # branch starts again from main, and any branch of a closed pull request is replaced.
@@ -64,15 +89,22 @@ jobs:
           cache: false
           build-warnings: ''
 
-      - name: Cache josh-filter
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.local/bin/josh-filter
-          key: josh-filter-${{ runner.os }}-${{ hashFiles('.agents/bin/install-josh', 'rust-toolchain.toml') }}
-
+      # Building josh-filter takes minutes, so the first run on main after a version change uploads it and
+      # later runs download it.
       - name: Install josh-filter
+        env:
+          ARTIFACT: morphe-patches/josh-filter-${{ hashFiles('.agents/bin/install-josh', 'rust-toolchain.toml') }}
         run: |
-          .agents/bin/install-josh
+          josh="$HOME/.local/bin/josh-filter"
+          mkdir -p "$HOME/.local/bin"
+          if nsc artifact download "$ARTIFACT" "$josh"; then
+            chmod +x "$josh"
+          else
+            .agents/bin/install-josh
+            if [ "$GITHUB_REF" = refs/heads/main ]; then
+              nsc artifact upload "$josh" "$ARTIFACT" || echo "::warning::Could not upload josh-filter."
+            fi
+          fi
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Sync the Crack patches
@@ -173,28 +205,27 @@ jobs:
         with:
           node-version: 'lts/*'
 
+      # Each machine holds its own copy of the volume, and a job on a machine without one would build for
+      # five minutes from nothing. It unpacks a recent archive of the volume from Namespace's artifact
+      # storage instead.
+      - name: Restore the build caches
+        id: archive
+        if: steps.merge.outputs.merged == 'true'
+        run: |
+          [ -z "$(ls -A ~/.gradle/caches)" ] || exit 0
+          archive="$RUNNER_TEMP/build-caches.tar.zst"
+          if ! nsc artifact download morphe-patches/build-caches.tar.zst "$archive" ||
+            ! tar -xf "$archive" -C /cache; then
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
+          rm -f "$archive"
+
       - name: Install the native toolchain
         if: steps.merge.outputs.merged == 'true'
         run: |
           .agents/bin/install-crack-toolchain
           sudo apt-get update -qq
           sudo apt-get install -y -qq ccache
-
-      # Gradle's caches, cargo's outputs and ccache's objects from the last build on main, shared with
-      # the Release workflow, so a sync rebuilds only what changed.
-      - name: Restore the build caches
-        if: steps.merge.outputs.merged == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cache/crack-cargo-target
-            ~/.cache/ccache
-          key: build-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: build-${{ runner.os }}-
 
       # A sync that does not build is not pushed. The run fails, and the next run tries again.
       - name: Verify project compiles
@@ -206,18 +237,15 @@ jobs:
           export CARGO_TARGET_DIR="$HOME/.cache/crack-cargo-target" CCACHE_DIR="$HOME/.cache/ccache"
           ./gradlew :patches:buildAndroid --no-daemon
 
-      - name: Save the build caches
-        if: always() && steps.merge.outputs.merged == 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cache/crack-cargo-target
-            ~/.cache/ccache
-          key: build-${{ runner.os }}-${{ github.run_id }}
+      # Made once and kept for two weeks, because every upload is stored until it expires. The posix format
+      # keeps the fractions of a second in the compiler's timestamps, which ccache compares.
+      - name: Archive the build caches
+        if: github.ref == 'refs/heads/main' && steps.archive.outputs.missing == 'true'
+        continue-on-error: true
+        run: |
+          archive="$RUNNER_TEMP/build-caches.tar.zst"
+          tar --format=posix --exclude=./lost+found -I 'zstd -T0' -cf "$archive" -C /cache .
+          nsc artifact upload "$archive" morphe-patches/build-caches.tar.zst --expires_in 336h
 
       # A push or pull request made with this workflow's token starts no workflows, so the Release
       # workflow is started by hand on the branch. Off main it only checks the fragments and the build,

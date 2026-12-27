@@ -28,6 +28,8 @@ public final class BackendServices {
         NOTIFICATIONS_SUPER_FOLLOWERS,
         USER_TWEETS,
         USER_MEDIA,
+        USER_PHOTOS,
+        USER_VIDEOS,
         USER_LIKES,
         USER_SUPER_FOLLOWERS,
         USER_REPLIES,
@@ -102,6 +104,32 @@ public final class BackendServices {
 
         void fetchLikers(long tweetId, String cursor,
                          BackendTypes.Callback<BackendTypes.PageResult<UserModel>> callback);
+
+        /** Pins (highlight semantics in host) or unpins own post via PinPost/UnpinPost mutations. */
+        default void setPinned(long tweetId, boolean pinned,
+                               BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        /** Adds or removes own post from profile highlights. */
+        default void setHighlighted(long tweetId, boolean highlighted,
+                                    BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        /** Removes every bookmark server-side via BookmarkAllDeleteMutation. */
+        default void clearAllBookmarks(BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
     }
 
     public interface UserService {
@@ -110,6 +138,15 @@ public final class BackendServices {
         void fetchByUserId(String userId, BackendTypes.Callback<UserModel> callback);
 
         void setFollowing(String userId, boolean follow, BackendTypes.Callback<Boolean> callback);
+
+        /** Sets the server-side per-user retweet visibility (FollowRetweets/UnfollowRetweets). */
+        default void setFollowRetweets(String userId, boolean show,
+                                       BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
 
         void setMuting(String userId, boolean mute, BackendTypes.Callback<Boolean> callback);
 
@@ -181,6 +218,24 @@ public final class BackendServices {
         void fetchExploreTimeline(String timelineId, String cursor,
                                   BackendTypes.Callback<ExploreTypes.ExploreFeed> callback);
 
+        /** Loads an AI trend landing page by trend id (GetAiTrendById + post timeline). */
+        default void fetchAiTrend(String trendId,
+                                  BackendTypes.Callback<ExploreTypes.ExploreFeed> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        /** Loads a topic landing page by topic/timeline id (GetTopicPage + timeline). */
+        default void fetchTopicPage(String timelineId,
+                                    BackendTypes.Callback<ExploreTypes.ExploreFeed> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
         void suggestTypeahead(String query, int count,
                               BackendTypes.Callback<List<BackendTypes.SearchSuggestion>> callback);
     }
@@ -225,6 +280,24 @@ public final class BackendServices {
 
         void setListSubscribed(String listId, boolean subscribed,
                                BackendTypes.Callback<Boolean> callback);
+
+        /** Sets the list banner from an already-uploaded media id. */
+        default void setListBanner(String listId, String mediaId,
+                                   BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        /** Removes the list banner image. */
+        default void removeListBanner(String listId,
+                                      BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
     }
 
     public interface ComposeService {
@@ -372,6 +445,10 @@ public final class BackendServices {
 
         interface ConversationsListener {
             void onConversationsChanged(List<MessagesModel.Conversation> conversations);
+
+            /** Load failure from the local store; reason is a short non-secret code. */
+            default void onLoadError(String reason) {
+            }
         }
 
         boolean isReady();
@@ -380,6 +457,11 @@ public final class BackendServices {
 
         /** Snapshot of currently loaded conversations (empty before first load). */
         List<MessagesModel.Conversation> getConversations();
+
+        /** Snapshot of archived conversations (empty before first load). */
+        default List<MessagesModel.Conversation> getArchivedConversations() {
+            return java.util.Collections.emptyList();
+        }
 
         void addConversationsListener(ConversationsListener listener);
 
@@ -511,5 +593,26 @@ public final class BackendServices {
 
         /** Leaves a group by removing the active user via GraphQL RemoveFromGroupMutation. */
         void leaveGroup(String conversationId, BackendTypes.Callback<Boolean> callback);
+
+        /** Creates a custom XChat passcode and backs up local keys via the host keypair manager. */
+        void createPasscode(String pin, BackendTypes.Callback<Boolean> callback);
+
+        /** Invalidates the old XChat passcode backup on the server via GraphQL ResetPasscodeMutation. */
+        void resetPasscode(BackendTypes.Callback<Boolean> callback);
+
+        /**
+         * Deletes this device's local XChat key material only (server backup untouched).
+         * Callers must gate this on a registered host backup so keys stay recoverable.
+         */
+        void deleteLocalKeys(BackendTypes.Callback<Boolean> callback);
+
+        /** Archives or unarchives a conversation via GraphQL (host keeps archived rows). */
+        default void setConversationArchived(String conversationId, boolean archived,
+                                             BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
     }
 }

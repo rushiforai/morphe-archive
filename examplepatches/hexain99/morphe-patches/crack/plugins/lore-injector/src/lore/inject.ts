@@ -8,12 +8,13 @@ import {
   buildHonorificMatrix,
   deriveAiMemoryTurns,
   detectActiveCharacters,
-  extractSceneKeywords,
+  extractSceneLocations,
   formatHonorificMatrix,
   formatSceneTag,
   formatTemporalHints,
   isTimelineEvent,
   resolveTemporalRecall,
+  summaryAt,
 } from '../core/memory.ts';
 import { hybridSearch, prepareTriggerScan, smartRerank, triggerScan } from '../core/search.ts';
 import type { ScanMemo, Scored, SearchConfig } from '../core/search.ts';
@@ -30,7 +31,7 @@ import type { ChatMessage, ChatRef, InjLogItem, LoreEntry, TemporalDecision } fr
 import type { RawChatMessage } from '../../../lib/crack-chat.ts';
 import * as prompts from '../upstream/prompts.ts';
 import { charLen, cloneJson, fill } from '../util.ts';
-import { errorMessage, isRecord } from '../../../lib/util.ts';
+import { errorMessage, isRecord, text } from '../../../lib/util.ts';
 import type { ChatState } from './chat-state.ts';
 import { stripLoreContext } from './cleanup.ts';
 import type { Cleanup } from './cleanup.ts';
@@ -106,11 +107,9 @@ interface Timings {
   total?: number;
 }
 
-/** The judge's decision, or why there is none (`fallback`), in which case the search order stands. */
+/** The judge's decision, or why there is none (`error`), in which case the search order stands. */
 interface JudgeDecision extends TemporalDecision {
   error?: string;
-  fallback?: boolean;
-  query?: Record<string, unknown>;
   reason?: string;
 }
 
@@ -120,9 +119,8 @@ const JUDGE_MODES = new Set(['none', 'compact_timeline', 'specific_event', 'unre
 function readJudgeReply(reply: string, validIds: Set<string>): JudgeDecision {
   const parsed = parseJsonLoose(reply);
   if (!isRecord(parsed)) {
-    return { error: 'invalid_json', fallback: true };
+    return { error: 'invalid_json' };
   }
-  const text = (value: unknown) => (typeof value === 'string' ? value : '');
   const mode = JUDGE_MODES.has(text(parsed.mode))
     ? text(parsed.mode)
     : parsed.recall
@@ -139,21 +137,18 @@ function readJudgeReply(reply: string, validIds: Set<string>): JudgeDecision {
       .map((id) => (typeof id === 'number' ? String(id) : text(id)))
       .filter((id) => validIds.has(id))
       .slice(0, 3),
-    query: isRecord(parsed.query) ? parsed.query : {},
     reason: text(parsed.reason).slice(0, 160),
   };
 }
 
 /** The past events an injection reminds the model of, and where the choice came from. */
 interface TemporalPlan extends TemporalRecallBlock {
-  entryIds: Array<string>;
   source: 'none' | 'judge' | 'deterministic';
 }
 
 const NO_TEMPORAL_PLAN: TemporalPlan = {
   text: '',
   entries: [],
-  entryIds: [],
   eventIds: [],
   usedChars: 0,
   mode: 'none',
@@ -198,7 +193,6 @@ interface SceneNotes {
 /** Lore chosen for the budget: what the injection and the log are built from. */
 interface Selection {
   ranked: Ranked;
-  notes: SceneNotes;
   temporalPlan: TemporalPlan;
 }
 
@@ -207,15 +201,8 @@ interface Selection {
  * the send forgets whatever it adds.
  */
 type Outcome =
-  /** Nothing to add: injection off, no lore, all of it on cooldown, no candidates, or no room. `why` is the log entry. */
+  /** Nothing to add: injection off, no lore, all of it on cooldown, no candidates, no room, or cancelled by the budget. `why` is the log entry. */
   | { kind: 'unchanged'; staleCooldowns: Array<number>; why: Partial<InjLogItem> }
-  /** The budget cancelled the chosen lore. */
-  | {
-      kind: 'cancelled';
-      staleCooldowns: Array<number>;
-      selection: Selection;
-      why: Partial<InjLogItem>;
-    }
   | { kind: 'injected'; staleCooldowns: Array<number>; selection: Selection; plan: InjectionPlan };
 
 function searchConfigFor(
@@ -224,39 +211,15 @@ function searchConfigFor(
   recentMsgs: Array<ChatMessage>,
 ): SearchConfig {
   return {
+    ...config,
     turnCounter: turn,
     scanRange: config.scanRange || 6,
-    scanOffset: config.scanOffset,
-    strictMatch: config.strictMatch,
-    similarityMatch: config.similarityMatch,
-    embeddingEnabled: config.embeddingEnabled,
     embeddingWeight: config.embeddingWeight || 0.4,
-    decayEnabled: config.decayEnabled,
-    decayHalfLife: config.decayHalfLife,
-    temporalGraphEnabled: config.temporalGraphEnabled,
-    temporalWeight: config.temporalWeight,
-    activeEntityWeight: config.activeEntityWeight,
-    relationshipGraphWeight: config.relationshipGraphWeight,
-    unresolvedWeight: config.unresolvedWeight,
-    maintenanceWeight: config.maintenanceWeight,
-    periodicRecallEnabled: config.periodicRecallEnabled,
-    timelineRetrievalEnabled: config.timelineRetrievalEnabled,
-    timelineRecallWeight: config.timelineRecallWeight,
-    timelineNoCuePenalty: config.timelineNoCuePenalty,
     timelineRecallPoolLimit: config.timelineRecallPoolLimit || 12,
     aiMemoryTurns: deriveAiMemoryTurns(recentMsgs, config),
-    activeCharDetection: config.activeCharDetection,
     activeCharBoost: config.activeCharBoostEnabled ? CORE_DEFAULTS.activeCharBoost : 1,
     inactiveCharPenalty: config.activeCharBoostEnabled ? CORE_DEFAULTS.inactiveCharPenalty : 1,
   };
-}
-
-function summaryOf(entry: LoreEntry): string {
-  const summary = entry.summary;
-  if (typeof summary === 'object') {
-    return summary.compact || summary.full || summary.micro || '';
-  }
-  return summary || entry.inject?.compact || entry.name;
 }
 
 /**
@@ -317,7 +280,11 @@ export function createInjector(deps: InjectorDeps): Injector {
           location: entry.location || '',
           actions: (entry.actions || []).slice(0, 6),
           hooks: (entry.hooks || []).slice(0, 4),
-          summary: summaryOf(entry).slice(0, 220),
+          summary: (
+            summaryAt(entry.summary, 'compact') ||
+            entry.inject?.compact ||
+            entry.name
+          ).slice(0, 220),
           score: Number(row.score.toFixed(3)),
           recall: row.temporalRecall?.score || row.components?.timelineRecall || 0,
         };
@@ -327,16 +294,12 @@ export function createInjector(deps: InjectorDeps): Injector {
     }
     const template =
       config.temporalRecallJudgePrompt || prompts.DEFAULT_TEMPORAL_RECALL_JUDGE_PROMPT;
-    if (!template) {
-      return null;
-    }
     const recentText = recentMsgs
       .slice(-4)
       .map((m) => `${m.role}: ${m.message.slice(0, 180)}`)
       .join('\n');
     const prompt = fill(template, {
-      schema:
-        config.temporalRecallJudgeSchema || prompts.DEFAULT_TEMPORAL_RECALL_JUDGE_SCHEMA || '{}',
+      schema: config.temporalRecallJudgeSchema || prompts.DEFAULT_TEMPORAL_RECALL_JUDGE_SCHEMA,
       context: `${recentText}\nuser: ${userInput.slice(0, 500)}`.trim(),
       candidates: JSON.stringify(candidates, null, 2),
     });
@@ -371,12 +334,12 @@ export function createInjector(deps: InjectorDeps): Injector {
       });
       const result = await Promise.race([call, timeout]);
       if (!result.text) {
-        return { error: result.error || 'empty_response', fallback: true };
+        return { error: result.error || 'empty_response' };
       }
       return readJudgeReply(result.text, new Set(candidates.map((candidate) => candidate.id)));
     } catch (error) {
       warn(`Temporal recall judge failed, using the search order: ${errorMessage(error)}`);
-      return { error: errorMessage(error), fallback: true };
+      return { error: errorMessage(error) };
     } finally {
       clearTimeout(timer);
     }
@@ -422,8 +385,7 @@ export function createInjector(deps: InjectorDeps): Injector {
     if (!rows.length) {
       return NO_TEMPORAL_PLAN;
     }
-    const judged =
-      decision && !decision.error && !decision.fallback && decision.recall ? decision : null;
+    const judged = decision && decision.error === undefined && decision.recall ? decision : null;
     const selected = new Set(judged?.eventIds);
     const recallScore = (row: Scored) => row.components?.timelineRecall || 0;
     const hasSignal = (row: Scored) =>
@@ -467,11 +429,7 @@ export function createInjector(deps: InjectorDeps): Injector {
     if (!block.text) {
       return NO_TEMPORAL_PLAN;
     }
-    return {
-      ...block,
-      entryIds: block.entries.map(eventIdOf),
-      source: judged ? 'judge' : 'deterministic',
-    };
+    return { ...block, source: judged ? 'judge' : 'deterministic' };
   }
 
   /** Adds an entry to the chat's injection log, for this send's turn. */
@@ -531,7 +489,6 @@ export function createInjector(deps: InjectorDeps): Injector {
         skip: {
           note: '사용 가능한 로어 없음',
           reason: 'no_enabled_entries',
-          activePacks: send.activePacks.slice(0, 8),
         },
       };
     }
@@ -600,20 +557,12 @@ export function createInjector(deps: InjectorDeps): Injector {
     const searchConfig = searchConfigFor(config, turn, recentMsgs);
     let judgeDecision: JudgeDecision | null = null;
     try {
-      const embeddingOpts = buildEmbeddingOpts(
-        config,
-        deps.resolve,
-        {},
-        { feature: 'embed', chatKey },
-      );
+      const embeddingOpts = buildEmbeddingOpts(config, deps.resolve, { feature: 'embed', chatKey });
       const result = await hybridSearch(userInput, recentMsgs, entries, searchConfig, {
         embedQuery: embeddingOpts.credential
           ? (text) => embedQuery(send, text, embeddingOpts)
           : undefined,
-        embeddings: (ids) => {
-          const wanted = new Set(ids);
-          return db.embeddings.filter((row) => wanted.has(row.entryId));
-        },
+        embeddings: db.embeddings.all(),
         lastMention: state.lastMentions(chatKey),
         scanMemo,
         warn,
@@ -624,7 +573,7 @@ export function createInjector(deps: InjectorDeps): Injector {
           judgeTemporalRecall(userInput, recentMsgs, scored, config, chatKey),
         );
       }
-      if (judgeDecision && !judgeDecision.fallback && !judgeDecision.error) {
+      if (judgeDecision && judgeDecision.error === undefined) {
         scored = applyJudge(scored, judgeDecision);
       }
       return { scored, activeNames: result.activeNames, judgeDecision };
@@ -662,14 +611,10 @@ export function createInjector(deps: InjectorDeps): Injector {
     const byId = new Map(scored.map((row) => [row.entry.id, row]));
     resolved.candidates.forEach((candidate) => {
       const existing = byId.get(candidate.entry.id);
-      const triggers = candidate.matchedTriggers.join(',');
       if (!existing) {
         const row: Scored = {
           entry: candidate.entry,
           score: candidate.score * (resolved.hasCue ? 0.9 : 0.45),
-          tScore: 0,
-          eSim: 0,
-          matchedTrigger: triggers,
           temporalRecall: candidate,
         };
         scored.push(row);
@@ -677,9 +622,6 @@ export function createInjector(deps: InjectorDeps): Injector {
       } else if ((existing.components?.timelineRecall || 0) > 0) {
         // The search already counted this recall.
         existing.temporalRecall = existing.temporalRecall || candidate;
-        if (!existing.matchedTrigger && triggers) {
-          existing.matchedTrigger = triggers;
-        }
       } else {
         existing.score += candidate.score * (resolved.hasCue ? 0.75 : 0.35);
         existing.temporalRecall = candidate;
@@ -765,7 +707,6 @@ export function createInjector(deps: InjectorDeps): Injector {
    */
   function select(send: Send, ranked: Ranked, room: number): Outcome {
     const { config, chatKey, turn, userInput } = send;
-    const activePacks = send.activePacks.slice(0, 8);
 
     // A cooldown from a later turn than this one predates a counter reset: the entry may go in, and the cooldown is forgotten.
     const cooldowns = config.cooldownEnabled ? state.cooldownMap(chatKey) : {};
@@ -788,14 +729,12 @@ export function createInjector(deps: InjectorDeps): Injector {
         why: {
           note: '삽입 쿨타임 대기',
           reason: 'cooldown_filtered_all',
-          cooldownTurns: config.cooldownTurns,
-          activePacks,
         },
       };
     }
 
     const temporalPlan = planTemporalInjection(rested, ranked.judgeDecision, config, turn);
-    const temporalIds = new Set(temporalPlan.entryIds);
+    const temporalIds = new Set(temporalPlan.eventIds);
     const lore = rested
       .filter((row) => !temporalIds.has(eventIdOf(row.entry)) && !isTimelineEvent(row.entry))
       .slice(0, config.maxEntries || 4)
@@ -805,7 +744,7 @@ export function createInjector(deps: InjectorDeps): Injector {
       return {
         kind: 'unchanged',
         staleCooldowns,
-        why: { note: '삽입 후보 없음', reason: 'no_injection_candidates', activePacks },
+        why: { note: '삽입 후보 없음', reason: 'no_injection_candidates' },
       };
     }
     const userChars = charLen(userInput);
@@ -816,8 +755,6 @@ export function createInjector(deps: InjectorDeps): Injector {
         staleCooldowns,
         why: {
           note: '공간부족',
-          budgetPlan: { userChars, maxInputChars: MAX_INPUT_CHARS },
-          finalChars: userChars,
           reason: 'user_input_too_long',
         },
       };
@@ -845,21 +782,22 @@ export function createInjector(deps: InjectorDeps): Injector {
       prefix: config.prefix || prompts.OOC_FORMATS.default.prefix,
       suffix: config.suffix || prompts.OOC_FORMATS.default.suffix,
     });
-    const selection: Selection = { ranked, notes, temporalPlan };
     if (!plan.injected) {
       return {
-        kind: 'cancelled',
+        kind: 'unchanged',
         staleCooldowns,
-        selection,
         why: {
           note: '주입 취소',
-          budgetPlan: plan.budgetPlan,
-          finalChars: plan.finalChars || userChars,
           reason: plan.reason || 'empty',
         },
       };
     }
-    return { kind: 'injected', staleCooldowns, selection, plan };
+    return {
+      kind: 'injected',
+      staleCooldowns,
+      selection: { ranked, temporalPlan },
+      plan,
+    };
   }
 
   /** The honorifics, and, with scene notes on, where the scene is. */
@@ -871,7 +809,7 @@ export function createInjector(deps: InjectorDeps): Injector {
         : '',
       sceneTag:
         config.firstEncounterWarning && recentMsgs.length
-          ? formatSceneTag(extractSceneKeywords(recentMsgs))
+          ? formatSceneTag(extractSceneLocations(recentMsgs))
           : '',
     };
   }
@@ -895,7 +833,7 @@ export function createInjector(deps: InjectorDeps): Injector {
 
   function recordInjection(
     send: Send,
-    { ranked, notes, temporalPlan }: Selection,
+    { ranked, temporalPlan }: Selection,
     plan: InjectionPlan,
   ): void {
     const { chatKey, turn, userInput } = send;
@@ -911,23 +849,13 @@ export function createInjector(deps: InjectorDeps): Injector {
     });
     const injectedChars = charLen(plan.injected);
     const userChars = charLen(userInput);
-    const finalChars = plan.finalChars || userChars + injectedChars + 2;
-    const sections = plan.sections || {};
     log(send, {
       matched: included.map((entry) => entry.name),
       count: included.length,
-      budget: plan.budgetPlan.loreBudget || 0,
-      used: plan.usedChars,
-      level: plan.level,
-      activeChars: ranked.activeNames.slice(0, 5),
       userInputChars: userChars,
       injectedChars,
-      totalChars: finalChars,
+      totalChars: plan.finalChars,
       maxChars: MAX_INPUT_CHARS,
-      budgetPlan: plan.budgetPlan,
-      downgraded: plan.downgraded,
-      dropped: plan.dropped,
-      finalChars,
       reason: plan.reason || 'ok',
       temporalJudge: ranked.judgeDecision,
       temporalInjection: {
@@ -936,15 +864,6 @@ export function createInjector(deps: InjectorDeps): Injector {
         level: temporalPlan.level,
         eventIds: temporalPlan.eventIds,
         chars: temporalPlan.usedChars,
-        compressionActions: temporalPlan.compressionActions,
-        droppedEventIds: temporalPlan.droppedEventIds,
-      },
-      bundled: plan.bundledCount || 0,
-      sections: {
-        scene: sections.scene || charLen(notes.sceneTag),
-        honor: sections.honorifics || charLen(notes.honorifics),
-        temporalRecall: sections.temporalRecall || charLen(temporalPlan.text),
-        lore: charLen(plan.text || ''),
       },
     });
   }

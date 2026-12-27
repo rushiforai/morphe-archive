@@ -1,0 +1,1 @@
+package android.view;public class ViewGroupOverlay{public android.graphics.drawable.Drawable active;public int adds,removes;public void add(android.graphics.drawable.Drawable d){active=d;adds++;}public void remove(android.graphics.drawable.Drawable d){active=null;removes++;}}

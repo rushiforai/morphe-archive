@@ -4,10 +4,10 @@
  */
 package app.morphe.patches.instagram.media.surface
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -50,7 +50,7 @@ private const val SDK_INT = "Landroid/os/Build\$VERSION;->SDK_INT:I"
  * no marker at all: with no method loading it, it's the one static of either shape reading both
  * Build.MODEL and Build.VERSION.SDK_INT.
  */
-internal fun BytecodePatchContext.findSurfaceChoice(): Method? {
+internal fun findSurfaceChoice(): Method? {
     val marked = classesLoadingString(SURFACE_CHOICE_MARKER).flatMap { classDef ->
         classDef.methods.filter { method -> method.isSurfaceChoiceShape() && loadsString(method, SURFACE_CHOICE_MARKER) }
     }
@@ -80,9 +80,9 @@ private fun Method.reads(field: String): Boolean = implementation?.instructions?
  * answers no to. Answers the method it changed, or null when it can't be found or can't take the hook:
  * every video then stays Instagram's choice, and the log says so.
  */
-internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
+internal fun keepVideoOnTexture(): MutableMethod? {
     val choice = findSurfaceChoice() ?: run {
-        patchLog.warning("Video surface: found no one method loading \"$SURFACE_CHOICE_MARKER\" or reading the phone model, so a SurfaceView video stays out of the glass")
+        patchLog.info("Video surface: found no one method loading \"$SURFACE_CHOICE_MARKER\" or reading the phone model, so a SurfaceView video stays out of the glass")
         return null
     }
     val shape = choice.parameterTypes.map { it.toString() }
@@ -90,12 +90,12 @@ internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
         it.name == choice.name && it.parameterTypes.map { type -> type.toString() } == shape
     }
     if (method.localRegisterCount() < 1 || 0 in method.jumpTargets()) {
-        patchLog.warning("Video surface: ${method.definingClass}->${method.name} can't take the hook, so a SurfaceView video stays out of the glass")
+        patchLog.info("Video surface: ${method.definingClass}->${method.name} can't take the hook, so a SurfaceView video stays out of the glass")
         return null
     }
     // The demand for a TextureView, when the choice takes one, sends a SurfaceView yes on to Instagram's own no.
     val textureDemand = if (shape == SURFACE_CHOICE_WITH_TEXTURE_DEMAND) "if-nez p2, :instagram" else ""
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p1 .. p1 }, $TEXTURE_ONLY
@@ -121,7 +121,7 @@ internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
  * feed videos on a SurfaceView for Use the highest refresh rate's Smoother video playback. It has no
  * switch of its own: each of those patches names it, and their switches decide.
  */
-internal val videoSurfacePatch = bytecodePatch {
+internal val videoSurfacePatch = patch {
     dependsOn(instagramExtensionPatch, playerSurfacesPatch)
 
     execute {

@@ -1,0 +1,11 @@
+[
+  [
+    410,
+    410,
+    [
+      "\n",
+      "    invoke-static/range {v1 .. v1}, Le/e/a/LoadingMotion314;->label(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ]
+]

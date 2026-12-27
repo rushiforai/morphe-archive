@@ -275,6 +275,25 @@ final class StockListService implements BackendServices.ListService {
                 null, true, callback);
     }
 
+    @Override
+    public void setListBanner(final String listId, final String mediaId,
+                              final BackendTypes.Callback<Boolean> callback) {
+        // ListPutBannerMedia($list_id, $media_id) -> data.list
+        JSONObject vars = new JSONObject();
+        StockHarpyBackend.putVar(vars, "list_id", listId != null ? listId : "");
+        StockHarpyBackend.putVar(vars, "media_id", mediaId != null ? mediaId : "");
+        runListBooleanMutation("listPutBannerMedia", vars, null, true, callback);
+    }
+
+    @Override
+    public void removeListBanner(final String listId,
+                                 final BackendTypes.Callback<Boolean> callback) {
+        // ListDeleteBannerMedia($list_id) -> data.list
+        JSONObject vars = new JSONObject();
+        StockHarpyBackend.putVar(vars, "list_id", listId != null ? listId : "");
+        runListBooleanMutation("listDeleteBannerMedia", vars, null, true, callback);
+    }
+
     private void runListBooleanMutation(final String opKey, final JSONObject vars,
                                         final String successField, final boolean expectList,
                                         final BackendTypes.Callback<Boolean> callback) {

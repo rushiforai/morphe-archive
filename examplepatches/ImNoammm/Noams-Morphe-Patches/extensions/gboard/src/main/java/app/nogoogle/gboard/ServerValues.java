@@ -8,8 +8,8 @@ import java.util.Map;
 /**
  * What Google's servers send the original Gboard: how it types, and things they switch on. This Gboard never asks for
  * them, and many of the built-in values are only placeholders: an earlier word, for one, has to get 100 better before it
- * is corrected, which never happens. These are what a fresh Gboard 18.5.4 and 18.8.4 got in December 2026, the same for
- * both. Left out: whatever is for Google's statistics, its servers or its voice typing.
+ * is corrected, which never happens. These are what a fresh Gboard 18.5.4 and 18.8.4 got in December 2026, nearly the
+ * same for both. Left out: whatever is for Google's statistics, its servers or its voice typing.
  */
 @SuppressWarnings("unused")
 public final class ServerValues {
@@ -142,9 +142,73 @@ public final class ServerValues {
             "max_emoji_shortcut_candidates", "2",
             "retain_emoji_shortcut_candidates_on_selection", "true",
             "secondary_emoji_shortcut_candidates_score", "-25.0",
-            // Autocorrect with a physical keyboard, not only in American English
+            // Emojis that fit the whole sentence, after the two best words. The models are small and run on the phone; Dictionaries
+            // downloads them: this one for English, German, French and Italian,
+            "enable_semantic_emoji", "true",
+            "enable_transformer_expression_engine", "true",
+            "transformer_expression_superpacks_manifest_url",
+            "https://www.gstatic.com/android/keyboard/modelpack/transformer_expression/2023102013/superpacks_manifest.json",
+            "transformer_expression_superpacks_manifest_version", "2023102013",
+            "transformer_expression_min_supported_version", "2022052410",
+            "transformer_expression_supported_language_tags", "de,en,fr,it",
+            // these two for Spanish and Portuguese,
+            "enable_concept_prediction_engine", "true",
+            "concept_prediction_superpacks_manifest_url",
+            "https://www.gstatic.com/android/keyboard/modelpack/transformer_concept/2023011913/superpacks_manifest.json",
+            "concept_prediction_superpacks_manifest_version", "2023011913",
+            "concept_prediction_supported_language_tags", "en,es,pt",
+            "concept_prediction_triggering_threshold", "0.57",
+            "concept_prediction_sample_emoji_by_popularity", "true",
+            "enable_rule_based_concept_prediction", "true",
+            "enable_last_word_rule_based_concept_prediction", "true",
+            "enable_suffix_rule_based_concept_prediction", "true",
+            "enable_expressive_concept_triggering_engine", "true",
+            "expressive_concept_triggering_superpacks_manifest_url",
+            "https://www.gstatic.com/android/keyboard/modelpack/expressive_concepts_triggering/2022062400/superpacks_manifest.json",
+            "expressive_concept_triggering_superpacks_manifest_version", "2022062400",
+            "expressive_concept_triggering_supported_language_tags", "en,es,pt",
+            // for sentences up to this long, also after a ? or !, and two emojis side by side at the end
+            "semantic_emoji_max_sentence_word_num", "20",
+            "expressive_concept_emoji_predictor_max_num_words", "50",
+            "emoji_suggestion_punctuation_allowlist", "?,!",
+            "enable_handle_emoji_for_expression_candidates", "true",
+            "enable_emoji_group_candidate_ui", "true",
+            "higher_ranked_emoji_candidates_at_end", "true",
+            "enable_emoji_variant_mapping_for_emoji_candidates", "true",
+            "ranker_additional_weight_intercept_emoji", "-0.4",
+            // An undo button at the end of the suggestions after an automatic correction
+            "undo_proactive_auto_correction_cooperative", "true",
+            // A tap on an underlined word: its corrections are above the keys, not in Android's popup over the text
+            "enable_spell_checker_extension", "true",
+            "enable_spellchecker_chips_ui", "true",
+            "spellchecker_max_suggestion_count", "3",
+            // The emojis or symbols that are open stay so when the phone is turned
+            "time_to_restore_keyboard_when_screen_rotating", "1000",
+            // While a floating keyboard is dragged, a sign shows where to drop it to get the normal one back
+            "enable_floating_dock_hint_v2", "true",
+            // An emoticon doesn't break into two lines
+            "use_non_breaking_emoticon", "true",
+            // Emojis found by the search have the mark for other skin tones too
+            "enable_variants_indicator_in_emoji_search_result", "true",
+            "enable_variants_indicator_in_emoji_search_filter_view", "true",
+            // A physical keyboard: autocorrect not only in American English, a capital letter at the start of a sentence, and a
+            // sign at the cursor for Caps Lock and a new language
             "enable_pk_auto_correction_locales",
             "en-AU,en-CA,en-GB,en-US,de,es-ES,es-MX,es-US,fr,it,pl,pt-BR,pt-PT",
+            "enable_auto_capitalization_on_pk", "true",
+            "enable_pk_indicator", "true",
+            // The toolbar for writing with a stylus, which Android 15 and up has anyway
+            "enable_stylus_widget", "true",
+            // Arabic with Latin letters ("abc"), and a key for symbols that is always there on Japanese QWERTY
+            "layout_ar_transliteration", "true",
+            "ja_qwerty_enable_always_symbol_key", "true",
+            // Android's Linux terminal and a few other apps get no suggestions where they say they don't want any
+            "apps_to_respect_type_text_flag_no_suggestions",
+            "com.google.android.apps.searchlite,com.duolingo.devel,com.google.android.virtualization.terminal,"
+                    + "com.android.virtualization.terminal",
+            // Less memory for the pictures of GIFs and stickers: 0.9 times what the screen takes, not 3 times
+            "glide_memory_cache_screens", "0.6",
+            "glide_bitmap_pool_screens", "0.3",
             // Android 15 and up: the keyboard fills the screen's width next to a camera cutout too
             "auto_edge_to_edge_keyboard", "true",
             "edge_to_edge_app_list", "-com.android.chrome",
@@ -152,6 +216,36 @@ public final class ServerValues {
             // order; here the new ones come last, so nobody's toolbar changes.
             "access_points_order", "search;sticker;gif_search;clipboard;settings;theme_setting;one_handed;textediting;"
                     + "share;translate;floating_keyboard;keyboard_resize;undo;language_switcher;smiley;split",
+            // Emoji Kitchen's own page: how it opens and searches, and its list, which EmojiKitchen downloads
+            "enable_transition_between_emoji_and_emoji_kitchen_browse", "true",
+            "enable_play_emoji_kitchen_mix_animation", "true",
+            "emoji_kitchen_sticker_share_confirmation_app_restriction", "*",
+            "supported_languages_for_emoji_kitchen_search_in_browse", "*",
+            "disable_refresh_in_result_page_emoji_kitchen_browse_search", "true",
+            "emoji_kitchen_search_result_ordering_strategy", "2",
+            "is_emoji_kitchen_search_result_ranking_required", "true",
+            "max_keyword_count_from_emoji_search_for_emoji_kitchen_search", "6",
+            "max_keyword_count_from_mixed_emojis_for_emoji_kitchen_search", "300",
+            "max_total_keyword_count_for_emoji_kitchen_search", "300",
+            "emoji_kitchen_mdd_data_file_group",
+            "0a12656d6f6a695f6b69746368656e5f6461746112df01126368747470733a2f2f7777772e677374617469632e636f6d"
+                    + "2f616e64726f69642f6b6579626f6172642f6d6f64656c7061636b2f656d6f6a695f6b69746368656e2f323032363131"
+                    + "313332302f6b6579776f72645f616c6c6f776c697374732e7a6c69622097452a28393032333036646566323964383664"
+                    + "346566633463616565363530376635616237393965633365383a156b6579776f72645f616c6c6f776c697374732e7062"
+                    + "5a040a020a00722837303136323236353662323061666639323233663236326337336262663138343661333962396137"
+                    + "78008001d71b12cf01125b68747470733a2f2f7777772e677374617469632e636f6d2f616e64726f69642f6b6579626f"
+                    + "6172642f6d6f64656c7061636b2f656d6f6a695f6b69746368656e2f323032363131313332302f656b5f6d617070696e"
+                    + "672e7a6c69622096462a2832393233333938386634363034303565663565353662383063363465323965303065333661"
+                    + "3966333a0d656b5f6d617070696e672e70625a040a020a00722830323433623731363132313164333964656261643231"
+                    + "31383534363839643738373834383933333678008001e91712cd01125b68747470733a2f2f7777772e67737461746963"
+                    + "2e636f6d2f616e64726f69642f6b6579626f6172642f6d6f64656c7061636b2f656d6f6a695f6b69746368656e2f3230"
+                    + "32363131313332302f656b5f64625f696e666f2e7a6c696220082a283137663739616163646431346630626330363465"
+                    + "31393838313735663330653538663063613534393a0d656b5f64625f696e666f2e70625a040a020a0072283161383537"
+                    + "6534383137366135326561393966306436356236646661633334386463336631393037780080011012af01125e687474"
+                    + "70733a2f2f7777772e677374617469632e636f6d2f616e64726f69642f6b6579626f6172642f6d6f64656c7061636b2f"
+                    + "656d6f6a695f6b69746368656e2f323032363131313332302f656d6f6a695f6b69746368656e2e7a6c6962208080d506"
+                    + "2a28383737626165333037323732633131663330613961326661333135373433333933623033663631633a10656d6f6a"
+                    + "695f6b69746368656e2e646262040a020a0078008001f29acf011880c60a50d88290c607",
             // Tablets and foldables: the settings in two panes
             "enable_settings_two_pane_display", "true",
             // A menu next to each language that moves it up or down
@@ -165,9 +259,39 @@ public final class ServerValues {
             "globe_key_ignore_time_interval", "300",
     };
 
+    /** What it sends Gboard 18.5.4 instead, which reads an older version of Emoji Kitchen's database. */
+    private static final String[] VALUES_18_5 = {
+            "use_replace_text_api_in_webview_apps", "",
+            "use_replace_text_api_in_webview_apps_min_version", "0",
+            "emoji_kitchen_mdd_data_file_group",
+            "0a12656d6f6a695f6b69746368656e5f6461746112df01126368747470733a2f2f7777772e677374617469632e636f6d"
+                    + "2f616e64726f69642f6b6579626f6172642f6d6f64656c7061636b2f656d6f6a695f6b69746368656e2f323032363131"
+                    + "313331392f6b6579776f72645f616c6c6f776c697374732e7a6c69622097452a28393032333036646566323964383664"
+                    + "346566633463616565363530376635616237393965633365383a156b6579776f72645f616c6c6f776c697374732e7062"
+                    + "5a040a020a00722837303136323236353662323061666639323233663236326337336262663138343661333962396137"
+                    + "78008001d71b12cf01125b68747470733a2f2f7777772e677374617469632e636f6d2f616e64726f69642f6b6579626f"
+                    + "6172642f6d6f64656c7061636b2f656d6f6a695f6b69746368656e2f323032363131313331392f656b5f6d617070696e"
+                    + "672e7a6c69622096462a2863323363366636333036373637366261373137376339313166663633393439353232646564"
+                    + "6439333a0d656b5f6d617070696e672e70625a040a020a00722830366164363930633531366530366333663039376661"
+                    + "63373334666462636330623134393636643878008001931812cd01125b68747470733a2f2f7777772e67737461746963"
+                    + "2e636f6d2f616e64726f69642f6b6579626f6172642f6d6f64656c7061636b2f656d6f6a695f6b69746368656e2f3230"
+                    + "32363131313331392f656b5f64625f696e666f2e7a6c696220082a286439326364333564663934623435393132363137"
+                    + "66343431326335376534316135303365386139323a0d656b5f64625f696e666f2e70625a040a020a0072286637646665"
+                    + "6634383739653963393466633535656232623064366461656238383164343732633266780080011012af01125e687474"
+                    + "70733a2f2f7777772e677374617469632e636f6d2f616e64726f69642f6b6579626f6172642f6d6f64656c7061636b2f"
+                    + "656d6f6a695f6b69746368656e2f323032363131313331392f656d6f6a695f6b69746368656e2e7a6c69622080c0d206"
+                    + "2a28373339366266346266333763386266653931663737633732666531396363316237356233353236363a10656d6f6a"
+                    + "695f6b69746368656e2e646262040a020a0078008001c2bbca011880c60a50d78290c607",
+    };
+
     private static Map<String, String> byName;
 
     private ServerValues() {
+    }
+
+    /** The version of Emoji Kitchen's database that this Gboard reads: 2 in 18.5.4, 3 in 18.8.4. The patch puts it in. */
+    private static int kitchenDatabase() {
+        return 3;
     }
 
     /** Patched in where Gboard creates a flag: the value it has until something else sets it. */
@@ -183,10 +307,18 @@ public final class ServerValues {
         return builtIn;
     }
 
+    /** The same for a switch whose default is in Gboard's resources. */
+    public static boolean of(String flag, boolean builtIn) {
+        return (Boolean) of(flag, (Object) builtIn);
+    }
+
     private static synchronized Map<String, String> byName() {
         if (byName == null) {
             byName = new HashMap<>();
             for (int i = 0; i < VALUES.length; i += 2) byName.put(VALUES[i], VALUES[i + 1]);
+            if (kitchenDatabase() == 2) {
+                for (int i = 0; i < VALUES_18_5.length; i += 2) byName.put(VALUES_18_5[i], VALUES_18_5[i + 1]);
+            }
         }
         return byName;
     }

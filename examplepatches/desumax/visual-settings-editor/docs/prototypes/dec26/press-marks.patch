@@ -1,0 +1,15 @@
+--- web/js/press.js
++++ web/js/press.js
+@@ -83,10 +83,11 @@
+ // keeps them off until it lifts (pointercancel comes without a pointerup, so touchend ends it).
+ // (On <html> the class made the browser style every button and card of the page anew as the finger came down and again
+ // as it lifted, inside the tap: 134 to 181 parts, Dec 23.)
++const PRESS_LOOKS = ".iconbtn, .secpill, input, .opt, .tab7, .seg3 button, .seg button, .kidbtn, .ordreset, .offnew, .goto, .dbtn, .pick, .lt7, .row, .actpill, .capsw, .captile, .band"; // (what has a rule :active:not(.touchwait))
+ let pressWaits = [];
+ function pressWait(el) {
+   pressWaits.forEach(e => { e.classList.remove("touchwait"); if (!e.classList.length) e.removeAttribute("class"); }); pressWaits = [];
+-  for (; el && !el.matches("#list, #picker, #dlg, #app"); el = el.parentElement) { el.classList.add("touchwait"); pressWaits.push(el); }
++  for (; el && !el.matches("#list, #picker, #dlg, #app"); el = el.parentElement) { if (!el.matches(PRESS_LOOKS)) continue; el.classList.add("touchwait"); pressWaits.push(el); }
+ }
+ (() => {
+   let t = 0, x0 = 0, y0 = 0;

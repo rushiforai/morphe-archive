@@ -1,0 +1,18 @@
+[
+  [
+    4204,
+    4205,
+    [
+      "    invoke-static {p0, p1}, Le/e/a/ListSignal264;->changed(Landroid/widget/TextView;Ljava/lang/CharSequence;)V\n"
+    ]
+  ],
+  [
+    4389,
+    4390,
+    [
+      "    iget-object v3, p1, Le/e/a/FollowFeed$State;->refresh:Le/e/a/FeedRefresh209;\n",
+      "    invoke-static {v0, v3, v1}, Le/e/a/RefreshMotion264;->statusVisibility(Landroid/view/View;Le/e/a/FeedRefresh209;I)V\n",
+      "    const/4 v3, 0x0\n"
+    ]
+  ]
+]

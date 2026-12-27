@@ -1,1 +1,1 @@
-// Root build configuration for the Names Morphe Patches source.
+// Shared build configuration is in settings.gradle.kts and patches/build.gradle.kts.

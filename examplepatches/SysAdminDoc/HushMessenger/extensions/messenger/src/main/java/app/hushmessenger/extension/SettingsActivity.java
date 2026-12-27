@@ -102,6 +102,7 @@ public final class SettingsActivity extends Activity {
     private final CallCaptionsRow callCaptions = new CallCaptionsRow(this);
     private final RefreshRateRow refreshRates = new RefreshRateRow(this);
     private final SettingsLanguageRow settingsLanguage = new SettingsLanguageRow(this);
+    final NewRowMarkRow newRowMark = new NewRowMarkRow(this);
     private final SeeThroughTabBarRow seeThroughLevels = new SeeThroughTabBarRow(this);
     private final StoryRowSizeRow storyRowSizes = new StoryRowSizeRow(this);
     private final ThinStoryRingsRow thinRingWidths = new ThinStoryRingsRow(this);
@@ -1424,6 +1425,7 @@ public final class SettingsActivity extends Activity {
                     || RefreshRate.KEY.equals(spec[0]) || ChatJump.KEY.equals(spec[0]) || SeeThroughTabBar.KEY.equals(spec[0])
                     || StoryRowSize.KEY.equals(spec[0]) || TabSwipe.KEY.equals(spec[0]) || "use_system_emoji".equals(spec[0])
                     || Settings.THIN_STORY_RINGS.equals(spec[0]) || ScheduledMessages.KEY.equals(spec[0]) || ChatFolders.KEY.equals(spec[0]) || LocalPins.KEY.equals(spec[0]) || BubbleCorners.SQUARE.equals(spec[0])
+                    || ExactTime.KEY.equals(spec[0])
                     || ("allow_screenshot".equals(spec[0]) && Build.VERSION.SDK_INT >= 29)) {
                 // Below the row, where TalkBack reaches them: the row's label column hides its descendants.
                 LinearLayout wrapper = ui.column();
@@ -1454,6 +1456,8 @@ public final class SettingsActivity extends Activity {
                     text.format(ChatJump.PAGES), text.format("chat_page_buttons_help"), false), 8);
                 else if (LocalPins.KEY.equals(spec[0])) ui.add(wrapper, controlRow(LocalPins.SORT,
                     text.format(LocalPins.SORT), text.format("pinned_chats_by_activity_help"), false), 8);
+                else if (ExactTime.KEY.equals(spec[0])) ui.add(wrapper, controlRow(ExactTime.FULL,
+                    text.format(ExactTime.FULL), text.format("exact_time_full_help"), false), 8);
                 else if (Settings.TAB_BADGES.equals(spec[0])) {
                     for (String keep : Settings.KEEP_BADGES.values()) ui.add(wrapper, controlRow(keep, text.format(keep), "", false), 8);
                 }
@@ -2290,6 +2294,9 @@ public final class SettingsActivity extends Activity {
         descriptionsToggle = CategoryRows.row(ui, "descriptions_toggle", SettingsIcons.ABOUT, CategoryTiles.color("view_list"),
             text.get("show_descriptions"), false, this::flipDescriptions);
         viewCard.addView(descriptionsToggle, new LinearLayout.LayoutParams(-1, -2));
+        // #373: how long the dot after a new switch stays. A card of its own, since a search hides the view switches.
+        homeCard(rightToLeft, 22).addView(findable(newRowMark.row(), NewRowMarkRow.ROW, "dot dots badge new update updates"),
+            new LinearLayout.LayoutParams(-1, -2));
         // Copy and Paste, the same as Your choices' buttons.
         LinearLayout backupCard = homeCard(rightToLeft, 22);
         backupCard.addView(findable(CategoryRows.row(ui, "home_export", SettingsIcons.EXPORT, CategoryTiles.color("backup_export"), text.get("export"),
@@ -2872,7 +2879,8 @@ public final class SettingsActivity extends Activity {
         return false;
     }
 
-    @Override @SuppressWarnings("deprecation") public void onBackPressed() {
+    // Below Android 13 only: syncBackCallback's OnBackInvokedCallback takes Back from 13 on.
+    @Override @SuppressWarnings("deprecation") @android.annotation.SuppressLint("GestureBackNavigation") public void onBackPressed() {
         if (!backInside()) super.onBackPressed();
     }
 
@@ -2962,6 +2970,7 @@ public final class SettingsActivity extends Activity {
                 + " " + text.get("hide_read_receipts_scope_help");
             if (ChatJump.KEY.equals(spec[0])) inside = text.get(ChatJump.PAGES) + " " + text.get("chat_page_buttons_help");
             if (LocalPins.KEY.equals(spec[0])) inside = text.get(LocalPins.SORT) + " " + text.get("pinned_chats_by_activity_help");
+            if (ExactTime.KEY.equals(spec[0])) inside = text.get(ExactTime.FULL) + " " + text.get("exact_time_full_help");
             if (InvisibleButtons.KEY.equals(spec[0])) inside = text.get(InvisibleButtonsPick.KEY) + " " + text.get("invisible_buttons_pick_help");
             if (TabSwipe.KEY.equals(spec[0])) inside = text.get(TabFollow.KEY) + " " + text.get("tab_swipe_follow_help") + " "
                 + text.get(TabSlide.KEY) + " " + text.get("tab_bar_slide_help");

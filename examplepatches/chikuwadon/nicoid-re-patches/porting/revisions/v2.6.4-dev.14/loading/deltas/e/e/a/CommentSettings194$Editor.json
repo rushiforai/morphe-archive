@@ -1,0 +1,19 @@
+[
+  [
+    1090,
+    1090,
+    [
+      "    iget-boolean v3,p0,Le/e/a/CommentSettings194$Editor;->loading:Z\n",
+      "    invoke-static {v0,v3}, Le/e/a/LoadingMotion314;->labelWhen(Landroid/widget/TextView;Z)V\n"
+    ]
+  ],
+  [
+    1854,
+    1854,
+    [
+      "\n",
+      "    invoke-static/range {v0 .. v0}, Le/e/a/LoadingMotion314;->label(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ]
+]

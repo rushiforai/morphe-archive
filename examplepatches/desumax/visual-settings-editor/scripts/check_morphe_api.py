@@ -27,8 +27,10 @@ OBJECT = {("getClass", "()Ljava/lang/Class;"), ("hashCode", "()I"), ("toString",
           ("equals", "(Ljava/lang/Object;)Z")}
 # Members the editor reaches by name, with a fallback: a missing one costs a feature, not the editor.
 # LiveSettings.blockedBy reads a locked setting's rule to name the settings that hold it locked.
+# SettingsBridge.saveAll sets many values without a write of the settings file for each.
 BY_NAME = {("app/morphe/extension/shared/settings/Setting", "availability",
-            "Lapp/morphe/extension/shared/settings/Setting$Availability;")}
+            "Lapp/morphe/extension/shared/settings/Setting$Availability;"),
+           ("app/morphe/extension/shared/settings/Setting", "setValueFromString", "(Ljava/lang/String;)V")}
 
 
 def fetch(url):

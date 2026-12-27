@@ -34,7 +34,7 @@ body:
     attributes:
       label: Google Maps (Android Automotive) version
       description: Shown under the report screen's title too.
-      placeholder: 26.10.120003.E
+      placeholder: 26.11.300005.E
     validations:
       required: true
   - type: textarea

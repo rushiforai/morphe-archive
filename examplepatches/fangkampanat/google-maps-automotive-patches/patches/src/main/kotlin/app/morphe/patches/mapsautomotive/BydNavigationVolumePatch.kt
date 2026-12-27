@@ -15,7 +15,7 @@ import java.util.logging.Logger
 // directions and alert sounds through its MediaAlert player, which asks for the music stream, so on
 // DiLink the voice followed the media volume. The player's two setAudioStreamType calls (file and
 // resource sounds) and its one setAudioAttributes call go to BydNavigationAudioPatch, which uses BYD's
-// navigation stream 14 when it has a volume range and Maps' own call otherwise. In 120003.E these
+// navigation stream 14 when it has a volume range and Maps' own call otherwise. In 26.11.300005.E these
 // are the only callers of both methods. A separate patch on top of the core one.
 // Required: a missing anchor, an ambiguity or a second call in a hooked method fails the patch.
 
@@ -73,7 +73,7 @@ private fun BytecodePatchContext.routeMediaAlertAudio() {
         Triple("resource MediaAlert audio stream", mediaAlertResourceFingerprint, SET_AUDIO_STREAM_TYPE),
         Triple("MediaAlert AudioAttributes", mediaAlertAudioAttributesFingerprint, SET_AUDIO_ATTRIBUTES),
     ).forEach { (label, fingerprint, call) ->
-        val method = uniqueMapsHook(fingerprint, "$label hook")!!
+        val method = uniqueMapsHook(fingerprint, "$label hook")
         val matches = method.implementation!!.instructions.withIndex().filter { memberKey(it.value) == call }
         val (index, instruction) = matches.singleOrNull()
             ?: throw PatchException("Expected exactly one $call in the $label hook, found ${matches.size}")

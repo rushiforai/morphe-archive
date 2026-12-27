@@ -1,3 +1,5 @@
+> **Outdated design note.** The released patch bundles AndroidX Media3 ExoPlayer for playback; the player and size described below do not match it.
+
 # Lightweight Host-Reuse Architecture (~36 KB delta)
 
 To keep the patched YouTube APK lightweight, TubeStream reuses existing YouTube and Android components instead of bundling duplicate libraries:

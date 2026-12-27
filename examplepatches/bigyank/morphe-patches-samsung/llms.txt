@@ -18,4 +18,4 @@
 
 - Latest release: https://github.com/bigyank/morphe-patches-samsung/releases/latest
 - Target app: `com.sec.android.app.shealth` (Samsung Health 7.1.4.003, 7.00.6.011, 7.00.0.107, 6.32.0.001, 6.31.3.013), plus an experimental target for any other build (unverified)
-- Five default-on, dex-only patches: Knox integrity bypass, Samsung Account provider bypass, home promotion panel, Samsung diagnostics (analytics/DiagMon telemetry), Health data sharing on non-Samsung phones
+- Six default-on, dex-only patches: Knox integrity bypass, Samsung Account provider bypass, home promotion panel, Samsung diagnostics (analytics/DiagMon telemetry), Health data sharing on non-Samsung phones, return to Health after browser sign-in (the browser tab closes itself once sign-in completes; Health 7.1.4.003 only)

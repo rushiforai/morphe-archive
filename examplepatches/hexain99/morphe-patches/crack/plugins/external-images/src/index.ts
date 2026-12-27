@@ -32,12 +32,7 @@ palace.plugin({
     const store = createStore(pluginDocuments(db, migrations), (message) => logger.warn(message));
     const request = nativeCrackRequest();
     const seen = createSeen(request);
-    onCleanup(
-      watchChanges(
-        (chatId, messageId) => seen.changed(chatId, messageId),
-        (message) => logger.warn(message),
-      ),
-    );
+    onCleanup(watchChanges((chatId, messageId) => seen.changed(chatId, messageId)));
     onCleanup(installUi(ai, (path, params) => request('Crack', 'get', path, params), store, seen));
     onCleanup(
       ai.registerFeatures(PLUGIN, () => [

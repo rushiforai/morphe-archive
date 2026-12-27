@@ -8,7 +8,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 /**
- * The "MicroG-RE needs a setting" reminder when Maps starts (MicroG-RE not on the battery whitelist), on by
+ * The "Morphe MicroG needs a setting" reminder when Maps starts (MicroG not on the battery whitelist), on by
  * default. Where Maps cannot run the whitelist command (a BYD whose ADB cannot be reached, other cars) the
  * reminder has "Don't show again"; this Settings row turns it on or off. The "not running in the background"
  * reminder is not affected: without MicroG-RE running, Maps has no account or location.
@@ -40,7 +40,13 @@ public final class MicroGReminders {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** Another MicroG was installed (MicroG.dropOldState): "Don't show again" was about the one before. */
+    static void reset(Context base) {
+        SharedPreferences prefs = prefs(base);
+        if (prefs.contains(WHITELIST)) prefs.edit().remove(WHITELIST).apply();
     }
 
     /** For the problem report: whether the battery whitelist reminder is on. */
@@ -50,7 +56,7 @@ public final class MicroGReminders {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "เตือนตั้งค่า MicroG-RE" : "MicroG-RE reminder";
+        return UiDensityPatch.isThai(context) ? "เตือนตั้งค่า Morphe MicroG" : "Morphe MicroG reminder";
     }
 
     /** Injection point: the row subtitle, the state. */
@@ -80,8 +86,8 @@ public final class MicroGReminders {
         boolean thai = UiDensityPatch.isThai(host);
         boolean before = whitelistReminder(host);
         String[] labels = {
-                thai ? "เตือน (ค่าเริ่มต้น) · เมื่อ MicroG-RE ไม่อยู่ใน whitelist แบต"
-                        : "Show (default) · when MicroG-RE is not on the battery whitelist",
+                thai ? "เตือน (ค่าเริ่มต้น) · เมื่อ Morphe MicroG ไม่อยู่ใน whitelist แบต"
+                        : "Show (default) · when Morphe MicroG is not on the battery whitelist",
                 thai ? "ไม่เตือน" : "Don't show",
         };
         new M3.Builder(host)

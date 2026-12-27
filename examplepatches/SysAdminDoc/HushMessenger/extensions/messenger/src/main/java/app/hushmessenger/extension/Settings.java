@@ -598,6 +598,7 @@ public final class Settings {
         owners.put(TabSlide.KEY, TabSwipe.KEY);
         owners.put(TabFollow.KEY, TabSwipe.KEY);
         owners.put(LocalPins.SORT, LocalPins.KEY);
+        owners.put(ExactTime.FULL, ExactTime.KEY);
         SUB_SWITCHES = Collections.unmodifiableMap(owners);
     }
 

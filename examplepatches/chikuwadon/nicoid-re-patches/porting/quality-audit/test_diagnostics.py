@@ -120,5 +120,94 @@ class DiagnosticsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ci_summary([run], "b" * 40)
 
+
+class BoundedDiagnosticsTests(unittest.TestCase):
+    def test_sources_examples_and_levels(self):
+        import io
+        from compact_log import summarize_stream
+        raw=(b'1 2 I Tag: a w b\r\n1 2 w Tag: first\r\n2 2 E Tag: second\n'
+             b'1 2 E Tag: at first.trace\n2 2 E Tag: caused by: second.trace\n'
+             b'2 2 I Tag: reset\n2 2 E Tag: suppressed: orphan\n'
+             b'at unmatched\n1 3 E Tag: at differentTid\n1 2 E Other: at differentTag\n'
+             b'1 2 f Tag: last\nplain W marker\ninfo: actual ERROR\n')
+        variants=[summarize_stream(io.BytesIO(raw),n) for n in (0,1,20)]
+        for row in variants:
+            self.assertEqual((row['matched_lines'],row['distinct_matches'],row['trace_lines'],row['orphan_trace_lines']),(4,4,6,4))
+            self.assertEqual(row['sha256'],hashlib.sha256(raw).hexdigest())
+        self.assertEqual([e['trace'][0]['line'] for e in variants[-1]['examples'][:2]],[4,5])
+        raw=b'plain error\n1 2 E Tag: header\nat no source\n'
+        self.assertEqual(summarize_stream(io.BytesIO(raw))['orphan_trace_lines'],1)
+
+    def test_native_bounds_and_partial_results(self):
+        import io
+        from compact_log import summarize_stream, MAX_LINE, MAX_SOURCES
+        def report(raw): return summarize_stream(io.BytesIO(raw))
+        self.assertEqual(report(b'')['lines'],0)
+        self.assertEqual(report(b'wArNiNg\xff')['invalid_utf8_lines'],1)
+        raw=b'wArNiNg '+b'a'*(MAX_LINE-8)
+        self.assertEqual(report(raw+b'\n')['unclassified_oversize_lines'],0)
+        huge=raw+b'a'*9000000+b'\r\n'
+        row=report(huge+b'warning end')
+        self.assertEqual((row['bytes'],row['lines'],row['unclassified_oversize_lines'],row['matched_lines']),
+                         (len(huge)+11,2,1,1))
+        self.assertIsNone(row['distinct_matches'])
+        self.assertEqual(row['sha256'],hashlib.sha256(huge+b'warning end').hexdigest())
+        self.assertFalse(row['classification_complete'])
+        long=b'warning '+b'a'*1600
+        row=report(long+b'A\n'+long+b'B\n'+long+b'A')
+        self.assertEqual((row['hashed_key_lines'],row['distinct_matches'],[e['count'] for e in row['examples']]),(3,2,[2,1]))
+        row=report(b''.join(f'{n} 1 W T: hello\n'.encode() for n in range(MAX_SOURCES+1))+b'0 1 E T: at orphan')
+        self.assertEqual((row['evicted_source_contexts'],row['orphan_trace_lines']),(1,1))
+        with self.assertRaises(ValueError):
+            summarize_stream(io.BytesIO(),0,10**9)
+
+    def test_cache_limits_identity_and_races(self):
+        import os
+        from unittest import mock
+        import compact_log
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'log'
+            p.write_bytes(b'warning A\n')
+            cache=DiagnosticCache()
+            sha='a'*40
+            report,hit=cache.report(p,sha)
+            report['examples'].clear()
+            self.assertFalse(hit)
+            self.assertEqual(len(cache.report(p,sha)[0]['examples']),1)
+            self.assertFalse(cache.report(p,sha,max_distinct=21)[1])
+            with mock.patch('sys.version','different-python'):
+                self.assertFalse(cache.report(p,sha)[1])
+            cache.tool_identity=('changed tool',)
+            self.assertFalse(cache.report(p,sha)[1])
+            st=p.stat()
+            p.write_bytes(b'warning B\n')
+            os.utime(p,ns=(st.st_atime_ns,st.st_mtime_ns))
+            self.assertFalse(cache.report(p,sha)[1])
+            small=DiagnosticCache(max_bytes=1)
+            self.assertFalse(small.report(p,sha)[1])
+            self.assertFalse(small.report(p,sha)[1])
+            self.assertEqual((len(small.entries),small.retained_bytes),(0,0))
+            budget=len(next(iter(cache.entries.values())))+30
+            small=DiagnosticCache(max_bytes=budget)
+            small.report(p,sha);small.report(p,'b'*40)
+            self.assertLessEqual(small.retained_bytes,budget)
+            self.assertLessEqual(len(small.entries),1)
+            original=compact_log.summarize_stream
+            for replace in (True,False):
+                def mutate(stream,*a):
+                    value=original(stream,*a)
+                    if replace:
+                        alt=p.with_name('other');alt.write_bytes(b'warning C\n');alt.replace(p)
+                    else:
+                        p.write_bytes(b'warning F\n')
+                    return value
+                with mock.patch('compact_log.summarize_stream',mutate):
+                    with self.assertRaisesRegex(ValueError,'input changed'):
+                        cache.report(p,'c'*40)
+            with self.assertRaises(FileNotFoundError):
+                cache.report(p.with_name('missing'),sha)
+
+
+
 if __name__ == "__main__":
     unittest.main()

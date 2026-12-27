@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.font
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -49,9 +49,9 @@ class TextScaleHookTest {
     fun everyConfigurationInstagramsResourcesTakeIsSizedFirst() {
         val stock = overriding()
         val context = PatchContexts.of(listOf(activity(), screenResources(), stock, extension()))
-        val update = context.findTextScaleSite()
+        val update = findTextScaleSite()
         assertEquals(OVERRIDING, update.definingClass)
-        context.keepTextScale(update)
+        keepTextScale(update)
         assertSizedFirst("stand-in", context.mutableClassDefBy(OVERRIDING), stock)
     }
 
@@ -60,7 +60,7 @@ class TextScaleHookTest {
     fun theClassItselfOrTwoFieldsOfOneKindAreFoundToo() {
         for (fields in listOf(listOf(OVERRIDING), listOf(SCREEN, SCREEN), listOf(SCREEN, OVERRIDING))) {
             val context = PatchContexts.of(listOf(activity(fields), screenResources(), overriding(), extension()))
-            assertEquals("$fields", OVERRIDING, context.findTextScaleSite().definingClass)
+            assertEquals("$fields", OVERRIDING, findTextScaleSite().definingClass)
         }
     }
 
@@ -81,7 +81,7 @@ class TextScaleHookTest {
             "a jump to the first instruction" to listOf(activity(), screenResources(), overriding(jumpToStart = true), extension()),
             "no hook in the extension" to listOf(activity(), screenResources(), overriding()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findTextScaleSite() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findTextScaleSite() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
         }
     }
@@ -141,9 +141,9 @@ class TextScaleHookTest {
         val top = tops.single()
         val slice = FixtureDex.classes(bundle, chains.flatten().toSet())
         val context = PatchContexts.of(slice.values + screen + extension())
-        val update = context.findTextScaleSite()
+        val update = findTextScaleSite()
         assertEquals("$label: the hook's class", top, update.definingClass)
-        context.keepTextScale(update)
+        keepTextScale(update)
         assertSizedFirst(label, context.mutableClassDefBy(top), slice.getValue(top))
     }
 
@@ -256,7 +256,7 @@ class TextScaleHookTest {
                         type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n")) },
+                ).apply { addInstructions(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n")) },
             )
     }
 }

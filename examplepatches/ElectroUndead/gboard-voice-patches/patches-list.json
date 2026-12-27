@@ -1,0 +1,33 @@
+{
+  "version": "1.4.2",
+  "patches": [
+    {
+      "name": "GigaAM-Dev & Cloud Voice",
+      "description": "Lightweight offline GigaAM-Dev (transcribe.cpp), cloud ASR (ElevenLabs, Deepgram, Groq), dynamic dictation modal with pause/resume, experimental live streaming dictation, and external offline YDIC dictionary for Gboard over GboardSamsung v4.26.0+",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null,
+        "gboardsamsung.com.google.android.inputmethod.latin": null
+      },
+      "options": [
+        {
+          "key": "package_name",
+          "title": "Package name override (optional)",
+          "description": "Rename the patched APK package, permissions, and provider authorities.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null
+        },
+        {
+          "key": "app_display_name",
+          "title": "App display name override (optional)",
+          "description": "Override android:label on the patched application element.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null
+        }
+      ]
+    }
+  ]
+}

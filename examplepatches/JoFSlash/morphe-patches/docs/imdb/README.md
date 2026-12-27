@@ -8,7 +8,7 @@ Patches for the [IMDb](https://play.google.com/store/apps/details?id=com.imdb.mo
 TV database, applied with [Morphe](https://morphe.software). The patches take out the ads and stop the
 third-party trackers, so browsing and search run on their own with nothing watching.
 
-Works with IMDb <!-- VERSIONS_START -->9.3.7.109370600<!-- VERSIONS_END --> on Android 11 or newer. Browsing and
+Works with IMDb <!-- VERSIONS_START -->9.3.8.109380300 and 9.3.7.109370600<!-- VERSIONS_END --> on Android 11 or newer. Browsing and
 search need no account and no root. Signing in with Google needs MicroG-RE (see below).
 
 - **No ads:** IMDb's own "Sponsored" banners (home screen, title pages, search, video feed), the video ads
@@ -30,7 +30,7 @@ nothing you would otherwise pay for. These patches don't touch any account or pa
   Store version first. Browsing and search need no account, so there's nothing to sign back in to.
 - **MicroG-RE is required for Google sign-in and push notifications.** Like the Kalorické Tabulky and Google Health patches, the patched
   app no longer uses real Google Play services; Google sign-in and push go through
-  [MicroG-RE](https://github.com/WSTxda/MicroG-RE) (`app.revanced.android.gms`). Install MicroG-RE and add your
+  [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) 8.0 or newer (`app.morphe.android.gms`). Install MicroG-RE and add your
   Google account to it. Without it, the app says once that MicroG-RE is missing. Signing in with IMDb or Amazon
   may refuse a re-signed app; that's a login failure, not an account ban. Browse, search and title pages all work
   logged out.
@@ -61,7 +61,7 @@ nothing you would otherwise pay for. These patches don't touch any account or pa
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 6 patches. Supported IMDb versions: 9.3.7.109370600.
+Version 1.18.0, 6 patches. Supported IMDb versions: 9.3.8.109380300, 9.3.7.109370600.
 
 <details>
 <summary><b>Ads</b> (1)</summary>
@@ -94,7 +94,7 @@ Prompts the app shows by itself, and signing in with Google without Google Play 
 
 | Patch | Default | What it does |
 | --- | --- | --- |
-| GmsCore support | on | Makes signing in with Google (and push notifications) work through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by IMDb. Needs MicroG-RE (app.revanced.android.gms) installed, with your Google account added to it; without it the app says once that MicroG-RE is missing. |
+| GmsCore support | on | Makes signing in with Google (and push notifications) work through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by IMDb. Needs MicroG-RE 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it; without it the app says once that MicroG-RE is missing. |
 | Hide rating prompt | on | Hides the "Like the IMDb app?" dialog that asks you to rate the app on Google Play. |
 
 </details>

@@ -88,7 +88,12 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
 
         try {
             View view = keyViewRef.get();
-            float density = view != null ? view.getResources().getDisplayMetrics().density : 3f;
+            if (view == null || !view.isAttachedToWindow() || !view.isShown()
+                    || view.getWindowVisibility() != View.VISIBLE) {
+                active = false;
+                return;
+            }
+            float density = view.getResources().getDisplayMetrics().density;
             float radius = resolveKeycapGeometry(getDrawable(), b, view, density,
                     hasInnerBackground, tempOutline, tempOutlineRect, keyRect);
 
@@ -453,10 +458,11 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
 
     private void requestNextFrame() {
         View view = keyViewRef.get();
-        if (view != null && view.isAttachedToWindow()) {
+        if (view != null && view.isAttachedToWindow() && view.isShown()
+                && view.getWindowVisibility() == View.VISIBLE) {
             view.postInvalidateOnAnimation();
         } else {
-            invalidateSelf();
+            active = false;
         }
     }
 

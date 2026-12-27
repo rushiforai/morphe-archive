@@ -1,5 +1,5 @@
 /*
- * Original work for this bundle, added with the Trakt 3.28.0 port and re-resolved for 3.34.1.
+ * Original work for this bundle, added with the Trakt 3.28.0 port and re-resolved for 3.34.2.
  */
 
 package dev.hyzor.patches.trakt.auth
@@ -9,8 +9,8 @@ import dev.hyzor.patches.trakt.shared.Constants.AUTH_TAB_CATEGORY
 import dev.hyzor.patches.trakt.shared.Constants.AUTH_REDIRECT_FLAG
 
 /**
- * `rt3.u(Object)` — the coroutine that builds the Trakt OAuth URL and launches the browser
- * (`hg9.u(Object)` in 3.32.0, `pa9.v(Object)` in 3.31.0, `jr8.v(Object)` in 3.28.0; the state
+ * `yu3.u(Object)` — the coroutine that builds the Trakt OAuth URL and launches the browser
+ * (`rt3.u(Object)` in 3.34.1, `hg9.u(Object)` in 3.32.0, `jr8.v(Object)` in 3.28.0; the state
  * machine is only found by its string anchor).
  *
  * The method is an R8-obfuscated state machine, so it is matched by the unique

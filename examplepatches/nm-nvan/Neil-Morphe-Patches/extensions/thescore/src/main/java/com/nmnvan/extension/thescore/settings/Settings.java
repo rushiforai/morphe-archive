@@ -1,7 +1,6 @@
 package com.nmnvan.extension.thescore.settings;
 
 import com.nmnvan.extension.thescore.patches.BottomNavPatch;
-import com.nmnvan.extension.thescore.patches.GameScreenPatch;
 import com.nmnvan.extension.thescore.patches.HeaderTabsPatch;
 import com.nmnvan.extension.thescore.patches.LeaguesScreenPatch;
 import com.nmnvan.extension.thescore.patches.ScorecastPatch;
@@ -80,17 +79,6 @@ public final class Settings {
 
     // endregion
 
-    // region Game screen.
-
-    public static final BooleanSetting KEEP_CLASSIC_GAME_SCREEN = new BooleanSetting(
-            "keep_classic_game_screen", true,
-            "Keep classic game screen",
-            "theScore can switch game screens to a redesigned layout remotely. Keeping the classic layout "
-                    + "makes sure the game tab and Scorecast settings below keep working.",
-            GameScreenPatch::isPatchIncluded);
-
-    // endregion
-
     // region Game screen tabs.
 
     public static final BooleanSetting HIDE_GAME_TAB_FEED = new BooleanSetting("hide_game_tab_feed", false,
@@ -98,13 +86,13 @@ public final class Settings {
     public static final BooleanSetting HIDE_GAME_TAB_CHAT = new BooleanSetting("hide_game_tab_chat", false,
             "Hide Chat", null, headerTabs());
     public static final BooleanSetting HIDE_GAME_TAB_SCORECAST = new BooleanSetting("hide_game_tab_scorecast", false,
-            "Hide Scorecast", "Also the Matchup tab before and after games. The next tab opens instead.", headerTabs());
+            "Hide Scorecast", "Also Matchup, which some games show instead. The first tab opens instead.", headerTabs());
     public static final BooleanSetting HIDE_GAME_TAB_STATS = new BooleanSetting("hide_game_tab_stats", false,
             "Hide Stats", null, headerTabs());
     public static final BooleanSetting HIDE_GAME_TAB_BETTING = new BooleanSetting("hide_game_tab_betting", false,
             "Hide Betting", "Also Betting Info.", headerTabs());
     public static final BooleanSetting HIDE_GAME_TAB_PLAYS = new BooleanSetting("hide_game_tab_plays", false,
-            "Hide Plays", null, headerTabs());
+            "Hide Plays", "Also Pitch by Pitch.", headerTabs());
 
     public static final BooleanSetting HIDE_GAME_TAB_DRIVES = new BooleanSetting("hide_game_tab_drives", false,
             "Hide Drives", null, headerTabs());
@@ -149,12 +137,11 @@ public final class Settings {
 
     // region Leagues tab.
 
-    public static final BooleanSetting HIDE_LEAGUE_CHIPS = new BooleanSetting("hide_league_chips", false,
-            "Hide league chips",
-            "Hides the row of recently viewed leagues (NCAA Football, MLB, NFL…) at the top of the Leagues tab.",
-            LeaguesScreenPatch::isPatchIncluded);
     public static final BooleanSetting HIDE_SPOTLIGHT = new BooleanSetting("hide_spotlight", false,
-            "Hide Spotlight", "Hides the Spotlight section on the Leagues tab.",
+            "Hide Spotlight", null,
+            LeaguesScreenPatch::isPatchIncluded);
+    public static final BooleanSetting HIDE_TOP_LEAGUES = new BooleanSetting("hide_top_leagues", false,
+            "Hide Top Leagues", "Suggested leagues you don't follow.",
             LeaguesScreenPatch::isPatchIncluded);
 
     // endregion
@@ -170,7 +157,6 @@ public final class Settings {
     public static final BooleanSetting HIDE_SCORECAST_BETTING_POLL = block("betting_poll", "Hide betting poll", null);
     public static final BooleanSetting HIDE_SCORECAST_BET_HISTORY = block("bet_history", "Hide your bets", "Bets you placed on this game.");
     public static final BooleanSetting HIDE_SCORECAST_PROP_ANALYSIS = block("prop_analysis", "Hide prop analysis", null);
-    public static final BooleanSetting HIDE_SCORECAST_LIVE_STREAM_CTA = block("live_stream_cta", "Hide watch live prompt", null);
     public static final BooleanSetting HIDE_SCORECAST_CLIPS = block("clips", "Hide clips", null);
     public static final BooleanSetting HIDE_SCORECAST_PREVIEW_RECAP = block("matchup_preview_recap", "Hide preview / recap", null);
     public static final BooleanSetting HIDE_SCORECAST_LAST_PLAY = block("last_play", "Hide last play", null);
@@ -211,8 +197,12 @@ public final class Settings {
             new Section("Bottom navigation",
                     "Leagues is always shown. If the tab the app would open on is hidden, it opens on Leagues.",
                     HIDE_NAV_NEWS, HIDE_NAV_SCORES, HIDE_NAV_FAVORITES, HIDE_NAV_BET),
-            new Section("Game screen", null,
-                    KEEP_CLASSIC_GAME_SCREEN),
+            new Section("Leagues tab", "Sections of the league list.",
+                    HIDE_SPOTLIGHT, HIDE_TOP_LEAGUES),
+            new Section("League screen tabs",
+                    "If every tab of a league would be hidden, all tabs are shown.",
+                    HIDE_LEAGUE_TAB_SCORES, HIDE_LEAGUE_TAB_NEWS, HIDE_LEAGUE_TAB_CHAT, HIDE_LEAGUE_TAB_STANDINGS,
+                    HIDE_LEAGUE_TAB_LEADERS, HIDE_LEAGUE_TAB_BRACKET, HIDE_LEAGUE_TAB_OTHER),
             new Section("Game screen tabs",
                     "If every tab of a game would be hidden, all tabs are shown.",
                     new Group(ALL_SPORTS,
@@ -227,18 +217,12 @@ public final class Settings {
                             HIDE_GAME_TAB_LINEUPS, HIDE_GAME_TAB_MBM, HIDE_GAME_TAB_FIGHTS, HIDE_GAME_TAB_RESULTS,
                             HIDE_GAME_TAB_QUALIFYING, HIDE_GAME_TAB_LEADERBOARD, HIDE_GAME_TAB_COURSE,
                             HIDE_GAME_TAB_INFO)),
-            new Section("League screen tabs",
-                    "If every tab of a league would be hidden, all tabs are shown.",
-                    HIDE_LEAGUE_TAB_SCORES, HIDE_LEAGUE_TAB_NEWS, HIDE_LEAGUE_TAB_CHAT, HIDE_LEAGUE_TAB_STANDINGS,
-                    HIDE_LEAGUE_TAB_LEADERS, HIDE_LEAGUE_TAB_BRACKET, HIDE_LEAGUE_TAB_OTHER),
-            new Section("Leagues tab", null,
-                    HIDE_LEAGUE_CHIPS, HIDE_SPOTLIGHT),
             new Section("Scorecast",
-                    "Blocks on a game's Scorecast tab. A block only appears when theScore has data for it.",
+                    "Blocks on a game's Scorecast or Matchup tab. A block only appears when theScore has data for it.",
                     new Group(ALL_SPORTS,
                             HIDE_SCORECAST_GAME_NEWS, HIDE_SCORECAST_ODDS, HIDE_SCORECAST_BETTING_POLL,
-                            HIDE_SCORECAST_BET_HISTORY, HIDE_SCORECAST_PROP_ANALYSIS, HIDE_SCORECAST_LIVE_STREAM_CTA,
-                            HIDE_SCORECAST_CLIPS, HIDE_SCORECAST_PREVIEW_RECAP, HIDE_SCORECAST_LAST_PLAY,
+                            HIDE_SCORECAST_BET_HISTORY, HIDE_SCORECAST_PROP_ANALYSIS, HIDE_SCORECAST_CLIPS,
+                            HIDE_SCORECAST_PREVIEW_RECAP, HIDE_SCORECAST_LAST_PLAY,
                             HIDE_SCORECAST_SCORING_SUMMARY, HIDE_SCORECAST_BOXSCORE, HIDE_SCORECAST_LINE_SCORE,
                             HIDE_SCORECAST_TEAM_STATS, HIDE_SCORECAST_TEAM_RECORDS, HIDE_SCORECAST_TEAM_FORM,
                             HIDE_SCORECAST_PLAYER_COMPARISON, HIDE_SCORECAST_STARTING_LINEUP,

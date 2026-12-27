@@ -21,7 +21,7 @@ import java.util.List;
  * Maps' trip card (distance, arrival time and its row of buttons) at the edge of the map while the zoom buttons are
  * hidden: they were the buttons beside it. Part of "Zoom buttons", chosen in its Settings row.
  * <p>
- * Maps (120003.E) keeps a strip free beside its cards for the button column: {@code overlay_main_view_holder}, which
+ * Maps (26.11.300005.E) keeps a strip free beside its cards for the button column: {@code overlay_main_view_holder}, which
  * holds every card, ends where the strip starts, and the column lies over the strip from top to bottom. The two are in
  * different branches of the window, under one view a few levels up ({@link #screen}). Maps' layout stays as it is. The card alone is drawn the strip's width further out, so it keeps Maps' own distance to the edge:
  * <ul>
@@ -37,7 +37,7 @@ final class TripCardEdge implements ViewTreeObserver.OnPreDrawListener, ViewTree
     private static final String MAPS_ACTIVITY = "com.google.android.maps.MapsActivity";
     /** Maps' ids: the trip card, the place of the menus its buttons open, the button column. */
     private static final String CARD = "status_card_view", MENU = "menu_frame_view", COLUMN = "map_interaction_buttons_view";
-    /** The free space above the card, and the widest strip that is the button column's (120003.E: 63 dp). */
+    /** The free space above the card, and the widest strip that is the button column's (63 dp). */
     private static final float CLEAR_DP = 8, MAX_STRIP_DP = 110;
 
     /** Why the card is where it is, for the log and the report. */
@@ -119,8 +119,8 @@ final class TripCardEdge implements ViewTreeObserver.OnPreDrawListener, ViewTree
     }
 
     /**
-     * After each layout Maps measures the card on the screen and centers the map in the room it leaves (120003.E:
-     * {@code igw.a}, a listener as this one, added later). It finds the card in Maps' place: the shift would move the
+     * After each layout Maps measures the card on the screen and centers the map in the room it leaves (26.11.300005.E:
+     * {@code hzm.a}, a listener as this one, added later). It finds the card in Maps' place: the shift would move the
      * map. {@link #onPreDraw} puts the shift back before the same frame is drawn.
      */
     @Override
@@ -217,7 +217,7 @@ final class TripCardEdge implements ViewTreeObserver.OnPreDrawListener, ViewTree
         ViewParent both = cards.getParent();
         while (both instanceof ViewGroup && !holds((ViewGroup) both, found)) both = both.getParent();
         if (!(both instanceof ViewGroup)) return false;
-        // Maps sets no touch listener on this view (120003.E).
+        // Maps sets no touch listener on this view (26.11.300005.E).
         if (found != column) found.setOnTouchListener(this);
         column = found;
         screen = (ViewGroup) both;

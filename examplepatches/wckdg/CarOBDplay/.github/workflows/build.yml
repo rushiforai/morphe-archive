@@ -1,0 +1,42 @@
+# Builds both APKs and runs the unit tests on every push. APKs are downloadable from the run's "Artifacts".
+name: Build
+
+on:
+  push:
+    paths-ignore: ["morphe/**", "patches-bundle.json", ".github/workflows/patches.yml"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests + APKs
+        run: ./gradlew --no-daemon testDebugUnitTest :app:assembleDebug :probe:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TurboReady-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            probe/build/outputs/apk/debug/probe-debug.apk
+      # On main: put the APKs into the release app-v<versionName> (download from the Releases page).
+      - name: Publish APKs to release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/TurboReady-$v.apk"
+          cp probe/build/outputs/apk/debug/probe-debug.apk out/TurboReady-Probe.apk
+          gh release view "app-v$v" >/dev/null 2>&1 || gh release create "app-v$v" --title "TurboReady $v" --notes "Phone app (TurboReady) and the Probe test app. Install TurboReady first." --target "${{ github.sha }}"
+          gh release upload "app-v$v" out/*.apk --clobber

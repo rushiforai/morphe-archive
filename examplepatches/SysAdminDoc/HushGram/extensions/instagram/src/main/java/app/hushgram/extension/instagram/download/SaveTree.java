@@ -11,21 +11,26 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.settings.StringSetting;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
 
 /**
  * A folder picked with Android's folder picker, which every save goes to in place of Movies and
- * Pictures (#333).
+ * Pictures (#333), or only what's saved from a comment ({@link Settings#COMMENT_SAVE_TREE}, #959),
+ * or only the photos, videos or voice messages saved from a chat ({@link #chatPlace}, #1264).
  *
  * <p>The picker hands back a document tree, and the grant to write in it is kept across restarts
  * with {@code takePersistableUriPermission}. Any folder the picker shows can be the one, a hidden
@@ -50,19 +55,30 @@ public final class SaveTree {
     /** Where the phone's own storage keeps its trees. Its document ids are the folder's path. */
     private static final String EXTERNAL_STORAGE = "com.android.externalstorage.documents";
 
+    /** What the ids of folders on the phone's own storage start with, before their path. */
+    private static final String PRIMARY = "primary:";
+
     /** One account folder per name, however many saves of that account start together. */
     private static final Object FOLDERS = new Object();
 
-    /** The lost folder's toast is once per process. */
-    private static volatile boolean toldLost;
+    /** The settings whose lost folder was told about: its toast is once per process. */
+    private static final Set<String> TOLD_LOST = ConcurrentHashMap.newKeySet();
 
     /** So is the toast for a folder that wouldn't take a save. */
-    private static volatile boolean toldRefused;
+    private static final Set<String> TOLD_REFUSED = ConcurrentHashMap.newKeySet();
 
     /** Whether a folder was picked, reachable or not. Never throws. */
     public static boolean picked() {
+        return picked(Settings.SAVE_TREE);
+    }
+
+    /**
+     * As above, for the folder [place] holds: {@link Settings#SAVE_TREE}, which every save goes to, or
+     * {@link Settings#COMMENT_SAVE_TREE}, for media saved from a comment alone (#959). So for the rest.
+     */
+    public static boolean picked(StringSetting place) {
         try {
-            return Utils.settingsReady() && !Settings.SAVE_TREE.get().isEmpty();
+            return Utils.settingsReady() && !place.get().isEmpty();
         } catch (Throwable t) {
             return false;
         }
@@ -70,9 +86,13 @@ public final class SaveTree {
 
     /** The picked tree as the setting holds it, or null for none or a value that isn't a tree. */
     public static Uri saved() {
+        return saved(Settings.SAVE_TREE);
+    }
+
+    public static Uri saved(StringSetting place) {
         try {
             if (!Utils.settingsReady()) return null;
-            String text = Settings.SAVE_TREE.get();
+            String text = place.get();
             if (text.isEmpty()) return null;
             Uri tree = Uri.parse(text);
             return "content".equals(tree.getScheme()) && DocumentsContract.isTreeUri(tree) ? tree : null;
@@ -82,8 +102,8 @@ public final class SaveTree {
     }
 
     /** The picked tree when Instagram still holds the grant to write in it, or null. Never throws. */
-    static Uri usable(Context context) {
-        Uri tree = saved();
+    static Uri usable(Context context, StringSetting place) {
+        Uri tree = saved(place);
         return tree != null && granted(context, tree) ? tree : null;
     }
 
@@ -92,8 +112,41 @@ public final class SaveTree {
      * files: one deleted in Files keeps its grant, but saves go to Movies and Pictures. Never throws.
      */
     public static boolean reachable(Context context) {
-        Uri tree = usable(context);
+        return reachable(context, Settings.SAVE_TREE);
+    }
+
+    public static boolean reachable(Context context, StringSetting place) {
+        Uri tree = usable(context, place);
         return tree != null && takesFiles(context, tree, false);
+    }
+
+    /** Whether the folder [tree] names was deleted or moved. Its grant outlives it. */
+    static boolean gone(Context context, Uri tree) {
+        return !exists(context, root(tree));
+    }
+
+    /**
+     * Makes the picked folder again when it's {@link #gone} (#1093), and answers whether it takes
+     * files now. The grant names the folder by its path, so one made there is the one it covers. It
+     * covers nothing above the folder though, so the folder's app can't be asked for it: Android lets
+     * any app make a folder inside Download, Documents and the media folders. Only on the phone's own
+     * storage. Never throws.
+     */
+    static boolean madeAgain(Context context, Uri tree) {
+        try {
+            String id = DocumentsContract.getTreeDocumentId(tree);
+            if (!EXTERNAL_STORAGE.equals(tree.getAuthority()) || !id.startsWith(PRIMARY)
+                    || id.length() == PRIMARY.length() || !gone(context, tree)) {
+                return false;
+            }
+            File folder = new File(Environment.getExternalStorageDirectory(), id.substring(PRIMARY.length()));
+            boolean made = (folder.mkdirs() || folder.isDirectory()) && takesFiles(context, tree, true);
+            MediaSave.info(() -> "the folder that was picked is gone" + (made ? ", so it was made again" : " and could not be made again"));
+            return made;
+        } catch (Throwable t) {
+            MediaSave.failure(() -> "could not make the folder that was picked again", t);
+            return false;
+        }
     }
 
     private static boolean granted(Context context, Uri tree) {
@@ -113,6 +166,10 @@ public final class SaveTree {
      * answer that isn't a tree, a grant that can't be kept, or a folder that takes no new files.
      */
     public static boolean keep(Context context, Uri tree) {
+        return keep(context, tree, Settings.SAVE_TREE);
+    }
+
+    public static boolean keep(Context context, Uri tree, StringSetting place) {
         if (context == null || tree == null || !"content".equals(tree.getScheme())
                 || !DocumentsContract.isTreeUri(tree)) {
             return false;
@@ -128,27 +185,56 @@ public final class SaveTree {
         if (!takesFiles(context, tree, true)) {
             MediaSave.info(() -> "the folder that was picked doesn't take new files");
             // Picked again as the folder already kept: its grant is still the one saves use.
-            if (!tree.equals(saved())) release(context, tree);
+            release(context, tree);
             return false;
         }
-        Uri old = saved();
-        Settings.SAVE_TREE.save(tree.toString());
-        if (old != null && !old.equals(tree)) release(context, old);
-        toldLost = false;
-        toldRefused = false;
+        Uri old = saved(place);
+        place.save(tree.toString());
+        if (old != null) release(context, old);
+        TOLD_LOST.remove(place.key);
+        TOLD_REFUSED.remove(place.key);
         return true;
     }
 
     /** Saves go to Movies and Pictures again, and the picked folder's grant is let go. */
     public static void forget(Context context) {
-        Uri old = saved();
-        Settings.SAVE_TREE.save("");
-        if (old != null && context != null) release(context, old);
-        toldLost = false;
-        toldRefused = false;
+        forget(context, Settings.SAVE_TREE);
     }
 
+    /** As above. With [place] the comments' own folder, their media goes with the other saves again. */
+    public static void forget(Context context, StringSetting place) {
+        Uri old = saved(place);
+        place.save("");
+        if (old != null && context != null) release(context, old);
+        TOLD_LOST.remove(place.key);
+        TOLD_REFUSED.remove(place.key);
+    }
+
+    /**
+     * The chat folder a save from a chat goes to (#1264): a voice message's for a sound recording,
+     * else a video's or a photo's.
+     */
+    static StringSetting chatPlace(boolean audio, boolean video) {
+        return audio ? Settings.CHAT_VOICE_SAVE_TREE : video ? Settings.CHAT_VIDEO_SAVE_TREE : Settings.CHAT_PHOTO_SAVE_TREE;
+    }
+
+    /** Whether [place] is one of the folders for saves from a chat. */
+    static boolean isChat(StringSetting place) {
+        return place == Settings.CHAT_PHOTO_SAVE_TREE || place == Settings.CHAT_VIDEO_SAVE_TREE
+                || place == Settings.CHAT_VOICE_SAVE_TREE;
+    }
+
+    /** Whether a save without the folder [place] names goes where the other saves do. */
+    private static boolean withTheOthers(StringSetting place) {
+        return place == Settings.COMMENT_SAVE_TREE || isChat(place);
+    }
+
+    /** Lets [tree]'s grant go, unless a setting still names it: one folder can be more than one. */
     private static void release(Context context, Uri tree) {
+        for (StringSetting place : new StringSetting[] { Settings.SAVE_TREE, Settings.COMMENT_SAVE_TREE,
+                Settings.CHAT_PHOTO_SAVE_TREE, Settings.CHAT_VIDEO_SAVE_TREE, Settings.CHAT_VOICE_SAVE_TREE }) {
+            if (tree.equals(saved(place))) return;
+        }
         try {
             context.getContentResolver().releasePersistableUriPermission(tree,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -199,26 +285,55 @@ public final class SaveTree {
     }
 
     /** What the settings row and the first save say when the folder's grant went. */
-    public static String lostMessage(Context context, Uri tree) {
-        String folder = tree == null ? Settings.SAVE_TREE.get() : label(context, tree);
-        return L10n.f("HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.",
-                L10n.isolate(folder));
+    public static String lostMessage(Context context, StringSetting place) {
+        Uri tree = saved(place);
+        String folder = L10n.isolate(tree == null ? place.get() : label(context, tree));
+        if (isChat(place)) {
+            return L10n.f("HushGram can't reach %1$s anymore, so chat saves go with your other saves. "
+                    + "Pick the folder again.", folder);
+        }
+        return place == Settings.COMMENT_SAVE_TREE
+                ? L10n.f("HushGram can't reach %1$s anymore, so comment media goes with your other saves. "
+                        + "Pick the folder again.", folder)
+                : L10n.f("HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.",
+                        folder);
     }
 
     /** A save found the picked folder out of reach: said once per process, and in the report. */
-    static void tellIfLost(Context context) {
-        if (toldLost || !picked()) return;
-        toldLost = true;
-        MediaSave.info(() -> "the folder that was picked can't be reached, so the save goes to Movies or Pictures");
-        Feedback.show(context, lostMessage(context, saved()), true);
+    static void tellIfLost(Context context, StringSetting place) {
+        if (!picked(place) || !TOLD_LOST.add(place.key)) return;
+        MediaSave.info(() -> "the folder that was picked" + forWhat(place) + " can't be reached, so the save goes to "
+                + elsewhere(place));
+        Feedback.show(context, lostMessage(context, place), true);
     }
 
-    /** The picked folder, reachable, wouldn't take a save, which went to Movies or Pictures: said once per process. */
-    static void tellRefused(Context context, Uri tree) {
-        if (toldRefused) return;
-        toldRefused = true;
-        Feedback.show(context, L10n.f("%1$s didn't take this save, so it went to Movies and Pictures.",
-                L10n.isolate(label(context, tree))), true);
+    /** What the report adds to the folder's name when it's the one for comment media or a kind of chat save. */
+    static String forWhat(StringSetting place) {
+        return place == Settings.COMMENT_SAVE_TREE ? " for comment media"
+                : place == Settings.CHAT_PHOTO_SAVE_TREE ? " for chat photos"
+                : place == Settings.CHAT_VIDEO_SAVE_TREE ? " for chat videos"
+                : place == Settings.CHAT_VOICE_SAVE_TREE ? " for voice messages" : "";
+    }
+
+    /** Where a save goes without the folder [place] names, for the report. */
+    static String elsewhere(StringSetting place) {
+        return withTheOthers(place) ? "where the others do" : "Movies or Pictures";
+    }
+
+    /**
+     * The picked folder wouldn't take a save, which went to Movies or Pictures: said once per
+     * process, as a folder out of reach when it was deleted.
+     */
+    static void tellRefused(Context context, Uri tree, StringSetting place) {
+        if (gone(context, tree)) {
+            tellIfLost(context, place);
+            return;
+        }
+        if (!TOLD_REFUSED.add(place.key)) return;
+        String folder = L10n.isolate(label(context, tree));
+        Feedback.show(context, withTheOthers(place)
+                ? L10n.f("%1$s didn't take this save, so it went with your other saves.", folder)
+                : L10n.f("%1$s didn't take this save, so it went to Movies and Pictures.", folder), true);
     }
 
     /**

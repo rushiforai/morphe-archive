@@ -128,8 +128,8 @@ final class TextsDe {
                 "Bereit: MicroG-RE stellt Benachrichtigungen an diese App zu.");
         m.put("Battery saving blocks notifications. Fix it in Patch settings.",
                 "Der Akkusparmodus blockiert Benachrichtigungen. Behebe es in Patch settings.");
-        m.put("Install MicroG-RE to sign in with Google and get notifications.",
-                "Installiere MicroG-RE, um dich mit Google anzumelden und Benachrichtigungen zu erhalten.");
+        m.put("Install MicroG-RE 8.0 or newer to sign in with Google and get notifications.",
+                "Installiere MicroG-RE 8.0 oder neuer, um dich mit Google anzumelden und Benachrichtigungen zu erhalten.");
         m.put("Quora changed its pages, so some patches may not work. Long-press Home for details.",
                 "Quora hat seine Seiten geändert, daher funktionieren manche Patches eventuell nicht. Für Details den Home-Tab gedrückt halten.");
         m.put("Page check: the feed and answers look as the patches expect.",

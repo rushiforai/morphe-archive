@@ -1,0 +1,20 @@
+[
+  {
+    "type": "Le/e/a/InfoPending312;",
+    "kind": "replace",
+    "path": "identity/deltas/e/e/a/InfoPending312.json",
+    "sha256": "c36d9edecefd874809e9f7a210e38fe0d0823d1bae0484e0944f118e3176f431",
+    "definition_sha256": "0b8acfa1e0feb6df92d08268f0276c8b695e23060d28c85287d59a3887d0c742",
+    "parent_sha256": "ed3a8f16fdc311d329d34d9e67599602834caec251e3a454cd30087a4eaa96b6",
+    "payload": "nicoid/helpers.mpe"
+  },
+  {
+    "type": "Le/e/a/VideoTabInlineController248;",
+    "kind": "replace",
+    "path": "identity/deltas/e/e/a/VideoTabInlineController248.json",
+    "sha256": "fe042746d24a76f7b3b748394b9197c979ebd647d10e0ee69c722d5ced3b5b6c",
+    "definition_sha256": "03d508d3a310958b1329081f93d8a5fbd06a606a1b12dac2d3e80129a11ef04b",
+    "parent_sha256": "279fd0323273d11901700ef0a6167e93a0cb2e00ade3186deb01e9d515822c09",
+    "payload": "nicoid/helpers.mpe"
+  }
+]

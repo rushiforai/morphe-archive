@@ -1,0 +1,16 @@
+// Restored from v2.6.4-dev.9 controls/src/RefreshMotion264.java, loading branch.
+public static void glyph(Canvas canvas, Paint ink, float cx, float cy, float available, float phase) {
+    if (!(available > 0f)) return;
+    float p = Math.max(0f, Math.min(1f, phase));
+    float progress = ExpressiveMotion264.fastEffects().getInterpolation(1f - Math.abs(2f*p - 1f));
+    float rr = (available*.27f)*(.83f+.17f*progress);
+    float c = RefreshMotion264.corner(rr,.55f+.45f*progress);
+    int saved = canvas.save();
+    canvas.rotate(90f*p,cx,cy);
+    ink.setStyle(Paint.Style.STROKE);
+    ink.setStrokeWidth(available*.059f);
+    canvas.drawRoundRect(cx-rr,cy-rr,cx+rr,cy+rr,c,c,ink);
+    ink.setStyle(Paint.Style.FILL);
+    canvas.drawCircle(cx,cy,available*.044f,ink);
+    canvas.restoreToCount(saved);
+}

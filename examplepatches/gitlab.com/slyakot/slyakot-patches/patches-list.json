@@ -1,24 +1,24 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (.gitlab-ci.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.7.0",
+  "version": "1.9.0-dev.9",
   "patches": [
     {
-      "name": "Block telemetry & tracking",
-      "description": "Disables TuneIn's event, metric, listening-time, stream-status, and attribution reporting; disables third-party analytics, crash, attribution, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics, Braze, Branch.io, Lotame, AdSwizz, Amazon APS, AppLovin MAX, Google Mobile Ads, Facebook Ad ID); and strips Advertising ID and ad-targeting parameters while keeping location (latlon) intact for Local Radio.",
+      "name": "Autosave progress",
+      "description": "Saves each move, deletion, hint and audit, including replay progress, without waiting for the game to close.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "tunein.player",
-          "name": "TuneIn Radio: Music & Sports",
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#84BD00",
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "40.0",
+              "version": "1.9.8",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -30,42 +30,8 @@
       "options": []
     },
     {
-      "name": "MicroG sign-in support",
-      "description": "Routes Google Play services and Credential Manager Google sign-in to MicroG RE (app.revanced.android.gms). Install MicroG RE 7.6.1+ and open it once before signing in. Keep the Clone app patch enabled if you want to keep the original app installed.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.abqappsource.childgrowthtracker",
-          "name": "Child Growth Tracker",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#C7D4ED",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "A.2026.11.12",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "A.2026.11.07",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "QoL tweaks",
-      "description": "Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the \"More Free Logic Games\" promo and other-game promo pages, the \"More free apps\" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead \"Upgrade to Remove Ads\" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; and adds an in-app \"Hint wait\" setting (minutes between hints; it shares its value with the tap-sound selection, which uses the same cycle control), and updates the first-hint pop-up wording to reference that setting instead of the original fixed 2 minutes.",
+      "name": "Backup and restore progress",
+      "description": "Exports and restores solved levels and saved boards in Settings using the Android file picker.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -199,6 +165,1155 @@
       "options": []
     },
     {
+      "name": "Backup and restore progress",
+      "description": "Adds export and restore to Settings. Save puzzle progress and replay history as a local JSON file using the Android file picker.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry & tracking",
+      "description": "Disables TuneIn's event, metric, listening-time, stream-status, and attribution reporting; disables third-party analytics, crash, consent, attribution, ad-verification, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics & Sessions, Braze, Branch.io, Lotame, OneTrust CMP, OM SDK, AdSwizz, Amazon APS, AppLovin MAX, Google Mobile Ads, Facebook SDK, AdServices Measurement); and strips Advertising ID and ad-targeting parameters while keeping location (latlon) intact for Local Radio.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Compact board layout",
+      "description": "Moves the board controls closer to the puzzle when the banner area is empty. Keeps quick input available.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dark theme",
+      "description": "Uses dark slate backgrounds, high-contrast puzzle squares and light lettering, with separate alternate hint colors.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Keeps app analytics and crash reports switched off (both are on by default) and removes the advertising ID and ad measurement permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.abqappsource.childgrowthtracker",
+          "name": "Child Growth Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#C7D4ED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "A.2026.12.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics and Performance Monitoring initialization and Unolingo event reporting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix next puzzle navigation",
+      "description": "Wraps around to unfinished puzzles, preferring the same difficulty before moving to another level.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix unexpected logouts",
+      "description": "Keeps you signed in when the app's login check is interrupted, for example by closing the widget settings quickly. You are still signed out if the account itself is no longer valid.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.abqappsource.childgrowthtracker",
+          "name": "Child Growth Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#C7D4ED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "A.2026.12.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide shop and purchase prompts",
+      "description": "Hides Shop and Get more puzzles buttons and removes the store prompt at the end of the puzzle list.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide timer and move counter",
+      "description": "Starts with both counters hidden. Change them anytime in Settings → Counters.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG sign-in support",
+      "description": "Routes Google Play services and Credential Manager Google sign-in to Morphe MicroG (app.morphe.android.gms). Install MicroG 8.0+ and open it once before signing in. MicroG RE 7 and older no longer work with this patch. Keep the Clone app patch enabled if you want to keep the original app installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.abqappsource.childgrowthtracker",
+          "name": "Child Growth Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#C7D4ED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "A.2026.12.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Next unsolved level",
+      "description": "Offers the next unfinished level on the Solved screen, wrapping around at the end.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Puzzle favorites and search",
+      "description": "Search puzzle names and keep a list of favorites on the puzzle list.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Puzzle filters",
+      "description": "Filters the puzzle list by series, introductory or bonus pack, and progress including completed puzzles.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Puzzle page navigation",
+      "description": "Replaces the More button on the level pages with previous and next buttons and a menu to jump to any page.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "QoL tweaks",
+      "description": "Quality-of-life tweaks for the LogicGames family of apps: unlocks all puzzle sets without sharing, reviewing or installing other games; removes review prompts, the \"More Free Logic Games\" promo and other-game promo pages, the \"More free apps\" section at the bottom of the puzzle list, and the staggered tile-by-tile reveal animation on puzzle level pages; removes Play Games Services (settings row and sign-in); hides the dead \"Upgrade to Remove Ads\" and other-games settings rows; stops config downloads from the developer's server; makes the puzzle list, Settings and Game Services pages follow the dark theme; makes Instructions text fully visible instead of truncated lines with a toast; removes the empty ad-slot border on board pages; adds \"Hint wait\" and \"Counters\" settings; lets boards open without downloaded configuration; fixes buttons that ignored the first tap after an app update; and stops offering Resume for solved levels.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Random puzzle",
+      "description": "Adds a random unfinished puzzle picker to the difficulty list. Choose any difficulty or a specific star rating.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove ads",
       "description": "Removes all ads in Codewords 4.12: the main-screen and puzzle-list banners, full-screen interstitials between games and app-open ads. Makes the app report the \"remove_all_ads\" purchase as owned, which is the state its ad manager checks before loading or showing any ad.",
       "default": true,
@@ -227,7 +1342,534 @@
     },
     {
       "name": "Remove ads",
-      "description": "Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider.",
+      "description": "Blocks all ads in the LogicGames family of apps (LogicGames, LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile Ads SDK and the in-app promotional banner by neutralising the banner, interstitial, rewarded and SDK initialisation paths in the app's managed DLL, removes the first-visit help labels that sit in the ad slot and the share/email buttons on the main page, fixes bottom-anchored content (board buttons, level-list and main-page buttons) being cut off at the bottom edge on modern Android, and disables the Mobile Ads auto-initialisation provider.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove promotional content",
+      "description": "Hides the Facebook and referral buttons, Other applications in Settings, and automatic rating reminders.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Resume last puzzle",
+      "description": "Automatically opens the last unfinished board on a fresh launch. Back returns to the menu.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip confirmation dialogs",
+      "description": "Applies Hint and Audit immediately. Their normal time penalties still apply. Reset and other confirmations are unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip introductory screens",
+      "description": "Skips release announcements and the difficulty, gameplay and shop tutorials. Manual help stays available.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip puzzle loading animation",
+      "description": "Opens puzzles immediately instead of revealing the board tile by tile behind a loading icon.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.andreasabbatini.logicgamestk",
+          "name": "LogicGames",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.4.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames2tk",
+          "name": "LogicGames2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.6.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames3tk",
+          "name": "LogicGames3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames4tk",
+          "name": "LogicGames4",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.logicgames5tk",
+          "name": "LogicGames5",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.3.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.parksseasons",
+          "name": "Parks: Seasons",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.andreasabbatini.townandcountry",
+          "name": "Town and Country",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5A5E6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip review prompt",
+      "description": "Never asks how you like the app or to rate it on Google Play.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.abqappsource.childgrowthtracker",
+          "name": "Child Growth Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#C7D4ED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "A.2026.12.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip startup animations",
+      "description": "Shows the home screen immediately, keeping the first-launch instructions.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -362,7 +2004,7 @@
     },
     {
       "name": "Skip walls & prompts",
-      "description": "Skips the sign-in registration wall (goes straight to Home), disables TuneIn's in-app update prompts so this older version keeps working, never shows the rate-this-app prompt, removes the splash delay, and auto-plays the last station immediately in the background on launch with no continue-listening card (respects the Autoplay toggle in Settings).",
+      "description": "Skips unprompted sign-in registration walls (startup, play, and favorite prompts) while keeping Profile → LOGIN / SIGN UP working, disables TuneIn's in-app update prompts so this older version keeps working, never shows the rate-this-app prompt, removes the splash delay, and auto-plays the last station immediately in the background on launch with no continue-listening card (respects the Autoplay toggle in Settings).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -416,7 +2058,7 @@
     },
     {
       "name": "True black OLED",
-      "description": "Uses pure black (#000000) for dark-theme backgrounds, surfaces, containers, top and bottom bars, and the dark splash screen instead of dark blue-grey.",
+      "description": "Uses pure black (#000000) for dark-theme backgrounds, surfaces, containers, top and bottom bars, home screen widgets and the dark splash screen instead of dark blue-grey.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -429,6 +2071,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "A.2026.12.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "A.2026.11.12",
               "versionCodes": null,
@@ -612,7 +2261,7 @@
     },
     {
       "name": "True black OLED",
-      "description": "Uses pure black (#000000) for TuneIn's dark-theme background, toolbar, bottom navigation bar, surfaces and splash screen instead of dark navy.",
+      "description": "Uses pure black (#000000) for TuneIn's dark-theme background, toolbar, bottom navigation bar, surfaces and splash screen instead of dark navy, and defaults Display to follow the device's Light/Dark setting (still configurable in Settings).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -627,6 +2276,33 @@
           "targets": [
             {
               "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Undo and redo",
+      "description": "Adds Undo and Redo above the board for the current play session. Hint and audit penalties are retained.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -747,7 +2423,7 @@
     },
     {
       "name": "Unlock paid features",
-      "description": "Unlocks Ad-Free, Premium, Premium+ and Unlimited (all growth curves, PDF reports, cloud limits and no ads), marks every tier as owned, hides the Play Billing upgrade catalog, and bypasses the app's Play license check.",
+      "description": "Unlocks Ad-Free, Premium, Premium+ and Unlimited (all growth curves, PDF reports, cloud limits, home screen widgets and no ads), marks every tier as owned, hides the Play Billing upgrade catalog, and bypasses the app's Play license and signature checks.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -760,6 +2436,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "A.2026.12.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "A.2026.11.12",
               "versionCodes": null,

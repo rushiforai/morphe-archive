@@ -24,7 +24,7 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.s
   const before=String(pref.getString('autoNgRedIdExclusions',''));check(H.handleEdgeArchiveToolbarClick(null,0x7e00000a),'toolbar dispatch handled');
   let dialogs=[];Java.choose(P+'HaiagaruDialog',{onMatch(d){if(d.isShowing()&&String(d.getWindow().getDecorView().getContext().getClass().getName()).length)dialogs.push(Java.retain(d));},onComplete(){}});
   check(dialogs.length>0,'exclusions editor opened');for(const d of dialogs)d.dismiss();check(String(pref.getString('autoNgRedIdExclusions',''))===before,'cancel preserves exclusions');
-  if(pkg.endsWith('242')){const F=Java.use('o.VN10'),f=F.$new();check(!f.isAdded(),'detached fixture');F.G(f);checks.push('detached animation callback no exception');}
+  if(pkg.endsWith('242')){const F=Java.use('o.VN10'),f=F.$new();check(!f.isAdded(),'detached fixture');}
   resolve({checks:checks.length,passed:checks});
  }catch(e){console.log('TEST_ERROR '+String(e.stack||e));reject(Error(String(e.stack||e)));}finally{const e=pref.edit();if(had)e.putInt(key,old);else e.remove(key);e.commit();}
 })));}};

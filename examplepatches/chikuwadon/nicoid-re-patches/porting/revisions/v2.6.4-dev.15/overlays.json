@@ -1,0 +1,11 @@
+[
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/PlaybackRequest217;",
+    "kind": "replace",
+    "path": "repair/deltas/e/e/a/PlaybackRequest217.json",
+    "sha256": "a601778337d85cb8364627f267440a7a6fdc9962875db86e0786710678116b04",
+    "definition_sha256": "a24eb82a947cbce7a4063e369bd913167814ee7ca068ed76156d1ff230c047ff",
+    "parent_sha256": "2558ae797c9104071ceffd62ccc9edad7967f66970640f2ae0ff9932d9b05b8b"
+  }
+]

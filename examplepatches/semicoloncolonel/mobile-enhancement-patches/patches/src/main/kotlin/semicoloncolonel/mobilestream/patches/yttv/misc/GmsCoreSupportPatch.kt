@@ -61,6 +61,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import semicoloncolonel.mobilestream.patches.shared.misc.gms.MICROG_VENDOR
+import semicoloncolonel.mobilestream.patches.shared.misc.gms.microGVersionOption
 import semicoloncolonel.mobilestream.patches.shared.misc.gms.GMS_EXTENSION_CLASS
 import semicoloncolonel.mobilestream.patches.shared.misc.gms.GmsCoreConstants
 import semicoloncolonel.mobilestream.patches.shared.misc.gms.GmsCoreVendorGroupIdFingerprint
@@ -71,8 +73,7 @@ import semicoloncolonel.mobilestream.patches.yttv.shared.Constants
 
 // YouTube TV signs in with the Google account on the device through Google
 // Play services, which only answers apps signed by Google. A re-signed copy
-// has to use GmsCore (ReVanced's microG build, package
-// app.revanced.android.gms) instead. This does what Morphe's patch does for
+// has to use microG (Morphe MicroG or ReVanced GmsCore) instead. This does what Morphe's patch does for
 // YouTube:
 //
 // - The app gets its own package name, so it installs beside the stock app.
@@ -93,8 +94,6 @@ import semicoloncolonel.mobilestream.patches.yttv.shared.Constants
 private const val FROM_PACKAGE_NAME = Constants.PACKAGE_NAME
 private const val TO_PACKAGE_NAME_DEFAULT = "app.mobilestream.android.youtube.unplugged"
 
-// Old vendor id, which ReVanced's GmsCore and MicroG-RE both still use.
-private const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
 private const val LOCATION_SERVICE_ACTION = "com.google.android.location.internal.GoogleLocationManagerService"
 
 // SHA-1 of YouTube TV's original signing certificate
@@ -103,8 +102,11 @@ private const val LOCATION_SERVICE_ACTION = "com.google.android.location.interna
 private const val SPOOFED_PACKAGE_SIGNATURE = "3a82b5ee26bc46bf68113d920e610cd090198d4a"
 
 private lateinit var packageNameOption: Option<String>
+private lateinit var microGVersionOption: Option<String>
 
 private val toPackageName get() = packageNameOption.value ?: TO_PACKAGE_NAME_DEFAULT
+
+private val gmsCoreVendor get() = microGVersionOption.value ?: MICROG_VENDOR
 
 private val gmsCoreSupportResourcePatch = resourcePatch {
     execute {
@@ -120,7 +122,7 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
             "$FROM_PACKAGE_NAME.permission.C2D_MESSAGE" to "$toPackageName.permission.C2D_MESSAGE",
             "$FROM_PACKAGE_NAME.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" to
                 "$toPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-            "com.google.android.c2dm" to "$GMS_CORE_VENDOR_GROUP_ID.android.c2dm",
+            "com.google.android.c2dm" to "$gmsCoreVendor.android.c2dm",
         )
         val manifest = get("AndroidManifest.xml")
         manifest.writeText(
@@ -143,9 +145,9 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
                 )
             }
             // GmsCore presents this package name and signature to Google.
-            addMetaData("$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_NAME", FROM_PACKAGE_NAME)
-            addMetaData("$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_SIGNATURE", SPOOFED_PACKAGE_SIGNATURE)
-            addMetaData("app.revanced.MICROG_PACKAGE_NAME", "$GMS_CORE_VENDOR_GROUP_ID.android.gms")
+            addMetaData("$gmsCoreVendor.android.gms.SPOOFED_PACKAGE_NAME", FROM_PACKAGE_NAME)
+            addMetaData("$gmsCoreVendor.android.gms.SPOOFED_PACKAGE_SIGNATURE", SPOOFED_PACKAGE_SIGNATURE)
+            addMetaData("app.revanced.MICROG_PACKAGE_NAME", "$gmsCoreVendor.android.gms")
 
             // Package visibility, so the extension can see that GmsCore is
             // installed on Android 11 and up.
@@ -153,7 +155,7 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
                 ?: document.createElement("queries").also { root.appendChild(it) }
             queries.appendChild(
                 document.createElement("package").apply {
-                    setAttribute("android:name", "$GMS_CORE_VENDOR_GROUP_ID.android.gms")
+                    setAttribute("android:name", "$gmsCoreVendor.android.gms")
                 }
             )
         }
@@ -188,6 +190,8 @@ val gmsCoreSupportPatch = bytecodePatch(
         it!!.matches(Regex("^[a-z]\\w*(\\.[a-z]\\w*)+$")) && it != FROM_PACKAGE_NAME
     }
 
+    microGVersionOption = microGVersionOption()
+
     dependsOn(gmsCoreSupportResourcePatch)
 
     extendWith("extensions/extension.mpe")
@@ -208,19 +212,19 @@ val gmsCoreSupportPatch = bytecodePatch(
         }
 
         arrayOf(
-            "com.google" to GMS_CORE_VENDOR_GROUP_ID,
-            "com.google.android.gms" to "$GMS_CORE_VENDOR_GROUP_ID.android.gms",
+            "com.google" to gmsCoreVendor,
+            "com.google.android.gms" to "$gmsCoreVendor.android.gms",
             "$FROM_PACKAGE_NAME.SuggestionProvider" to "$toPackageName.SuggestionProvider",
             "$FROM_PACKAGE_NAME.fileprovider" to "$toPackageName.fileprovider",
             // Morphe's list has this action without ".START", which YouTube TV
             // appends. Without it the fused location service cannot bind, and
             // YouTube TV cannot check the user's home area.
             "$LOCATION_SERVICE_ACTION.START" to
-                "${LOCATION_SERVICE_ACTION.replace("com.google", GMS_CORE_VENDOR_GROUP_ID)}.START",
+                "${LOCATION_SERVICE_ACTION.replace("com.google", gmsCoreVendor)}.START",
         ).forEach { (fromString, toString) -> replaceStrings(fromString, toString) }
 
         (GmsCoreConstants.PERMISSIONS + GmsCoreConstants.ACTIONS + GmsCoreConstants.AUTHORITIES).forEach {
-            replaceStrings(it, it.replace("com.google", GMS_CORE_VENDOR_GROUP_ID))
+            replaceStrings(it, it.replace("com.google", gmsCoreVendor))
         }
 
         // content:// URIs of the Play services providers.
@@ -238,7 +242,7 @@ val gmsCoreSupportPatch = bytecodePatch(
                     Opcode.CONST_STRING,
                     (instruction as OneRegisterInstruction).registerA,
                     ImmutableStringReference(
-                        uri.replace(prefix, "content://${authority.replace("com.google", GMS_CORE_VENDOR_GROUP_ID)}")
+                        uri.replace(prefix, "content://${authority.replace("com.google", gmsCoreVendor)}")
                     ),
                 ),
             )
@@ -260,7 +264,7 @@ val gmsCoreSupportPatch = bytecodePatch(
 
         // Original package name and GmsCore vendor for the extension.
         OriginalPackageNameFingerprint.method.returnEarly(FROM_PACKAGE_NAME)
-        GmsCoreVendorGroupIdFingerprint.method.returnEarly(GMS_CORE_VENDOR_GROUP_ID)
+        GmsCoreVendorGroupIdFingerprint.method.returnEarly(gmsCoreVendor)
 
         // Check that GmsCore is installed and allowed to run in the background.
         MainActivityOnCreateFingerprint.method.addInstruction(

@@ -12,7 +12,9 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.Reference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * The small subset of `app.morphe.util` that these patches need, implemented locally so the
@@ -22,20 +24,23 @@ import com.android.tools.smali.dexlib2.iface.reference.Reference
  */
 
 /** Casts this instruction's reference to [T], or returns null when it carries another kind. */
-internal inline fun <reified T : Reference> Instruction.getReference(): T? =
-    (this as? ReferenceInstruction)?.reference as? T
+internal inline fun <reified T : Reference> Instruction.getReference(): T? = (this as? ReferenceInstruction)?.reference as? T
 
 /** Index of the first instruction matching [predicate], or -1. */
-internal fun Method.indexOfFirstInstruction(predicate: Instruction.() -> Boolean): Int =
-    implementation?.instructions?.indexOfFirst { it.predicate() } ?: -1
+internal fun Method.indexOfFirstInstruction(predicate: Instruction.() -> Boolean): Int = implementation?.instructions?.indexOfFirst { it.predicate() } ?: -1
 
 /** Index of the first instruction matching [predicate]. Throws when there is none. */
-internal fun Method.indexOfFirstInstructionOrThrow(predicate: Instruction.() -> Boolean): Int =
-    indexOfFirstInstruction(predicate).also {
-        if (it < 0) {
-            throw PatchException("Could not find instruction in ${this.definingClass}->${this.name}")
-        }
+internal fun Method.indexOfFirstInstructionOrThrow(predicate: Instruction.() -> Boolean): Int = indexOfFirstInstruction(predicate).also {
+    if (it < 0) {
+        throw PatchException("Could not find instruction in ${this.definingClass}->${this.name}")
     }
+}
+
+/** The fields written by the method's instructions with the given [opcode], in order. */
+internal fun Method.fieldWrites(opcode: Opcode): List<FieldReference> = implementation?.instructions
+    ?.filter { it.opcode == opcode }
+    ?.mapNotNull { it.getReference<FieldReference>() }
+    .orEmpty()
 
 /**
  * The only constructor declared by the class.
@@ -54,9 +59,8 @@ internal val MutableClass.constructor: MutableMethod
         )
 
 /** The field declared by the class with the given name. */
-internal fun MutableClass.fieldByName(name: String): MutableField =
-    this.fields.singleOrNull { it.name == name }
-        ?: throw PatchException("$type must declare exactly one field named $name")
+internal fun MutableClass.fieldByName(name: String): MutableField = this.fields.singleOrNull { it.name == name }
+    ?: throw PatchException("$type must declare exactly one field named $name")
 
 /** Clears one access flag from the field. */
 internal fun MutableField.removeFlag(flag: AccessFlags) {
@@ -69,6 +73,20 @@ internal fun ClassDef.toStringMethod(): Method? = this.methods.firstOrNull {
         AccessFlags.PUBLIC.isSet(it.accessFlags) &&
         it.parameterTypes.isEmpty()
 }
+
+/**
+ * Name of the static field that holds the enum constant declared as [constantName].
+ *
+ * R8 renames the fields but keeps the declared names as strings in `<clinit>`, where each one is
+ * followed by the write to its field.
+ */
+internal fun ClassDef.enumConstantFieldName(constantName: String): String = methods.single { it.name == "<clinit>" }.implementation!!.instructions
+    .dropWhile { it.getReference<StringReference>()?.string != constantName }
+    .firstNotNullOfOrNull { instruction ->
+        instruction.getReference<FieldReference>()
+            ?.takeIf { instruction.opcode == Opcode.SPUT_OBJECT && it.type == type }
+    }?.name
+    ?: throw PatchException("$type does not declare an enum constant named $constantName")
 
 private val RETURN_OPCODES = setOf(
     Opcode.RETURN_VOID,

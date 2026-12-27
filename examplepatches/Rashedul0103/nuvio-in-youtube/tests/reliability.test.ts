@@ -132,3 +132,33 @@ test('generated standalone ExoPlayer matches the optimized SurfaceView player', 
   assert.doesNotMatch(gradle.content, /media3\.ui/);
   assert.doesNotMatch(versions.content, /media3-ui/);
 });
+
+test('generated Android sources include configurable Instant Play rules and fallback', () => {
+  const files = generateMorpheRepoFiles(DEFAULT_PATCH_CONFIG);
+  const store = files.find(file => file.path.endsWith('/LibraryStore.java'));
+  const activity = files.find(file => file.path.endsWith('/StremioActivity.java'));
+
+  assert.ok(store, 'LibraryStore.java should be generated');
+  assert.ok(activity, 'StremioActivity.java should be generated');
+  assert.match(store.content, /getInstantPlayEnabled\(\)/);
+  assert.match(store.content, /getInstantPlayScope\(\)/);
+  assert.match(store.content, /getInstantPlayQualities\(\)/);
+  assert.match(store.content, /getInstantPlayMinQuality\(\)/);
+  assert.match(store.content, /getInstantPlayMaxSizeGbDouble\(\)/);
+  assert.match(store.content, /getInstantPlayMaxSizeGb\(\)/);
+  assert.match(store.content, /getInstantPlayAddons\(\)/);
+  assert.match(store.content, /getInstantPlayAddon\(\)/);
+  assert.match(store.content, /getInstantPlayWifiOnly\(\)/);
+  assert.match(store.content, /"instantPlayQualities"/);
+  assert.match(store.content, /"instantPlayAddons"/);
+  assert.match(store.content, /"instantPlayEnabled"/);
+  assert.match(activity.content, /Instant Play \(Skip Details\)/);
+  assert.match(activity.content, /Applicable qualities/);
+  assert.match(activity.content, /showCustomMaxSizeDialog\(/);
+  assert.match(activity.content, /sortInstantPlayCandidates\(/);
+  assert.match(activity.content, /matchesInstantPlayRules\(/);
+  assert.match(activity.content, /shouldInstantPlay\(/);
+  assert.match(activity.content, /fallbackToDetailsFromInstantPlay\(/);
+  assert.match(activity.content, /isOnUnmeteredNetwork\(/);
+});
+

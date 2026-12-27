@@ -42,12 +42,17 @@
 // A switch in a story chat's settings screen turns the label off for that chat, which also stops the
 // requests for it.
 import type { UseInfiniteQueryResult } from '@tanstack/react-query';
-import { defines } from '../../lib/modules.ts';
+import { crackExport, defines, hookFunction } from '../../lib/modules.ts';
 import { Fragment, h, useSyncExternalStore } from '../../lib/react.ts';
 import type { Node } from '../../lib/react.ts';
-import { registerChatSettingRow, STORY_ADVANCED_SETTINGS_TITLE } from '../../lib/chat-screen.ts';
+import {
+  crackHook,
+  registerChatSettingRow,
+  STORY_ADVANCED_SETTINGS_TITLE,
+} from '../../lib/chat-screen.ts';
 import { crackIcon, findDesignSystem } from '../../lib/crack.ts';
-import { createCrackChat, nativeCrackRequest } from '../../lib/crack-chat.ts';
+import { createCrackChat, isReply, nativeCrackRequest } from '../../lib/crack-chat.ts';
+import type { GetChatMessageList, StoryMessage as Message } from '../../lib/crack-chat.ts';
 import { openDatabase } from '../../lib/database.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { createSettingsStore } from '../../lib/settings.ts';
@@ -62,47 +67,22 @@ const SWITCH = '이 채팅에서 답변 정보 보기';
 
 const SwitchIcon = crackIcon('informationCircleStroke');
 
-/** A message of a chat, as far as numbering reads it. */
-interface Message {
-  _id: string;
-  role: string;
-  content?: string;
-  parentTurnId?: string;
-  /** "eventDirection" and "eventEntry" for a Plot event's messages. Replies have none of the two. */
-  kind?: string;
-}
-
-/** A story reply: the story's message that answers a turn. */
-interface Reply extends Message {
-  parentTurnId: string;
-}
-
-interface MessagePage {
-  messages?: Array<Message | null>;
-  nextCursor?: string | null;
-}
-
-type GetChatMessageList = (params: {
-  chatId: string;
-  cursor: string | undefined;
-  limit: number;
-  sortOrder: 'desc';
-}) => Promise<MessagePage | null | undefined>;
-
 /** Crack's hook for a story chat's messages. */
 type UseMessageList = (chatId?: string) => UseInfiniteQueryResult<Array<Message | null>>;
 
-/** Crack's hook for the message being drawn. */
-type UseMessageState = () => {
+/** What Crack's hook for the message being drawn gives. */
+interface MessageState {
   message?: Message | null;
   isMostRecentMessage?: boolean;
   isFooterDeferred?: boolean;
   isFollowedByDirection?: boolean;
   hostsEntryChoice?: boolean;
-};
+}
 
-/** Crack's hook for the chat a message is drawn in. A branch's copied messages name the chat they came from. */
-type UseDataState = () => { chatId?: string };
+/** What Crack's hook for the chat a message is drawn in gives. A branch's copied messages name the chat they came from. */
+interface DataState {
+  chatId?: string;
+}
 
 interface ChatState {
   /** Newest first. */
@@ -127,16 +107,6 @@ interface ChatState {
   pricingFailedAt: number;
 }
 
-function isReply(message: Message | null | undefined): message is Reply {
-  return (
-    !!message &&
-    message.role === 'assistant' &&
-    !!message.parentTurnId &&
-    message.kind !== 'eventDirection' &&
-    message.kind !== 'eventEntry'
-  );
-}
-
 const IMAGE_LINK = /!\[[^\]]*\]\([^)]*\)/g;
 
 function letterCount(content: string): number {
@@ -152,7 +122,7 @@ function formatTime(time: number): string {
   );
 }
 
-function labelText(message: Reply, turn: number | undefined, cost: number | undefined): string {
+function labelText(message: Message, turn: number | undefined, cost: number | undefined): string {
   const started = startedAt(message._id);
   return [
     turn && `${turn}턴`,
@@ -171,7 +141,6 @@ function readOff(stored: unknown): { off: ReadonlyArray<string> } {
   return { off: off.filter((id): id is string => typeof id === 'string') };
 }
 
-/** The costs a chat's stored document holds, by reply ID. */
 function errorText(error: unknown): string {
   const stack: unknown =
     typeof error === 'object' && error !== null ? (error as { stack?: unknown }).stack : undefined;
@@ -187,7 +156,6 @@ palace.plugin({
     const { after, instead } = palace.patcher;
 
     const PAGE_SIZE = 20;
-    const MAX_PAGES = 1000;
     const RETRY_AFTER_MS = 60 * 1000;
     // The chat shows a reply as soon as the socket delivers it, and the server can list it a few
     // seconds later; Crack itself polls every 3 seconds for it.
@@ -222,7 +190,6 @@ palace.plugin({
       };
     }
 
-    let getChatMessageList: GetChatMessageList | undefined;
     const chats = new Map<string, ChatState>();
 
     const settings = createSettingsStore({
@@ -304,20 +271,16 @@ palace.plugin({
 
     /** Fetches the chat's messages newer than those already seen, all of them the first time. */
     function sync(chatId: string, chat: ChatState): boolean {
-      const fetchPage = getChatMessageList;
-      if (
-        !isOn(chatId) ||
-        chat.syncing ||
-        !fetchPage ||
-        Date.now() - chat.failedAt < RETRY_AFTER_MS
-      ) {
+      if (!isOn(chatId) || chat.syncing || Date.now() - chat.failedAt < RETRY_AFTER_MS) {
+        return false;
+      }
+      const fetchPage = crackExport<GetChatMessageList>('getChatMessageList');
+      if (!fetchPage) {
         return false;
       }
       chat.syncing = true;
       const fresh: Array<Message> = [];
       const follow = cursorTrail();
-      let pages = 0;
-      let counted = false;
 
       const next = (cursor: string | undefined): Promise<void> =>
         Promise.resolve(fetchPage({ chatId, cursor, limit: PAGE_SIZE, sortOrder: 'desc' })).then(
@@ -338,26 +301,17 @@ palace.plugin({
               return;
             }
             follow(nextCursor);
-            if (++pages >= MAX_PAGES) {
-              throw new Error(`more than ${MAX_PAGES} pages`);
-            }
             return next(nextCursor);
           },
         );
 
       void next(undefined)
         .then(() => {
-          if (!chat.synced && fresh.length) {
-            const oldest = fresh[fresh.length - 1];
-            logger.log(
-              `Chat ${chatId}: oldest message is ${oldest.role}, fields ${Object.keys(oldest).join(',')}`,
-            );
-          }
           chat.messages = fresh.concat(chat.messages);
           fresh.forEach((message) => chat.ids.add(message._id));
           chat.synced = true;
           renumber(chatId, chat);
-          counted = true;
+          refetchLater(chatId, chat);
         })
         .catch((error: unknown) => {
           chat.failedAt = Date.now();
@@ -365,9 +319,6 @@ palace.plugin({
         })
         .then(() => {
           chat.syncing = false;
-          if (counted) {
-            refetchLater(chatId, chat);
-          }
         });
       return true;
     }
@@ -506,63 +457,26 @@ palace.plugin({
       }
     }
 
-    onCleanup(
-      getModules(
-        defines<{ getChatMessageList: GetChatMessageList }>({ getChatMessageList: isFunction }),
-        (api) => {
-          getChatMessageList = (params) => api.getChatMessageList(params);
-        },
-        { max: 1 },
-      ),
+    hookFunction<{ useGetEpisodeChatMessageList: UseMessageList }>(
+      { onCleanup },
+      'useGetEpisodeChatMessageList',
+      (exports, id) => {
+        logger.log(`Counting story chat turns in module ${id}`);
+        return after(exports, 'useGetEpisodeChatMessageList', (result, args) => {
+          const chatId = args[0];
+          const { data } = result;
+          if (typeof chatId !== 'string' || !chatId || !Array.isArray(data)) {
+            return;
+          }
+          const chat = chatState(chatId);
+          chat.loaded = data;
+          follow(chatId, chat);
+        });
+      },
     );
 
-    onCleanup(
-      getModules(
-        defines<{ useGetEpisodeChatMessageList: UseMessageList }>({
-          useGetEpisodeChatMessageList: isFunction,
-        }),
-        (exports, id) => {
-          onCleanup(
-            after(exports, 'useGetEpisodeChatMessageList', (result, args) => {
-              const chatId = args[0];
-              const { data } = result;
-              if (typeof chatId !== 'string' || !chatId || !Array.isArray(data)) {
-                return;
-              }
-              const chat = chatState(chatId);
-              chat.loaded = data;
-              follow(chatId, chat);
-            }),
-          );
-          logger.log(`Counting story chat turns in module ${id}`);
-        },
-        { max: 1 },
-      ),
-    );
-
-    let useEpisodeChatMessageState: UseMessageState | undefined;
-    onCleanup(
-      getModules(
-        defines<{ useEpisodeChatMessageState: UseMessageState }>({
-          useEpisodeChatMessageState: isFunction,
-        }),
-        (exports) => {
-          useEpisodeChatMessageState = exports.useEpisodeChatMessageState;
-        },
-        { max: 1 },
-      ),
-    );
-
-    let useEpisodeChatDataState: UseDataState | undefined;
-    onCleanup(
-      getModules(
-        defines<{ useEpisodeChatDataState: UseDataState }>({ useEpisodeChatDataState: isFunction }),
-        (exports) => {
-          useEpisodeChatDataState = exports.useEpisodeChatDataState;
-        },
-        { max: 1 },
-      ),
-    );
+    let useMessageState: (() => MessageState | undefined) | undefined;
+    let useDataState: (() => DataState | undefined) | undefined;
 
     // Inside the footer's 16-point side padding, lines up with the story text's 20. The text is styled
     // like the reroll counter in the footer (RerollStatus), one size smaller.
@@ -597,14 +511,16 @@ palace.plugin({
         (exports, id) => {
           onCleanup(
             instead(exports, 'Footer', (args, original) => {
-              const state = useEpisodeChatMessageState?.();
+              useMessageState ??= crackHook<MessageState>('useEpisodeChatMessageState');
+              useDataState ??= crackHook<DataState>('useEpisodeChatDataState');
+              const state = useMessageState();
               const message = state?.message;
               const apart =
                 !!state?.isMostRecentMessage &&
                 !state.isFooterDeferred &&
                 (!!state.isFollowedByDirection || !!state.hostsEntryChoice);
               const reply = isReply(message) && !apart ? message : undefined;
-              const chatId = useEpisodeChatDataState?.().chatId;
+              const chatId = useDataState()?.chatId;
               const on = useSyncExternalStore(subscribe, () => !!chatId && isOn(chatId));
               const turn = useSyncExternalStore(subscribe, () =>
                 reply ? turnNumbers.get(reply.parentTurnId) : undefined,

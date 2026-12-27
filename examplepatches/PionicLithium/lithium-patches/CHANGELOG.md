@@ -1,3 +1,17 @@
+## [2.0.0](https://github.com/PionicLithium/lithium-patches/compare/v1.5.0...v2.0.0) (2026-12-26)
+
+### ⚠ BREAKING CHANGES
+
+* **meteofrance:** Remove the built-in PairIP Bypass patch. Users must now use an external PairIP patch source.
+
+### Features
+
+* **meteofrance:** restore application startup and remove ads ([f937088](https://github.com/PionicLithium/lithium-patches/commit/f937088dbb9ea8c10d538151961d450563d821a4bdbb08d38b0df657d37b7bc9))
+
+### Bug Fixes
+
+* **meteofrance:** restore application startup and remove ads ([e44d08d](https://github.com/PionicLithium/lithium-patches/commit/e44d08d9f008d0e1f36769dcfa64beb31c329ccd681f092ed67e90a12f806dd5))
+
 ## [1.5.0](https://github.com/PionicLithium/lithium-patches/compare/v1.4.0...v1.5.0) (2026-12-11)
 
 ### Features

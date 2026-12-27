@@ -41,7 +41,9 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -112,7 +114,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * that grows with the time it was posted, and a profile's grid runs newest first below the few
  * reels pinned to its top. Once every tile on screen is older than the reel, and more of them
  * than could be pinned, the grid has gone past where the reel would sit, so the search stops and
- * a toast says the reel isn't on the profile, whether or not Find the reel was tapped yet.
+ * a toast says the reel isn't on the profile, whether or not Find the reel was tapped yet. An
+ * owner can move reels around their grid, though, so once a reel newer than one above it shows,
+ * past the pinned places, the dates say nothing more and the search goes on to the grid's end (#1130).
  *
  * <p>Nothing is dragged and no end is waited for until the grid holds a tile Instagram named. A
  * profile can open straight on its Reels tab (451 does for some reels), and then the tab resumes
@@ -702,6 +706,8 @@ public final class ReelOrigin {
         /** The reel's own number, null when its id doesn't start with one, and the older tiles seen so far. */
         private final String number;
         private final Set<String> older = new HashSet<>();
+        /** Whether the grid showed a reel newer than one above it, so its order isn't by date. */
+        private boolean moved;
 
         Look(Object tab, Method resumed, Field grid, String id, BooleanSupplier on, Activity screen, boolean going) {
             this.tab = new WeakReference<>(tab);
@@ -892,10 +898,13 @@ public final class ReelOrigin {
 
         /**
          * Whether the grid has gone past where the reel would sit: every tile on screen is older than
-         * it, and more older ones have been seen than could be pinned above it.
+         * it, and more older ones have been seen than could be pinned above it. Never on a grid whose
+         * owner moved reels around, where an older stretch can sit above the reel (#1130).
          */
         private boolean passed(ViewGroup list) {
             if (number == null) return false;
+            if (!moved) moved = outOfOrder(list, list.canScrollVertically(-1) ? 0 : PINNED_MAX);
+            if (moved) return false;
             int newer = sortTiles(list, number, older);
             return newer == 0 && older.size() > PINNED_MAX;
         }
@@ -997,6 +1006,33 @@ public final class ReelOrigin {
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) newer += sortTiles(group.getChildAt(i), number, older);
         return newer;
+    }
+
+    /**
+     * Whether a tile under [view] is newer than a tile before it, in the grid's order, leaving the
+     * first [pinned] numbered tiles out as the earlier one: the grid isn't newest first, as when its
+     * owner moved reels around.
+     */
+    static boolean outOfOrder(View view, int pinned) {
+        List<String> numbers = new ArrayList<>();
+        numbersOf(view, numbers);
+        String oldest = null;
+        for (int at = 0; at < numbers.size(); at++) {
+            String own = numbers.get(at);
+            if (oldest != null && olderThan(oldest, own)) return true;
+            if (at >= pinned && (oldest == null || olderThan(own, oldest))) oldest = own;
+        }
+        return false;
+    }
+
+    /** The own numbers of the tiles under [view], in the order they're laid out, into [numbers]. */
+    private static void numbersOf(View view, List<String> numbers) {
+        String name = nameOf(view);
+        String own = name == null || name.isEmpty() ? null : reelNumber(name);
+        if (own != null) numbers.add(own);
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) numbersOf(group.getChildAt(i), numbers);
     }
 
     /** Whether the number [own] is smaller than [number], both digits only, of any length. */
@@ -1119,48 +1155,107 @@ public final class ReelOrigin {
     /**
      * Brings [tile] fully on screen, the header folding away if it must, and marks it for a few
      * seconds: dimmed, edged in HushGram's accent and labelled You just watched, so it stands out on a
-     * pale thumbnail too (#781).
+     * pale thumbnail too (#781). Where Instagram labels the tile Just watched itself, as 460 does, the
+     * words are left to Instagram's label.
      */
     static void show(View tile) {
-        show(tile, L10n.t(tile.getContext(), "You just watched"));
+        show(tile, L10n.t(tile.getContext(), "You just watched"), true);
     }
 
-    /** The same, with the mark labelled [label], as a date jump labels its reel with its day (#1007). */
+    /**
+     * The same, with the mark labelled [label], as a date jump labels its reel with its day (#1007).
+     * Where Instagram labels the tile Just watched, the day moves clear of that label.
+     */
     static void show(View tile, String label) {
+        show(tile, label, false);
+    }
+
+    private static void show(View tile, String label, boolean saysJustWatched) {
         tile.requestRectangleOnScreen(new Rect(0, 0, tile.getWidth(), tile.getHeight()), false);
-        Mark mark = new Mark(tile, label, ScreenColors.current().accent);
+        Mark mark = new Mark(tile, label, ScreenColors.current().accent, saysJustWatched);
         mark.setBounds(0, 0, tile.getWidth(), tile.getHeight());
         tile.getOverlay().add(mark);
         tile.addOnAttachStateChangeListener(mark);
+        tile.getViewTreeObserver().addOnPreDrawListener(mark);
         main().postDelayed(mark::fade, OUTLINE_MS);
+    }
+
+    /**
+     * The id name of the Just watched label Instagram puts on the reel last played in a profile's
+     * Reels grid itself, from 460: a TextView beside the tile's thumbnail, at its middle left.
+     */
+    static final String THEIR_LABEL = "clip_just_watched_overlay";
+    /** That label's id once read, 0 when this build has none, or null before it's read. */
+    private static volatile Integer theirLabelId;
+
+    private static int theirLabelId(Context context) {
+        Integer known = theirLabelId;
+        if (known == null) {
+            known = context.getResources().getIdentifier(THEIR_LABEL, "id", Utils.resourcePackage(context));
+            theirLabelId = known;
+        }
+        return known;
+    }
+
+    /** Sets the label's id for tests, or null to read it again. */
+    static void theirLabelIdForTests(Integer id) {
+        theirLabelId = id;
+    }
+
+    /** Instagram's own Just watched label on [tile]: under it, or beside it in the tile's cell, or null. */
+    static View theirLabel(View tile) {
+        int id = theirLabelId(tile.getContext());
+        if (id == 0) return null;
+        View under = tile.findViewById(id);
+        if (under != null || !(tile.getParent() instanceof ViewGroup)) return under;
+        ViewGroup cell = (ViewGroup) tile.getParent();
+        for (int i = 0; i < cell.getChildCount(); i++) {
+            View child = cell.getChildAt(i);
+            if (child != tile && child.getId() == id) return child;
+        }
+        return null;
     }
 
     /**
      * The found tile's mark: a dim layer, an accent edge and a centered label that wraps to the tile.
      * It goes early when the tile leaves the window, and draws nothing once Instagram binds the tile
-     * to another reel, so it never labels the wrong one.
+     * to another reel, so it never labels the wrong one. While Instagram's own Just watched label
+     * shows on the tile, a You just watched label is left out and any other moves clear of it, so the
+     * two never print over each other, and the mark is redrawn when that label comes or goes.
      */
-    static final class Mark extends Drawable implements View.OnAttachStateChangeListener {
+    static final class Mark extends Drawable implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
         /** The dim layer's black, at 45%, so white text reads on a white thumbnail. */
         static final int DIM = 0x73000000;
         final View tile;
         final String reel;
         final String label;
         final int accent;
+        /** Whether the label says what Instagram's own Just watched label says, so it gives way to it. */
+        final boolean saysJustWatched;
+        /** Instagram's own Just watched label on the tile, or null. */
+        final View theirs;
         private final Paint dim = new Paint();
         private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final float density;
         private final int padding;
+        private final int[] own = new int[2];
+        private final int[] at = new int[2];
+        private final Rect theirArea = new Rect();
         private StaticLayout lines;
         private int alpha = 255;
         private boolean gone;
+        /** Whether Instagram's label showed on the tile before the last frame. */
+        boolean theirsShown;
 
-        Mark(View tile, String label, int accent) {
+        Mark(View tile, String label, int accent, boolean saysJustWatched) {
             this.tile = tile;
             this.reel = nameOf(tile);
             this.label = label;
             this.accent = accent;
+            this.saysJustWatched = saysJustWatched;
+            theirs = theirLabel(tile);
+            theirsShown = theirArea() != null;
             density = tile.getResources().getDisplayMetrics().density;
             padding = Math.round(8 * density);
             edge.setStyle(Paint.Style.STROKE);
@@ -1181,6 +1276,36 @@ public final class ReelOrigin {
             return reel != null && reel.equals(now);
         }
 
+        /** Where Instagram's own label shows on the tile, in the tile's coordinates, or null while it doesn't. */
+        Rect theirArea() {
+            View label = theirs;
+            if (label == null || !label.isShown() || label.getWidth() <= 0 || label.getHeight() <= 0) return null;
+            tile.getLocationInWindow(own);
+            label.getLocationInWindow(at);
+            int left = at[0] - own[0];
+            int top = at[1] - own[1];
+            theirArea.set(left, top, left + label.getWidth(), top + label.getHeight());
+            return theirArea.intersect(0, 0, tile.getWidth(), tile.getHeight()) ? theirArea : null;
+        }
+
+        /** Where lines [height] tall start in [area] to stay clear of [theirs]: centered in the taller space above or below it. */
+        static float clearOf(Rect area, Rect theirs, int height) {
+            int above = theirs.top - area.top;
+            int below = area.bottom - theirs.bottom;
+            if (above >= below) return area.top + Math.max(0, (above - height) / 2f);
+            return theirs.bottom + Math.max(0, (below - height) / 2f);
+        }
+
+        /** Before each frame: redraws the mark once Instagram's label comes or goes, as it can after the mark is put on. */
+        @Override public boolean onPreDraw() {
+            boolean shown = !gone && theirArea() != null;
+            if (shown != theirsShown) {
+                theirsShown = shown;
+                invalidateSelf();
+            }
+            return true;
+        }
+
         @Override protected void onBoundsChange(Rect bounds) {
             int width = bounds.width() - 2 * padding;
             lines = width <= 0 ? null : StaticLayout.Builder.obtain(label, 0, label.length(), text, width)
@@ -1198,10 +1323,14 @@ public final class ReelOrigin {
             edge.setAlpha(Color.alpha(accent) * alpha / 255);
             canvas.drawRect(area.left + half, area.top + half, area.right - half, area.bottom - half, edge);
             if (lines == null) return;
+            Rect theirs = theirArea();
+            if (theirs != null && saysJustWatched) return;
+            float top = theirs != null ? clearOf(area, theirs, lines.getHeight())
+                    : area.top + Math.max(0, (area.height() - lines.getHeight()) / 2f);
             text.setColor(Color.argb(alpha, 255, 255, 255));
             text.setShadowLayer(2 * density, 0, density, Color.argb(0x99 * alpha / 255, 0, 0, 0));
             canvas.save();
-            canvas.translate(area.left + padding, area.top + Math.max(0, (area.height() - lines.getHeight()) / 2f));
+            canvas.translate(area.left + padding, top);
             lines.draw(canvas);
             canvas.restore();
         }
@@ -1226,6 +1355,8 @@ public final class ReelOrigin {
             gone = true;
             tile.getOverlay().remove(this);
             tile.removeOnAttachStateChangeListener(this);
+            ViewTreeObserver observer = tile.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnPreDrawListener(this);
         }
 
         @Override public void onViewAttachedToWindow(View view) {}

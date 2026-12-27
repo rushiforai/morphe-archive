@@ -65,6 +65,7 @@ object ScriptLoader {
     @JvmStatic
     fun onApplicationCreate(appContext: Context) {
         context = appContext.applicationContext ?: appContext
+        BackgroundFrames.install()
         val url = bundleUrl()
         if (url.isEmpty()) return
 
@@ -75,10 +76,6 @@ object ScriptLoader {
     @JvmStatic
     fun beforeBundle(delegate: JSBundleLoaderDelegate, jsCallInvokerHolder: CallInvokerHolderImpl) {
         if (injecting) return
-        if (!::context.isInitialized) {
-            Log.e(TAG, "No context, skipping injection")
-            return
-        }
 
         injecting = true
         try {

@@ -4,8 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -13,11 +12,11 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 
 @Suppress("unused")
-val copyCommentPatch = bytecodePatch(
+val copyCommentPatch = patch(
     name = "Copy comment",
     description = "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the " +
-        "commenter's username. It can also add View profile, and Translate where Instagram offers it. Starts off. " +
-        "Turn it on in HushGram settings > Comments.",
+        "commenter's username. It can also add View profile, Save comment, which keeps the comment on a list on " +
+        "your phone, and Translate where Instagram offers it. Starts off. Turn it on in HushGram settings > Comments.",
     default = true,
 ) {
     category("Comments")
@@ -26,9 +25,11 @@ val copyCommentPatch = bytecodePatch(
     execute {
         requireStatusMethod("commentCopy")
         requireStatusMethod(COMMENT_AUTHOR_STATUS)
+        requireStatusMethod(COMMENT_SEND_STATUS)
         val menu = findCommentMenu()
         applyCommentMenu(menu)
         if (menu.author != null) enableStatus(COMMENT_AUTHOR_STATUS)
+        if (menu.send != null) enableStatus(COMMENT_SEND_STATUS)
         enableStatus("commentCopy")
     }
 }
@@ -37,14 +38,14 @@ val copyCommentPatch = bytecodePatch(
 internal const val COMMENT_AUTHOR_STATUS = "commentAuthor"
 
 /** Validate the extension too, so a missing bridge can't leave the native renderer half changed. */
-internal fun BytecodePatchContext.validateCommentStubs() {
+internal fun validateCommentStubs() {
     validateCommentHook()
     stub(COMMENT_NATIVE, "originalText", listOf(OBJECT), STRING)
     validateActionRow(COPY_ROW, COMMENT_NATIVE)
 }
 
 /** Only called after discovery and every accessibility/register/stub check succeeded. */
-internal fun BytecodePatchContext.applyCommentMenu(menu: CommentMenu) {
+internal fun applyCommentMenu(menu: CommentMenu) {
     val text = stub(COMMENT_NATIVE, "originalText", listOf(OBJECT), STRING)
     applyCommentHook(menu.surface)
     replace(text, 2, """
@@ -59,4 +60,6 @@ internal fun BytecodePatchContext.applyCommentMenu(menu: CommentMenu) {
     """)
     applyActionRow(menu.surface, COPY_ROW, COMMENT_NATIVE, menu.icon, menu.label)
     menu.author?.let { applyCopyAuthor(menu.surface, it, menu.icon, menu.label) }
+    menu.send?.let { applySend(menu.surface, it) }
+    menu.facts?.let { applySavedCommentFacts(menu.surface, it) }
 }

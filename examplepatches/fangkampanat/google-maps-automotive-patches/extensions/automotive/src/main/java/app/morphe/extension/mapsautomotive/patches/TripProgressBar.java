@@ -19,7 +19,6 @@ import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -88,14 +87,13 @@ final class TripProgressBar extends View {
     /** The card had no room: the bar is at the edge instead, also while the card is covered. */
     private static volatile boolean fellBack;
     private static volatile boolean drawFailedLogged;
-    /** The last point arrays read and their points (update only): read again when Maps gives a table a new array. */
-    private static Object liveArray, normalArray;
+    /** The last point lists read and their points (update only): read again when Maps gives a table a new list. */
+    private static Object liveList, normalList;
     private static List<double[]> livePoints, normalPoints;
     // Reflection on the tables' classes, resolved once per class (update and tablePoints).
-    private static Class<?> tableType, pointType, durationType;
-    private static List<Field> arrayFields = new ArrayList<>();
-    private static Field metersField, timeField;
-    private static Method secondsGetter;
+    private static Class<?> tableType, pointType;
+    private static Field listField, metersField, nanosField;
+    private static boolean noPointsLogged;
 
     /** One route state: points (meters ascending) of remaining seconds, live and normal, and where the car is. */
     static final class Snapshot {
@@ -205,17 +203,21 @@ final class TripProgressBar extends View {
                 endedAt = 0;
             }
             Snapshot s = new Snapshot();
-            Object liveNow = pointArray(live0), normalNow = pointArray(normal0);
-            if (liveNow != liveArray || livePoints == null || livePoints.size() < 2) {
+            Object liveNow = pointList(live0), normalNow = pointList(normal0);
+            if (liveNow != liveList || livePoints == null || livePoints.size() < 2) {
                 livePoints = points(liveNow);
-                liveArray = liveNow;
+                liveList = liveNow;
             }
-            if (normalNow != normalArray || normalPoints == null || normalPoints.size() < 2) {
+            if (normalNow != normalList || normalPoints == null || normalPoints.size() < 2) {
                 normalPoints = points(normalNow);
-                normalArray = normalNow;
+                normalList = normalNow;
             }
             List<double[]> live = livePoints, normal = normalPoints;
-            if (live.size() < 2 || normal.size() < 2) return;
+            if (live.size() < 2 || normal.size() < 2) {
+                if (!noPointsLogged) ReportLog.w(TAG, "no bar: " + live.size() + " live and " + normal.size() + " normal points");
+                noPointsLogged = true;
+                return;
+            }
             s.liveM = new int[live.size()];
             s.liveS = new double[live.size()];
             for (int i = 0; i < live.size(); i++) {
@@ -254,57 +256,38 @@ final class TripProgressBar extends View {
 
     /** A remaining-time table's points as {meters, remaining seconds}, meters ascending. */
     static synchronized List<double[]> tablePoints(Object table) throws Exception {
-        return points(pointArray(table));
+        return points(pointList(table));
     }
 
-    /** The table's array of points, null without one; the fields that can hold it are found once per class. */
-    private static Object pointArray(Object table) throws Exception {
+    /** The table's list of points, null without one. */
+    private static Object pointList(Object table) throws Exception {
         if (table == null) return null;
         if (table.getClass() != tableType) {
-            // The fields that can hold the points' array; the first holding one is read, in declared order.
-            List<Field> fields = new ArrayList<>();
-            for (Field f : table.getClass().getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
-                if (f.getType() != Object.class && !(f.getType().isArray() && !f.getType().getComponentType().isPrimitive())) continue;
-                f.setAccessible(true);
-                fields.add(f);
-            }
-            arrayFields = fields;
+            Field list = table.getClass().getDeclaredField(TrafficDelay.tablePointNames().split(" ")[0]);
+            list.setAccessible(true);
+            listField = list;
             tableType = table.getClass();
         }
-        for (Field f : arrayFields) {
-            Object v = f.get(table);
-            if (v instanceof Object[]) return v;
-        }
-        return null;
+        Object list = listField.get(table);
+        return list instanceof List ? list : null;
     }
 
     /** The points as {meters, remaining seconds}, meters ascending; the point fields are resolved once per class. */
-    private static List<double[]> points(Object array) throws Exception {
+    private static List<double[]> points(Object list) throws Exception {
         List<double[]> out = new ArrayList<>();
-        if (!(array instanceof Object[])) return out;
-        for (Object p : (Object[]) array) {
+        if (!(list instanceof List)) return out;
+        for (Object p : (List<?>) list) {
             if (p == null) continue;
             if (p.getClass() != pointType) {
-                metersField = null;
-                timeField = null;
-                for (Field f : p.getClass().getDeclaredFields()) {
-                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-                    if (f.getType() == int.class && metersField == null) metersField = f;
-                    else if (f.getType().getName().endsWith(".time.Duration") && timeField == null) timeField = f;
-                }
-                if (metersField != null) metersField.setAccessible(true);
-                if (timeField != null) timeField.setAccessible(true);
+                String[] names = TrafficDelay.tablePointNames().split(" ");
+                Field meters = p.getClass().getDeclaredField(names[1]), nanos = p.getClass().getDeclaredField(names[2]);
+                meters.setAccessible(true);
+                nanos.setAccessible(true);
+                metersField = meters;
+                nanosField = nanos;
                 pointType = p.getClass();
             }
-            if (metersField == null || timeField == null) return out;
-            Object d = timeField.get(p);
-            if (d == null) continue;
-            if (d.getClass() != durationType) {
-                secondsGetter = d.getClass().getMethod("getSeconds");
-                durationType = d.getClass();
-            }
-            out.add(new double[]{metersField.getInt(p), (Long) secondsGetter.invoke(d)});
+            out.add(new double[]{metersField.getInt(p), nanosField.getLong(p) / 1e9});
         }
         out.sort((a, b) -> Double.compare(a[0], b[0]));
         return out;

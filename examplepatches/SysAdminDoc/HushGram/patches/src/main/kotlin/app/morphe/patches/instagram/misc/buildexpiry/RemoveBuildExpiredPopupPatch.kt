@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.misc.buildexpiry
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -26,7 +26,7 @@ internal const val LOCKOUT = "build expired lockout"
  */
 internal fun MutableMethod.suppressLockout() {
     requireLocals(PATCH_NAME, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $SUPPRESS
@@ -39,7 +39,7 @@ internal fun MutableMethod.suppressLockout() {
 }
 
 @Suppress("unused")
-val removeBuildExpiredPopupPatch = bytecodePatch(
+val removeBuildExpiredPopupPatch = patch(
     name = "Remove build expired popup",
     description = "Stops Instagram from locking you out with a screen that says this version is too old. A " +
         "patched build can't update itself, so it would stop working after a few weeks. On by default. Turn it " +

@@ -109,6 +109,8 @@ public class ToastLengthTest {
             check(cut, "material_you_style_changed " + style, words.get("material_you_style_changed", words.get("material_you_style_" + style)));
         for (String level : SeeThroughTabBar.LEVELS)
             check(cut, "see_through_tab_bar_picked " + level, words.get("see_through_tab_bar_picked", words.get(SeeThroughTabBar.KEY + "_" + level)));
+        for (String mark : NewRowDots.MARKS)
+            check(cut, "new_setting_mark_picked " + mark, words.get("new_setting_mark_picked", words.get("new_setting_mark_" + mark)));
         for (String level : StoryRowSize.LEVELS)
             check(cut, "story_row_size_picked " + level, words.get("story_row_size_picked", words.percent(Integer.parseInt(level))));
         for (String level : Settings.THIN_RING_LEVELS)

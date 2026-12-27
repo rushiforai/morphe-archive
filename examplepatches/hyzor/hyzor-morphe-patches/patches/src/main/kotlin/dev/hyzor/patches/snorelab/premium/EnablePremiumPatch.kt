@@ -19,11 +19,11 @@ import dev.hyzor.patches.snorelab.shared.Constants.SNORELAB
  * - `getRemotePremiumActive()` is gone: R8 inlined the delegated property into its readers, so
  *   there is no `()Z` method left to override. The value is now read from the
  *   `remotePremiumActive` preference directly, through the property delegate.
- * - The local cross-platform source (`utb`) still combines that flag with
- *   `remotePremiumExpirationDate` (`jnd.a()`), and the merged status is published as the
+ * - The local cross-platform source (`sfc`) still combines that flag with
+ *   `remotePremiumExpirationDate` (`wde.a()`), and the merged status is published as the
  *   `SnoreLabPremiumStatus` data class, whose fields the UI reads directly (303 references).
- * - The subscription row asks the injected premium source for `isFree` (`lg9.a()`, the
- *   inversion of `lg9.d()`), so a source that keeps reporting "free" opens the paywall even
+ * - The subscription row asks the injected premium source for `isFree` (`us9.a()`, the
+ *   inversion of `us9.d()`), so a source that keeps reporting "free" opens the paywall even
  *   when the status object says premium.
  *
  * The patch therefore forces all three layers, so every reader agrees:

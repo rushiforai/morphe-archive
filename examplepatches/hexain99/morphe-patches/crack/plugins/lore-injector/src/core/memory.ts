@@ -112,132 +112,27 @@ const LOCATION_KO =
   /(?:에서|으로|에|장소[:\s]*|곳[:\s]*)([\uAC00-\uD7A3a-zA-Z]+(?:방|집|카페|학교|공원|거리|사무실|병원|숲|바다|호텔|교실|옥상|지하|성|궁전|마을|도시|광장|시장|골목|강|호수|산|절벽|동굴|탑|성벽|아파트|편의점))/gi;
 const LOCATION_EN =
   /\b(?:at|in|on|into|inside|toward|towards|near)\s+(?:the\s+|a\s+|an\s+)?([a-z][a-z\s'-]{1,30}?(?:room|house|home|cafe|school|park|street|office|hospital|forest|woods|sea|ocean|beach|hotel|classroom|rooftop|basement|castle|palace|village|town|city|plaza|market|alley|river|lake|mountain|cliff|cave|tower|wall|apartment|store|shop|bar|club|restaurant|library|garden|bridge|station|airport|harbor|temple|church|shrine))\b/gi;
-const ACTION_WORDS = [
-  '키스',
-  '포옹',
-  '악수',
-  '싸움',
-  '도망',
-  '울',
-  '웃',
-  '잡',
-  '안',
-  '밀',
-  '때리',
-  '달리',
-  '숨',
-  '기다',
-  '잠',
-  '먹',
-  '마시',
-  '요리',
-  '노래',
-  '춤',
-  '싸우',
-  '치료',
-  'kiss',
-  'hug',
-  'embrace',
-  'shake',
-  'fight',
-  'flee',
-  'cry',
-  'laugh',
-  'hold',
-  'push',
-  'hit',
-  'run',
-  'hide',
-  'wait',
-  'sleep',
-  'eat',
-  'drink',
-  'cook',
-  'sing',
-  'dance',
-  'heal',
-];
-const EMOTION_WORDS = [
-  '기쁨',
-  '슬픔',
-  '분노',
-  '공포',
-  '놀람',
-  '긴장',
-  '행복',
-  '불안',
-  '절망',
-  '설렘',
-  '부끄',
-  '당황',
-  '차분',
-  'joy',
-  'sad',
-  'sadness',
-  'anger',
-  'angry',
-  'fear',
-  'scared',
-  'surprise',
-  'surprised',
-  'tension',
-  'tense',
-  'happy',
-  'happiness',
-  'anxiety',
-  'anxious',
-  'despair',
-  'excited',
-  'shy',
-  'embarrass',
-  'embarrassed',
-  'calm',
-  'relief',
-  'relieved',
-];
-
-export interface SceneKeywords {
-  locations: Array<string>;
-  actions: Array<string>;
-  emotions: Array<string>;
-}
-
-export function extractSceneKeywords(recentMsgs: Array<ChatMessage>): SceneKeywords {
+/** The places that the last four messages name. */
+export function extractSceneLocations(recentMsgs: Array<ChatMessage>): Array<string> {
   const text = recentMsgs
     .slice(-4)
     .map((m) => m.message)
     .join(' ');
-  const lower = text.toLowerCase();
-
-  const locations: Array<string> = [];
-  for (const match of text.matchAll(LOCATION_KO)) {
-    locations.push(match[1]);
-  }
-  for (const match of text.matchAll(LOCATION_EN)) {
-    locations.push(match[1].trim());
-  }
-
-  const occurs = (word: string) =>
-    /[가-힣]/.test(word) ? text.includes(word) : hasAsciiWord(lower, word);
-  return {
-    locations,
-    actions: ACTION_WORDS.filter(occurs),
-    emotions: EMOTION_WORDS.filter(occurs),
-  };
+  return [...text.matchAll(LOCATION_KO), ...text.matchAll(LOCATION_EN)].map((match) =>
+    match[1].trim(),
+  );
 }
 
-export function formatSceneTag(keywords: SceneKeywords | null | undefined): string {
-  const location = keywords?.locations.length
-    ? keywords.locations[keywords.locations.length - 1]
-    : '';
+export function formatSceneTag(locations: Array<string>): string {
+  const location = locations[locations.length - 1];
   return location ? `[현재 장면: 장소=${location}]` : '';
 }
 
 // Timeline events and the entity graph
 
-function clamp(text: string, max: number): string {
+export function clamp(text: string, max: number): string {
   const clean = text.replace(/\s+/g, ' ').trim();
-  if (!max || clean.length <= max) {
+  if (clean.length <= max) {
     return clean;
   }
   return `${clean.slice(0, Math.max(0, max - 1)).trim()}…`;
@@ -460,9 +355,6 @@ export function graphOverlapScore(entry: Entry, activeNames: Array<string>): num
     return 0;
   }
   const entities = inferEntryEntities(entry).map((name) => name.toLowerCase());
-  if (!entities.length) {
-    return 0;
-  }
   const hits = active.filter((a) =>
     entities.some((e) => e === a || e.includes(a) || a.includes(e)),
   ).length;
@@ -628,9 +520,6 @@ const RECALL_CUES = [
 /** How strongly a text asks about the past, 0 to 1. */
 export function temporalRecallCueScore(text: string): number {
   const raw = text.toLowerCase();
-  if (!raw) {
-    return 0;
-  }
   let score = 0;
   for (const cue of RECALL_CUES) {
     const hit = /^[\u0020-\u007e]+$/.test(cue) ? hasAsciiWord(raw, cue) : raw.includes(cue);
@@ -676,16 +565,9 @@ function temporalFieldTerms(entry: Entry): Array<string> {
 }
 
 /** `poolTokens` are the pool's, which callers work out once for all entries. */
-function temporalTermOverlap(
-  entry: Entry,
-  pool: string,
-  poolTokens: Array<string>,
-): { score: number; matched: Array<string> } {
-  if (!pool) {
-    return { score: 0, matched: [] };
-  }
+function temporalTermOverlap(entry: Entry, pool: string, poolTokens: Array<string>): number {
   const terms = temporalFieldTerms(entry);
-  const matched: Array<string> = [];
+  let matched = 0;
   for (const raw of terms) {
     const term = raw.toLowerCase();
     if (term.length < 2) {
@@ -697,20 +579,20 @@ function temporalTermOverlap(
         .map((part) => part.trim())
         .filter(Boolean);
       if (parts.length && parts.every((part) => pool.includes(part))) {
-        matched.push(raw);
+        matched++;
       }
     } else if (pool.includes(term)) {
-      matched.push(raw);
+      matched++;
     }
   }
-  const direct = Math.min(1, matched.length * 0.18);
+  const direct = Math.min(1, matched * 0.18);
   const tokenHits = temporalTokenize(terms.join(' ')).filter(
     (token) =>
       poolTokens.includes(token) ||
       poolTokens.some((p) => p.length >= 2 && (p.includes(token) || token.includes(p))),
   ).length;
   const fuzzy = Math.min(0.45, tokenHits * 0.06);
-  return { score: Math.min(1, direct + fuzzy), matched: unique(matched).slice(0, 6) };
+  return Math.min(1, direct + fuzzy);
 }
 
 function temporalAnchorMatchScore(entry: Entry, pool: string): number {
@@ -720,9 +602,6 @@ function temporalAnchorMatchScore(entry: Entry, pool: string): number {
     entry.relativeTimeHint,
     entry.timeline?.sceneLabel,
   ]);
-  if (!anchors.length || !pool) {
-    return 0;
-  }
   let score = 0;
   for (const anchor of anchors) {
     const lower = anchor.toLowerCase();
@@ -739,23 +618,12 @@ function temporalAnchorMatchScore(entry: Entry, pool: string): number {
 export interface TemporalRecallCandidate {
   entry: LoreEntry;
   score: number;
-  matchedTriggers: Array<string>;
-  components: {
-    cue: number;
-    overlap: number;
-    anchor: number;
-    entity: number;
-    recency: number;
-    unresolved: number;
-  };
 }
 
 export interface TemporalRecall {
   candidates: Array<TemporalRecallCandidate>;
   /** Whether the text asks about the past at all. */
   hasCue: boolean;
-  cueScore: number;
-  pool: string;
 }
 
 /** The timeline events that the user's message and the last few messages point back to, best first. */
@@ -787,12 +655,12 @@ export function resolveTemporalRecall(
     const unresolved = unresolvedPriorityScore(entry);
     let score =
       cue * 0.22 +
-      overlap.score * 0.38 +
+      overlap * 0.38 +
       anchor * 0.22 +
       entity * 0.1 +
       recency * 0.05 +
       unresolved * 0.08;
-    if (!cue && overlap.score < 0.22 && anchor < 0.35) {
+    if (!cue && overlap < 0.22 && anchor < 0.35) {
       score *= 0.35;
     }
     if (score <= 0.08) {
@@ -801,51 +669,26 @@ export function resolveTemporalRecall(
     candidates.push({
       entry,
       score: Math.min(1, score),
-      matchedTriggers: overlap.matched,
-      components: { cue, overlap: overlap.score, anchor, entity, recency, unresolved },
     });
   }
   candidates.sort((a, b) => b.score - a.score);
-  return { candidates: candidates.slice(0, opts.limit || 4), hasCue: cue > 0, cueScore: cue, pool };
+  return { candidates: candidates.slice(0, opts.limit || 4), hasCue: cue > 0 };
 }
 
 // How characters address each other
-
-interface CallState {
-  currentTerm: string;
-  previousTerms: Array<string>;
-  tone: string;
-  scope: string;
-  lastChangedTurn: number;
-  confidence: number | undefined;
-  reason: string;
-}
 
 export interface HonorificMatrix {
   /** matrix[from][to] is what `from` calls `to` now. */
   matrix: Record<string, Record<string, string>>;
   /** The term before the current one, by "from→to". */
   prevMap: Partial<Record<string, string>>;
-  states: Partial<Record<string, CallState>>;
+  /** The terms the current one's own source lists as earlier, by "from→to". */
+  previousTerms: Partial<Record<string, Array<string>>>;
 }
 
 function parseCallKey(key: string): { from: string; to: string } | null {
   const match = key.match(/^(.+?)→(.+?)$/);
   return match ? { from: match[1], to: match[2] } : null;
-}
-
-function normalizeCallState(raw: string | CallTerm, fallbackTerm?: string): CallState {
-  const source: CallTerm = typeof raw === 'string' ? { currentTerm: raw } : raw;
-  const currentTerm = source.currentTerm || source.term || fallbackTerm || '';
-  return {
-    currentTerm,
-    previousTerms: unique(source.previousTerms).filter((term) => term !== currentTerm),
-    tone: source.tone || '',
-    scope: source.scope || '',
-    lastChangedTurn: source.lastChangedTurn || 0,
-    confidence: source.confidence,
-    reason: source.reason || '',
-  };
 }
 
 function isActiveCallPair(from: string, to: string, activeNames: Array<string>): boolean {
@@ -865,22 +708,23 @@ export function buildHonorificMatrix(
 ): HonorificMatrix {
   const matrix: HonorificMatrix['matrix'] = {};
   const prevMap: HonorificMatrix['prevMap'] = {};
-  const states: HonorificMatrix['states'] = {};
+  const previousTerms: HonorificMatrix['previousTerms'] = {};
 
-  function set(key: string, raw: string | CallTerm, fallbackTerm?: string): void {
+  function set(key: string, raw: string | CallTerm): void {
     const pair = parseCallKey(key);
     if (!pair || !isActiveCallPair(pair.from, pair.to, activeNames)) {
       return;
     }
-    const state = normalizeCallState(raw, fallbackTerm);
-    if (!state.currentTerm) {
+    const state: CallTerm = typeof raw === 'string' ? { currentTerm: raw } : raw;
+    const term = state.currentTerm || state.term;
+    if (!term) {
       return;
     }
     if (!(pair.from in matrix)) {
       matrix[pair.from] = {};
     }
-    matrix[pair.from][pair.to] = state.currentTerm;
-    states[`${pair.from}→${pair.to}`] = state;
+    matrix[pair.from][pair.to] = term;
+    previousTerms[key] = state.previousTerms;
   }
 
   for (const entry of entries) {
@@ -889,10 +733,10 @@ export function buildHonorificMatrix(
     }
 
     for (const [key, term] of Object.entries(entry.call || entry.detail?.nicknames || {})) {
-      set(key, term, term);
+      set(key, term);
     }
     for (const [key, state] of Object.entries(entry.callState || entry.detail?.callState || {})) {
-      set(key, state, typeof state === 'string' ? state : state.currentTerm || state.term);
+      set(key, state);
     }
 
     const byKey = new Map<string, Array<CallChange & { term: string }>>();
@@ -911,7 +755,7 @@ export function buildHonorificMatrix(
     byKey.forEach((changes, key) => {
       const calls = changes.sort((a, b) => (a.turn || 0) - (b.turn || 0));
       const last = calls[calls.length - 1];
-      const previousTerms = Array.from(
+      const earlier = Array.from(
         new Set(
           calls
             .slice(0, -1)
@@ -919,48 +763,26 @@ export function buildHonorificMatrix(
             .filter((term) => term !== last.term),
         ),
       );
-      if (previousTerms.length) {
-        prevMap[key] = previousTerms[previousTerms.length - 1];
+      if (earlier.length) {
+        prevMap[key] = earlier[earlier.length - 1];
       }
-      set(
-        key,
-        {
-          currentTerm: last.term,
-          previousTerms,
-          tone: last.tone,
-          scope: last.scope,
-          lastChangedTurn: last.turn,
-          confidence: last.confidence,
-          reason: last.reason,
-        },
-        last.term,
-      );
+      set(key, { currentTerm: last.term, previousTerms: earlier });
     });
   }
-  return { matrix, prevMap, states };
+  return { matrix, prevMap, previousTerms };
 }
 
 /** One line listing who calls whom what, cut to `budget` UTF-16 units. */
 export function formatHonorificMatrix(result: HonorificMatrix, budget: number): string {
-  const { matrix, prevMap, states } = result;
+  const { matrix, prevMap, previousTerms } = result;
   const lines: Array<string> = [];
   Object.entries(matrix).forEach(([from, targets]) => {
     Object.entries(targets).forEach(([to, honorific]) => {
       const key = `${from}→${to}`;
-      const state =
-        states[key] ||
-        normalizeCallState(
-          { currentTerm: honorific, previousTerms: prevMap[key] ? [prevMap[key]] : [] },
-          honorific,
-        );
-      const current = state.currentTerm || honorific;
-      if (!current) {
-        return;
-      }
-      const previous = unique([...state.previousTerms, prevMap[key]]).filter(
-        (term) => term !== current,
+      const previous = unique([...(previousTerms[key] || []), prevMap[key]]).filter(
+        (term) => term !== honorific,
       );
-      let line = `${from}는 ${to}를 '${current}'라고 부름`;
+      let line = `${from}는 ${to}를 '${honorific}'라고 부름`;
       if (previous.length) {
         line += ` (이전 호칭 ${previous[previous.length - 1]}은 참고만)`;
       }

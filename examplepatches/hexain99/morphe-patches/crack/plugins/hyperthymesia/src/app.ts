@@ -87,22 +87,19 @@ export interface App {
   replyChecks: Switch;
   /** Checks finished replies of those rooms, in the background, or undefined in an app without the ai plugin. */
   continuity?: Continuity;
-  /**
-   * What the room lacks for its finished replies to be checked, whatever its switch says, or null:
-   * the ai plugin, or a connection with a decision model and a key.
-   */
-  replyCheckLacks(chatId: string): 'ai' | 'decider' | null;
   graph: Graph;
   /** What messages were sent with. */
   deliveries: DeliveryLog;
   /** Offers a message its reminders and edits them out once its reply has started. */
   delivery: Delivery;
+  /** The chat plugin's record of what stored messages hold, or undefined in an app without it. */
+  messages?: Platform['messages'];
   /** Whether the chat uses the plugin and allowed reminders in its messages: what the plugin's switch in the chat plugin starts as. */
   allows(chatId: string): boolean;
-  /** Whether the chat's messages carry reminders: it allows them and has the plugin switched on in the chat plugin. */
-  reminds(chatId: string): boolean;
   /** What is in memory of the chats whose composer shows. */
   sessions: Sessions;
+  /** The player came to the chat, or back to it: reads what is not in memory, and gives vectors to the entries without one, also after a failure. */
+  enter(chatId: string): void;
   /** The drafts of those chats, with their picks and preview. */
   composer: Composer;
   /** Whether rooms may have a model read their completed turns, how they learn, and the AI connection and model they all ask. */
@@ -111,11 +108,6 @@ export interface App {
   decider: Decider;
   /** What the player changed in the prompts every room shares. */
   prompts: Prompts;
-  /**
-   * The ID of the connection whose decision model the room's checks ask: the chosen one, or the one
-   * the room learns with when the player chose that. Undefined when it has no decision model.
-   */
-  decidesWith(chatId: string): string | undefined;
   /** Where the chats that turned a feature on send their turns, drafts, memories, and replies, as the choices are now. */
   destinations(): Destinations;
   /** The features that ask an AI connection, as the choices are now, for the ai plugin's list of what uses each connection. */
@@ -280,7 +272,7 @@ export interface Platform {
 }
 
 /** The chat as the chat plugin names it. Every room is a story chat. */
-const storyRoom = (chatId: string): Room => ({ chatId, kind: 'episode' });
+export const storyRoom = (chatId: string): Room => ({ chatId, kind: 'episode' });
 
 function timer(run: () => void, ms: number): () => void {
   const id = setTimeout(run, ms);
@@ -328,7 +320,6 @@ export function createApp(
     const head = (await graph.room(chatId))?.head ?? null;
     const candidates = await graph.candidates(chatId);
     return prepareView(
-      chatId,
       candidates,
       await facts.attached(
         candidates.map((candidate) => candidate.revision),
@@ -368,14 +359,6 @@ export function createApp(
       platform.messages?.typed(storyRoom(chatId), messageId, content),
     known: async (chatId) => (await view(chatId)).known,
     rank,
-    committed(chatId) {
-      sessions.changed();
-      names
-        .ask(chatId)
-        .catch((error: unknown) =>
-          warn(`Cannot read the name of chat ${chatId}: ${errorMessage(error)}`),
-        );
-    },
     warn,
     log,
     later: platform.later || timer,
@@ -462,18 +445,12 @@ export function createApp(
         warn,
         log,
       }),
-    near: semantic && ((chatId, entries, text) => semantic.query(chatId, entries, text)),
+    near: semantic && ((entries, text) => semantic.query(entries, text)),
     hurry: semantic && (() => semantic.hurry()),
     semantic: semantic && (() => semantic.on()),
-    passages:
-      semantic &&
-      ((chatId, entries, texts, cloud) => semantic.passages(chatId, entries, texts, cloud)),
+    passages: semantic && ((entries, texts) => semantic.passages(entries, texts)),
   });
   const replyChecks = createSwitch(orm, ready, warn, 'reply_check');
-  const replyCheckLacks = (chatId: string) =>
-    !ai ? 'ai' : decidesWith(chatId) === undefined ? 'decider' : null;
-  const checksReplies = (chatId: string) =>
-    uses(chatId) && replyChecks.given(chatId) && !replyCheckLacks(chatId);
   const continuity =
     deciding &&
     createContinuity({
@@ -481,10 +458,10 @@ export function createApp(
         decide: (state, questions, options) =>
           deciding.decide(state, questions, { ...options, feature: featureRef('replies') }),
       },
-      credential: (chatId) => (checksReplies(chatId) ? decidesWith(chatId) : undefined),
+      credential: (chatId) =>
+        uses(chatId) && replyChecks.given(chatId) ? decidesWith(chatId) : undefined,
       prompt: () => prompts.of('replies'),
-      near:
-        semantic && ((chatId, entries, texts) => semantic.passages(chatId, entries, texts, true)),
+      near: semantic && ((entries, texts) => semantic.passages(entries, texts)),
       semantic: semantic && (() => semantic.on()),
       view: sessions.view,
       tail: (chatId) => learner.tail(chatId),
@@ -512,8 +489,6 @@ export function createApp(
     holdsBlock: (chatId, messageId, content) =>
       messages?.holds(storyRoom(chatId), messageId, content)?.plugins.includes('hyperthymesia') ??
       false,
-    shown: (chatId, messageId, content) => messages?.shown(storyRoom(chatId), messageId, content),
-    onShown: (listener) => messages?.onChange(() => listener()) ?? (() => {}),
     alert: platform.alert || warn,
     warn,
   });
@@ -525,22 +500,33 @@ export function createApp(
     composer.refresh(chatId);
     timeline.changed(chatId);
   });
+  const unwatchCommits = learner.onCommitted((chatId) => {
+    sessions.changed();
+    names
+      .ask(chatId)
+      .catch((error: unknown) =>
+        warn(`Cannot read the name of chat ${chatId}: ${errorMessage(error)}`),
+      );
+  });
+  const unwatchLearned =
+    semantic &&
+    learner.onCommitted((chatId) =>
+      semantic.refresh(chatId, async () => (await view(chatId)).entries),
+    );
   const unwatchSemantic = semantic?.onIndexed((chatId) => composer.refresh(chatId));
   const unwatchLearning = learning.onChange((chatId) => {
-    composer.refresh(chatId);
+    composer.reset(chatId);
     if (chatId === null) {
       return learner.restart();
     }
     learner.close(chatId);
-    if (learning.of(chatId)) {
-      void learner.wake(chatId);
-    }
+    learnAgain(chatId);
   });
-  const unwatchRecallChecks = recallChecks.onChange(() => composer.refresh(null));
-  const unwatchReplyRecalls = replyRecalls.onChange(() => composer.refresh(null));
+  const unwatchRecallChecks = recallChecks.onChange(() => composer.reset(null));
+  const unwatchReplyRecalls = replyRecalls.onChange(() => composer.reset(null));
   const unwatchReplyChecks = replyChecks.onChange(() => continuity?.close(null));
   const unwatchDecider = decider.onChange(() => {
-    composer.refresh(null);
+    composer.reset(null);
     continuity?.close(null);
   });
   const unwatchPrompts = prompts.onChange((name) => {
@@ -549,7 +535,7 @@ export function createApp(
     } else if (name === 'replies') {
       continuity?.close(null);
     } else {
-      composer.refresh(null);
+      composer.reset(null);
     }
   });
   // A room that stopped using the plugin keeps its graph and loses what its composer held.
@@ -574,16 +560,18 @@ export function createApp(
     sendsReplies: replyRecalls.common() || (continuity !== undefined && replyChecks.common()),
   });
 
-  async function pin(chatId: string, collectionId: string, release: number | null): Promise<void> {
+  /**
+   * Makes `move` from the room's head once the database can be used, again when something else moved
+   * the head meanwhile.
+   */
+  async function fromHead(
+    chatId: string,
+    move: (from: RoomHead | null) => Promise<unknown>,
+  ): Promise<void> {
     await ready;
     for (let attempt = 1; ; attempt++) {
-      const pinned = (await graph.pins(chatId)).get(collectionId) ?? null;
-      if (pinned === release) {
-        return;
-      }
       try {
-        await graph.pin(chatId, await graph.room(chatId), collectionId, release);
-        sessions.changed();
+        await move(await graph.room(chatId));
         return;
       } catch (error) {
         if (!isStaleHead(error) || attempt >= PIN_ATTEMPTS) {
@@ -593,28 +581,22 @@ export function createApp(
     }
   }
 
-  async function amend(
-    chatId: string,
-    changes: ReadonlyArray<Amendment>,
-    cause: PlayerCause,
-  ): Promise<void> {
-    await ready;
-    for (let attempt = 1; ; attempt++) {
-      const head = await graph.room(chatId);
-      if (!head) {
+  const pin = (chatId: string, collectionId: string, release: number | null) =>
+    fromHead(chatId, async (from) => {
+      if (((await graph.pins(chatId)).get(collectionId) ?? null) !== release) {
+        await graph.pin(chatId, from, collectionId, release);
+        sessions.changed();
+      }
+    });
+
+  const amend = (chatId: string, changes: ReadonlyArray<Amendment>, cause: PlayerCause) =>
+    fromHead(chatId, async (from) => {
+      if (!from) {
         throw new Error(`Room ${chatId} has nothing to change`);
       }
-      try {
-        await facts.amend(chatId, head, changes, cause);
-        sessions.changed();
-        return;
-      } catch (error) {
-        if (!isStaleHead(error) || attempt >= PIN_ATTEMPTS) {
-          throw error;
-        }
-      }
-    }
-  }
+      await facts.amend(chatId, from, changes, cause);
+      sessions.changed();
+    });
 
   /** Drops the learning under way in the room and starts its chain again as `move` says. */
   async function restart(
@@ -624,16 +606,7 @@ export function createApp(
     await ready;
     learner.close(chatId);
     asker?.clear(chatId);
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await move(await graph.room(chatId));
-        break;
-      } catch (error) {
-        if (!isStaleHead(error) || attempt >= PIN_ATTEMPTS) {
-          throw error;
-        }
-      }
-    }
+    await fromHead(chatId, move);
     sessions.changed();
   }
 
@@ -661,25 +634,21 @@ export function createApp(
     replyRecalls,
     replyChecks,
     continuity,
-    replyCheckLacks,
     graph,
     deliveries,
     delivery,
+    messages,
     allows,
-    reminds,
-    sessions: {
-      ...sessions,
-      open(chatId) {
-        sessions.open(chatId);
-        semantic?.focus(chatId);
-        learner.enter(chatId);
-      },
+    sessions,
+    enter(chatId) {
+      sessions.open(chatId);
+      semantic?.focus(chatId);
+      learner.enter(chatId);
     },
     composer,
     learning,
     decider,
     prompts,
-    decidesWith,
     destinations: () => destinationsOf(chosen()),
     features: (words, settings) => featuresOf(chosen(), words, settings),
     learner,
@@ -803,6 +772,8 @@ export function createApp(
     stop() {
       asker?.close();
       unwatchSessions();
+      unwatchCommits();
+      unwatchLearned?.();
       unwatchSemantic?.();
       unwatchLearning();
       unwatchRecallChecks();

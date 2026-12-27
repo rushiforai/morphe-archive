@@ -26,6 +26,60 @@ public final class ImageViewerRotationButton {
 
     private ImageViewerRotationButton() {}
 
+    /** Compose viewer in 242 owns the rotation state for each image. */
+    public static void installModern(Object fragment, View fragmentView) {
+        if (fragment == null || fragmentView == null) return;
+        Activity activity = Haiagaru.toolbarActivity(fragment);
+        if (activity == null) return;
+        View content = activity.findViewById(android.R.id.content);
+        if (!(content instanceof FrameLayout)) return;
+        FrameLayout root = (FrameLayout) content;
+        if (root.findViewById(BUTTON_ID) != null) return;
+        try {
+            java.lang.reflect.Method rotate = fragment.getClass().getDeclaredMethod("c", fragment.getClass());
+            rotate.setAccessible(true);
+            Runnable action = () -> {
+                if (!Haiagaru.imageRotationButtonEnabled(activity)) return;
+                try { rotate.invoke(null, fragment); }
+                catch (ReflectiveOperationException error) {
+                    android.util.Log.w(LOG_TAG, "Native rotation failed", error);
+                }
+            };
+            TextView button = new TextView(activity);
+            button.setId(BUTTON_ID);
+            button.setTextSize(28);
+            button.setTextColor(Color.WHITE);
+            button.setGravity(Gravity.CENTER);
+            boolean inMenu = VideoViewerSettings.prefs(activity).getBoolean(MENU_KEY, true);
+            button.setText(inMenu ? "⋮" : "⟳");
+            button.setContentDescription(inMenu ? "画像の操作" : "画像を右に回転");
+            button.setOnClickListener(view -> {
+                if (!inMenu) { action.run(); return; }
+                android.widget.PopupMenu menu = new android.widget.PopupMenu(activity, view);
+                menu.getMenu().add("画像を右に回転").setOnMenuItemClickListener(item -> {
+                    action.run(); return true;
+                });
+                menu.show();
+            });
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    dp(activity, 48), dp(activity, 48), Gravity.END | (inMenu ? Gravity.TOP : Gravity.BOTTOM));
+            params.setMarginEnd(dp(activity, 16));
+            params.topMargin = dp(activity, 32);
+            params.bottomMargin = dp(activity, 32);
+            button.setVisibility(Haiagaru.imageRotationButtonEnabled(activity) ? View.VISIBLE : View.GONE);
+            root.addView(button, params);
+            button.bringToFront();
+            fragmentView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View view) {}
+                @Override public void onViewDetachedFromWindow(View view) {
+                    root.removeView(button);
+                }
+            });
+        } catch (ReflectiveOperationException error) {
+            android.util.Log.w(LOG_TAG, "Native rotation unavailable", error);
+        }
+    }
+
     public static boolean hideBottomActions(View toolbar) {
         if (!VideoViewerSettings.prefs(toolbar.getContext()).getBoolean(HIDE_BOTTOM_ACTIONS, false)) {
             return false;
@@ -115,7 +169,9 @@ public final class ImageViewerRotationButton {
             public boolean onPreDraw() {
                 boolean inMenu=VideoViewerSettings.prefs(activity).getBoolean(MENU_KEY,true);
                 // Menu mode uses the native overflow exclusively, including while its controls fade.
-                if (!Haiagaru.imageRotationButtonEnabled(activity) || inMenu) {
+                boolean hideBottom = VideoViewerSettings.prefs(activity)
+                        .getBoolean(HIDE_BOTTOM_ACTIONS, false);
+                if (!Haiagaru.imageRotationButtonEnabled(activity) || inMenu || hideBottom) {
                     if (button.getVisibility() != View.GONE) button.setVisibility(View.GONE);
                     return true;
                 }

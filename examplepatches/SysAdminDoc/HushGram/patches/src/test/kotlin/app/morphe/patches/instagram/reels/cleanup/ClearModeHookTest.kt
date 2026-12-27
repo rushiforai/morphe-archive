@@ -8,10 +8,11 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.reel.MUTE_CLEAR_MODE
 import app.morphe.patches.instagram.download.reel.MUTE_ICON_TYPE
@@ -130,9 +131,9 @@ class ClearModeHookTest {
         for (answered in listOf(true, false)) {
             val stock = render(answered = answered)
             val context = PatchContexts.of(listOf(stock, ExtensionDex.classDef(MUTE_ICON_TYPE)))
-            val (_, at, list) = context.findClearModeRowAdd()
+            val (_, at, list) = findClearModeRowAdd()
             assertEquals("answered $answered: the list is v1", 1, list)
-            context.addMuteButtonToClearMode()
+            addMuteButtonToClearMode()
             val code = context.method(button, "render")
             assertEquals("answered $answered: one call more", stock.methods.single().code().size + 1, code.size)
             assertEquals("answered $answered: in front of the row", buttonRow, code[at + 1].type())
@@ -150,8 +151,8 @@ class ClearModeHookTest {
             "a jump onto the row" to listOf(render(rowJumpedTo = true), ExtensionDex.classDef(MUTE_ICON_TYPE)),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows("$what: refused", PatchException::class.java) { context.findClearModeRowAdd() }
-            context.addMuteButtonToClearMode()
+            assertThrows("$what: refused", PatchException::class.java) { findClearModeRowAdd() }
+            addMuteButtonToClearMode()
             assertEquals("$what: the render is as it was", classes.first().methods.single().code().map { it.opcode }, context.method(button, "render").map { it.opcode })
         }
     }
@@ -170,7 +171,7 @@ class ClearModeHookTest {
     fun everyHookGoesInAndBothStubsAreFilled() {
         val context = PatchContexts.of(classes())
 
-        context.keepClearMode()
+        keepClearMode()
 
         val setup = context.method(actions, "setup")
         assertEquals("the turn-on action isn't set just before", "$handler->onEnable:$function1", setup[2].referenceText())
@@ -326,7 +327,7 @@ class ClearModeHookTest {
     fun aReadFoldedIntoAStaticCallIsHookedToo() {
         val context = PatchContexts.of(classes(Shape(pagerFolded = true)))
 
-        context.keepClearMode()
+        keepClearMode()
 
         val enabled = context.method(actions, "enabled")
         val asked = enabled.indexOfFirst { it.referenceText() == CLEAR_MODE_CURRENT }
@@ -432,7 +433,7 @@ class ClearModeHookTest {
         for ((shape, expected) in cases) {
             val classes = classes(shape)
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.keepClearMode() }
+            val failure = assertThrows(expected, PatchException::class.java) { keepClearMode() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             assertTrue("$expected: ${failure.message}", failure.message!!.startsWith("Clean up Reels: Keep clear mode on: "))
             val written = context.written(classes)
@@ -465,7 +466,7 @@ class ClearModeHookTest {
             val context = PatchContexts.of(classes)
             val stock = classes.single { it.type == button }.methods.single().implementation!!.instructions.toList()
 
-            context.keepClearMode()
+            keepClearMode()
 
             val written = context.written(classes)
             for (method in listOf("enable", "dismiss", "enabled", "onPageSelected", "updateChrome", "onScrollStateChanged", "setup")) {
@@ -490,10 +491,10 @@ class ClearModeHookTest {
         )) {
             val classes = classes()
             val context = PatchContexts.of(classes)
-            val found = context.findClearMode()
+            val found = findClearMode()
             context.mutableClassDefBy(changed.first).methods.single { it.name == changed.second }.addInstructions(0, "nop")
 
-            val failure = assertThrows(changed.second, PatchException::class.java) { context.applyClearMode(found) }
+            val failure = assertThrows(changed.second, PatchException::class.java) { applyClearMode(found) }
 
             assertTrue("${changed.second}: ${failure.message}", failure.message!!.contains("changed after its hook's place was found"))
             val written = context.written(classes)
@@ -555,7 +556,7 @@ class ClearModeHookTest {
             // LX/08Lq;->A0B and LX/0JfZ;->invoke) and keeps the markers: Clean up Reels goes in without Keep clear mode on there.
             assertTrue("$label: only 386113922 inlines the turn-on and keeps the markers", label.endsWith("-386113922"))
             val context = PatchContexts.of((holders + ExtensionDex.classDef(CLEAR_MODE)).distinctBy { it.type })
-            assertNull("$label: Keep clear mode on is left out", context.findClearModeWhereItFits())
+            assertNull("$label: Keep clear mode on is left out", findClearModeWhereItFits())
             return
         }
         val enable = methods.single { CLEAR_MODE_ENABLE in it.markers() }
@@ -581,7 +582,7 @@ class ClearModeHookTest {
             FixtureDex.classesHolding(bundle, CLEAR_MODE_FLAG_NAME)
         val context = PatchContexts.of((holders + extra + ExtensionDex.classDef(CLEAR_MODE) + ExtensionDex.classDef(MUTE_ICON_TYPE)).distinctBy { it.type })
 
-        context.keepClearMode()
+        keepClearMode()
 
         val name = label
         val after = { method: Method -> context.now(method) }
@@ -735,9 +736,9 @@ class ClearModeHookTest {
             ExtensionDex.classDef(CLEAR_MODE) + ExtensionDex.classDef(MUTE_ICON_TYPE) + ExtensionDex.classDef(REEL_PINCH_CLEAR_MODE)
         val context = PatchContexts.of(classes.distinctBy { it.type })
 
-        val found = context.findClearMode()
+        val found = findClearMode()
         // Clean up Reels finds the pinch's places before Keep clear mode on changes anything.
-        val pinch = context.findPinchClearMode(found)
+        val pinch = findPinchClearMode(found)
         assertNull("$name: there's a turn-on to hook", found.enable)
         assertNull("$name: there's a seek bar row to hook", found.row)
         // 458 builds the row through the row's own static builder, and the hook goes in there.
@@ -768,7 +769,7 @@ class ClearModeHookTest {
         assertTrue("$name: the viewer's turn-on doesn't take the reason", reasonType in found.enabled.parameterTypes.map(Any::toString))
         assertEquals("$name: the exit button isn't one of the classes holding the reel state", true, found.button.definingClass in buttons.map { it.type })
 
-        context.keepClearMode()
+        keepClearMode()
 
         sharedHooks(
             context, name, declared,
@@ -815,6 +816,31 @@ class ClearModeHookTest {
         assertEquals("$name: the stub reads the reel's id", "$itemType->getId()$stringType", reelId[1].referenceText())
 
         pinchHooks(context, name, pinch, found.button, itemType)
+        exitRenderRulesPick(bundle, name, found.button)
+    }
+
+    /**
+     * What the exit button render's rules in scripts/injected-mutation-contracts.txt pick on
+     * [bundle]'s build, an instance method taking one Redex object and answering one that loads the
+     * icon and makes an OvalShape, is the render the patch hooks and nothing else in the APK, and the
+     * file holds Hide the exit button in clear mode's two rules there: its icon once, its circle and
+     * tap at two sites (#744).
+     */
+    private fun exitRenderRulesPick(bundle: File, name: String, render: Method) {
+        val picked = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == OVAL_SHAPE } }) { method ->
+            val code = method.code()
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 &&
+                method.parameterTypes.single().startsWith("LX/") && method.returnType.startsWith("LX/") &&
+                code.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == EXIT_ICON_ID } &&
+                code.any { it.referenceText() == "$OVAL_SHAPE-><init>()V" }
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$name: the exit button rules pick the hooked render alone", listOf("${render.definingClass}->${render.name}"), picked)
+        val contracts = ContractRules
+        val held = "in instance (LX/*;)LX/*;"
+        val holding = "holding const:0x7f08110d $OVAL_SHAPE-><init>()V"
+        for (rule in listOf("once-call $CLEAR_MODE_EXIT_ICON $held $holding", "once-call $CLEAR_MODE_EXIT_PART $held sites 2 $holding")) {
+            assertTrue("no rule: $rule", contracts.readLines().any { it.trim() == rule })
+        }
     }
 
     /**
@@ -865,7 +891,7 @@ class ClearModeHookTest {
         assertEquals("$name: the tap's move-result", parts.tapAnswer, (before[parts.tap + 1] as OneRegisterInstruction).registerA)
         assertEquals("$name: the circle's move-result", parts.circleAnswer, (before[parts.circle + 1] as OneRegisterInstruction).registerA)
 
-        context.pinchClearMode(found)
+        PatchContexts.on(context) { pinchClearMode(found) }
 
         val end = scaleEnd().code()
         assertEquals("$name: three instructions go first into the scale end", stockEnd.size + 3, end.size)
@@ -1074,10 +1100,10 @@ class ClearModeHookTest {
 
         // The speaker in clear mode (#608): with the list the render hands its row, right after its
         // last add to it and right before the row is built. Another build may be left without it.
-        val rowAdd = runCatching { context.findClearModeRowAdd() }
+        val rowAdd = runCatching { PatchContexts.on(context) { findClearModeRowAdd() } }
         if (declared || rowAdd.isSuccess) {
             val (_, rowAt, rowList) = rowAdd.getOrThrow()
-            context.addMuteButtonToClearMode()
+            PatchContexts.on(context) { addMuteButtonToClearMode() }
             val spoken = after(render)
             assertEquals("$name: one call more in the render", newRender.count { it.opcode != Opcode.NOP } + 1, spoken.count { it.opcode != Opcode.NOP })
             assertEquals("$name: the speaker's hook", MUTE_CLEAR_MODE, spoken[rowAt].referenceText())
@@ -1843,7 +1869,7 @@ class ClearModeHookTest {
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n"))
+        mutable.addInstructions(0, body.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n"))
         return ImmutableMethod.of(mutable)
     }
 
@@ -1891,3 +1917,7 @@ class ClearModeHookTest {
         else -> emptyList()
     }
 }
+
+/** The exit button's icon in Clean up Reels' render on every 460 build, and the shape drawn behind it. */
+private const val EXIT_ICON_ID = 0x7f08110d
+private const val OVAL_SHAPE = "Landroid/graphics/drawable/shapes/OvalShape;"

@@ -1,3 +1,15 @@
+## [1.4.2](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.4.1...v1.4.2) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **collegia:** fix injected smali so the patch applies ([b5b9078](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/b5b9078feea6afff69692060ab537c7cfee46e1d))
+
+## [1.4.2-dev.1](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.4.1...v1.4.2-dev.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **collegia:** fix injected smali so the patch applies ([b5b9078](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/b5b9078feea6afff69692060ab537c7cfee46e1d))
+
 ## [1.4.1](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.4.0...v1.4.1) (2026-12-25)
 
 ### 🐛 Bug Fixes

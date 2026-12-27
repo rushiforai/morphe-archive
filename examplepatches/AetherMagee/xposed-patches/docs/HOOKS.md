@@ -37,11 +37,19 @@ fingerprint by the strings/classes noted instead.
 
 ---
 
-# Hook map (NewX 12.43.0-prod.01 / 12.50.0-prod.01)
+# Hook map (NewX 12.43.0-prod.01 / 12.50.0-prod.01 / 12.53.0-prod.01)
 
 NewX is a ground-up Kotlin + Jetpack Compose rewrite of `com.twitter.android`. Obfuscated names
-below are from `12.50.0-prod.01`; the patch resolves every target structurally without hardcoding
-obfuscated identifiers.
+below are from `12.50.0-prod.01` unless otherwise noted. The patch resolves every target
+structurally without hardcoding obfuscated identifiers.
+
+## Changes in 12.53.0-prod.01
+- `Affiliate` (`com.x.ui.common.k5`) now takes `(onClickOpenUrl, contentDescription, badgeImageUrl,
+  badgeImageDarkUrl)`. Resolve the click URL type from `toString()`, pass null for the click URL
+  and use the same sentinel for both images. Earlier builds take `(contentDescription, badgeImageUrl,
+  onClickOpenUrl)`.
+- `TimelinePostState.Content` (`com.x.urt.items.post.d7.a`) adds a boolean between `Modifier` and
+  `Composer`. The modifier stays at `p4` and its change bits stay in the final integer.
 
 ## App startup & theme
 - `com.x.android.XApplication.onCreate()` (unobfuscated): hooked before `return-void` (Piko hooks

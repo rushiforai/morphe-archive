@@ -1,6 +1,6 @@
 """Populate the historical live compiler cache without changing either lock."""
 import concurrent.futures
-import hashlib
+from ci_file_hash import sha256_path
 import json
 from pathlib import Path
 import subprocess
@@ -12,7 +12,7 @@ from fetch_ci_test_jar import MIRRORS
 
 def fetch(entry):
     path, url, digest = entry
-    if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+    if path.is_file() and sha256_path(path) == digest:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=path.parent) as tmp:
@@ -21,7 +21,7 @@ def fetch(entry):
             result = subprocess.run(["curl", "--proto", "=https", "--proto-redir", "=https",
                                      "-fsSL", "--max-time", "180", "--retry", "1",
                                      base + url.removeprefix(MIRRORS[0]), "-o", str(part)], check=False)
-            if result.returncode == 0 and hashlib.sha256(part.read_bytes()).hexdigest() == digest:
+            if result.returncode == 0 and sha256_path(part) == digest:
                 part.replace(path)
                 return
     raise RuntimeError(f"No verified download for {path.name}")

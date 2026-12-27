@@ -10,7 +10,7 @@ import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.PANDO_VIDEO_VERSION
+import app.morphe.patches.instagram.download.STORY_LINK_INFO
 import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.mediaBridges
 import app.morphe.patches.instagram.download.VIDEO_VERSION
@@ -63,6 +64,8 @@ class DownloadStoryHookTest {
     private val label = "Ljava/lang/CharSequence;"
     private val listener = "Lfixture/OldDialogClick;"
     private val clickListener = "Landroid/content/DialogInterface\$OnClickListener;"
+    private val linkSticker = "Lfixture/LinkSticker;"
+    private val pandoLinkSticker = "Lfixture/PandoLinkSticker;"
 
     /** The hooks the patch writes are in the extension the bundle ships, public and static. */
     @Test
@@ -84,7 +87,7 @@ class DownloadStoryHookTest {
     fun theBuildersPassTheirLabelsThrough() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(helper, "A0o").code()
         val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
@@ -117,7 +120,7 @@ class DownloadStoryHookTest {
     fun eachBuilderNamesItsMenuFirst() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val low = context.method(helper, "A0o").code()
         assertEquals(BUILDING, low[0].referenceText())
@@ -141,7 +144,7 @@ class DownloadStoryHookTest {
     fun theHighlightListGetsTheRowsInPlace() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(helper, "A05").code()
         assertEquals(BUILDING, code[0].referenceText())
@@ -164,7 +167,7 @@ class DownloadStoryHookTest {
     fun theHandlersAskSaveFirst() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val ask = listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ)
         for ((name, registers, dismiss) in listOf(Triple("A0I", 23 to 17, 11), Triple("A0P", 9 to 8, null))) {
@@ -195,7 +198,7 @@ class DownloadStoryHookTest {
     fun theOldDialogsAskSaveAfterTheLookup() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(listener, "onClick").code()
         val lookup = code.indexOfFirst { it.opcode == Opcode.AGET_OBJECT }
@@ -214,7 +217,7 @@ class DownloadStoryHookTest {
     @Test
     fun aLookupWhoseArrayIsReadAgainFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(arrayReadAgain = true))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertUntouched(context)
         assertTrue("the listener changed", context.method(listener, "onClick").code().none { it.referenceText() == SAVE_STORY })
     }
@@ -223,7 +226,7 @@ class DownloadStoryHookTest {
     @Test
     fun aJumpOntoTheLookupFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(jumpToLookup = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains("a jump lands between"))
         assertUntouched(context)
         assertTrue("the listener changed", context.method(listener, "onClick").code().none { it.referenceText() == SAVE_STORY })
@@ -234,7 +237,7 @@ class DownloadStoryHookTest {
     fun theStoryBridgeReadsTheMenusMedia() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(INSTAGRAM_MEDIA, "storyMedia").code()
         assertEquals(
@@ -252,7 +255,7 @@ class DownloadStoryHookTest {
     fun theItemBridgeReadsTheSameMedia() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(INSTAGRAM_MEDIA, "storyItemMedia").code()
         assertEquals(listOf(Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), code.take(4).map { it.opcode })
@@ -266,7 +269,7 @@ class DownloadStoryHookTest {
     fun thePictureBridgesCallTheGetters() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val expected = mapOf(
             "imageVersions" to ("$MEDIA->A3F()$IMAGE_INFO" to Opcode.MOVE_RESULT_OBJECT),
@@ -291,10 +294,10 @@ class DownloadStoryHookTest {
     @Test
     fun bridgesWrittenBeforeStayAsTheyAre() {
         val context = PatchContexts.of(classes())
-        context.mediaBridges("Download any reel")()
+        mediaBridges("Download any reel")()
         val written = context.method(INSTAGRAM_MEDIA, "videoVersions").code().size
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         assertEquals("the video bridge was written again", written, context.method(INSTAGRAM_MEDIA, "videoVersions").code().size)
     }
@@ -302,21 +305,21 @@ class DownloadStoryHookTest {
     @Test
     fun aMissingMenuClassFailsThePatch() {
         val context = PatchContexts.of(classes(name = "SomethingElse"))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains(HELPER_NAME))
     }
 
     @Test
     fun aSecondMediaReadFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(secondMedia = true))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertUntouched(context)
     }
 
     @Test
     fun aMissingPictureGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutCandidates = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains("candidates"))
         assertUntouched(context)
     }
@@ -324,7 +327,7 @@ class DownloadStoryHookTest {
     @Test
     fun aMissingMusicGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutMusic = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains("is_story_image_with_music"))
         assertUntouched(context)
     }
@@ -333,7 +336,7 @@ class DownloadStoryHookTest {
     @Test
     fun aMissingPostedTypeGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutPostedType = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains("original_media_type"))
         assertUntouched(context)
     }
@@ -347,17 +350,102 @@ class DownloadStoryHookTest {
     fun aMissingAltTextGetterLeavesTheRestOfThePatch() {
         val context = PatchContexts.of(classes(leaveOutAltText = true))
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         assertEquals("the posted type bridge", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, "originalMediaType").code().first().opcode)
         val unwritten = context.method(INSTAGRAM_MEDIA, "accessibilityCaption").code()
         assertEquals("the description's bridge was written", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), unwritten.map { it.opcode })
     }
 
+    /**
+     * Links in the story menu reads a story's link stickers: Media's getter of story_link_stickers,
+     * each sticker's link through the interface the type the getter names implements, and the
+     * link's kept getUrl.
+     */
+    @Test
+    fun theLinkBridgesReadAStorysStickers() {
+        val context = PatchContexts.of(classes())
+
+        offerDownloadOnEveryStory()
+
+        val expected = mapOf(
+            "storyLinkStickers" to (MEDIA to "$MEDIA->A9T()Ljava/util/List;"),
+            "storyLinkInfo" to (linkSticker to "$linkSticker->DZz()$STORY_LINK_INFO"),
+            "storyLinkUrl" to (STORY_LINK_INFO to "$STORY_LINK_INFO->getUrl()Ljava/lang/String;"),
+        )
+        expected.forEach { (bridge, call) ->
+            val code = context.method(INSTAGRAM_MEDIA, bridge).code()
+            assertEquals(bridge, call.first, code[0].referenceText())
+            assertEquals(bridge, call.second, code[1].referenceText())
+            assertEquals(bridge, Opcode.MOVE_RESULT_OBJECT, code[2].opcode)
+        }
+        assertEquals("the sticker's link", Opcode.INVOKE_INTERFACE, context.method(INSTAGRAM_MEDIA, "storyLinkInfo").code()[1].opcode)
+    }
+
+    /**
+     * Without Media's getter of story_link_stickers, or with a sticker whose link can't be told, only
+     * Links in the story menu loses it: Download is still offered, and the link bridges stay as
+     * built, answering null, so no story's menu gets Links.
+     */
+    @Test
+    fun aStoryWhoseLinksCantBeReadKeepsTheRestOfThePatch() {
+        for (classes in listOf(classes(leaveOutLinks = true), classes(secondLinkGetter = true))) {
+            val context = PatchContexts.of(classes)
+
+            offerDownloadOnEveryStory()
+
+            assertEquals("the posted type bridge", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, "originalMediaType").code().first().opcode)
+            for (bridge in listOf("storyLinkStickers", "storyLinkInfo", "storyLinkUrl")) {
+                assertEquals("$bridge was written", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), context.method(INSTAGRAM_MEDIA, bridge).code().map { it.opcode })
+            }
+        }
+    }
+
+    /**
+     * In each declared build, the link bridges read a story's link stickers off its Media's holder,
+     * the case of Media's refresh filling story_link_stickers names the sticker's tree class, which
+     * implements the interface the link bridge calls, and the link's getUrl keeps its name.
+     */
+    @Test
+    fun eachDeclaredBuildReadsAStorysLinks() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val MEDIA = FixtureDex.models(bundle).media
+                val context = PatchContexts.of(storyClasses(bundle))
+
+                offerDownloadOnEveryStory()
+
+                val stickers = context.method(INSTAGRAM_MEDIA, "storyLinkStickers").code()
+                assertEquals("${bundle.name}: the stickers bridge's cast", MEDIA, stickers[0].referenceText())
+                val getter = stickers[1].referenceText()!!
+                assertTrue("${bundle.name}: the stickers bridge calls $getter",
+                    getter.startsWith("$MEDIA->") && getter.endsWith("()Ljava/util/List;"))
+                val name = getter.substringAfter("->").substringBefore("(")
+                val held = heldField(MEDIA, "story_link_stickers")
+                assertTrue("${bundle.name}: $name isn't the held getter of story_link_stickers",
+                    held != null && name == HELD_GETTER_PREFIX + "story_link_stickers")
+                val info = context.method(INSTAGRAM_MEDIA, "storyLinkInfo").code()
+                val shared = info[0].referenceText()!!
+                assertEquals("${bundle.name}: the link bridge", Opcode.INVOKE_INTERFACE, info[1].opcode)
+                assertTrue("${bundle.name}: the link bridge calls ${info[1].referenceText()}",
+                    info[1].referenceText()!!.startsWith("$shared->") && info[1].referenceText()!!.endsWith("()$STORY_LINK_INFO"))
+                val named = held!!.caseTypes.filter { type -> context.classDefByOrNull(type)?.interfaces?.contains(shared) == true }
+                assertTrue("${bundle.name}: no type the refresh names for the stickers implements $shared: ${held.caseTypes}", named.isNotEmpty())
+                val url = context.method(INSTAGRAM_MEDIA, "storyLinkUrl").code()
+                assertEquals("${bundle.name}: the address bridge's cast", STORY_LINK_INFO, url[0].referenceText())
+                assertEquals("${bundle.name}: the address bridge", "$STORY_LINK_INFO->getUrl()Ljava/lang/String;", url[1].referenceText())
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
     @Test
     fun aHandlerWithoutLocalsFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(handlerLocals = 1))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertUntouched(context)
     }
 
@@ -375,7 +463,7 @@ class DownloadStoryHookTest {
                 val classes = storyClasses(bundle)
                 val context = PatchContexts.of(classes)
 
-                context.offerDownloadOnEveryStory()
+                offerDownloadOnEveryStory()
 
                 val menu = classes.single { it.isStoryMenu() }
                 val statics = menu.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -472,7 +560,7 @@ class DownloadStoryHookTest {
             val build = if (bundle.name == "base.apk") bundle.parentFile.name else bundle.name
             val context = PatchContexts.of(storyClasses(bundle))
 
-            context.offerDownloadOnEveryStory()
+            offerDownloadOnEveryStory()
 
             val bridge = context.method(INSTAGRAM_MEDIA, "originalMediaType").code()
             assertEquals("$build: the posted type bridge's cast", MEDIA, bridge[0].referenceText())
@@ -484,7 +572,7 @@ class DownloadStoryHookTest {
                 .firstNotNullOfOrNull { (it as? NarrowLiteralInstruction)?.takeIf { load -> load.opcode == Opcode.CONST }?.narrowLiteral }
             // 458's viewer reads the type off the Media's holder straight, as the getter HushGram writes does.
             val held = getter.substringAfter("->").substringBefore("(").takeIf { it.startsWith(HELD_GETTER_PREFIX) }
-                ?.let { context.heldField(MEDIA, it.removePrefix(HELD_GETTER_PREFIX)) }
+                ?.let { heldField(MEDIA, it.removePrefix(HELD_GETTER_PREFIX)) }
             val viewers = FixtureDex.methodsWhere(bundle, { dex -> dex.fieldSection.any { it.toString() == story } }) { method ->
                 method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == story } == true &&
                     method.postedTypeChecks(story, getter, hash, held).isNotEmpty()
@@ -544,11 +632,14 @@ class DownloadStoryHookTest {
     private fun storyClasses(bundle: File): List<ClassDef> {
         val MEDIA = FixtureDex.models(bundle).media
         val USER = FixtureDex.models(bundle).user
-        val types = setOf(MEDIA, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION, IMAGE_INFO, PANDO_IMAGE_INFO, IMAGE_URL) + FixtureDex.models(bundle).holders
+        val types = setOf(MEDIA, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION, IMAGE_INFO, PANDO_IMAGE_INFO, IMAGE_URL, STORY_LINK_INFO) +
+            FixtureDex.models(bundle).holders
         val classes = mutableListOf<ClassDef>(ExtensionDex.classDef(INSTAGRAM_MEDIA))
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                if (classDef.type in types || classDef.isStoryMenu() || classDef.looksLabelsUp()) classes += ImmutableClassDef.of(classDef)
+                // A link sticker's classes and their interface each answer the sticker's link.
+                val linkSchema = classDef.methods.any { it.parameterTypes.isEmpty() && it.returnType == STORY_LINK_INFO }
+                if (classDef.type in types || linkSchema || classDef.isStoryMenu() || classDef.looksLabelsUp()) classes += ImmutableClassDef.of(classDef)
             }
         }
         return classes
@@ -669,7 +760,7 @@ class DownloadStoryHookTest {
     private val storyBridges = setOf(
         "videoVersions", "dashManifest", "mediaId", "owner", "takenAt", "username", "versionUrl", "versionWidth", "versionHeight",
         "imageVersions", "imageCandidates", "candidateUrl", "candidateWidth", "candidateHeight", "storyMedia", "storyImageWithMusic",
-        "originalMediaType", "accessibilityCaption",
+        "originalMediaType", "accessibilityCaption", "storyLinkStickers", "storyLinkInfo", "storyLinkUrl",
     )
 
     /** A dialog click listener that calls a static method answering labels. */
@@ -716,6 +807,8 @@ class DownloadStoryHookTest {
         leaveOutMusic: Boolean = false,
         leaveOutPostedType: Boolean = false,
         leaveOutAltText: Boolean = false,
+        leaveOutLinks: Boolean = false,
+        secondLinkGetter: Boolean = false,
         arrayReadAgain: Boolean = false,
         jumpToLookup: Boolean = false,
     ): List<ClassDef> {
@@ -806,7 +899,22 @@ class DownloadStoryHookTest {
             method(MEDIA, "getId", emptyList(), "Ljava/lang/String;", 1, static = false, body = """
                 const/4 v0, 0x0
                 return-object v0
-            """)
+            """) +
+            // story_link_stickers, naming the sticker's tree class as Instagram's refresh does.
+            (if (leaveOutLinks) emptyList() else listOf(method(MEDIA, "A9T", emptyList(), "Ljava/util/List;", 3, static = false, body = """
+                const v0, ${"story_link_stickers".hashCode()}
+                const-class v1, $pandoLinkSticker
+                const/4 v0, 0x0
+                return-object v0
+            """)))
+        val stickerGetters = listOf("DZz" to STORY_LINK_INFO, "getId" to "Ljava/lang/String;") +
+            (if (secondLinkGetter) listOf("Dbb" to STORY_LINK_INFO) else emptyList())
+        val stickers = listOf(
+            anInterface(linkSticker, stickerGetters),
+            ImmutableClassDef(pandoLinkSticker, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
+                listOf(linkSticker), null, null, null, null),
+            anInterface(STORY_LINK_INFO, listOf("getUrl" to "Ljava/lang/String;", "BPb" to "Ljava/lang/String;")),
+        )
         val versionGetters = listOf("getUrl" to ("url" to "Ljava/lang/String;"), "DvO" to ("width" to "Ljava/lang/Integer;"),
             "CK7" to ("height" to "Ljava/lang/Integer;"))
         val imageGetters = if (leaveOutCandidates) emptyList() else listOf("Bd1" to ("candidates" to "Ljava/util/List;"))
@@ -820,7 +928,7 @@ class DownloadStoryHookTest {
             classDef(PANDO_IMAGE_INFO, imageGetters.map { (name, field) -> getter(PANDO_IMAGE_INFO, name, field.first, field.second) }),
             anInterface(IMAGE_URL, listOf("getUrl" to "Ljava/lang/String;", "getWidth" to "I", "getHeight" to "I")),
             ExtensionDex.classDef(INSTAGRAM_MEDIA),
-        )
+        ) + stickers
     }
 
     private fun anInterface(type: String, methods: List<Pair<String, String>>): ClassDef = ImmutableClassDef(
@@ -846,7 +954,7 @@ class DownloadStoryHookTest {
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

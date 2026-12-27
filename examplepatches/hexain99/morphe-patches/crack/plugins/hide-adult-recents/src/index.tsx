@@ -35,16 +35,14 @@
 // Plugins whose own screens show a story chat's content, such as external-images' gallery, render
 // the watch this plugin exposes (api.ts) in those screens, so they are blanked as the chat is.
 import {
-  childrenOf,
   Fragment,
   h,
-  isElement,
-  isFunctionComponent,
+  wrapFunction,
   useEffect,
   useSyncExternalStore,
-  withChildren,
+  withRowAtEnd,
 } from '../../lib/react.ts';
-import type { Component, Element, Node } from '../../lib/react.ts';
+import type { Component, Node } from '../../lib/react.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { crackExport } from '../../lib/modules.ts';
 import type { HideAdultRecents } from './api.ts';
@@ -95,29 +93,6 @@ function chatHooks(): ChatHooks | undefined {
     return undefined;
   }
   return { useRootRoute, useGetEpisodeChat, useIsFocused };
-}
-
-// The settings screen's rows.
-
-/**
- * What a settings screen rendered, with `added` after the last row of its last group of `Row`s.
- * Undefined for a screen without such a group.
- */
-function withRowAtEnd(node: Node, Row: unknown, added: Node): Element | undefined {
-  if (!isElement(node)) {
-    return undefined;
-  }
-  const children = childrenOf(node);
-  if (children.some((child) => isElement(child) && child.type === Row)) {
-    return withChildren(node, ...children, added);
-  }
-  for (let at = children.length - 1; at >= 0; at--) {
-    const changed = withRowAtEnd(children[at], Row, added);
-    if (changed) {
-      return withChildren(node, ...children.slice(0, at), changed, ...children.slice(at + 1));
-    }
-  }
-  return undefined;
 }
 
 palace.plugin({
@@ -252,10 +227,7 @@ palace.plugin({
       apply();
     });
     onCleanup(
-      palace.react.wrapComponent<Component<object>>('ChatDefaultSettingScreen', (Screen) => {
-        if (!isFunctionComponent(Screen)) {
-          return Screen;
-        }
+      wrapFunction('ChatDefaultSettingScreen', (Screen) => {
         return function HideAdultRecentsSettingScreen(props: object) {
           // Crack's screen renders as part of this component, hooks and all, so the row can go among its rows.
           const screen = Screen(props);

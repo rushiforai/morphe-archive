@@ -29,6 +29,7 @@ api="$root/tools/morphe-desktop-api.jar"
 sdk=${ANDROID_HOME:?Set ANDROID_HOME}
 bt="$sdk/build-tools/${BUILD_TOOLS_VERSION:-37.0.0}"
 jar="$sdk/platforms/android-34/android.jar"
+[[ -f "$jar" ]] || jar="$sdk/platforms/android-36/android.jar"
 out=$(mktemp -d)
 added=0
 cleanup() {
@@ -39,7 +40,7 @@ trap cleanup EXIT
 "$kotlinc" -jvm-target 1.8 -Xno-param-assertions -Xno-call-assertions -Xno-receiver-assertions \
     -cp "$jar" -d "$out/classes.jar" "$src/BindingTest.kt"
 # Kotlin 2.5 のメタデータに対応する、拡張と同じバージョンの D8 を使う。
-java -cp "$root/tools/r8.jar" com.android.tools.r8.D8 --min-api 34 --lib "$jar" --output "$out" "$out/classes.jar"
+java -cp "$root/tools/r8.jar" com.android.tools.r8.D8 --min-api 33 --lib "$jar" --output "$out" "$out/classes.jar"
 "$kotlinc" "$root/scripts/CheckRuntimeDex.kt" -cp "$api" -d "$out/verifier"
 java -cp "$out/verifier:$api:$root/tools/kotlinc/lib/kotlin-stdlib.jar" CheckRuntimeDexKt "$out/classes.dex"
 if [[ "$serial" == --build-only ]]; then exit 0; fi

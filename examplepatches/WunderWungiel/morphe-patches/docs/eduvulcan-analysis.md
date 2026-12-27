@@ -1,32 +1,20 @@
 # eduVULCAN analysis
 
 ## Supported build
-- Package: `pl.edu.vulcan.hebe.ce`, version `26.09.02 (G)` (version code `1042`), ARM64, Android 10 / API 29+, target SDK 36
-- Original archive: APKCube APKS (`eduVULCAN_26.09.02-G_apkcube.apks`) with the base APK, ARM64 split and language/density splits, SHA-256 `625039e6b45336909062143089b77f0dd4bde607459929ea57dcf5e75f3059fa`. The APKPure XAPK for this version contains only `armeabi-v7a` and API 24, so it is not this profile.
-- `classes.dex` `4eb612ae2bd0a7a8a16b150dc4fa695eb230022ef355d20397d47f2a5329e909`; `classes2.dex` `9075412a8d65396d0e28556affcb21a34fa45289c87ebc9490da62d21b5f499a`.
-- APKCube also serves this file name with both the ARM64 and ARMv7 splits (SHA-256 `fd020c63c191f9ed48196ca166f05bd8967731fbae07b21b705f930a819b6912`). Its DEX files and ARM64 `libapp.so` are identical to the ones above. The patches edit the ARM64 library and delete the ARMv7 ones, which they do not cover.
-- `lib/arm64-v8a/libapp.so` uses Dart 3.14.0 AOT with compressed pointers and snapshot `6b959e9909a17b8e29b0663a6d99e646`.
-
-RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every patch order.
-
-| Selection | Size | libapp.so SHA-256 |
-| --- | --- | --- |
-| Original | `0xb3e930` | `e0214f31826c94f0c34fa4be94066d2503aa811cbde9c567e45b5e2867ff13e7` |
-| Premium | `0xb3e930` | `18be9ffdd6d0d1d2e78611405b7198c500ad429d2ac983466ecc52c8fe3dd666` |
-| Web portal | `0xb3e954` | `99825e0ef13b431bb128d9d6901ab953d949ad29a7ea85672ddace72d5747d2f` |
-| Premium + web portal | `0xb3e954` | `14cdcaf57c5b807dc2406e0f3dd5c4c9ff18b57d9692c4c0d35ba4c754e1bae3` |
-| Refresh | `0xb3ff1c` | `92056c9a26c566e4a4d1fa135825ea43419f5f1b1d8a8f0fcf5cd6571aeb058e` |
-| Premium + refresh | `0xb3ff1c` | `aaa0aec5b05a8188d4ea9987e2c1dff16cc41b60a3adcf35672826b83ce6d717` |
-| Web portal + refresh | `0xb3ff1c` | `b6a48efd9314c7f091a902e389a5f8d2cc21f5866df365365fcdd09d03954b81` |
-| All three | `0xb3ff1c` | `8b66af0f0432a27a4c4776744c057bc6c241692083ed3ed99e3346474df48591` |
+- `pl.edu.vulcan.hebe.ce` 26.09.02 (G) (1042), Android 10 / API 29+, ARM64 only.
+- Original with only ARM64: SHA-256 `625039e6b45336909062143089b77f0dd4bde607459929ea57dcf5e75f3059fa`.
+- Original with ARM64 and ARMv7: SHA-256 `fd020c63c191f9ed48196ca166f05bd8967731fbae07b21b705f930a819b6912`. It has the same code, and its ARMv7 libraries are deleted.
+- An archive of this version with only ARMv7 is a different build and is not supported.
+- `libapp.so` is Dart 3.14.0 AOT with compressed pointers, snapshot `6b959e9909a17b8e29b0663a6d99e646`.
 
 ## Patches
-
-All three are independent and selected by default.
+The three patches are independent and can be applied in any order:
 
 - **Unlock premium** changes local entitlement checks and removes purchase prompts.
-- **Load messages from the web portal** requires a saved portal login to use Messages without a subscription.
-- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh Messages, the regular Attendance week/month/year layouts, School announcements, Grades, Homework, Exams, Praises/remarks, Calendar and the lesson plan through the app’s existing synchronization paths.
+- **Load messages from the web portal** makes Messages work without a subscription. It needs a saved portal login.
+- **Add pull-to-refresh** wraps the lists in Flutter's `RefreshIndicator` and uses the app's own synchronization.
+
+Each combination has its own hash of `libapp.so` in `EduVulcanBuild`. The added code also changes the size of the executable segment (`p_filesz`, `p_memsz`) and of `.text`: `0xb3e930` without it, `0xb3e954` with the web portal and `0xb3ff1c` with refresh.
 
 ## Messages through the web portal
 - **Bridge.** Dart sends HTTP through Cronet classes in the app's DEX. `BridgeEdits` wraps the engine returned by `CronetEngine$Builder.build()`, so `MessagesEngine` answers Messages requests in Java and passes every other request on, also in background engines without an Activity.
@@ -219,32 +207,17 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 - **Reusing an app session.** The authenticated "Add access" page, its cookies, and opening Messages in that same WebView all ended at the login form. The app's bearer token was not sent to other addresses.
 - **Keeping the login cookies.** Skipping the cookie clear after registration (`0xe81044`) worked only until the session expired overnight. This is why the patch saves the login.
 
-## Validation
+## Updating
+1. Compare `libapp.so` and both DEX files with the hashes in `EduVulcanBuild`.
+2. Disassemble the new `libapp.so`, find every target in the [native edit map](#native-edit-map) by its Dart symbol, and derive the patterns in `PremiumEdits`, `MessageEdits`, `RefreshEdits` and `SchoolRefreshEdits` again.
+3. [Rebuild the refresh hooks](#rebuild-the-refresh-hooks). Check the stack map of every return address again.
+4. Test all eight hashes and the ELF sizes in every order of the patches.
+5. In the widget callback, check that the register that `BridgeEdits` reuses is still free.
+6. Check the Messages paths with `MessageCoverageTest`, and the tables that `AppAccounts` and `AppMessages` read.
 
-- **Automated.** Tests cover hook bytes, branch targets and payload hashes. With the original archive they also check the DEX hashes, all native patch orders, ELF sizes, unrelated bytes and rejection of modified inputs. On 26.09.02 (1042), the complete APKS fixture and all seven patch selections passed, and Morphe Desktop 1.19.1 applied all three patches to produce the expected all-three `libapp.so` hash (`8b66af0f0432a27a4c4776744c057bc6c241692083ed3ed99e3346474df48591`).
-- **Pending, 26.09.02.** Device installation, startup and pull-to-refresh checks were not run for 1042 because no device was attached. The emulator, Galaxy S25 and web portal results below were recorded on 26.09.01 (1037) and remain the reference behavior.
-- **Emulated.** An ARM64 emulator with a moving collector, driven by the app’s own stack maps, ran every wrapper and pull path at two image bases. It is not in the repository and does not run Flutter or the network. It missed one Calendar crash (`code_descriptors.cc: 825`), because its test filled a frame slot by hand that the app had just reused. Emulate the app’s own code up to a hook.
-- **On a Galaxy S25** (API 37, Polish, no subscription, two registers, 2026-12-23), with scripted drags, no crash. This was the build before the range sync, which has only been emulated:
+When emulating a hook, run the app's own code up to it. A test that filled a frame slot by hand missed a crash in the Calendar, because the app had just reused that slot.
 
-| Screen | Checked |
-| --- | --- |
-| Messages | Pulls in all folders, folder change during a pull, unread state, overlapping pulls, pagination, offline cache and reconnect. Refresh alone keeps the locked screen |
-| Attendance week | Populated and holiday pages, sideways drift and swipe, day change during a pull, landscape |
-| Grades | Current, summary, empty semester, subject list, semester and register change during a pull |
-| Praises and remarks | Both categories, swipe, drift |
-| School announcements | Empty list only |
-| Homework, Exams | Empty and populated weeks, week change during a pull, a week across two months, landscape (Exams empty) |
-| Calendar | Week tab, backgrounding during a pull. Portrait only, as in the app |
-| Lesson plan | Both tabs, tab change and rotation during a pull, landscape, overlapping pulls, an empty day six weeks back |
-| Dashboard, Timeline | Own indicators still work |
-| Web portal, before the runtime refactoring | Contacts, composer, attachments, read, star, trash, delete, withdrawal, account switching, rejected password, overnight renewal, reboot, background widget |
-
-- **Short pages.** On holiday Attendance, Exams and empty Homework pages a pull must start on the text, not in the blank area below. A Calendar pull starts on the day names.
-- **Not verified, refresh.** Attendance month and year and the diagnostic Grades tab, which neither register offers (its empty and loading views have no indicator); offline pulls, timeouts and retry on school screens; a controlled server change; sync counts; populated announcements; an empty praises or remarks category; editing during a pull; the mobile Messages backend; real-finger drags.
-- **Not verified, web portal.** Request counts, empty folders, timeouts, partial progress, the current widget, subscribed accounts, live sending and replies, push delivery and links, saved login removal, 2FA, consent, proof of work, folder moves, recipient-side withdrawal, other languages, API 32 and fresh installs.
-
-## Testing an update
-
-```bash
-EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build generatePatchesList --no-daemon
-```
+## Not tested
+- **26.09.02 on a phone:** everything. The last phone test was 26.09.01 on a Galaxy S25, before the range sync, which has only been emulated.
+- **Refresh:** Attendance month and year, the diagnostic Grades tab, offline pulls and timeouts on school screens, announcements with content, editing during a pull, and real fingers. On short pages a pull has to start on the text, and in the Calendar on the day names.
+- **Web portal:** live sending and replies, push messages and links, removing the saved login, 2FA, consent, proof of work, moving messages between folders, withdrawal by the sender of a received message, subscribed accounts, and fresh installs.

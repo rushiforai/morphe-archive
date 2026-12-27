@@ -81,6 +81,9 @@ public final class ZBoardKeyboardRuntime {
     public static void onServiceStartInputView(InputMethodService service, EditorInfo info) {
         sActiveServiceRef = service != null ? new WeakReference<>(service) : null;
         sActiveEditorInfo = info;
+        if (service != null) {
+            ensureEmojiFastAccessEnabled(service);
+        }
         refreshInlineCalculator();
     }
 
@@ -102,7 +105,6 @@ public final class ZBoardKeyboardRuntime {
                 if (hdr instanceof ViewGroup vg) {
                     ZBoardCalculatorStripController.hideIfPresent(vg);
                 }
-                teardownSession(state.observedInputView, state);
             }
         } catch (Throwable ignored) {
         }
@@ -250,7 +252,7 @@ public final class ZBoardKeyboardRuntime {
             float glowAlpha) {
         for (int i = 0, c = group.getChildCount(); i < c; i++) {
             View child = group.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE) continue;
+            if (child.getVisibility() != View.VISIBLE || ZBoardUndoThemeHelper.isEmojiOrMediaView(child)) continue;
             String cls = child.getClass().getName();
             if (cls.endsWith(".SoftKeyView") || cls.endsWith(".AccessPointsBarItemSoftKeyView")) {
                 if (child.getWidth() > 0 && child.getHeight() > 0) {
@@ -298,6 +300,7 @@ public final class ZBoardKeyboardRuntime {
         if (!(root instanceof ViewGroup vg)) return;
         for (int i = 0, c = vg.getChildCount(); i < c; i++) {
             View ch = vg.getChildAt(i);
+            if (ZBoardUndoThemeHelper.isEmojiOrMediaView(ch)) continue;
             if (ch.getBackground() != null) {
                 ch.setBackgroundColor(Color.TRANSPARENT);
             }
@@ -315,6 +318,7 @@ public final class ZBoardKeyboardRuntime {
             ZBoardPalette palette,
             ZBoardPrefs.Config cfg,
             Typeface tf) {
+        if (ZBoardUndoThemeHelper.isEmojiOrMediaView(view)) return;
         if (view instanceof TextView tv) {
             if (tf != null && tv.getTypeface() != tf) {
                 tv.setTypeface(tf);
@@ -434,15 +438,21 @@ public final class ZBoardKeyboardRuntime {
 
     private static void ensureEmojiFastAccessEnabled(Context context) {
         if (sFastAccessChecked || context == null) return;
-        sFastAccessChecked = true;
         try {
+            // Retry on a later callback if the user has not unlocked the device yet.
             if (!ZBoardPrefs.isUserUnlocked(context)) return;
             android.content.SharedPreferences gboardPrefs = context.getSharedPreferences(
                     context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
-            if (!gboardPrefs.getBoolean("enable_fast_access_bar", false)) {
-                gboardPrefs.edit().putBoolean("enable_fast_access_bar", true).apply();
+            if (!gboardPrefs.getBoolean("zboard_fast_access_init", false)) {
+                gboardPrefs.edit()
+                        .putBoolean("zboard_fast_access_init", true)
+                        .putBoolean("enable_fast_access_bar", true)
+                        .apply();
             }
+            // Preserve subsequent changes made by the user.
+            sFastAccessChecked = true;
         } catch (Throwable ignored) {
+            // Leave the check pending so a later callback can retry.
         }
     }
 
@@ -468,6 +478,7 @@ public final class ZBoardKeyboardRuntime {
                 state.hiding = false;
                 state.structureDirty = true;
                 state.appliedConfigVersion = -1; // refresh Monet / theme on every keyboard open
+                ZBoardBlurController.resetBlurFailures();
                 installObservers(inputView, state);
                 applyIfReady(inputView, state);
             } else {
@@ -658,6 +669,7 @@ public final class ZBoardKeyboardRuntime {
                 && cachedRoot.getVisibility() == View.VISIBLE
                 && state.appliedConfigVersion == cfg.version
                 && state.appliedDark == palette.dark
+                && state.appliedTier == palette.tier
                 && state.appliedAccent == palette.enterAccent
                 && state.appliedEnterMode == cfg.enterAccentMode
                 && state.appliedSidePaddingDp == cfg.sidePaddingDp
@@ -693,6 +705,7 @@ public final class ZBoardKeyboardRuntime {
         state.keyboardRoot = new WeakReference<>(root);
         state.appliedConfigVersion = cfg.version;
         state.appliedDark = palette.dark;
+        state.appliedTier = palette.tier;
         state.appliedAccent = palette.enterAccent;
         state.appliedEnterMode = cfg.enterAccentMode;
         state.appliedSidePaddingDp = cfg.sidePaddingDp;
@@ -744,7 +757,7 @@ public final class ZBoardKeyboardRuntime {
     }
 
     private static void collectTargets(View view, View keyboardRoot, SessionState state) {
-        if (view == null || view.getVisibility() != View.VISIBLE) return;
+        if (view == null || view.getVisibility() != View.VISIBLE || ZBoardUndoThemeHelper.isEmojiOrMediaView(view)) return;
 
         // Detect Gboard's unobfuscated AccessPointsBar for right-aligned Z-Board toolbar layout
         String clsName = view.getClass().getName();
@@ -812,7 +825,7 @@ public final class ZBoardKeyboardRuntime {
     private static void collectAccessPointsPanelTargets(ViewGroup group, SessionState state) {
         for (int i = 0, c = group.getChildCount(); i < c; i++) {
             View child = group.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE) continue;
+            if (child.getVisibility() != View.VISIBLE || ZBoardUndoThemeHelper.isEmojiOrMediaView(child)) continue;
             String cls = child.getClass().getName();
             if (cls.endsWith(".SoftKeyView") || cls.endsWith(".AccessPointsBarItemSoftKeyView")) {
                 if (child.getWidth() > 0 && child.getHeight() > 0) {
@@ -833,6 +846,7 @@ public final class ZBoardKeyboardRuntime {
         if (!(root instanceof ViewGroup vg)) return;
         for (int i = 0, c = vg.getChildCount(); i < c; i++) {
             View child = vg.getChildAt(i);
+            if (ZBoardUndoThemeHelper.isEmojiOrMediaView(child)) continue;
             clearAllBackgroundAndForeground(child, state);
             if (child instanceof ViewGroup sub) {
                 clearAllBackgroundAndForegroundForChildren(sub, state);
@@ -1454,6 +1468,7 @@ public final class ZBoardKeyboardRuntime {
     }
 
     private static void clearAllBackgroundAndForeground(View v, SessionState state) {
+        if (ZBoardUndoThemeHelper.isEmojiOrMediaView(v)) return;
         Drawable bg = v.getBackground();
         if (bg != null && !(bg instanceof ColorDrawable cd && cd.getColor() == Color.TRANSPARENT)) {
             if (bg instanceof CouiGlassKeyDrawable glass) {
@@ -1505,6 +1520,7 @@ public final class ZBoardKeyboardRuntime {
     private static void clearChildContainerDrawables(ViewGroup group, SessionState state) {
         for (int i = 0, c = group.getChildCount(); i < c; i++) {
             View child = group.getChildAt(i);
+            if (ZBoardUndoThemeHelper.isEmojiOrMediaView(child)) continue;
             Object rawTag = child.getTag();
             String tag = rawTag instanceof String s ? s : "";
             if (tag.contains(".for-voice-animation") || tag.contains(".for-voice-ring")) {
@@ -1968,6 +1984,7 @@ public final class ZBoardKeyboardRuntime {
     }
 
     private static void applySelectableTintRecursive(View v, ColorStateList csl, SessionState state) {
+        if (ZBoardUndoThemeHelper.isEmojiOrMediaView(v)) return;
         if (v instanceof ImageView iv) {
             if (!state.originalImageTints.containsKey(iv)) {
                 state.originalImageTints.put(iv, iv.getImageTintList());
@@ -2028,7 +2045,7 @@ public final class ZBoardKeyboardRuntime {
             int secondaryColor,
             float density,
             SessionState state) {
-        if (view == null || view.getVisibility() != View.VISIBLE) return;
+        if (view == null || view.getVisibility() != View.VISIBLE || ZBoardUndoThemeHelper.isEmojiOrMediaView(view)) return;
         Object rawTag = view.getTag();
         String tag = rawTag instanceof String s ? s : "";
         if (tag.contains(".for-action-key")) return;
@@ -2446,7 +2463,7 @@ public final class ZBoardKeyboardRuntime {
             int secondaryColor,
             float density,
             SessionState state) {
-        if (view == null || view.getVisibility() != View.VISIBLE) return;
+        if (view == null || view.getVisibility() != View.VISIBLE || ZBoardUndoThemeHelper.isEmojiOrMediaView(view)) return;
         Object rawTag = view.getTag();
         String tag = rawTag instanceof String s ? s : "";
         if (tag.contains(".for-action-key")) return;
@@ -2838,6 +2855,7 @@ public final class ZBoardKeyboardRuntime {
 
         int appliedConfigVersion = -1;
         boolean appliedDark;
+        int appliedTier = -1;
         int appliedAccent;
         int appliedEnterMode = -1;
         int appliedSidePaddingDp = -1;

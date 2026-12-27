@@ -9,7 +9,7 @@ package app.morphe.patches.instagram.misc.externalbrowser
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -63,7 +63,7 @@ class OpenLinksExternallyTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     private fun onCreate(smali: String) = method("onCreate", bundle, smali)
 
@@ -526,14 +526,14 @@ class OpenLinksExternallyTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.openLinksExternally() }
+            val failure = assertThrows(PatchException::class.java) { openLinksExternally() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = context.mutableClassDefBy(IN_APP_BROWSER).methods
                 .filter { method -> method.implementation?.instructions.orEmpty().any { it.referenceText() == REDIRECT } }
             assertTrue("$expected: something was written to $written", written.isEmpty())
         }
 
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).openLinksExternally() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> openLinksExternally() } }
         assertTrue(missing.message, missing.message!!.contains("in-app browser has a new name"))
     }
 
@@ -553,7 +553,7 @@ class OpenLinksExternallyTest {
                 null,
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, "$call\nreturn-void") }
+        ).apply { addInstructions(0, "$call\nreturn-void") }
         return ImmutableMethod.of(bridge)
     }
 
@@ -574,7 +574,7 @@ class OpenLinksExternallyTest {
     fun `onNewIntent calling super through a bridge asks first thing and calls the bridge itself`() {
         val context = PatchContexts.of(browser(onNewIntentBody = bridgedNewIntent, extra = listOf(bridge())))
 
-        context.openLinksExternally()
+        openLinksExternally()
 
         val onNewIntent = context.mutableClassDefBy(IN_APP_BROWSER).methods.single { it.name == "onNewIntent" }
         val body = onNewIntent.body()
@@ -599,7 +599,7 @@ class OpenLinksExternallyTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.openLinksExternally() }
+            val failure = assertThrows(PatchException::class.java) { openLinksExternally() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = context.mutableClassDefBy(IN_APP_BROWSER).methods
                 .filter { method -> method.implementation?.instructions.orEmpty().any { it.referenceText() == REDIRECT } }
@@ -661,7 +661,7 @@ class OpenLinksExternallyTest {
         val browser = FixtureDex.classes(apks, setOf(IN_APP_BROWSER)).values.single()
         val context = PatchContexts.of(listOf(browser))
 
-        context.openLinksExternally()
+        openLinksExternally()
 
         val methods = context.mutableClassDefBy(IN_APP_BROWSER).methods
         val onCreate = methods.single { it.name == "onCreate" && it.parameterTypes.map(CharSequence::toString) == listOf(bundle) }

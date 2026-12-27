@@ -1,0 +1,34 @@
+[
+  [
+    670,
+    670,
+    [
+      "    invoke-static {v7}, Le/e/a/NavigationEntrance264;->controls(Landroid/view/View;)V\n",
+      "\n"
+    ]
+  ],
+  [
+    672,
+    672,
+    [
+      "\n",
+      "    invoke-static {v0}, Le/e/a/NavigationEntrance264;->controls(Landroid/view/View;)V\n"
+    ]
+  ],
+  [
+    929,
+    929,
+    [
+      "    invoke-static {v3}, Le/e/a/NavigationEntrance264;->controls(Landroid/view/View;)V\n",
+      "\n"
+    ]
+  ],
+  [
+    988,
+    988,
+    [
+      "\n",
+      "    invoke-static {v1}, Le/e/a/NavigationEntrance264;->controls(Landroid/view/View;)V\n"
+    ]
+  ]
+]

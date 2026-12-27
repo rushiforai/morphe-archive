@@ -34,6 +34,8 @@ final class ReviewData {
          * "great" when the alternative was much worse. NaN when the engine was asked for one line.
          */
         float secondScore = Float.NaN;
+        /** Verified chess.com-style Tricky (!?) move (Good/Inaccuracy creating a concrete trap). */
+        boolean tricky;
 
         boolean hasSecond() {
             return !Float.isNaN(secondScore);
@@ -95,6 +97,7 @@ final class ReviewData {
             move.put("depth", ply.depth);
             move.put("lineAfter", new JSONArray(ply.lineAfter));
             if (ply.hasSecond()) move.put("secondScore", (double) ply.secondScore);
+            if (ply.tricky) move.put("tricky", true);
             moves.put(move);
         }
         JSONObject json = new JSONObject();
@@ -141,6 +144,7 @@ final class ReviewData {
             ply.depth = move.getInt("depth");
             ply.lineAfter = strings(move.getJSONArray("lineAfter"));
             if (move.has("secondScore")) ply.secondScore = (float) move.getDouble("secondScore");
+            ply.tricky = move.optBoolean("tricky", false);
             data.plies[i] = ply;
         }
         data.startBest = json.has("startBest") ? json.getString("startBest") : null;

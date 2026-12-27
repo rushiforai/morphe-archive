@@ -3,9 +3,13 @@ package app.nogoogle.gboard;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.PathShape;
 import android.util.TypedValue;
 import android.widget.Button;
 
@@ -27,6 +31,16 @@ public final class Look {
         shape.setColor(color);
         shape.setCornerRadius(dp(c, radius));
         return shape;
+    }
+
+    /** Lines on the 24 by 24 grid of Android's icons. */
+    static ShapeDrawable lines(Context c, Path path) {
+        ShapeDrawable icon = new ShapeDrawable(new PathShape(path, 24, 24));
+        icon.getPaint().setStyle(Paint.Style.STROKE);
+        icon.getPaint().setStrokeWidth(2);
+        icon.setIntrinsicWidth(dp(c, 24));
+        icon.setIntrinsicHeight(dp(c, 24));
+        return icon;
     }
 
     /** A dialog's background. In dark mode a gray of the phone's colors that has no name. */

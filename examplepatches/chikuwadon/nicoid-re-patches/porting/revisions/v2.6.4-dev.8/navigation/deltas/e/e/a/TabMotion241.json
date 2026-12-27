@@ -1,0 +1,30 @@
+[
+  [
+    1494,
+    1495,
+    [
+      "    const/4 v0, 0x0\n"
+    ]
+  ],
+  [
+    1496,
+    1517,
+    [
+      "    invoke-static {p1, p0, v0}, Le/e/a/NavigationEntrance264;->list(Landroid/view/View;IZ)V\n"
+    ]
+  ],
+  [
+    1665,
+    1666,
+    [
+      "    const/4 v1, 0x1\n"
+    ]
+  ],
+  [
+    1667,
+    1688,
+    [
+      "    invoke-static {v0, p0, v1}, Le/e/a/NavigationEntrance264;->list(Landroid/view/View;IZ)V\n"
+    ]
+  ]
+]

@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -42,7 +42,7 @@ class PillsTest {
     @Test
     fun aTabsBackgroundGoesThroughTheExtension() {
         val context = PatchContexts.of(listOf(tabs(), extension()))
-        context.tintSavedFilters()
+        tintSavedFilters()
         val code = context.mutableClassDefBy(TABS).methods.single { it.name == "A01" }.code()
         val load = code.indexOfFirst { it.callsMethod("Landroid/content/Context;", "getDrawable", "I") }
         assertEquals(Opcode.MOVE_RESULT_OBJECT, code[load + 1].opcode)
@@ -67,10 +67,10 @@ class PillsTest {
     fun onlyATabsOwnBackgroundIsHanded() {
         for (other in listOf(tabs(given = false), tabs(layout = 0x7f0e0001), tabs(otherDrawable = true))) {
             val context = PatchContexts.of(listOf(other, extension()))
-            context.tintSavedFilters()
+            tintSavedFilters()
             assertTrue(context.mutableClassDefBy(TABS).methods.none { method -> method.code().any { it.calls(SAVED_FILTER) } })
         }
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tabs(), extension(filter = false))).tintSavedFilters() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tabs(), extension(filter = false))).let { _ -> tintSavedFilters() } }
         assertTrue(failure.message, failure.message!!.contains("no public static $SAVED_FILTER"))
     }
 
@@ -86,7 +86,7 @@ class PillsTest {
             assertTrue("$code: something loads fixed_tabbar_button", makers.isNotEmpty())
             val context = PatchContexts.of(makers + extension())
             val stock = makers.associate { maker -> maker.type to maker.methods.associate { it.name + it.parameterTypes.joinToString("") to it.code() } }
-            context.tintSavedFilters()
+            tintSavedFilters()
             var hooks = 0
             for (maker in makers) {
                 for (method in context.mutableClassDefBy(maker.type).methods) {
@@ -190,7 +190,7 @@ class PillsTest {
                         AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trimIndent().trim()) },
+                ).apply { addInstructions(0, body.trimIndent().trim()) },
             )
         }
 

@@ -13,8 +13,7 @@ import android.view.View;
 
 import androidx.annotation.RequiresApi;
 
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
+import java.util.WeakHashMap;
 
 /**
  * AGSL shaders and optional gravity-sensor light direction for Liquid Glass keys (Android 13+).
@@ -36,7 +35,7 @@ final class GboardLiquidGlassShader {
     private static SensorManager sensorManager;
     private static boolean listening;
     private static long lastInvalidateMs;
-    private static final ArrayList<WeakReference<View>> trackedKeys = new ArrayList<>();
+    private static final WeakHashMap<View, Boolean> trackedKeys = new WeakHashMap<>();
 
     static final String CAP_AGSL = ""
             + "uniform float2 size;\n"
@@ -212,20 +211,32 @@ final class GboardLiquidGlassShader {
 
     static void trackKey(View keyHost) {
         if (keyHost == null) return;
-        for (int i = trackedKeys.size() - 1; i >= 0; i--) {
-            View existing = trackedKeys.get(i).get();
-            if (existing == null || existing == keyHost) {
-                trackedKeys.remove(i);
-            }
-        }
-        if (trackedKeys.size() > 160) {
-            trackedKeys.remove(0);
-        }
-        trackedKeys.add(new WeakReference<>(keyHost));
+        trackedKeys.put(keyHost, Boolean.TRUE);
     }
 
-    private static final java.util.WeakHashMap<View, Boolean> ACTIVE_TILT_ROOTS =
-            new java.util.WeakHashMap<>();
+    static void stopAllTiltLight(Context context) {
+        synchronized (ACTIVE_TILT_ROOTS) {
+            ACTIVE_TILT_ROOTS.clear();
+        }
+        try {
+            if (sensorManager == null && context != null) {
+                sensorManager = (SensorManager) context.getApplicationContext()
+                        .getSystemService(Context.SENSOR_SERVICE);
+            }
+            if (sensorManager != null && listening) {
+                sensorManager.unregisterListener(GRAVITY_LISTENER);
+                listening = false;
+                lightX = DEFAULT_LIGHT_X;
+                lightY = DEFAULT_LIGHT_Y;
+                dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                        "Sensor", "gravity tilt light OFF (window hidden)");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static final WeakHashMap<View, Boolean> ACTIVE_TILT_ROOTS =
+            new WeakHashMap<>();
 
     static void setTiltLightActive(Context context, boolean active) {
         setTiltLightActive(null, context, active);
@@ -238,7 +249,8 @@ final class GboardLiquidGlassShader {
         boolean shouldListen;
         synchronized (ACTIVE_TILT_ROOTS) {
             if (owner != null) {
-                if (active && owner.isAttachedToWindow() && owner.isShown()) {
+                if (active && owner.isAttachedToWindow() && owner.isShown()
+                        && owner.getWindowVisibility() == View.VISIBLE) {
                     ACTIVE_TILT_ROOTS.put(owner, Boolean.TRUE);
                 } else {
                     ACTIVE_TILT_ROOTS.remove(owner);
@@ -247,11 +259,12 @@ final class GboardLiquidGlassShader {
                 ACTIVE_TILT_ROOTS.clear();
             }
             ACTIVE_TILT_ROOTS.keySet().removeIf(
-                    v -> v == null || !v.isAttachedToWindow() || !v.isShown());
+                    v -> v == null || !v.isAttachedToWindow() || !v.isShown()
+                            || v.getWindowVisibility() != View.VISIBLE);
             shouldListen = !ACTIVE_TILT_ROOTS.isEmpty() || (owner == null && active);
         }
         try {
-            if (sensorManager == null) {
+            if (sensorManager == null && context != null) {
                 sensorManager = (SensorManager) context.getApplicationContext()
                         .getSystemService(Context.SENSOR_SERVICE);
             }
@@ -281,6 +294,18 @@ final class GboardLiquidGlassShader {
     private static final SensorEventListener GRAVITY_LISTENER = new SensorEventListener() {
         @Override
         public void onSensorChanged(SensorEvent event) {
+            if (!listening) return;
+            boolean anyRootVisible = false;
+            synchronized (ACTIVE_TILT_ROOTS) {
+                ACTIVE_TILT_ROOTS.keySet().removeIf(
+                        v -> v == null || !v.isAttachedToWindow() || !v.isShown()
+                                || v.getWindowVisibility() != View.VISIBLE);
+                anyRootVisible = !ACTIVE_TILT_ROOTS.isEmpty();
+            }
+            if (!anyRootVisible) {
+                stopAllTiltLight(null);
+                return;
+            }
             float gx = -event.values[0] / 9.81f;
             float gy = event.values[1] / 9.81f;
             float nx = 0.78f * lightX + 0.22f * Math.max(-1f, Math.min(1f, gx * 1.5f + 0.2f));
@@ -291,11 +316,12 @@ final class GboardLiquidGlassShader {
             long now = SystemClock.uptimeMillis();
             if (moved > 0.045f && now - lastInvalidateMs > 80L) {
                 lastInvalidateMs = now;
-                for (int i = trackedKeys.size() - 1; i >= 0; i--) {
-                    View view = trackedKeys.get(i).get();
-                    if (view == null) {
-                        trackedKeys.remove(i);
-                    } else if (view.isShown() && view.getBackground() instanceof GboardLiquidGlassKeyDrawable) {
+                for (View view : trackedKeys.keySet()) {
+                    if (view != null
+                            && view.isAttachedToWindow()
+                            && view.isShown()
+                            && view.getWindowVisibility() == View.VISIBLE
+                            && view.getBackground() instanceof GboardLiquidGlassKeyDrawable) {
                         view.getBackground().invalidateSelf();
                     }
                 }

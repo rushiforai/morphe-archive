@@ -81,8 +81,8 @@ private const val NO_FILL_SNIPPET = """
     const-string v3, "com.google.android.gms.ads"
     const/4 v4, 0x0
     const/4 v5, 0x0
-    invoke-direct {v0, v1, v2, v3, v4, v5}, $GMS_ADS/LoadAdError;-><init>(ILjava/lang/String;Ljava/lang/String;L$GMS_ADS/AdError;L$GMS_ADS/ResponseInfo;)V
-    invoke-virtual {p3, v0}, $GMS_ADS/AdLoadCallback;->onAdFailedToLoad(L$GMS_ADS/LoadAdError;)V
+    invoke-direct/range {v0 .. v5}, $GMS_ADS/LoadAdError;-><init>(ILjava/lang/String;Ljava/lang/String;$GMS_ADS/AdError;$GMS_ADS/ResponseInfo;)V
+    invoke-virtual {p3, v0}, $GMS_ADS/AdLoadCallback;->onAdFailedToLoad($GMS_ADS/LoadAdError;)V
     return-void
 """
 

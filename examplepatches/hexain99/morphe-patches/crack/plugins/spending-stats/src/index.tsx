@@ -14,7 +14,7 @@ import {
   cloneElement,
   h,
   isElement,
-  isFunctionComponent,
+  wrapFunction,
   withChildren,
 } from '../../lib/react.ts';
 import type { AnyElement, Node } from '../../lib/react.ts';
@@ -84,10 +84,7 @@ palace.plugin({
     all.forEach((screen) => onCleanup(screen.register()));
 
     onCleanup(
-      palace.react.wrapComponent<unknown>('MyPageList', (MyPageList) => {
-        if (!isFunctionComponent(MyPageList)) {
-          return MyPageList;
-        }
+      wrapFunction('MyPageList', (MyPageList) => {
         // Crack's list renders as part of this component, hooks and all, so the row can go inside.
         return function SpendingMyPageList(props: object) {
           const list = MyPageList(props);

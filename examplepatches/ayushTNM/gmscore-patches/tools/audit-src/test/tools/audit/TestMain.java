@@ -258,11 +258,11 @@ public final class TestMain {
         byte[] metadata = unsigned.get(ArchiveFixture.PROFILE_METADATA);
         byte[] jvm = unsigned.write();
         List<String> lines = new ArrayList<>();
-        positive("archive/jvm-positive", () -> ArchiveAudit.check(in, ZipArchive.read(jvm, "output"), Mode.parse("jvm"), null, lines::add));
+        positive("archive/jvm-positive", () -> ArchiveAudit.check(in, ZipArchive.read(jvm, "output"), Mode.parse("jvm"), PatchProfile.FULL, null, lines::add));
         lines.forEach(line -> System.out.println("  " + line));
         byte[] shifted = unsigned.write(1);
         negative("archive/misaligned-table", "archive/alignment", "resources.arsc", () -> ArchiveAudit.check(in, ZipArchive.read(shifted, "output"),
-                Mode.parse("jvm"), null, QUIET));
+                Mode.parse("jvm"), PatchProfile.FULL, null, QUIET));
 
         // ZIP integrity.
         String sameLength = equalLengthPair(unsigned);
@@ -378,7 +378,7 @@ public final class TestMain {
     /** A Manager-mode case; {@code expected} null means the case must pass. */
     private void managerCase(ZipArchive in, String name, String expected, String detail, Bytes output, String mode, String pin,
                              Consumer<String> report) throws IOException {
-        Check check = () -> ArchiveAudit.check(in, ZipArchive.read(output.get(), "output"), Mode.parse(mode), pin, report);
+        Check check = () -> ArchiveAudit.check(in, ZipArchive.read(output.get(), "output"), Mode.parse(mode), PatchProfile.FULL, pin, report);
         if (expected == null) positive("archive/" + name, check);
         else negative("archive/" + name, expected, detail, check);
     }
@@ -386,7 +386,7 @@ public final class TestMain {
     private void archiveMutant(ZipArchive in, String name, String expected, String detail, ZipFixture output) throws IOException {
         byte[] bytes = output.write();
         negative("archive/" + name, expected, detail, () -> ArchiveAudit.check(in, ZipArchive.read(bytes, "output"),
-                Mode.parse("jvm"), null, QUIET));
+                Mode.parse("jvm"), PatchProfile.FULL, null, QUIET));
     }
 
     private static byte[] flip(byte[] data) {

@@ -20,6 +20,38 @@ provided that such references:
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
 
+Firefox patches and related helpers
+===================================
+
+Copyright (C) 2026 heval99 and contributors.
+Source: https://github.com/heval99/Heval-Morphe-Patches
+Upstream version: v3.3.0 (5b5c0b38fc00cba06995c793afa73ae39898cad5).
+License: GNU General Public License v3.0 (see LICENSE).
+
+The following files under patches/src/main/kotlin/app/template/patches/firefox
+were imported for XuXy Browser Patches in December 2026 (first public source
+commit 536968fbbb64f450f81f7bab555ff1935523910a, 2026-12-09).
+Five patches were modified by ByXuXy88 to make them opt-in (default = false);
+the two helpers were originally copied unchanged:
+
+- layout/HideSponsoredContentPatch.kt (opt-in)
+- misc/aboutconfig/EnableAboutConfigPatch.kt (opt-in)
+- misc/debug/UnlockSecretSettingsPatch.kt (opt-in)
+- misc/promotions/HidePromotionalPromptsPatch.kt (opt-in)
+- misc/promotions/OnboardingCardProof.kt (originally unchanged)
+- misc/telemetry/DisableTelemetryPatch.kt (opt-in)
+- shared/FirefoxBytecode.kt (originally unchanged)
+
+Related files under patches/src/main/kotlin/app/template/patches/shared
+are also adapted from the upstream project:
+
+- CheckedInstructions.kt: adjusted the import for the local patcher API.
+- Constants.kt: retained Firefox compatibility and selected the archive build codes.
+
+The build scaffolding and PatchListGenerator also draw on the upstream
+repository; existing notices and third-party licenses remain applicable.
+Source attribution was added on 2026-12-26, without changing patch behavior.
+
 Third-party code
 ================
 

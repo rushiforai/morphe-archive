@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "patches": [
     {
       "name": "AMOLED Black",
@@ -50,7 +50,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -121,7 +121,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -148,7 +148,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -175,7 +175,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -234,7 +234,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -261,7 +261,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -288,7 +288,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -315,7 +315,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -418,12 +418,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "90800 (9.0.8)",
+              "version": "90900 (9.0.9)",
               "versionCodes": {
-                "ARM64_V8A": 90800,
-                "ARMEABI_V7A": 90800,
-                "X86_64": 90800,
-                "X86": 90800
+                "ARM64_V8A": 90900,
+                "ARMEABI_V7A": 90900,
+                "X86_64": 90900,
+                "X86": 90900
               },
               "isExperimental": false,
               "minSdk": null,
@@ -450,16 +450,39 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.7.2b",
+              "version": "3.7.3b",
               "versionCodes": {
-                "ARM64_V8A": 307021,
-                "ARMEABI_V7A": 307021,
-                "X86_64": 307021,
-                "X86": 307021
+                "ARM64_V8A": 307031,
+                "ARMEABI_V7A": 307031,
+                "X86_64": 307031,
+                "X86": 307031
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
+              "description": "APKMirror's file lacks FTP Server, pCloud, S3 and WebFS"
+            }
+          ]
+        },
+        {
+          "packageName": "pl.solidexplorer2",
+          "name": "Solid Explorer",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#039BE5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.6.9",
+              "versionCodes": {
+                "ARM64_V8A": 306091,
+                "ARMEABI_V7A": 306091,
+                "X86_64": 306091,
+                "X86": 306091
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Use Uptodown's file to include FTP Server, pCloud, S3 and WebFS"
             }
           ]
         }
@@ -491,6 +514,33 @@
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable tracking",
+      "description": "Stops Chess.com's own usage analytics and game metrics, Crashlytics crash reports, AppsFlyer attribution, the UID2 advertising identity, chess engine log uploads and the Firebase and Facebook collection defaults, and removes the advertising-ID and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess.com",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.10.40-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -773,15 +823,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.34.0.8791",
+              "version": "2.34.1.8988",
               "versionCodes": {
-                "ARM64_V8A": 87910,
-                "ARMEABI_V7A": 87910,
-                "X86_64": 87910,
-                "X86": 87910
+                "ARM64_V8A": 89880,
+                "ARMEABI_V7A": 89880,
+                "X86_64": 89880,
+                "X86": 89880
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -837,12 +887,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.34.1",
+              "version": "3.34.2",
               "versionCodes": {
-                "ARM64_V8A": 460,
-                "ARMEABI_V7A": 460,
-                "X86_64": 460,
-                "X86": 460
+                "ARM64_V8A": 461,
+                "ARMEABI_V7A": 461,
+                "X86_64": 461,
+                "X86": 461
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1022,15 +1072,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.34.0.8791",
+              "version": "2.34.1.8988",
               "versionCodes": {
-                "ARM64_V8A": 87910,
-                "ARMEABI_V7A": 87910,
-                "X86_64": 87910,
-                "X86": 87910
+                "ARM64_V8A": 89880,
+                "ARMEABI_V7A": 89880,
+                "X86_64": 89880,
+                "X86": 89880
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1054,12 +1104,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "90800 (9.0.8)",
+              "version": "90900 (9.0.9)",
               "versionCodes": {
-                "ARM64_V8A": 90800,
-                "ARMEABI_V7A": 90800,
-                "X86_64": 90800,
-                "X86": 90800
+                "ARM64_V8A": 90900,
+                "ARMEABI_V7A": 90900,
+                "X86_64": 90900,
+                "X86": 90900
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1086,16 +1136,39 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.7.2b",
+              "version": "3.7.3b",
               "versionCodes": {
-                "ARM64_V8A": 307021,
-                "ARMEABI_V7A": 307021,
-                "X86_64": 307021,
-                "X86": 307021
+                "ARM64_V8A": 307031,
+                "ARMEABI_V7A": 307031,
+                "X86_64": 307031,
+                "X86": 307031
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
+              "description": "APKMirror's file lacks FTP Server, pCloud, S3 and WebFS"
+            }
+          ]
+        },
+        {
+          "packageName": "pl.solidexplorer2",
+          "name": "Solid Explorer",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#039BE5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.6.9",
+              "versionCodes": {
+                "ARM64_V8A": 306091,
+                "ARMEABI_V7A": 306091,
+                "X86_64": 306091,
+                "X86": 306091
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Use Uptodown's file to include FTP Server, pCloud, S3 and WebFS"
             }
           ]
         }
@@ -1162,12 +1235,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.34.1",
+              "version": "3.34.2",
               "versionCodes": {
-                "ARM64_V8A": 460,
-                "ARMEABI_V7A": 460,
-                "X86_64": 460,
-                "X86": 460
+                "ARM64_V8A": 461,
+                "ARMEABI_V7A": 461,
+                "X86_64": 461,
+                "X86": 461
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1194,7 +1267,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1297,15 +1370,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.34.0.8791",
+              "version": "2.34.1.8988",
               "versionCodes": {
-                "ARM64_V8A": 87910,
-                "ARMEABI_V7A": 87910,
-                "X86_64": 87910,
-                "X86": 87910
+                "ARM64_V8A": 89880,
+                "ARMEABI_V7A": 89880,
+                "X86_64": 89880,
+                "X86": 89880
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1329,7 +1402,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1484,7 +1557,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1511,7 +1584,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1570,7 +1643,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1597,7 +1670,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1624,12 +1697,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "90800 (9.0.8)",
+              "version": "90900 (9.0.9)",
               "versionCodes": {
-                "ARM64_V8A": 90800,
-                "ARMEABI_V7A": 90800,
-                "X86_64": 90800,
-                "X86": 90800
+                "ARM64_V8A": 90900,
+                "ARMEABI_V7A": 90900,
+                "X86_64": 90900,
+                "X86": 90900
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1688,7 +1761,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1740,7 +1813,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1767,7 +1840,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1794,7 +1867,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -2112,7 +2185,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -2203,12 +2276,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.34.1",
+              "version": "3.34.2",
               "versionCodes": {
-                "ARM64_V8A": 460,
-                "ARMEABI_V7A": 460,
-                "X86_64": 460,
-                "X86": 460
+                "ARM64_V8A": 461,
+                "ARMEABI_V7A": 461,
+                "X86_64": 461,
+                "X86": 461
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2235,7 +2308,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -2262,7 +2335,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -2289,7 +2362,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.38-googleplay",
+              "version": "4.10.40-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,

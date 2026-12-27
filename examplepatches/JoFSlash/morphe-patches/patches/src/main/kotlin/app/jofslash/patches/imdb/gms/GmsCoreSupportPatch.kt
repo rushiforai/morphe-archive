@@ -16,8 +16,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import org.w3c.dom.Element
 import java.util.logging.Logger
 
-/** Package prefix of MicroG-RE, the GmsCore build Morphe and ReVanced use. */
-private const val VENDOR = "app.revanced"
+/** Package prefix of MicroG-RE 8.0 and newer. MicroG-RE 7.x and older used "app.revanced". */
+private const val VENDOR = "app.morphe"
 private const val GMS_CORE_PACKAGE = "$VENDOR.android.gms"
 
 private const val EXTENSION_CLASS = "Lapp/jofslash/extension/imdb/GmsCoreCheck;"
@@ -86,6 +86,7 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
             // what IMDb's Google sign-in client is registered for.
             metaData("$GMS_CORE_PACKAGE.SPOOFED_PACKAGE_NAME", PACKAGE_NAME)
             metaData("$GMS_CORE_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", SIGNATURE)
+            // Every MicroG uses this key; MicroG-RE 8.0 reads it to find apps still patched for 7.x.
             metaData("app.revanced.MICROG_PACKAGE_NAME", GMS_CORE_PACKAGE)
 
             // Android 11+ only lets the app see MicroG-RE when it is listed in <queries>.
@@ -104,7 +105,7 @@ val gmsCoreSupportPatch = bytecodePatch(
     name = "GmsCore support",
     description = "Makes signing in with Google (and push notifications) work through MicroG-RE instead of " +
             "Google Play services. A patched app can't use Play services, because it is no longer signed by " +
-            "IMDb. Needs MicroG-RE (app.revanced.android.gms) installed, with your Google account added to it; " +
+            "IMDb. Needs MicroG-RE 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it; " +
             "without it the app says once that MicroG-RE is missing.",
     default = true
 ) {

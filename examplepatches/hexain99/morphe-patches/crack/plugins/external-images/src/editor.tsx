@@ -181,9 +181,8 @@ export function EditorScreen(props: {
 
   const expansion = expand(setup);
   const problems = expansion.ok ? [] : expansion.problems;
-  const edit = (next: Setup) => setSetup(next);
   const editParam = (name: string, change: Partial<Param>) =>
-    edit({
+    setSetup({
       ...setup,
       params: setup.params.map((param) => (param.name === name ? { ...param, ...change } : param)),
     });
@@ -196,7 +195,7 @@ export function EditorScreen(props: {
       return problem ? { ...others, [at]: problem } : others;
     });
     if (!problem) {
-      edit(renameParam(setup, from, name));
+      setSetup(renameParam(setup, from, name));
     }
   };
   const namesOk = setup.params.every((_, at) => !badNames[at]);
@@ -220,14 +219,14 @@ export function EditorScreen(props: {
           multiline
           value={setup.template}
           placeholder="https://…/{캐릭터}_{컷}.webp"
-          onChange={(text) => edit(importSiranLink(text) ?? withTemplate(setup, text))}
+          onChange={(text) => setSetup(importSiranLink(text) ?? withTemplate(setup, text))}
         />
         <ButtonRow>
           <Button
             label="변수 추가"
             variant="outline"
             size="small"
-            onPress={() => edit(addParam(setup))}
+            onPress={() => setSetup(addParam(setup))}
           />
         </ButtonRow>
       </Section>
@@ -249,7 +248,6 @@ export function EditorScreen(props: {
       ) : null}
       <Section title="갤러리">
         <Switch
-          accessibilityLabel={SPOILERS}
           label={SPOILERS}
           description="채팅에 나오지 않은 이미지를 흐리게 표시합니다. 모든 채팅에 적용됩니다."
           value={preventSpoilers}
@@ -310,9 +308,6 @@ export function EditorScreen(props: {
             disabled={!expansion.ok || !namesOk}
             loading={busy}
             onPress={() => {
-              if (busy) {
-                return;
-              }
               setBusy(true);
               store
                 .save(chat, { ...setup, template: setup.template.trim() })

@@ -24,8 +24,9 @@ import java.util.logging.Logger
 // update). The request goes through RouteUpdate first, which holds it until Maps has the place. Maps' request method
 // already returns without a request while another is on its way. A held question is made due, so Maps asks again at the next
 // location. A question with options (a road closure the driver reports) goes out once only and is never held.
-//   120003.E: wpy.o(location, options) asks, wpy.p(location) asks when one is due (the clock - u >= t; o sets u as it
-//   asks), wpx takes the answer, wjl is the guidance state (a() = metres on the route, -1 without a place).
+//   300005.E: wfz.t(location, options) asks and returns whether it did, wfz.n(location) asks when one is due (the clock
+//   - u >= t; t sets u as it asks), wfy takes the answer, vzb is the guidance state (a() = metres on the route, -1
+//   without a place).
 // Required: a missing anchor, an ambiguity or an unknown layout fails the patch.
 
 private const val ROUTE_UPDATE_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/RouteUpdate;"
@@ -33,6 +34,7 @@ private const val UPDATE_ANSWER_TEXT = "Cannot process trip update because locat
 private const val METERS_LABEL = "metersFromStart"
 // Far below any clock: the next question is due, whatever the interval, and the subtraction does not overflow.
 private const val LONG_AGO = "-0x4000000000000000L"
+private val PARAMETER_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 private val routeUpdateLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.RouteUpdateHooks")
 
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
@@ -66,24 +68,37 @@ internal fun BytecodePatchContext.holdFirstRouteUpdate() {
     val request = requests.singleOrNull()
         ?: throw PatchException("Expected one route update request, found ${requests.joinToString()}")
     val code = request.code()
-    if (request.returnType != "V" || AccessFlags.STATIC.isSet(request.accessFlags) || request.parameterTypes.size != 2 ||
+    if (request.returnType != "Z" || AccessFlags.STATIC.isSet(request.accessFlags) || request.parameterTypes.size != 2 ||
         request.parameterTypes.any { !it.toString().startsWith("L") }
     ) {
         throw PatchException("Unexpected route update request $request")
     }
 
-    // It starts with the guidance state and leaves without one: "state = state(); if (location == null || state == null) return".
-    val state = code[0].method()
-    val stateRegister = (code.getOrNull(1) as? OneRegisterInstruction)?.registerA
-    if (code[0].opcode != Opcode.INVOKE_VIRTUAL || state == null || state.definingClass != request.definingClass ||
-        state.parameterTypes.isNotEmpty() || code[1].opcode != Opcode.MOVE_RESULT_OBJECT
+    // It starts with the guidance state and leaves without one:
+    // "state = state(); if (location == null || state == null) return false", after copies of its parameters to lower
+    // registers. The parameters come last: this, the location and the options.
+    val locals = request.implementation!!.registerCount - 3
+    val copies = code.takeWhile { it.opcode in PARAMETER_COPIES }.map { it as TwoRegisterInstruction }
+    fun parameter(register: Int) = copies.singleOrNull { it.registerB == register }?.registerA ?: register
+    val self = parameter(locals)
+    val location = parameter(locals + 1)
+    val start = copies.size
+    val state = code[start].method()
+    val stateRegister = (code.getOrNull(start + 1) as? OneRegisterInstruction)?.registerA
+    if (code[start].opcode != Opcode.INVOKE_VIRTUAL || state == null || state.definingClass != request.definingClass ||
+        state.parameterTypes.isNotEmpty() || code[start + 1].opcode != Opcode.MOVE_RESULT_OBJECT || copies.any { it.registerB < locals }
     ) {
         throw PatchException("$request does not start with the guidance state")
     }
-    val check = code.indices.take(6).singleOrNull {
+    val check = (start + 2 until minOf(code.size, start + 6)).singleOrNull {
         code[it].opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == stateRegister
     } ?: throw PatchException("$request does not check the guidance state at its start")
-    if ((2 until check).any { code[it].opcode != Opcode.IF_EQZ }) throw PatchException("Unexpected start of $request")
+    val before = code.subList(start + 2, check)
+    if (before.any { it.opcode != Opcode.IF_EQZ && it.opcode != Opcode.CONST_4 } ||
+        before.none { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA == location }
+    ) {
+        throw PatchException("Unexpected start of $request")
+    }
     val hook = check + 1
 
     // The state: its text labels the metres, and the request's one double from it is made of them.
@@ -112,9 +127,9 @@ internal fun BytecodePatchContext.holdFirstRouteUpdate() {
     val asked = code.filter { it.opcode == Opcode.IPUT_WIDE }.mapNotNull { it.field() }
         .filter { it.definingClass == request.definingClass && it.type == "J" }.distinctBy { it.name }.singleOrNull()
         ?: throw PatchException("$request does not store one time")
-    val location = request.parameterTypes.first().toString()
+    val locationType = request.parameterTypes.first().toString()
     val due = classDefByOrNull(request.definingClass)!!.methods.filter { method ->
-        method.parameterTypes.map { it.toString() } == listOf(location) && method.code().any { instruction ->
+        method.parameterTypes.map { it.toString() } == listOf(locationType) && method.code().any { instruction ->
             instruction.method()?.let { it.definingClass == request.definingClass && it.name == request.name } == true
         }
     }
@@ -128,17 +143,18 @@ internal fun BytecodePatchContext.holdFirstRouteUpdate() {
     }
 
     // Three locals not written yet are free here: nothing before the hook sets them, and nothing branches back to it.
-    // The parameters come last: this, the location (checked above for null) and the options.
-    val locals = request.implementation!!.registerCount - 3
-    if (locals > 15 || (code[check - 1] as OneRegisterInstruction).registerA != locals + 1) {
-        throw PatchException("Unexpected registers in $request")
-    }
-    val free = (0 until minOf(locals, 16)).filter { it != stateRegister }
+    val written = code.take(hook).filter { it.opcode.setsRegister() }.map { (it as OneRegisterInstruction).registerA }
+    val free = (0 until minOf(locals, 16)).filter { it !in written }
     val wide = free.lastOrNull { it - 1 in free }?.minus(1) ?: throw PatchException("No free register pair in $request")
     val single = free.firstOrNull { it != wide && it != wide + 1 } ?: throw PatchException("No free register in $request")
-    if (stateRegister!! > 15) throw PatchException("The guidance state of $request is in v$stateRegister")
+    if (stateRegister!! > 15 || self > 15) {
+        throw PatchException("The guidance state of $request is in v$stateRegister, its object in v$self")
+    }
 
     val mutable = mutableMethodOf(request)
+    if (mutable.implementation!!.instructions[hook].location.labels.isNotEmpty()) {
+        throw PatchException("$request branches to its instruction at $hook")
+    }
     mutable.addInstructionsWithLabels(
         hook,
         """
@@ -150,8 +166,9 @@ internal fun BytecodePatchContext.holdFirstRouteUpdate() {
             move-result v$single
             if-eqz v$single, :morphe_ask
             const-wide/high16 v$wide, $LONG_AGO
-            iput-wide v$wide, v$locals, ${asked.definingClass}->${asked.name}:J
-            return-void
+            iput-wide v$wide, v$self, ${asked.definingClass}->${asked.name}:J
+            const/4 v$single, 0x0
+            return v$single
         """.trimIndent(),
         ExternalLabel("morphe_ask", mutable.implementation!!.instructions[hook]),
     )

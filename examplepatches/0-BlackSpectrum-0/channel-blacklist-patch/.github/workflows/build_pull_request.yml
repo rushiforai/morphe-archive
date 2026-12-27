@@ -40,7 +40,14 @@ jobs:
 
       - name: Test
         timeout-minutes: 30
-        run: ./gradlew :patches:test :extensions:youtube:testDebugUnitTest --no-daemon
+        run: >
+          ./gradlew
+          :patches:test
+          :extensions:shared:library:testDebugUnitTest
+          :extensions:shared-youtube:library:testDebugUnitTest
+          :extensions:assistant:library:testDebugUnitTest
+          :extensions:youtube:testDebugUnitTest
+          --no-daemon
 
       # buildAndroid adds DEX to the jar in place. A later JVM task can recreate
       # that same archive without DEX, so Android packaging must run last.

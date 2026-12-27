@@ -6,7 +6,7 @@
 Patches for the [Babbel](https://play.google.com/store/apps/details?id=com.babbel.mobile.android.en) Android app, applied with
 [Morphe](https://morphe.software).
 
-Works with Babbel <!-- VERSIONS_START -->22.27.0<!-- VERSIONS_END --> on Android 10 or newer, without root.
+Works with Babbel <!-- VERSIONS_START -->22.27.1 and 22.27.0<!-- VERSIONS_END --> on Android 10 or newer, without root.
 
 ## Before you install
 
@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 4 patches. Supported Babbel versions: 22.27.0.
+Version 1.18.0, 4 patches. Supported Babbel versions: 22.27.1, 22.27.0.
 
 <details>
 <summary><b>Interface</b> (1)</summary>

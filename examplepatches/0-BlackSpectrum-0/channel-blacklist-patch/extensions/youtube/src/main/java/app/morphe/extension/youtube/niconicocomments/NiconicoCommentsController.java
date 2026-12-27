@@ -33,6 +33,7 @@ import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
+import app.morphe.extension.shared.translation.ChatTranslator;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerType;
@@ -291,7 +292,7 @@ public final class NiconicoCommentsController {
      *         player is open and comments are shown in the current orientation.
      */
     private static boolean isPlayerShowingComments() {
-        final PlayerType type = playerType;
+        PlayerType type = playerType;
         if (type == PlayerType.WATCH_WHILE_PICTURE_IN_PICTURE) {
             return Settings.NICONICO_COMMENTS_PIP.get();
         }
@@ -436,6 +437,8 @@ public final class NiconicoCommentsController {
         view.setPictureInPicture(pictureInPicture);
         view.setCommentFontSizeSp(SeekBarPreference.clampToRange(getFontSizeSetting()));
         view.setCommentFontColor(getFontColor());
+        view.setTranslationColor(ChatTranslator.getTextColor(
+                Settings.NICONICO_COMMENTS_TRANSLATE_TEXT_COLOR, Settings.NICONICO_COMMENTS_TRANSLATE_COLOR));
         view.setCommentOpacityPercent(SeekBarPreference.clampToRange(Settings.NICONICO_COMMENTS_OPACITY));
         view.setTravelDurationSeconds(SeekBarPreference.clampToRange(getTravelDurationSetting()));
         view.setDisplayAreaPercent(SeekBarPreference.clampToRange(getDisplayAreaSetting()));
@@ -512,7 +515,7 @@ public final class NiconicoCommentsController {
      * Starts loading the chat of the current video, if the player shows comments.
      */
     private static void maybeStartChatSource() {
-        final String videoId = currentVideoId;
+        String videoId = currentVideoId;
         if (!Settings.NICONICO_COMMENTS_SHOWN.get() || !isPlayerShowingComments()
                 || videoId.isEmpty() || overlayViewRef.get() == null) {
             return;

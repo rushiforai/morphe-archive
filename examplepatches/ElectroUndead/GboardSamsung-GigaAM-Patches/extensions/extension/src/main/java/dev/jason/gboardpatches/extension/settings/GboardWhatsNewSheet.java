@@ -299,12 +299,16 @@ public final class GboardWhatsNewSheet {
                         activity,
                         ui.section_features,
                         nightMode ? 0xFF34D399 : 0xFF059669));
+                boolean isV4270Media = CURRENT_PATCHES_VERSION.startsWith("4.27.0");
                 for (int i = 0; i < release.features.length; i++) {
                     TextView tv = makeBulletText(activity, release.features[i], textBody);
-                    boolean hasMedia = (i == 0) || (i == 1) || (i == 2) || (i == 3) || (i == 4) || (i == 5);
+                    boolean hasMedia = isV4270Media && (i >= 0 && i <= 5);
                     greenCard.addView(tv, cardMarginLp(
                             activity, hasMedia ? 8 : (i < release.features.length - 1 ? 10 : 0)));
 
+                    if (!isV4270Media) {
+                        continue;
+                    }
                     if (i == 0) {
                         // AMOLED Black + Keys Cafe demo video
                         View amoledVideo = buildInlineVideoCard(
@@ -374,12 +378,16 @@ public final class GboardWhatsNewSheet {
                         nightMode ? 0xAA3B82F6 : 0x770381FE);
                 blueCard.addView(makeSectionTitle(
                         activity, ui.section_fixes, nightMode ? 0xFF60A5FA : 0xFF0381FE));
+                boolean isV4270FixMedia = CURRENT_PATCHES_VERSION.startsWith("4.27.0");
                 for (int i = 0; i < release.fixes.length; i++) {
                     TextView tv = makeBulletText(activity, release.fixes[i], textBody);
-                    boolean hasMedia = (i == 0) || (i == 2);
+                    boolean hasMedia = isV4270FixMedia && ((i == 0) || (i == 2));
                     blueCard.addView(tv, cardMarginLp(
                             activity, hasMedia ? 8 : (i < release.fixes.length - 1 ? 10 : 0)));
 
+                    if (!isV4270FixMedia) {
+                        continue;
+                    }
                     if (i == 0) {
                         // Shift Case Cycling (#89, #96): default-off + selection-only toggle
                         View entryImg = buildInlineImageCard(
@@ -941,11 +949,47 @@ public final class GboardWhatsNewSheet {
 
     private static TextView makeBulletText(Context context, String text, int bodyColor) {
         TextView tv = new TextView(context);
-        tv.setText("\u2022 " + text);
+        tv.setText(formatBulletSpannable(text));
         tv.setTextColor(bodyColor);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         tv.setLineSpacing(dp(context, 3), 1.08f);
         return tv;
+    }
+
+    private static CharSequence formatBulletSpannable(String text) {
+        if (text == null || !text.contains("**")) {
+            return "\u2022 " + (text == null ? "" : text);
+        }
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder("\u2022 ");
+        int pos = 0;
+        int len = text.length();
+        while (pos < len) {
+            int start = text.indexOf("**", pos);
+            if (start < 0) {
+                sb.append(text, pos, len);
+                break;
+            }
+            int end = text.indexOf("**", start + 2);
+            if (end < 0) {
+                sb.append(text, pos, len);
+                break;
+            }
+            if (start > pos) {
+                sb.append(text, pos, start);
+            }
+            int spanStart = sb.length();
+            sb.append(text, start + 2, end);
+            int spanEnd = sb.length();
+            if (spanEnd > spanStart) {
+                sb.setSpan(
+                        new android.text.style.StyleSpan(Typeface.BOLD),
+                        spanStart,
+                        spanEnd,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            pos = end + 2;
+        }
+        return sb;
     }
 
     private static LinearLayout makeCardBox(Context context, int fill, int stroke) {

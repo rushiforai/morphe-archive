@@ -37,9 +37,9 @@ public final class GboardKeypressHapticsRuntimeTest {
         ReflectionHelpers.setStaticField(GboardFlagRuntimeContext.class, "applicationContext", null);
     }
 
-    @Test public void defaultOffAndBothStoredBooleanFormatsAreEquivalent() {
-        assertFalse(GboardKeypressHapticsSettings.DEFAULT_ENABLED);
-        assertEquals(1024L, GboardKeypressHapticsRuntime.applyFlagValue(FLAG, 1024L));
+    @Test public void defaultOnAndBothStoredBooleanFormatsAreEquivalent() {
+        assertTrue(GboardKeypressHapticsSettings.DEFAULT_ENABLED);
+        assertEquals(30L, GboardKeypressHapticsRuntime.applyFlagValue(FLAG, 1024L));
         assertTrue(GboardPatchesSettings.writeKeypressHapticsEnabled(context, true));
         assertEquals(30L, GboardKeypressHapticsRuntime.applyFlagValue(FLAG, 1024L));
         preferences.edit().putString(GboardKeypressHapticsSettings.PREF_KEY_ENABLED, "true").commit();

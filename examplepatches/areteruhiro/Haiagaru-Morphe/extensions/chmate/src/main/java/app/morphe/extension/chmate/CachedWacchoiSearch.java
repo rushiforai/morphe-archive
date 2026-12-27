@@ -28,7 +28,8 @@ public final class CachedWacchoiSearch {
 
     public static View wrap(Object fragment, View nativeView) {
         if (nativeView == null) return null;
-        if(!SettingsProfiles.prefs(nativeView.getContext()).getBoolean(CONTROLS,true))return nativeView;
+        View content = EdgeArchiveLocalSearch.wrapModern(fragment, nativeView);
+        if(!SettingsProfiles.prefs(nativeView.getContext()).getBoolean(CONTROLS,true))return content;
         try {
             Context context = nativeView.getContext();
             LinearLayout root = new LinearLayout(context); root.setOrientation(LinearLayout.VERTICAL);
@@ -65,7 +66,7 @@ public final class CachedWacchoiSearch {
             toggle.setTextSize(14);
             toggle.setVisibility(View.GONE);
             FrameLayout page = new FrameLayout(context);
-            page.addView(nativeView, new FrameLayout.LayoutParams(-1, -1));
+            page.addView(content, new FrameLayout.LayoutParams(-1, -1));
             root.addView(page, new LinearLayout.LayoutParams(-1, 0, 1));
             // Keep a real, measured fallback row until the native condition
             // anchor becomes available. Never make the only entry disappear.
@@ -73,7 +74,21 @@ public final class CachedWacchoiSearch {
             toggle.setVisibility(View.VISIBLE);
             root.post(() -> bind(fragment, nativeView, page, toggle));
             return root;
-        } catch (Exception error) { Log.w("Haiagaru", "Cached search toggle", error); return nativeView; }
+        } catch (Exception error) { Log.w("Haiagaru", "Cached search toggle", error); return content; }
+    }
+
+    static String modernQuery(Object fragment) throws Exception {
+        String name = fragment.getClass().getName();
+        if (name.equals("o.setUtf8okio")) {
+            Object model = call(field(fragment, "e"), "e"), handle = field(model, "j");
+            return (String) field(invoke(field(handle, "a"), "d",
+                    new Class<?>[]{String.class}, "formState"), "b");
+        }
+        if (name.equals("o.GNk49")) {
+            Object model = call(field(fragment, "b"), "getValue");
+            return (String) field(call(field(model, "c"), "d"), "a");
+        }
+        return null;
     }
 
     private static void bind(Object fragment, View nativeView, FrameLayout page, CheckBox toggle) {

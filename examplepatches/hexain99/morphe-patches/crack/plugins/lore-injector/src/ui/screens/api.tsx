@@ -24,7 +24,6 @@ import {
   normalizeApiModelDefaults,
   reasoningChoice,
 } from '../../providers/models.ts';
-import { errorMessage } from '../../../../lib/util.ts';
 import { custom, Fields, note, select, toggle } from '../fields.tsx';
 import type { Field, FieldSection } from '../fields.tsx';
 import { crack } from '../../../../lib/crack.ts';
@@ -245,21 +244,17 @@ function ApiTest(props: { ui: Ui }) {
     }
     setBusy(true);
     setResult({ text: '테스트 중...', ok: true });
-    try {
-      const opts = buildGenerationOpts(
-        config,
-        { maxRetries: 0, responseMimeType: 'application/json' },
-        { feature: 'autoExtract', chatKey: 'global' },
-      );
-      const answer = await app.generate('Return exactly one JSON object: {"ok":true}', opts);
-      setResult(
-        answer.text
-          ? { text: `성공: ${answer.text.trim().slice(0, 50)}`, ok: true }
-          : { text: `실패: ${answer.error}`, ok: false },
-      );
-    } catch (error) {
-      setResult({ text: `오류: ${errorMessage(error)}`, ok: false });
-    }
+    const opts = buildGenerationOpts(
+      config,
+      { maxRetries: 0, responseMimeType: 'application/json' },
+      { feature: 'autoExtract', chatKey: 'global' },
+    );
+    const answer = await app.generate('Return exactly one JSON object: {"ok":true}', opts);
+    setResult(
+      answer.text
+        ? { text: `성공: ${answer.text.trim().slice(0, 50)}`, ok: true }
+        : { text: `실패: ${answer.error}`, ok: false },
+    );
     setBusy(false);
   }
 

@@ -13,7 +13,8 @@ export type Reason =
   | { by: 'words' | 'reply'; words: ReadonlyArray<string> }
   | { by: 'link'; from: { title: string } }
   | { by: 'meaning' }
-  | { by: 'repair' };
+  | { by: 'repair' }
+  | { by: 'standing' };
 
 /**
  * A reminder a message went out with: its entry, and whether the player picked it. Records older
@@ -51,6 +52,8 @@ export function reasonOf(reminder: Pick<Reminder, 'origin' | 'why'>, writing: st
       return `${writing}과 뜻이 가까워 자동으로 떠올렸습니다.`;
     case 'repair':
       return '이전 AI 답변이 이 기억과 어긋나, 연속성 확인에서 다시 생성하며 붙였습니다.';
+    case 'standing':
+      return '크랙이 잊지 않도록, 쓴 내용과 상관없이 모든 메시지에 붙는 기억입니다.';
   }
 }
 
@@ -58,7 +61,7 @@ function parseReason(value: unknown): Reason | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
-  if (value.by === 'meaning' || value.by === 'repair') {
+  if (value.by === 'meaning' || value.by === 'repair' || value.by === 'standing') {
     return { by: value.by };
   }
   if ((value.by === 'words' || value.by === 'reply') && Array.isArray(value.words)) {
@@ -112,43 +115,38 @@ export interface DeliveryLog {
   onChange(listener: () => void): () => void;
 }
 
-function parseExcluded(json: string): Array<string> {
+/** A record's JSON list, or an empty one for a text that holds none. */
+function parseList(json: string): Array<unknown> {
   try {
     const list: unknown = JSON.parse(json);
-    return Array.isArray(list)
-      ? list.filter((item): item is string => typeof item === 'string')
-      : [];
+    return Array.isArray(list) ? list : [];
   } catch {
     return [];
   }
 }
 
-function parseReminders(json: string): Array<Reminder> {
-  try {
-    const list: unknown = JSON.parse(json);
-    if (!Array.isArray(list)) {
-      return [];
-    }
-    return list.flatMap((item: unknown): Array<Reminder> => {
-      if (!isRecord(item) || typeof item.title !== 'string') {
-        return [];
-      }
-      const why = parseReason(item.why);
-      return [
-        {
-          ...(typeof item.nodeId === 'string' ? { nodeId: item.nodeId } : null),
-          ...(typeof item.revision === 'number' ? { revision: item.revision } : null),
-          title: item.title,
-          origin: item.origin === 'manual' ? 'manual' : 'auto',
-          ...(typeof item.statement === 'string' ? { statement: item.statement } : null),
-          ...(why ? { why } : null),
-        },
-      ];
-    });
-  } catch {
+function parseReminder(item: unknown): Array<Reminder> {
+  if (!isRecord(item) || typeof item.title !== 'string') {
     return [];
   }
+  const why = parseReason(item.why);
+  return [
+    {
+      ...(typeof item.nodeId === 'string' ? { nodeId: item.nodeId } : null),
+      ...(typeof item.revision === 'number' ? { revision: item.revision } : null),
+      title: item.title,
+      origin: item.origin === 'manual' ? 'manual' : 'auto',
+      ...(typeof item.statement === 'string' ? { statement: item.statement } : null),
+      ...(why ? { why } : null),
+    },
+  ];
 }
+
+const recordOf = (row: typeof delivery.$inferSelect): DeliveryRecord => ({
+  ...row,
+  reminders: parseList(row.reminders).flatMap(parseReminder),
+  excluded: parseList(row.excluded).filter((item): item is string => typeof item === 'string'),
+});
 
 /** `ready` resolves once the database can be used. */
 export function createDeliveryLog(
@@ -163,11 +161,7 @@ export function createDeliveryLog(
   async function of(chatId: string): Promise<Array<DeliveryRecord>> {
     await ready;
     const rows = await orm.select().from(delivery).where(eq(delivery.chatId, chatId));
-    return rows.map((row) => ({
-      ...row,
-      reminders: parseReminders(row.reminders),
-      excluded: parseExcluded(row.excluded),
-    }));
+    return rows.map(recordOf);
   }
 
   async function record(chatId: string, messageId: string): Promise<DeliveryRecord | undefined> {
@@ -176,15 +170,7 @@ export function createDeliveryLog(
       .select()
       .from(delivery)
       .where(and(eq(delivery.chatId, chatId), eq(delivery.messageId, messageId)));
-    if (!rows.length) {
-      return undefined;
-    }
-    const [row] = rows;
-    return {
-      ...row,
-      reminders: parseReminders(row.reminders),
-      excluded: parseExcluded(row.excluded),
-    };
+    return rows.map(recordOf)[0];
   }
 
   return {

@@ -6,7 +6,7 @@
 Patches for the [Getcontact](https://play.google.com/store/apps/details?id=app.source.getcontact) Android app, applied with
 [Morphe](https://morphe.software).
 
-Works with Getcontact <!-- VERSIONS_START -->8.19.0<!-- VERSIONS_END --> on Android 8 or newer, without root.
+Works with Getcontact <!-- VERSIONS_START -->9.0.0 and 8.19.0<!-- VERSIONS_END --> on Android 8 or newer, without root.
 
 ## Before you install
 
@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 3 patches. Supported Getcontact versions: 8.19.0.
+Version 1.18.0, 3 patches. Supported Getcontact versions: 9.0.0, 8.19.0.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

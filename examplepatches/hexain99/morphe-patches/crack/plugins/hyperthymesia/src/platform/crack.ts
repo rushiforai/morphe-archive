@@ -19,25 +19,8 @@ export function crackChat(): ChatReader &
   Pick<ReturnType<typeof createCrackChat>, 'title' | 'link' | 'listedName'> {
   const chat = createCrackChat(nativeCrackRequest());
   return {
-    recent(chatId, count) {
-      chat.noteKind(chatId, 'episode');
-      return chat.fetchLogs(chatId, count);
-    },
-    memory(chatId) {
-      chat.noteKind(chatId, 'episode');
-      return chat.memories(chatId);
-    },
-    title(chatId) {
-      chat.noteKind(chatId, 'episode');
-      return chat.title(chatId);
-    },
-    listedName(chatId) {
-      chat.noteKind(chatId, 'episode');
-      return chat.listedName(chatId);
-    },
-    link(chatId) {
-      chat.noteKind(chatId, 'episode');
-      return chat.link(chatId);
-    },
+    ...chat,
+    recent: (chatId, count) => chat.fetchLogs(chatId, count),
+    memory: (chatId) => chat.memories(chatId),
   };
 }

@@ -21,7 +21,7 @@ private const val MAIN_ACTIVITY_CLASS = "Lru/zona/app/android/MainActivity;"
 private const val EXO_PLAYER_CLASS = "Landroidx/media3/exoplayer/d;"
 
 /**
- * Main movie/series ExoPlayer wrapper (Lr75; in 3.0.82).
+ * Main movie/series ExoPlayer wrapper (Lr75; in 3.0.82, Le95; in 3.0.83).
  * Distinguished from trailer/ad players by DefaultLoadControl validation call.
  */
 private object MainPlayerConstructorFingerprint : Fingerprint(
@@ -35,6 +35,15 @@ private object MainPlayerConstructorFingerprint : Fingerprint(
             returnType = "V",
         ),
     ),
+)
+
+/**
+ * Player modal controls component (Lcta; in 3.0.83), which tracks open player
+ * overlays such as Quality/Voiceover, Subtitles, Settings, Episodes, etc.
+ */
+private object PlayerModalControlsInitFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    strings = listOf("bottomChildStack", "childStack"),
 )
 
 private fun MutableClass.addPrivateStaticField(name: String, type: String) {
@@ -120,10 +129,22 @@ val playerGesturesPatch = bytecodePatch(
         val playerType = playerClass.type
 
         val exoField = playerClass.fields.first { it.type == EXO_PLAYER_CLASS }
-        val attachViewMethod = playerClass.methods.first {
+        val attachViewMethod = playerClass.methods.firstOrNull {
             it.parameterTypes.size == 1 &&
                 it.parameterTypes[0].toString().startsWith("Landroidx/media3/ui/") &&
                 it.returnType == "V"
+        }
+        val detachMethod = if (attachViewMethod == null) {
+            playerClass.methods.firstOrNull { method ->
+                method.parameterTypes.isEmpty() &&
+                    method.returnType == "V" &&
+                    method.implementation?.instructions?.any { insn ->
+                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                        ref?.definingClass == "Landroidx/media3/ui/d;" && ref.name == "setPlayer"
+                    } == true
+            }
+        } else {
+            null
         }
         val seekMethod = playerClass.methods.first { method ->
             method.parameterTypes == listOf("J") &&
@@ -136,6 +157,12 @@ val playerGesturesPatch = bytecodePatch(
         val stopMethod = playerClass.methods.firstOrNull { it.name == "stop" && it.parameterTypes.isEmpty() }
         val releaseMethod = playerClass.methods.firstOrNull { it.name == "release" && it.parameterTypes.isEmpty() }
 
+        val modalMatch = PlayerModalControlsInitFingerprint.matchOrNull()
+        val modalClass = modalMatch?.let { mutableClassDefBy(it.classDef) }
+        val modalIsOpenMethod = modalClass?.methods?.firstOrNull {
+            it.parameterTypes.isEmpty() && it.returnType == "Z" && it.name != "hashCode"
+        }
+
         val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_CLASS)
         val superClass = mainActivityClass.superclass ?: "Landroid/app/Activity;"
 
@@ -144,6 +171,7 @@ val playerGesturesPatch = bytecodePatch(
 
         mainActivityClass.addPrivateStaticField("morpheActivePlayer", "Ljava/lang/Object;")
         mainActivityClass.addPrivateStaticField("morpheActiveView", "Ljava/lang/ref/WeakReference;")
+        mainActivityClass.addPrivateStaticField("morpheModalControls", "Ljava/lang/ref/WeakReference;")
         mainActivityClass.addPrivateStaticField("morpheGestureMode", "I")
         mainActivityClass.addPrivateStaticField("morpheStartX", "F")
         mainActivityClass.addPrivateStaticField("morpheStartY", "F")
@@ -198,7 +226,46 @@ val playerGesturesPatch = bytecodePatch(
             """,
         )
 
-        // Returns true only when the active player's PlayerView is attached and visible on screen.
+        // Public setter called by player modal controls constructor.
+        mainActivityClass.addMethodHelper(
+            name = "morpheSetModalControls",
+            accessFlags = publicStatic,
+            paramTypes = listOf("Ljava/lang/Object;"),
+            returnType = "V",
+            registerCount = 2,
+            smali = """
+                if-eqz p0, :cond_clear
+                new-instance v0, Ljava/lang/ref/WeakReference;
+                invoke-direct {v0, p0}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
+                sput-object v0, $MAIN_ACTIVITY_CLASS->morpheModalControls:Ljava/lang/ref/WeakReference;
+                return-void
+                :cond_clear
+                const/4 v0, 0x0
+                sput-object v0, $MAIN_ACTIVITY_CLASS->morpheModalControls:Ljava/lang/ref/WeakReference;
+                return-void
+            """,
+        )
+
+        // Returns true only when the active player's PlayerView is attached, visible, and no player modal is open.
+        val modalCheckSmali = if (modalClass != null && modalIsOpenMethod != null) {
+            """
+                :try_modal_start
+                sget-object v0, $MAIN_ACTIVITY_CLASS->morpheModalControls:Ljava/lang/ref/WeakReference;
+                if-eqz v0, :cond_visible
+                invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :cond_visible
+                check-cast v0, ${modalClass.type}
+                invoke-virtual {v0}, ${modalClass.type}->${modalIsOpenMethod.name}()Z
+                move-result v0
+                if-eqz v0, :cond_visible
+                goto :cond_not_visible
+                :try_modal_end
+                .catch Ljava/lang/Throwable; {:try_modal_start .. :try_modal_end} :cond_visible
+            """.trimIndent()
+        } else {
+            ""
+        }
         mainActivityClass.addMethodHelper(
             name = "morpheIsPlayerVisible",
             accessFlags = privateStatic,
@@ -220,6 +287,8 @@ val playerGesturesPatch = bytecodePatch(
                 invoke-virtual {v0}, Landroid/view/View;->isShown()Z
                 move-result v0
                 if-eqz v0, :cond_not_visible
+                $modalCheckSmali
+                :cond_visible
                 const/4 v0, 0x1
                 return v0
                 :cond_not_visible
@@ -788,17 +857,58 @@ val playerGesturesPatch = bytecodePatch(
         )
 
         // Hook player view attach / detach.
-        attachViewMethod.addInstructions(
-            0,
-            """
-                if-eqz p1, :cond_detach
-                invoke-static {p0, p1}, $MAIN_ACTIVITY_CLASS->morpheSetPlayer(Ljava/lang/Object;Ljava/lang/Object;)V
-                goto :cond_done
-                :cond_detach
-                invoke-static {p0}, $MAIN_ACTIVITY_CLASS->morpheClearPlayer(Ljava/lang/Object;)V
-                :cond_done
-            """.trimIndent(),
-        )
+        if (attachViewMethod != null) {
+            attachViewMethod.addInstructions(
+                0,
+                """
+                    if-eqz p1, :cond_detach
+                    invoke-static {p0, p1}, $MAIN_ACTIVITY_CLASS->morpheSetPlayer(Ljava/lang/Object;Ljava/lang/Object;)V
+                    goto :cond_done
+                    :cond_detach
+                    invoke-static {p0}, $MAIN_ACTIVITY_CLASS->morpheClearPlayer(Ljava/lang/Object;)V
+                    :cond_done
+                """.trimIndent(),
+            )
+        } else {
+            // 3.0.83+: PlayerView is attached in a factory lambda (EntityExoPlayerView.kt).
+            val attachFingerprint = Fingerprint(
+                filters = listOf(
+                    methodCall(
+                        definingClass = playerType,
+                        name = "<init>",
+                    ),
+                    methodCall(
+                        definingClass = "Landroidx/media3/ui/d;",
+                        name = "setPlayer",
+                        parameters = listOf("Lpqa;"),
+                        returnType = "V",
+                    ),
+                ),
+            )
+            val attachMatch = attachFingerprint.match()
+            attachMatch.method.apply {
+                val initIndex = attachMatch.instructionMatches[0].index
+                val setPlayerIndex = attachMatch.instructionMatches[1].index
+                val insns = implementation!!.instructions
+
+                // Extract player instance register from the <init> call (registerC / startRegister).
+                val initInsn = insns[initIndex]
+                val playerReg = when (initInsn) {
+                    is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> initInsn.registerC
+                    is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction -> initInsn.startRegister
+                    else -> error("Unexpected <init> instruction format: ${initInsn.opcode}")
+                }
+                val viewReg = (insns[setPlayerIndex] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction).registerC
+                addInstructions(
+                    setPlayerIndex + 1,
+                    "invoke-static {v$playerReg, v$viewReg}, $MAIN_ACTIVITY_CLASS->morpheSetPlayer(Ljava/lang/Object;Ljava/lang/Object;)V",
+                )
+            }
+            detachMethod?.addInstructions(
+                0,
+                "invoke-static {p0}, $MAIN_ACTIVITY_CLASS->morpheClearPlayer(Ljava/lang/Object;)V",
+            )
+        }
 
         stopMethod?.addInstructions(
             0,
@@ -809,5 +919,16 @@ val playerGesturesPatch = bytecodePatch(
             0,
             "invoke-static {p0}, $MAIN_ACTIVITY_CLASS->morpheClearPlayer(Ljava/lang/Object;)V",
         )
+
+        if (modalClass != null && modalIsOpenMethod != null) {
+            val modalInit = modalClass.methods.first {
+                it.name == "<init>" && it.parameterTypes == modalMatch.method.parameterTypes
+            }
+            val lastIdx = modalInit.implementation!!.instructions.lastIndex
+            modalInit.addInstructions(
+                lastIdx,
+                "invoke-static {p0}, $MAIN_ACTIVITY_CLASS->morpheSetModalControls(Ljava/lang/Object;)V",
+            )
+        }
     }
 }

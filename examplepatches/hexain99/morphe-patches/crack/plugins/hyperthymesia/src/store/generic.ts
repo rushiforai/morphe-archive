@@ -42,6 +42,8 @@ const START = new Set(
     // Adverbs
     '정말 진짜 너무 아주 매우 무척 조금 많이 거의 별로 전혀 절대 계속 아직 이미 벌써 먼저 혹시 아마 역시 일단 결국 당장 갑자 천천 빨리 잠깐 잠시 어서 드디',
     '모두 전부 함께 서로 그만 한번 마치 오히 차라 어쨌 물론 여전 가끔 자주 항상 과연 대체 도대 만약 만일 비록 설마 제대 이대 또한',
+    // Words that place a time relative to when they were said
+    '오늘 내일 어제 어젯 모레 그제 지금 방금 금방 아까 이따 나중 이번 저번 지난 다음 요즘',
     // What links a noun to the rest of a sentence
     '때문 대해 대한 위해 위한 통해 관해 관한 의해 동안 정도',
     // Nouns that say nothing alone

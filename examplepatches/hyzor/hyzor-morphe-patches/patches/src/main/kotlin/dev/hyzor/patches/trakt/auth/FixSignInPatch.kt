@@ -6,8 +6,8 @@
  * APK, so this patch routes the same OAuth flow through a regular Custom Tab, which Chrome can
  * hand back to the app through the callback filter MainActivity already declares.
  *
- * Re-resolved for 3.34.1: the auth coroutine is now `rt3.u`, it inlines the AuthTab capability
- * query, and the Remote Config getter is `kw4.a`.
+ * Re-resolved for 3.34.2: the auth coroutine is now `yu3.u`, it inlines the AuthTab capability
+ * query, and the Remote Config getter is `px4.a`.
  */
 
 package dev.hyzor.patches.trakt.auth
@@ -40,7 +40,7 @@ import dev.hyzor.patches.util.getReference
  * `trakt://auth` redirect — which `auth.trakt.tv` answers with "Update the Trakt app".
  *
  * The app has a second, AuthTab-free path: a regular Custom Tab using the *same* HTTPS redirect.
- * `MainActivity.x(Uri)` already accepts that callback and exchanges the code. Two hooks route the
+ * `MainActivity.v(Uri)` already accepts that callback and exchanges the code. Two hooks route the
  * flow there:
  *
  * 1. the `mobile_https_auth_callback_enabled_2` Remote Config key is forced on, so the app builds
@@ -133,8 +133,8 @@ private fun disableAuthTabSupport(method: MutableMethod) {
 /**
  * Forces the `mobile_https_auth_callback_enabled_2` Remote Config read to yield `true`.
  *
- * The flag is read with `kw4.a(String)Z` (`su4.a(String)Z` in 3.32.0, `tt4.a(String)Z` in
- * 3.31.0, `cp4.b(String)Z` in 3.28.0); the injected `const/16` goes after its `move-result` and
+ * The flag is read with `px4.a(String)Z` (`kw4.a(String)Z` in 3.34.1, `su4.a(String)Z` in
+ * 3.32.0, `cp4.b(String)Z` in 3.28.0); the injected `const/16` goes after its `move-result` and
  * before the branch that chooses between the HTTPS and `trakt://auth` redirects. `const/16`
  * rather than `const/4` keeps the injection valid if a future build moves the result above
  * `v15`.

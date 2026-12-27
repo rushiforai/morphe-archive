@@ -130,13 +130,7 @@ export function createManager(platform: ManagerPlatform): Manager {
   const listeners = new Set<() => void>();
 
   function changed(): void {
-    listeners.forEach((listener) => {
-      try {
-        listener();
-      } catch (error) {
-        warn(`A listener failed: ${errorMessage(error)}`);
-      }
-    });
+    listeners.forEach((listener) => listener());
   }
 
   async function load(): Promise<void> {

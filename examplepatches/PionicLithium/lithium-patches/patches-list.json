@@ -1,10 +1,64 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "patches": [
+    {
+      "name": "Fix Météo-France ART profile filenames",
+      "description": "Restores the filename used by AndroidX to check the reference and current profiles.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.meteo",
+          "name": "Météo-France",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Fix Météo-France CCT destination initialization",
       "description": "Restores the missing DataTransport CCT API-key fragment in Météo-France 8.8.0.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.meteo",
+          "name": "Météo-France",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Météo-France Crashlytics session filename",
+      "description": "Restores the missing filename prefix when persisting an app quality session.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -58,7 +112,34 @@
     },
     {
       "name": "Fix Météo-France MainActivity lifecycle",
-      "description": "Replaces broken reflective superclass lifecycle calls with existing synthetic bridges (8.8.0 only).",
+      "description": "Restores Compose startup and missing strings for consent, navigation, forecasts and browser links.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.meteo",
+          "name": "Météo-France",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Météo-France Room database creation",
+      "description": "Restores the Room empty-schema query and missing WorkManager schema strings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -85,7 +166,7 @@
     },
     {
       "name": "Fix Météo-France application startup",
-      "description": "Replaces MFApplication's broken reflective superclass onCreate delegation after PairIP removal (8.8.0 only).",
+      "description": "Starts Koin with Android services, screens and the built-in no-op ad module (8.8.0).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -108,70 +189,11 @@
           ]
         }
       ],
-      "options": []
-    },
-    {
-      "name": "PairIP Bypass",
-      "description": "Removes PairIP protection from Météo-France 8.8.0.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "fr.meteo",
-          "name": "Météo-France",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.8.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "PairIP Bytecode",
-      "description": "Bypasses the PairIP signature check, redirects the startup launcher to a no-op hook, and neutralises the VM runner.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": null,
-      "options": []
-    },
-    {
-      "name": "PairIP Extension Hook",
-      "description": "Injects the runtime hook for the redirected startup flow.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": null,
-      "options": []
-    },
-    {
-      "name": "PairIP Native Libraries",
-      "description": "Replaces libpairipcore.so with a no-op stub.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": null,
-      "options": []
-    },
-    {
-      "name": "PairIP Resources",
-      "description": "Removes the embedded PairIP VM bytecode asset (assets/DJLXwDh8CFXk5Mgh).",
-      "default": false,
-      "category": null,
-      "compatiblePackages": null,
       "options": []
     },
     {
       "name": "Skip startup app-open ad",
-      "description": "Skips the Météo-France splash-screen app-open ad and follows the normal dismissed-ad continuation. Other ad placements are not targeted.",
+      "description": "Continues past the splash ad without waiting for a callback from the no-op ad service.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -194,14 +216,6 @@
           ]
         }
       ],
-      "options": []
-    },
-    {
-      "name": "Strip PairIP (bypass)",
-      "description": "Bypasses the PairIP signature and license checks, redirects StartupLauncher, and replaces libpairipcore.so.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": null,
       "options": []
     }
   ]

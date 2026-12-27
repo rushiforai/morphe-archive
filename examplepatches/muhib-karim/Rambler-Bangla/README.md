@@ -1,10 +1,14 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-banner.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-banner.png"><img src="docs/banner.svg" alt="Rambler Bangla v44.3.2 — Offline Voice (Beta), On-Device Bangla AI (Qwen3), Localized Digits &amp; 70 Morphe 2.6 Patches for Gboard 18.5.4" width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-banner.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-banner.png"><img src="docs/banner.svg" alt="Rambler Bangla v44.4.2 — Offline Voice (Beta), On-Device Bangla AI (Qwen3), Localized Digits &amp; 70 Morphe 2.6 Patches for Gboard 18.5.4" width="100%"></picture></p>
+
+<p align="center"><img src="docs/assets/install-banner.png" alt="Install Rambler Bangla — signed APK, Morphe patch, Obtainium auto-updates, and Orion Store" width="100%"></p>
 
 <p align="center"><b>On-device 3-mode Bangla voice typing, a free-floating Voice Orb, and 70 fail-closed Morphe 2.6 patches for Gboard 18.5.4.</b></p>
 
 <p align="center">
   <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest"><b>Download APK</b></a> ·
   <a href="https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard"><b>Add to Morphe</b></a> ·
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.aidev2024.ramblerbangla%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2FRambler-Bangla%22%2C%22author%22%3A%22muhib-karim%22%2C%22name%22%3A%22Rambler%20Bangla%22%7D"><b>Add to Obtainium</b></a> ·
+  <a href="https://orionstore.net/"><b>Orion Store</b></a> ·
   <a href="https://muhib-karim.github.io/Rambler-Bangla/"><b>Live Site</b></a>
 </p>
 
@@ -19,18 +23,29 @@
   <a href="https://buymeacoffee.com/muhib.karim"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=071222&labelColor=0B192E" alt="Buy Me a Coffee"></a>
 </p>
 
-> **`v44.3.2` (Production Complete)** for Gboard `18.5.4` (`arm64-v8a`), verified on Android 15. Runs 100% on-device by default with zero telemetry, zero required API keys, and zero APKs in git (core 3-mode Bangla voice typing needs zero downloads; **Offline Voice Mode** is clearly labeled **Beta** (`Offline (Beta)`) using upgraded `SayedShaun/bangla-zipformer-onnx` INT8 + automatic keyboard-language engine sync, **Auto Translation** works out-of-the-box via zero-key Google Translate or optional On-Device NMT packs with Undo-on-typing cleanup beside `⇄ <LANG>`, Bangla symbol/digit pads localize `১–৯, ০`, and full opt-in **On-Device Bangla AI (#191)** adds optional `llama.cpp b13510` + Apache-2.0 **Qwen3 0.6B/1.7B** GGUF downloads with opt-in RAM-only Notification/Accessibility context and writing-style injection; optional off-by-default BYOK AI sends text only if explicitly enabled).
+> **`v44.4.2` (Production Complete)** for Gboard `18.5.4` (`arm64-v8a`), verified on Android 15. Runs 100% on-device by default with zero telemetry, zero required API keys, and zero APKs in git (core 3-mode Bangla voice typing needs zero downloads; **Offline Voice Mode** is clearly labeled **Beta** (`Offline (Beta)`) using upgraded `SayedShaun/bangla-zipformer-onnx` INT8 + automatic keyboard-language engine sync, **Auto Translation** works out-of-the-box via zero-key Google Translate or optional On-Device NMT packs with Undo-on-typing cleanup beside `⇄ <LANG>`, Bangla symbol/digit pads localize `১–৯, ০`, and full opt-in **On-Device Bangla AI (#191)** adds optional `llama.cpp b13510` + Apache-2.0 **Qwen3 0.6B/1.7B** GGUF downloads with opt-in RAM-only Notification/Accessibility context and writing-style injection; optional off-by-default BYOK AI sends text only if explicitly enabled).
 
 ## Install
 
 Installs side-by-side alongside stock Gboard as `com.aidev2024.ramblerbangla` with its own **`র`** icon:
 
-- **Signed APK (recommended):** Download `RamblerBangla-v44.3.2-gboard-18.5.4-arm64-v8a.apk` from **[Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in 1 tap under **Settings → About → App updates**.
-- **Self-patch via Morphe Manager:** Add **[this patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)** (`patches-bundle.json`), pick official Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch**.
+| Method | Best for | Link / steps |
+| --- | --- | --- |
+| **Signed APK** (recommended) | One-tap install | Download `RamblerBangla-v44.4.2-gboard-18.5.4-arm64-v8a.apk` from **[Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**; future updates verify `SHA256SUMS.txt` in **Settings → About → App updates** |
+| **Obtainium** | Automatic updates | **[One-tap add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.aidev2024.ramblerbangla%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2FRambler-Bangla%22%2C%22author%22%3A%22muhib-karim%22%2C%22name%22%3A%22Rambler%20Bangla%22%7D)**, or add `https://github.com/muhib-karim/Rambler-Bangla` in Obtainium |
+| **Morphe Manager** | Self-patching Gboard | **[Add patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)** (`patches-bundle.json`), pick Gboard `18.5.4.993608717-release-arm64-v8a`, tap **Patch**; or grab [`patches-44.4.2.mpp`](https://github.com/muhib-karim/Rambler-Bangla/releases/latest) |
+| **Orion Store** | Community app catalog | **[Orion Store](https://orionstore.net/)** — patched-app listing submitted; pending catalog review |
+
+<p align="center">
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest"><img src="https://img.shields.io/badge/Download-Signed%20APK-F6B13E?style=for-the-badge&logo=android&logoColor=071222&labelColor=0B192E" alt="Download signed APK"></a>
+  <a href="https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard"><img src="https://img.shields.io/badge/Add%20to-Morphe-38BDF8?style=for-the-badge&logo=github&logoColor=0B192E&labelColor=0B192E" alt="Add to Morphe"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.aidev2024.ramblerbangla%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2FRambler-Bangla%22%2C%22author%22%3A%22muhib-karim%22%2C%22name%22%3A%22Rambler%20Bangla%22%7D"><img src="https://img.shields.io/badge/Add%20to-Obtainium-34D399?style=for-the-badge&logo=android&logoColor=071222&labelColor=0B192E" alt="Add to Obtainium"></a>
+  <a href="https://orionstore.net/"><img src="https://img.shields.io/badge/Orion%20Store-Catalog-8B5CF6?style=for-the-badge&logo=android&logoColor=FFFFFF&labelColor=0B192E" alt="Orion Store catalog"></a>
+</p>
 
 ## 3-Keyboard Bangla Dictation
 
-<p align="center"><img src="docs/assets/bangla-modes-waveforms.png" alt="Rambler Bangla v44.3.2 — 3-Mode On-Device Bangla Engine &amp; 56 Zero-Alloc Waveforms" width="100%"></p>
+<p align="center"><img src="docs/assets/bangla-modes-waveforms.png" alt="Rambler Bangla v44.4.2 — 3-Mode On-Device Bangla Engine &amp; 56 Zero-Alloc Waveforms" width="100%"></p>
 
 Enable **Rambler+** under **Settings → Voice typing** and keep just **3 keyboards** under **Languages** (`<1 ms` on-device, zero extra downloads):
 
@@ -42,7 +57,7 @@ Enable **Rambler+** under **Settings → Voice typing** and keep just **3 keyboa
 
 ## Features
 
-<p align="center"><img src="docs/assets/orb-toolbar-showcase.png" alt="Rambler Bangla v44.3.2 — Reorderable Floating Voice Toolbar, Circular Orb with Auto-Hide Split Wings &amp; GTA 5 Radial Wheel" width="100%"></p>
+<p align="center"><img src="docs/assets/orb-toolbar-showcase.png" alt="Rambler Bangla v44.4.2 — Reorderable Floating Voice Toolbar, Circular Orb with Auto-Hide Split Wings &amp; GTA 5 Radial Wheel" width="100%"></p>
 
 | Area | Capabilities |
 | --- | --- |
@@ -51,10 +66,10 @@ Enable **Rambler+** under **Settings → Voice typing** and keep just **3 keyboa
 | **Voice Orb & AI Studio 2.0** | Free-drag Vertical/Horizontal Floating Toolbar (8 reorderable buttons, Full-Area Glow, customizable `⚙` Settings defaulting to Gboard Settings, `+ Langs` hold, Light/Dark/AMOLED theme sync, zero bottom popup), `58dp` Circular Orb with text-aware Auto-Hide Split Wings (`⌫` & `↵` Enter, same-cursor wake, `20%–95%` dim, side dock), `185 ms` GTA 5 wheel, **56 zero-alloc animations** (`29` Listening + `27` Processing incl. **15 Full-Area Studio styles** — 5 LED Matrix, 5 Luminous Plasma, 5 3D Particle Spheres/Orbits + Perplexity Liquid, Gemini plasma mesh, Claude Mini Clawd, Siri Aura, Liquid Glass, Dot Classic — browsed across 3 live visual tile galleries under **Voice animations** with 2×2 style/color combo cards), 5 procedural sounds, Bluetooth low-latency audio, and live EN & Bangla voice commands. |
 | **Offline Bangla ML** | `150,887`-word BD lexicon, `RBLM v5` Context LM, `RBLR v2` (`16,412` loan repairs), Viterbi `RBCS v2` & `RBPN v2` CRFs, Spoken Bangla ITN, Live Dictation Playground, and Fix & Learn 2.0 in `14.43 MB` flat arrays (`<1 ms`, `0.00%` EN FP). |
 | **Toolbar & QuickJS Scripting** | Second Toolbar Row, QuickJS-NG `v0.18` Snippets & Scripts (`34` Host APIs incl. interactive `showSingleChoice`/`showMultiChoice` pop-ups, `15` examples), Top-Row Horizontal Swipe with group selector, top-toolbar strip drag-to-remove & Legacy/Modern sync, Emoji Kitchen Browse, Unlimited Undo & Translate. |
-| **Productivity & Typing** | Localized Bengali digits keypad (`১–৯, ০` on Bangla `?১২৩` → `১২৩৪`, preserving ASCII phone/PIN `LatinNumberKeyboard`), Personalized Strip 2.0 (`@`, `#`, `/snippets`, live macros), inline Calculator 2.0, flagship Pixel/S25 Language Model predictions ON by default, Per-App Autocorrect Disable, Unlimited Clipboard + drag reorder (`1–10` columns), Row Swipe Undo/Redo, Ridmik Spacebar swipe, and full opt-in SwiftKey Mode (1:1 strip Shift/Caps Lock cycling, Spacebar center commit/quick predict, Backspace suggestion undo, auto-cap "I", shortcuts & stats). |
+| **Productivity & Typing** | Localized Bengali digits keypad (`১–৯, ০` on Bangla `?১২৩` → `১২৩৪`, preserving ASCII phone/PIN `LatinNumberKeyboard`), Personalized Strip 2.0 (`@`, `#`, `/snippets`, live macros), inline Calculator 2.0, flagship Pixel/S25 Language Model predictions ON by default, Per-App Autocorrect Disable, Unlimited Clipboard + drag reorder (`1–10` columns) + in-keyboard live clipboard search, Row Swipe Undo/Redo, Ridmik Spacebar swipe, and full opt-in SwiftKey Mode (1:1 strip Shift/Caps Lock cycling, Spacebar center commit/quick predict, Backspace suggestion undo, auto-cap "I", shortcuts & stats). |
 | **Privacy, Theme & OTA** | Zero telemetry, fail-closed password/PIN/OTP/incognito/banking/MFS & Direct Boot CE isolation, AMOLED `#000000`, Frosted Glass, 1-tap JSON/ZIP backup, and `SHA256SUMS.txt`-verified in-app updates. |
 
-<p align="center"><img src="docs/feature-showcase.svg" alt="Rambler Bangla v44.3.2 — 6-pillar visual feature overview" width="100%"></p>
+<p align="center"><img src="docs/feature-showcase.svg" alt="Rambler Bangla v44.4.2 — 6-pillar visual feature overview" width="100%"></p>
 
 <details>
 <summary><b>Browse all 70 included Morphe 2.6 patches (Gboard 18.5.4)</b></summary>
@@ -69,8 +84,11 @@ Enable **Rambler+** under **Settings → Voice typing** and keep just **3 keyboa
 
 ## Roadmap
 
-**Status: Completed (`v44.3.2`, 2026-12-26)** — latest production release for Gboard `18.5.4`:
+**Status: Completed (`v44.4.2`, 2026-12-26)** — latest production release for Gboard `18.5.4`:
 
+- **Customize Toolbar Items — Live Catalog Filtering ([`v44.4.2`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.4.2)):** Fixes phantom ON toggles in **Patches → Layout & Toolbar → Customize toolbar items** (`#266`): shows only actually registered access points (plus any already-hidden items so they can always be unhidden) and clarifies that optional Rambler items such as **Bangla AI** and **Voice Translate** appear once enabled in their own settings.
+- **Native Full-Keyboard Clipboard Search & English AI Chip Guard ([`v44.4.1`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.4.1)):** Replaces the cramped v44.4.0 miniature keypad with Gboard's own `EditTextOnKeyboard` and `InputConnection`-provider swap: tapping Search closes the clipboard panel back to the full native keyboard, shows a scrollable results sheet directly above it, gives full Bangla composing, swipe, autocorrect, voice, and hold-backspace, and pastes tapped results directly into the host field. Also hardens the English-layout guard for Bangla AI smart replies and context chips (`#268`) across EN/BN pairing ON, non-US English, and `bn-XA`.
+- **Inline Clipboard Search, Customize Toolbar Items & Clipboard Suggestion Contrast ([`v44.4.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.4.0)):** The clipboard Search button now opens a search bar, live scrollable results and a compact English/Bangla search keypad inside the keyboard area (no separate window). Adds per-item visibility switches for the toolbar and four-dot menu under Patches → Layout & Toolbar → Customize toolbar items, stops Frosted Glass dimming the clipboard suggestion pill/✕, and aligns the opt-in Ridmik-style spacebar swipe (80% width, switch on release).
 - **Clipboard History Search & Gboard Theme Picker Marking ([`v44.3.2`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.3.2)):** Adds live clipboard history search from a Search button in the clipboard panel header (tap a result to copy it back to the clipboard), and syncs Gboard's theme picker checkmark with the active Rambler Day/Night theme slot so it marks the theme that is actually drawn.
 - **SwiftKey Punctuation Isolation & Patch-Page Scroll Restore ([`v44.2.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.2.0)):** SwiftKey-mode punctuation presses no longer read the InputConnection unless Smart space trim or Auto-capitalize "I" is enabled, and space trimming finishes composing text before deleting a separator; Rambler patch-page scroll positions survive async re-renders and are restored after layout.
 - **Offline Voice (Beta), Zipformer2 Bangla, Undo Fixes, Bengali Digits Keypad & Full On-Device Bangla AI ([`v44.1.0`](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.1.0)):** Marks Offline Voice Mode clearly as **Beta** (`Offline (Beta)` selector, `BETA` badge & notice in Studio, Hub & Hex inline menu); upgrades Bangla Offline ASR to `SayedShaun/bangla-zipformer-onnx` INT8 (`zipformer-bn-v2-int8`, `CC BY-SA 4.0`) with **`Auto (Follows keyboard)`** engine sync; fixes Translation & AI Rewrite Undo chip auto-dismiss on typing/edits/cursor moves, trailing-space Undo revert, and compact `↺ Undo:` clearance beside `⇄ <LANG>`; localizes Bengali digits (`১–৯, ০`) on Bangla symbol/digit pads (`?১২৩` → `১২৩৪`) while keeping ASCII phone/PIN `LatinNumberKeyboard`; and completes Issue **`#191`** opt-in **On-Device Bangla AI** (`llama.cpp b13510` + Apache-2.0 **Qwen3 0.6B/1.7B** GGUF downloads, RAM-only Notification & read-only Accessibility context, context-aware Bangla suggestions, personal writing-style injection, and expanded banking/MFS + OTP/PIN guards).
@@ -146,7 +164,7 @@ Full blueprint: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 | Suite | Scope |
 | --- | --- |
-| **258 Python unit tests** (`tests/python/`) | Patcher helpers, AXML UTF-16 safety, ML table sync, V37–V40 scorers, stats card, Orb, Akkhor &amp; Bangla currency E2E guards, release parity & homepage contracts |
+| **265 Python unit tests** (`tests/python/`) | Patcher helpers, AXML UTF-16 safety, ML table sync, V37–V40 scorers, stats card, Orb, Akkhor &amp; Bangla currency E2E guards, release parity, store-sync contracts &amp; homepage contracts |
 | **6,726-Case Benchmarks** (`V37`–`V40`) | `46/46` hard gates (`0.00%` pure-English FP, `100%` NFC/idempotent, `<1 ms` mean) + 3,150 fuzz & 1,600 idempotency tests |
 | **Static suite, 22 checks** (`tests/run_tests.sh`) | 51 JVM assertions, fixture APK build, fail-closed negative tests, v2 signing & `verify_apk.sh` |
 | **Morphe & Android Extensions** (`./gradlew`) | Capability wiring, `:patches:test`, Robolectric suites, Android Lint, `.mpp` packaging |

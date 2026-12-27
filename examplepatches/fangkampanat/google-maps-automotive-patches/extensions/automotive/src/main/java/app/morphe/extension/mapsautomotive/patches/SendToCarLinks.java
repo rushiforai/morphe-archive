@@ -51,8 +51,8 @@ import app.morphe.extension.shared.Utils;
 @SuppressWarnings("unused")
 public final class SendToCarLinks {
     private static final String TAG = "MorpheSendToCar";
-    private static final String SHORT_LINK_HOST = "maps.app.goo.gl";
     private static final String ORIGINAL_PACKAGE = "com.google.android.apps.maps";
+    private static final String SHORT_LINK_HOST = "maps.app.goo.gl";
     private static final int TIMEOUT_MS = 6000;
     // A link sent from the phone a moment ago can answer 404 for a few seconds, and a cold start right after the
     // car wakes may have no network yet: retry for up to 30 s, 1, 2, then every 4 s.
@@ -63,7 +63,7 @@ public final class SendToCarLinks {
      */
     static final long EXPANDING_MS = 120_000;
     private static final Pattern GOOGLE_SUFFIX = Pattern.compile("[a-z]{2,3}(\\.[a-z]{2,3})?");
-    /** Maps' extra for a sent trip and its values in 120003.E (its enum of how the trip is shown). */
+    /** Maps' extra for a sent trip and its values in 300005.E (its enum of how the trip is shown). */
     private static final String SEND_TO_CAR_EXTRA = "SEND_TO_CAR_INTENT";
     private static final Set<String> SEND_TO_CAR_TYPES = new HashSet<>(Arrays.asList("NONE", "NOTIFICATION_TAP",
             "FIRST_SHOW_ON_ACTIVITY_RESUME", "FIRST_SHOW_ACTIVITY_IN_FOREGROUND", "FIRST_SHOW_ACTIVITY_IN_BACKGROUND",

@@ -108,13 +108,13 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     private static final int DRAG_BLOCKED = 3;
 
     // Nuvio OLED cinema palette
-    private static final int NUVIO_DRAWER_BG = Color.argb(242, 13, 15, 20);
+    private static final int NUVIO_DRAWER_BG = Color.argb(247, 13, 15, 20);
     private static final int NUVIO_DRAWER_BORDER = Color.argb(30, 255, 255, 255);
-    private static final int NUVIO_GLASS_BG = Color.argb(145, 16, 18, 24);
-    private static final int NUVIO_GLASS_BORDER = Color.argb(40, 255, 255, 255);
-    private static final int NUVIO_GLASS_BORDER_STRONG = Color.argb(54, 255, 255, 255);
+    private static final int NUVIO_GLASS_BG = Color.argb(199, 16, 18, 24);
+    private static final int NUVIO_GLASS_BORDER = Color.argb(36, 255, 255, 255);
+    private static final int NUVIO_GLASS_BORDER_STRONG = Color.argb(46, 255, 255, 255);
     private static final int NUVIO_SELECTED_ROW = Color.argb(28, 255, 255, 255);
-    private static final int NUVIO_MUTED = Color.rgb(196, 200, 212);
+    private static final int NUVIO_MUTED = Color.rgb(200, 204, 214);
     private static final int NUVIO_INK = Color.rgb(11, 13, 18);
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -174,6 +174,44 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     private String currentSubLang;
     private boolean pendingAddonSub = false;
     private boolean launchingNext = false;
+    private final SourceFallback fallback = new SourceFallback();
+    private boolean[] episodeUnaired;
+    private String imdbId;
+    private final ExecutorService skipExecutor = Executors.newSingleThreadExecutor();
+    private List<SkipSegments.Segment> skipSegments = Collections.emptyList();
+    private SkipSegments.Segment offeredSkip;
+    /** Episode whose credits were skipped: it counts as finished even below the usual mark. */
+    private String creditsSkippedFor;
+    private String skipLoadedFor;
+    private Button skipBtn;
+    private final Runnable skipTick = new Runnable() {
+        @Override
+        public void run() {
+            if (isFinishing() || isDestroyed() || player == null) return;
+            updateSkipButton();
+            if (player.isPlaying()) main.postDelayed(this, 500L);
+        }
+    };
+    private boolean switchingSource = false;
+    private boolean inPip = false;
+    private boolean stopped = false;
+    private boolean pipExitPending = false;
+    private boolean leavingForExternal = false;
+    private boolean errorShowing = false;
+    private static final String PIP_TOGGLE = "app.tubestream.extension.stremio.PIP_TOGGLE";
+    private boolean pipReceiverOn = false;
+    private final android.content.BroadcastReceiver pipReceiver = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (player == null || isFinishing()) return;
+            if (player.getPlaybackState() == Player.STATE_ENDED) player.seekTo(0L);
+            if (player.isPlaying()) player.pause();
+            else player.play();
+            updatePipParams();
+        }
+    };
+    /** Only one player at a time, or a picture-in-picture window would keep playing underneath. */
+    private static java.lang.ref.WeakReference<YouTubeStyledPlayerActivity> current;
     private boolean sheetLoading = false;
     private final List<StremioClient.SubtitleCandidate> subCache = new ArrayList<>();
     private String subCacheVideoId;
@@ -296,6 +334,9 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        YouTubeStyledPlayerActivity previous = current != null ? current.get() : null;
+        if (previous != null && previous != this) previous.finish();
+        current = new java.lang.ref.WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         applyImmersiveMode();
@@ -316,6 +357,8 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         nextVideoId = getIntent().getStringExtra("next_video_id");
         episodeIds = getIntent().getStringArrayExtra("episode_ids");
         episodeLabels = getIntent().getStringArrayExtra("episode_labels");
+        episodeUnaired = getIntent().getBooleanArrayExtra("episode_unaired");
+        imdbId = getIntent().getStringExtra("imdb_id");
         streamAddon = getIntent().getStringExtra("stream_addon");
         streamQuality = getIntent().getStringExtra("stream_quality");
         subtitleSizeIdx = libraryStore.getSubSizeIdx();
@@ -364,7 +407,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         topBar.setPadding(dp(18), dp(14), dp(18), dp(22));
         topBar.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.argb(204, 0, 0, 0), Color.argb(88, 0, 0, 0), Color.TRANSPARENT}
+            new int[]{Color.argb(214, 0, 0, 0), Color.argb(108, 0, 0, 0), Color.argb(24, 0, 0, 0), Color.TRANSPARENT}
         ));
         rebuildOverlayBar();
         root.addView(topBar, new FrameLayout.LayoutParams(
@@ -501,6 +544,21 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         solp.setMargins(dp(18), 0, 0, dp(110));
         root.addView(startOverBtn, solp);
 
+        skipBtn = new Button(this);
+        skipBtn.setAllCaps(false);
+        skipBtn.setTextSize(12.5f);
+        skipBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        skipBtn.setTextColor(NUVIO_INK);
+        skipBtn.setPadding(dp(18), 0, dp(18), 0);
+        skipBtn.setBackground(pillBg(Color.WHITE, 12));
+        skipBtn.setVisibility(View.GONE);
+        skipBtn.setOnClickListener(v -> skipNow());
+        FrameLayout.LayoutParams sklp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(40), Gravity.BOTTOM | Gravity.END
+        );
+        sklp.setMargins(0, 0, dp(18), dp(110));
+        root.addView(skipBtn, sklp);
+
         // Nuvio right-side glass drawer (replaces jarring stock AlertDialogs)
         buildSideDrawer(root);
 
@@ -508,6 +566,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         buildErrorOverlay(root);
 
         setContentView(root);
+        registerPipButton();
 
         httpFactory = new DefaultHttpDataSource.Factory()
             .setUserAgent("TubeStream-Player/1.0")
@@ -644,11 +703,13 @@ public final class YouTubeStyledPlayerActivity extends Activity {
             public void onIsPlayingChanged(boolean isPlaying) {
                 updatePlayPauseButton();
                 updateProgressUi();
+                updatePipParams();
                 if (isPlaying) scheduleControlsAutoHide();
                 else main.removeCallbacks(hideControlsRunnable);
                 syncUiTicker();
                 syncProgressSaver();
                 syncNextCountdown();
+                syncSkipTicker();
             }
 
             @Override
@@ -659,7 +720,9 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                     Toast.makeText(YouTubeStyledPlayerActivity.this, "Playback failed — opening in external player...", Toast.LENGTH_SHORT).show();
                     if (openInExternalPlayer()) return;
                 }
-                showErrorOverlay("Error code: " + error.getErrorCodeName() + ". You can retry, switch source, or open this stream in VLC, MX Player, or mpv.");
+                String message = "This source didn't play (" + error.getErrorCodeName()
+                    + "). Retry, pick another source, or open it in VLC, MX Player, or mpv.";
+                if (!tryAnotherSource(message)) showErrorOverlay(message);
             }
 
             @Override
@@ -672,11 +735,14 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                 }
                 updatePlayPauseButton();
                 updateProgressUi();
+                updatePipParams();
+                if (state == Player.STATE_READY) loadSkipSegments();
                 if (state == Player.STATE_ENDED && videoId != null) {
                     hideNextBanner();
                     libraryStore.setWatched(videoId, true);
                     if (libraryStore.getRememberProgress()) {
-                        libraryStore.saveProgress(buildProgressItem(0L, player.getDuration()));
+                        libraryStore.removeProgress(videoId);
+                        queueNextUp();
                     }
                     if (libraryStore.getAutoplayNext() && hasNext() && !nextBannerDismissed) {
                         launchNextEpisode();
@@ -976,11 +1042,27 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         retryBtn.setPadding(dp(14), 0, dp(14), 0);
         retryBtn.setOnClickListener(v -> {
             hideErrorOverlay();
+            fallback.reset();
             if (player != null) { player.prepare(); player.play(); }
         });
         LinearLayout.LayoutParams retryLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
         retryLp.setMargins(dp(6), 0, dp(8), 0);
         btnRow.addView(retryBtn, retryLp);
+
+        Button sourcesBtn = new Button(this);
+        sourcesBtn.setText("Sources");
+        sourcesBtn.setAllCaps(false);
+        sourcesBtn.setTextSize(12f);
+        sourcesBtn.setTextColor(Color.WHITE);
+        sourcesBtn.setBackground(roundedStrokeBg(Color.argb(30, 255, 255, 255), NUVIO_GLASS_BORDER, 10));
+        sourcesBtn.setPadding(dp(14), 0, dp(14), 0);
+        sourcesBtn.setOnClickListener(v -> {
+            hideErrorOverlay();
+            openSourceMenu();
+        });
+        LinearLayout.LayoutParams sourcesLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        sourcesLp.setMargins(0, 0, dp(8), 0);
+        btnRow.addView(sourcesBtn, sourcesLp);
 
         Button extBtn = new Button(this);
         extBtn.setText("Open external");
@@ -994,7 +1076,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         btnRow.addView(extBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
 
         card.addView(btnRow);
-        errorOverlay.addView(card, new FrameLayout.LayoutParams(dp(360), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        errorOverlay.addView(card, new FrameLayout.LayoutParams(dp(420), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         root.addView(errorOverlay, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
@@ -1003,11 +1085,13 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     private void showErrorOverlay(String message) {
         if (errorOverlay == null || errorDetailText == null) return;
         errorDetailText.setText(message);
-        errorOverlay.setVisibility(View.VISIBLE);
+        errorShowing = true;
+        errorOverlay.setVisibility(inPip ? View.GONE : View.VISIBLE);
         setControlsVisible(false);
     }
 
     private void hideErrorOverlay() {
+        errorShowing = false;
         if (errorOverlay != null) errorOverlay.setVisibility(View.GONE);
     }
 
@@ -1105,7 +1189,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         bar.setPadding(dp(18), dp(22), dp(18), dp(8));
         bar.setBackground(new GradientDrawable(
             GradientDrawable.Orientation.BOTTOM_TOP,
-            new int[]{Color.argb(230, 0, 0, 0), Color.argb(128, 0, 0, 0), Color.TRANSPARENT}
+            new int[]{Color.argb(235, 0, 0, 0), Color.argb(165, 0, 0, 0), Color.argb(42, 0, 0, 0), Color.TRANSPARENT}
         ));
 
         // Sleek Nuvio 3.5dp white cinema seekbar with circular thumb
@@ -1316,8 +1400,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
 
         // Nuvio hero Play/Pause button: crisp white circle with dark glyph
         centerPlaySlot = new FrameLayout(this);
-        centerPlaySlot.setBackground(pillBg(Color.argb(244, 255, 255, 255), 32));
-        centerPlaySlot.setElevation(dp(8));
+        centerPlaySlot.setBackground(pillBg(Color.WHITE, 32));
         centerPlaySlot.setContentDescription("Play");
         centerPlaySlot.setOnClickListener(v -> {
             if (player == null) return;
@@ -1520,7 +1603,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     }
 
     private void setControlsVisible(boolean visible) {
-        controlsVisible = visible && !screenLocked;
+        controlsVisible = visible && !screenLocked && !inPip;
         int visibility = controlsVisible ? View.VISIBLE : View.GONE;
         if (topBar != null) topBar.setVisibility(visibility);
         if (bottomBar != null) bottomBar.setVisibility(visibility);
@@ -1551,7 +1634,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
 
     private void syncNextCountdown() {
         main.removeCallbacks(nextCountdownTick);
-        if (player != null && player.isPlaying() && hasNext() && !launchingNext
+        if (!inPip && player != null && player.isPlaying() && hasNext() && !launchingNext
             && !nextBannerDismissed && libraryStore != null && libraryStore.getAutoplayNext()
             && !isFinishing() && !isDestroyed()) {
             main.postDelayed(nextCountdownTick, 1000L);
@@ -1602,7 +1685,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
 
     private void positionSubtitles() {
         if (subtitleText == null || !(subtitleText.getLayoutParams() instanceof FrameLayout.LayoutParams lp)) return;
-        int targetDp = controlsVisible && !screenLocked ? 98 : 28;
+        int targetDp = inPip ? 4 : controlsVisible && !screenLocked ? 98 : 28;
         if (targetDp == lastSubBottomMarginDp) return;
         lastSubBottomMarginDp = targetDp;
         lp.bottomMargin = dp(targetDp);
@@ -1614,7 +1697,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     }
 
     private void showHud(String text) {
-        if (gestureHud == null) return;
+        if (gestureHud == null || inPip) return;
         gestureHud.setText(text);
         gestureHud.setVisibility(View.VISIBLE);
         main.removeCallbacks(hideHudRunnable);
@@ -1990,6 +2073,8 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                 }
                 if (!flat.isEmpty()) intent.putExtra("headers", flat.toArray(new String[0]));
             }
+            leavingForExternal = true;
+            updatePipParams();
             startActivity(Intent.createChooser(intent, "Open stream in player"));
             return true;
         } catch (Throwable t) {
@@ -2156,6 +2241,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                 nextVideoId = null;
                 nextBannerDismissed = false;
                 subCache.clear();
+                clearSkipSegments();
                 subCacheVideoId = null;
                 currentSubUrl = null;
                 currentSubRawCacheUrl = null;
@@ -2234,6 +2320,54 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         applyProxyHeaders(proxyHeadersJson);
     }
 
+    /** Switches to the closest source that hasn't failed. False if nothing will be tried. */
+    private boolean tryAnotherSource(String giveUpMessage) {
+        if (switchingSource) return true;
+        if (videoId == null || player == null || !isOnline() || !fallback.fail(videoId, streamUrl)) return false;
+        switchingSource = true;
+        final String id = videoId;
+        final String failedUrl = streamUrl;
+        final String type = mediaType != null ? mediaType : "movie";
+        final long pos = Math.max(0L, player.getCurrentPosition());
+        showHud("Source failed, trying another…");
+        safeExec(() -> {
+            List<StremioClient.StreamCandidate> found;
+            try {
+                found = fetchStreams(type, id);
+            } catch (Throwable t) {
+                found = Collections.emptyList();
+            }
+            final List<StremioClient.StreamCandidate> result = new ArrayList<>(found);
+            main.post(() -> {
+                switchingSource = false;
+                if (isFinishing() || isDestroyed() || player == null
+                        || !id.equals(videoId) || !failedUrl.equals(streamUrl)) return;
+                result.removeIf(sc -> fallback.hasFailed(sc.url));
+                if (result.isEmpty()) {
+                    showErrorOverlay(giveUpMessage);
+                    return;
+                }
+                // A broken subtitle file can be the culprit, so drop it after the second failure
+                String sub = fallback.failures() > 1 ? null : currentSubUrl;
+                useStream(closestStream(result));
+                rebuildOverlayBar();
+                loadMediaItem(streamUrl, sub, pos);
+                showHud("Now playing " + streamQuality + " · " + streamAddon);
+            });
+        });
+        return true;
+    }
+
+    private boolean isOnline() {
+        try {
+            android.net.ConnectivityManager cm =
+                (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            return cm == null || cm.getActiveNetwork() != null;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     private void openSourceMenu() {
         if (videoId == null || sheetLoading) return;
         sheetLoading = true;
@@ -2263,6 +2397,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                         if (player == null) return;
                         long pos = Math.max(0L, player.getCurrentPosition());
                         String sub = currentSubUrl;
+                        fallback.reset();
                         useStream(sc);
                         rebuildOverlayBar();
                         loadMediaItem(streamUrl, sub, pos);
@@ -2614,12 +2749,124 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         long pos = Math.max(0L, player.getCurrentPosition());
         long rawDur = player.getDuration();
         long dur = rawDur > 0L ? rawDur : 0L;
-        if (dur > 0L && pos >= (long) (dur * WATCHED_FRACTION)) {
+        if (videoId.equals(creditsSkippedFor) || (dur > 0L && pos >= (long) (dur * WATCHED_FRACTION))) {
             if (!libraryStore.isWatched(videoId)) libraryStore.setWatched(videoId, true);
-            libraryStore.saveProgress(buildProgressItem(0L, dur));
+            libraryStore.removeProgress(videoId);
+            queueNextUp();
             return;
         }
         libraryStore.saveProgress(buildProgressItem(pos, dur));
+    }
+
+    /** After an episode finishes, Continue Watching offers the one that follows. */
+    private void queueNextUp() {
+        int i = nextEpisodeIndex();
+        if (!"series".equals(mediaType) || i < 0 || libraryStore.isWatched(episodeIds[i])
+                || (episodeUnaired != null && i < episodeUnaired.length && episodeUnaired[i])) return;
+        LibraryStore.ProgressItem next = buildProgressItem(0L, 0L);
+        next.videoId = episodeIds[i];
+        next.episodeLabel = episodeLabels != null && i < episodeLabels.length ? episodeLabels[i] : "";
+        libraryStore.saveNextUp(next);
+    }
+
+    // ---- Skip intro / recap / outro ----
+    private void loadSkipSegments() {
+        if (videoId == null || videoId.equals(skipLoadedFor) || !libraryStore.getSkipIntro()) return;
+        final SkipSegments.Target target = SkipSegments.target(videoId, mediaType, imdbId);
+        skipLoadedFor = videoId;
+        if (target == null || skipExecutor.isShutdown()) return;
+        final String id = videoId;
+        final long duration = player != null ? player.getDuration() : 0L;
+        skipExecutor.execute(() -> {
+            List<SkipSegments.Segment> found = Collections.emptyList();
+            try {
+                if (target.imdb != null) {
+                    JSONObject res = skipJson(SkipSegments.introDbUrl(target));
+                    found = SkipSegments.parseIntroDb(res);
+                } else {
+                    String malId = "mal".equals(target.animeSite) ? target.animeId : malIdOfKitsu(target.animeId);
+                    if (malId != null) {
+                        found = SkipSegments.parseAniSkip(
+                            skipJson(SkipSegments.aniSkipUrl(malId, target.episode, duration)));
+                    }
+                }
+            } catch (Throwable ignored) {
+                // No timings is normal; the button just stays hidden
+            }
+            final List<SkipSegments.Segment> result = found;
+            main.post(() -> {
+                if (isFinishing() || isDestroyed() || !id.equals(videoId)) return;
+                skipSegments = result;
+                syncSkipTicker();
+            });
+        });
+    }
+
+    private JSONObject skipJson(String url) throws org.json.JSONException {
+        StremioClient.Result<String> res = client.fetchRawJsonUrl(url);
+        return res.data != null ? new JSONObject(res.data) : null;
+    }
+
+    private String malIdOfKitsu(String kitsuId) throws org.json.JSONException {
+        JSONObject res = skipJson("https://kitsu.io/api/edge/anime/" + kitsuId + "/mappings");
+        org.json.JSONArray data = res != null ? res.optJSONArray("data") : null;
+        for (int i = 0; data != null && i < data.length(); i++) {
+            JSONObject attrs = data.getJSONObject(i).optJSONObject("attributes");
+            if (attrs != null && "myanimelist/anime".equals(attrs.optString("externalSite"))) {
+                return attrs.optString("externalId");
+            }
+        }
+        return null;
+    }
+
+    private void clearSkipSegments() {
+        skipSegments = Collections.emptyList();
+        skipLoadedFor = null;
+        offeredSkip = null;
+        main.removeCallbacks(skipTick);
+        if (skipBtn != null) skipBtn.setVisibility(View.GONE);
+    }
+
+    private void syncSkipTicker() {
+        main.removeCallbacks(skipTick);
+        if (!skipSegments.isEmpty()) main.post(skipTick);
+    }
+
+    private void updateSkipButton() {
+        if (skipBtn == null || player == null) return;
+        long duration = Math.max(0L, player.getDuration());
+        offeredSkip = inPip || screenLocked || isDrawerOpen() || errorShowing
+                || (nextBanner != null && nextBanner.getVisibility() == View.VISIBLE)
+            ? null : SkipSegments.at(skipSegments, player.getCurrentPosition(), duration);
+        if (offeredSkip == null) {
+            skipBtn.setVisibility(View.GONE);
+            return;
+        }
+        boolean toNext = skipsToNextEpisode(offeredSkip, duration);
+        skipBtn.setText(toNext ? "Next episode" : "Skip " + offeredSkip.label);
+        skipBtn.setVisibility(View.VISIBLE);
+    }
+
+    /** An outro that lasts until the end leads straight to the next episode. */
+    private boolean skipsToNextEpisode(SkipSegments.Segment s, long duration) {
+        return "outro".equals(s.label) && hasNext() && (s.endMs < 0 || s.endMs >= duration - 15_000L);
+    }
+
+    private void skipNow() {
+        if (player == null || offeredSkip == null) return;
+        long duration = Math.max(0L, player.getDuration());
+        SkipSegments.Segment s = offeredSkip;
+        skipBtn.setVisibility(View.GONE);
+        if (skipsToNextEpisode(s, duration)) {
+            if (videoId != null) {
+                creditsSkippedFor = videoId;
+                libraryStore.setWatched(videoId, true);
+            }
+            launchNextEpisode();
+        } else {
+            long end = s.endMs < 0 ? duration : s.endMs;
+            if (end > 0) player.seekTo(duration > 0 ? Math.min(end, duration) : end);
+        }
     }
 
     private LibraryStore.ProgressItem buildProgressItem(long pos, long dur) {
@@ -2678,10 +2925,127 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         super.onBackPressed();
     }
 
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private void registerPipButton() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        try {
+            android.content.IntentFilter filter = new android.content.IntentFilter(PIP_TOGGLE);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(pipReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(pipReceiver, filter);
+            }
+            pipReceiverOn = true;
+        } catch (Throwable ignored) {}
+    }
+
+    /** The play/pause button shown inside the small window. */
+    private android.app.RemoteAction pipToggleAction() {
+        boolean playing = player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED;
+        String name = playing ? "Pause" : "Play";
+        android.app.PendingIntent tap = android.app.PendingIntent.getBroadcast(this, 0,
+            new Intent(PIP_TOGGLE).setPackage(getPackageName()),
+            android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+        return new android.app.RemoteAction(
+            android.graphics.drawable.Icon.createWithResource(this,
+                playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play),
+            name, name, tap);
+    }
+
+    private boolean canUsePip() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !leavingForExternal && player != null
+            && getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    private boolean isWatching() {
+        int state = player.getPlaybackState();
+        return player.getPlayWhenReady() && (state == Player.STATE_READY || state == Player.STATE_BUFFERING);
+    }
+
+    private android.app.PictureInPictureParams pipParams() {
+        android.app.PictureInPictureParams.Builder b = new android.app.PictureInPictureParams.Builder();
+        if (videoW > 0 && videoH > 0) {
+            // Android rejects windows narrower or wider than 1:2.39
+            float ratio = Math.max(0.42f, Math.min(2.38f, videoW * videoPixelRatio / videoH));
+            b.setAspectRatio(new android.util.Rational(Math.round(ratio * 1000f), 1000));
+        }
+        if (pipReceiverOn) b.setActions(Collections.singletonList(pipToggleAction()));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(!leavingForExternal && isWatching());
+        return b.build();
+    }
+
+    /** Keeps the window shape current; on Android 12+ this also arms the swipe-home gesture. */
+    private void updatePipParams() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || player == null || isFinishing()) return;
+        try {
+            setPictureInPictureParams(pipParams());
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (!canUsePip() || !isWatching()) return;
+        try {
+            enterPictureInPictureMode(pipParams());
+        } catch (Throwable ignored) {
+            // Turned off for YouTube in Android settings: playback simply pauses
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean active, android.content.res.Configuration config) {
+        super.onPictureInPictureModeChanged(active, config);
+        inPip = active;
+        if (active) {
+            closeDrawer();
+            setControlsVisible(false);
+            hideNextBanner();
+            main.removeCallbacks(nextCountdownTick);
+            if (startOverBtn != null) startOverBtn.setVisibility(View.GONE);
+            if (skipBtn != null) skipBtn.setVisibility(View.GONE);
+            if (unlockBtn != null) unlockBtn.setVisibility(View.GONE);
+            if (gestureHud != null) gestureHud.setVisibility(View.GONE);
+            if (errorOverlay != null) errorOverlay.setVisibility(View.GONE);
+            if (subtitleText != null) subtitleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
+            positionSubtitles();
+        } else {
+            applySubtitleStyle();
+            if (errorShowing && errorOverlay != null) errorOverlay.setVisibility(View.VISIBLE);
+            else if (!screenLocked) setControlsVisible(true);
+            else if (unlockBtn != null) unlockBtn.setVisibility(View.VISIBLE);
+            // Closing the small window leaves the activity stopped; expanding it resumes
+            if (stopped) finish();
+            else pipExitPending = true;
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        stopped = false;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        stopped = true;
+        saveCurrentPosition();
+        main.removeCallbacks(uiTick);
+        main.removeCallbacks(progressSaver);
+        main.removeCallbacks(nextCountdownTick);
+        inForeground = false;
+        if (player != null) player.pause();
+        if (pipExitPending) finish();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         inForeground = true;
+        pipExitPending = false;
+        leavingForExternal = false;
+        updatePipParams();
         applyImmersiveMode();
         syncUiTicker();
         syncProgressSaver();
@@ -2691,6 +3055,11 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        // In the small window the video is still on screen, so keep it going
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
+            saveCurrentPosition();
+            return;
+        }
         inForeground = false;
         saveCurrentPosition();
         main.removeCallbacks(uiTick);
@@ -2716,6 +3085,12 @@ public final class YouTubeStyledPlayerActivity extends Activity {
             new File(getCacheDir(), "tubestream_sub_shifted.vtt").delete();
         } catch (Throwable ignored) {}
         saveCurrentPosition();
+        if (pipReceiverOn) {
+            pipReceiverOn = false;
+            try { unregisterReceiver(pipReceiver); } catch (Throwable ignored) {}
+        }
+        main.removeCallbacks(skipTick);
+        skipExecutor.shutdownNow();
         executor.shutdownNow();
         if (player != null) { player.release(); player = null; }
     }

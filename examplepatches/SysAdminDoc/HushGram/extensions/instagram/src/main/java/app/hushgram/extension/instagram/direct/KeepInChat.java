@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Helper for the "Keep in chat" patch.
@@ -44,6 +45,10 @@ import java.util.function.BooleanSupplier;
  * media this class rewrote, so the cache keeps Instagram's own mode and the next read decides again.
  * Without it a "permanent" written there could never be told apart from a real one.
  *
+ * <p>A message in Instagram's older raven_media format carries its view mode on the message itself,
+ * and Instagram's post-processing makes the photo or video media from it after the message is read.
+ * {@link #migrated} gives that media the same answer (#871).
+ *
  * <p>The hooks fail open: with the switch off, HushGram paused, the settings not read yet or
  * anything thrown, Instagram gets the view mode the server sent.
  */
@@ -66,12 +71,21 @@ public final class KeepInChat {
     static final String NO_VIEWER = "couldn't tell who's signed in";
     /** Counted each time a kept photo or video went to the cache with the view mode it came with. */
     static final String SAVED = "saved a kept photo or video with its own view mode";
-    /** Counted for each kept photo or video given its own view mode back because its picture can't load any more. */
-    static final String GONE = "gave a kept photo or video whose picture ran out Instagram's own bubble";
+    /**
+     * Counted for each kept photo or video given its own view mode back because its link ran out. The
+     * two counts tell apart, in a report from a phone, why kept photos went after a restart (#871).
+     */
+    static final String EXPIRED = "gave a kept photo or video whose link ran out Instagram's own bubble";
+    /** Counted for each kept photo or video given its own view mode back because it came with no picture. */
+    static final String BLANK = "gave a kept photo or video that came with no picture Instagram's own bubble";
     /** Counted for each photo or video in a reply's quote given the view mode it came with back. */
     static final String QUOTED = "gave a reply's quote of a view once photo or video Instagram's own look";
     /** The step a failed read of a reply's quote is reported under. */
     static final String QUOTE = "reply quote";
+    /** Counted for each photo or video kept in the chat that came in Instagram's older raven_media format (#871). */
+    static final String OLDER = "kept a photo or video that came in the older format";
+    /** The step a failed read of a message made from the older format is reported under. */
+    static final String MIGRATED = "older format";
 
     static final String ONCE = "once";
     static final String REPLAYABLE = "replayable";
@@ -87,6 +101,8 @@ public final class KeepInChat {
 
     /** Guards {@link #firstViewer} and {@link #severalViewers}, which change together. */
     private static final Object VIEWERS = new Object();
+    /** The id of the account this thread's post-processing of a message is for, from {@link #processing}. */
+    private static final ThreadLocal<String> processedFor = new ThreadLocal<>();
     /** The id of the first account a message's reader had in this process, or null before one. */
     private static String firstViewer;
     /** Whether a message's reader has had an account other than {@link #firstViewer}. */
@@ -169,10 +185,19 @@ public final class KeepInChat {
      * chat, Instagram drew such a photo as an empty box that never filled in, after a restart most of
      * all (#1041). Instagram renews the link only when its own view once viewer opens the photo, so
      * keeping the picture would take a request the bubble never makes. Its own bubble says what it is.
+     *
+     * <p>Nothing of this class outlives the process: after a restart Instagram reads its cache back,
+     * which holds the mode the server sent, and this decides again. A kept photo that's gone after a
+     * restart went here, or never came back from the server (#871). The debug log says which.
      */
     private static void giveBackIfGone(Object media, Message stubs) {
-        if (isRewritten(media) && (stubs.linkExpired(media) || stubs.picture(media) == null)) {
-            restore(media, stubs, GONE);
+        if (!isRewritten(media)) return;
+        if (stubs.linkExpired(media)) {
+            restore(media, stubs, EXPIRED);
+            Logger.printDebug(() -> "Keep in chat: a kept photo or video's link ran out, so it shows Instagram's own bubble");
+        } else if (stubs.picture(media) == null) {
+            restore(media, stubs, BLANK);
+            Logger.printDebug(() -> "Keep in chat: a kept photo or video came with no picture, so it shows Instagram's own bubble");
         }
     }
 
@@ -200,11 +225,70 @@ public final class KeepInChat {
     }
 
     /**
+     * Called as Instagram's post-processing of a message starts, with the account (a UserSession) it
+     * processes the message for. {@link #migrated} reads that account later in the same pass, which
+     * runs on one thread. Never throws.
+     */
+    public static void processing(Object session) {
+        try {
+            processedFor.set(MESSAGE_STUBS.accountId(session));
+        } catch (Throwable t) {
+            processedFor.remove();
+            HookStatus.threw(FamilyNames.KEEP_IN_CHAT, MIGRATED, t);
+        }
+    }
+
+    /**
+     * Called with a message whose photo or video Instagram's post-processing has just made from its
+     * older raven_media format. That media takes the message's own view mode and never passes
+     * through {@link #viewMode}, so a view once photo that came that way stayed a tap-to-view bubble
+     * until the chat was read again (#871). Here it gets the same answer: kept in the chat while the
+     * switch is on, unless the message is one you sent, by the check {@link #messageRead} makes with
+     * the account {@link #processing} was handed, or its picture can't show. Never throws.
+     */
+    public static void migrated(Object message) {
+        migrated(message, processedFor.get(), MESSAGE_STUBS, KeepInChat::switchedOn);
+    }
+
+    static void migrated(Object message, String account, Message stubs, BooleanSupplier on) {
+        try {
+            if (message == null) {
+                return;
+            }
+            Object media = stubs.visualMedia(message);
+            if (media == null || isRewritten(media)) {
+                return;
+            }
+            String mode = stubs.viewModeOf(media);
+            if (!ONCE.equals(mode) && !REPLAYABLE.equals(mode)) {
+                return;
+            }
+            if (!on.getAsBoolean() || isYours(message, () -> account, stubs)) {
+                return;
+            }
+            String kept = viewMode(mode, media, on);
+            if (!PERMANENT.equals(kept)) {
+                return;
+            }
+            stubs.setViewMode(media, kept);
+            HookStatus.counted(FamilyNames.KEEP_IN_CHAT, OLDER);
+            giveBackIfGone(media, stubs);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.KEEP_IN_CHAT, MIGRATED, t);
+        }
+    }
+
+    /**
      * Whether [message] is one the signed-in account sent: its own flag says so, or its sender is
      * the account [reader] is reading for (or, when the reader has no account, the one account
      * readers have had, if they've only had one).
      */
     private static boolean isYours(Object message, Object reader, Message stubs) {
+        return isYours(message, () -> stubs.viewerId(reader), stubs);
+    }
+
+    /** [isYours] with the signed-in account's id read from [account], asked only once the sender is known. */
+    private static boolean isYours(Object message, Supplier<String> account, Message stubs) {
         if (stubs.sentByYou(message)) {
             return true;
         }
@@ -212,7 +296,7 @@ public final class KeepInChat {
         if (sender == null || sender.isEmpty()) {
             return false;
         }
-        String viewer = stubs.viewerId(reader);
+        String viewer = account.get();
         if (viewer != null && !viewer.isEmpty()) {
             sawViewer(viewer);
         } else {
@@ -312,6 +396,7 @@ public final class KeepInChat {
 
     static void clearRemembered() {
         rewritten.clear();
+        processedFor.remove();
         synchronized (VIEWERS) {
             firstViewer = null;
             severalViewers = false;
@@ -366,6 +451,16 @@ public final class KeepInChat {
         return null;
     }
 
+    /** Filled in by the patch: the view mode [media], a photo or video media, holds. */
+    public static String viewModeOf(Object media) {
+        return null;
+    }
+
+    /** Filled in by the patch: the user id of [session], the account Instagram processes a message for, or null. */
+    public static String accountId(Object session) {
+        return null;
+    }
+
     /** What this class reads from and writes to a message. {@link #MESSAGE_STUBS} is the patch's; tests stand in. */
     interface Message {
         boolean sentByYou(Object message);
@@ -392,6 +487,16 @@ public final class KeepInChat {
 
         /** A reply's quote's photo or video media, the first (0) or second (1). */
         default Object quotedMedia(Object quote, int which) {
+            return null;
+        }
+
+        /** The view mode [media] holds. */
+        default String viewModeOf(Object media) {
+            return null;
+        }
+
+        /** The user id of [session], the account a message is processed for, or null. */
+        default String accountId(Object session) {
             return null;
         }
     }
@@ -440,6 +545,16 @@ public final class KeepInChat {
         @Override
         public Object quotedMedia(Object quote, int which) {
             return KeepInChat.quotedMedia(quote, which);
+        }
+
+        @Override
+        public String viewModeOf(Object media) {
+            return KeepInChat.viewModeOf(media);
+        }
+
+        @Override
+        public String accountId(Object session) {
+            return KeepInChat.accountId(session);
         }
     };
 }

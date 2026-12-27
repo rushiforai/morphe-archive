@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 4 patches. Supported 9GAG versions: 8.30.07.
+Version 1.18.0, 4 patches. Supported 9GAG versions: 8.30.07.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

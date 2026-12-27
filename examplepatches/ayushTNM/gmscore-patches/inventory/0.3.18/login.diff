@@ -1,0 +1,49 @@
+--- changes.txt
++++ login.txt
+@@ -921,6 +921,7 @@
+     + header flags=1 super=Lorg/microg/gms/auth/login/AssistantActivity; interfaces=[Ljava/lang/Runnable;] source="LoginActivity.java"
+     + direct admit(Lorg/microg/gms/auth/login/LoginActivity;)Z
+     + direct alignButtons(Landroid/content/Context;)V
++    + direct askDarkPage(Landroid/content/Context;Landroid/webkit/WebSettings;)V
+     + direct darkenPage(Landroid/content/Context;Landroid/webkit/WebSettings;)V
+     + direct frameSoon(Lorg/microg/gms/auth/login/LoginActivity;)V
+     + direct hideStrip(Landroid/webkit/WebView;)V
+@@ -1031,9 +1032,36 @@
+     + declaration flags=4104 hiddenapi=[]
+     + frame ins=1 outs=5
+     + registers 7
++  askDarkPage(Landroid/content/Context;Landroid/webkit/WebSettings;)V added
++    + 0: invoke-virtual {v3} Landroid/content/Context;->getResources()Landroid/content/res/Resources;
++    + 1: move-result-object v0
++    + 2: invoke-virtual {v0} Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
++    + 3: move-result-object v0
++    + 4: iget v0 v0 Landroid/content/res/Configuration;->uiMode:I
++    + 5: and-int/lit8 v0 v0 #32
++    + 6: if-eqz v0 ->21
++    + 7: sget v0 Landroid/os/Build$VERSION;->SDK_INT:I
++    + 8: invoke-virtual {v4} Landroid/webkit/WebSettings;->getUserAgentString()Ljava/lang/String;
++    + 9: move-result-object v1
++    + 10: const-string v2 string " OcIdWebView ({\"os\":\"Android\",\"osVersion\":"
++    + 11: invoke-virtual {v1,v2} Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
++    + 12: move-result-object v1
++    + 13: invoke-static {v0} Ljava/lang/String;->valueOf(I)Ljava/lang/String;
++    + 14: move-result-object v2
++    + 15: invoke-virtual {v1,v2} Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
++    + 16: move-result-object v1
++    + 17: const-string v2 string ",\"app\":\"com.google.android.gms\",\"callingAppId\":\"\",\"isDarkTheme\":true})"
++    + 18: invoke-virtual {v1,v2} Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
++    + 19: move-result-object v1
++    + 20: invoke-virtual {v4,v1} Landroid/webkit/WebSettings;->setUserAgentString(Ljava/lang/String;)V
++    + 21: return-void
++    + declaration flags=4104 hiddenapi=[]
++    + frame ins=2 outs=2
++    + registers 5
+   createWebView(Landroid/content/Context;)Landroid/webkit/WebView;
+-    + 18: invoke-static {v0} Lorg/microg/gms/auth/login/LoginActivity;->hideStrip(Landroid/webkit/WebView;)V
+-    + 19: invoke-static {v4} Lorg/microg/gms/auth/login/LoginActivity;->alignButtons(Landroid/content/Context;)V
++    + 18: invoke-static {v4,v1} Lorg/microg/gms/auth/login/LoginActivity;->askDarkPage(Landroid/content/Context;Landroid/webkit/WebSettings;)V
++    + 19: invoke-static {v0} Lorg/microg/gms/auth/login/LoginActivity;->hideStrip(Landroid/webkit/WebView;)V
++    + 20: invoke-static {v4} Lorg/microg/gms/auth/login/LoginActivity;->alignButtons(Landroid/content/Context;)V
+   darkenPage(Landroid/content/Context;Landroid/webkit/WebSettings;)V added
+     + 0: sget v0 Landroid/os/Build$VERSION;->SDK_INT:I
+     + 1: const/16 v1 #33

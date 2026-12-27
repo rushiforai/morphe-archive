@@ -34,6 +34,24 @@ export const DEFAULT_NUVIO_LAYOUT: NuvioLayoutPrefs = {
   wifiOnlyDownloads: true,
   showPosterTitles: true,
   showPosterYear: true,
+  themeMode: 'auto',
+  folderView: 'auto',
+  bufferMode: 1,
+  skipIntro: true,
+  audioLang: '',
+  subLang: '',
+  subSizeIdx: 1,
+  subColorIdx: 0,
+  subBold: false,
+  subBackground: true,
+  instantPlayEnabled: false,
+  instantPlayScope: 'continue',
+  instantPlayMinQuality: 'any',
+  instantPlayQualities: [],
+  instantPlayMaxSizeGb: 0,
+  instantPlayAddon: '',
+  instantPlayAddons: [],
+  instantPlayWifiOnly: false,
 };
 
 export const DEFAULT_PATCH_CONFIG: PatchConfig = {
@@ -154,6 +172,103 @@ export function loadNuvioLayout(): NuvioLayoutPrefs {
       typeof saved.autoExternalOnError === 'boolean'
         ? saved.autoExternalOnError
         : DEFAULT_NUVIO_LAYOUT.autoExternalOnError,
+    wifiOnlyDownloads:
+      typeof saved.wifiOnlyDownloads === 'boolean'
+        ? saved.wifiOnlyDownloads
+        : DEFAULT_NUVIO_LAYOUT.wifiOnlyDownloads,
+    showPosterTitles:
+      typeof saved.showPosterTitles === 'boolean'
+        ? saved.showPosterTitles
+        : DEFAULT_NUVIO_LAYOUT.showPosterTitles,
+    showPosterYear:
+      typeof saved.showPosterYear === 'boolean'
+        ? saved.showPosterYear
+        : DEFAULT_NUVIO_LAYOUT.showPosterYear,
+    themeMode:
+      saved.themeMode === 'dark' ||
+      saved.themeMode === 'amoled' ||
+      saved.themeMode === 'light' ||
+      saved.themeMode === 'material'
+        ? saved.themeMode
+        : 'auto',
+    folderView:
+      saved.folderView === 'tabs' || saved.folderView === 'rows' ? saved.folderView : 'auto',
+    bufferMode:
+      saved.bufferMode === 0 || saved.bufferMode === 2 ? saved.bufferMode : 1,
+    skipIntro:
+      typeof saved.skipIntro === 'boolean' ? saved.skipIntro : DEFAULT_NUVIO_LAYOUT.skipIntro,
+    audioLang: typeof saved.audioLang === 'string' ? saved.audioLang : '',
+    subLang: typeof saved.subLang === 'string' ? saved.subLang : '',
+    subSizeIdx:
+      saved.subSizeIdx === 0 || saved.subSizeIdx === 2 || saved.subSizeIdx === 3
+        ? saved.subSizeIdx
+        : 1,
+    subColorIdx: saved.subColorIdx === 1 || saved.subColorIdx === 2 ? saved.subColorIdx : 0,
+    subBold: typeof saved.subBold === 'boolean' ? saved.subBold : false,
+    subBackground: typeof saved.subBackground === 'boolean' ? saved.subBackground : true,
+    instantPlayEnabled:
+      typeof saved.instantPlayEnabled === 'boolean'
+        ? saved.instantPlayEnabled
+        : DEFAULT_NUVIO_LAYOUT.instantPlayEnabled,
+    instantPlayScope:
+      saved.instantPlayScope === 'movies' || saved.instantPlayScope === 'all'
+        ? saved.instantPlayScope
+        : 'continue',
+    instantPlayMinQuality:
+      saved.instantPlayMinQuality === '720p' ||
+      saved.instantPlayMinQuality === '1080p' ||
+      saved.instantPlayMinQuality === '4k'
+        ? saved.instantPlayMinQuality
+        : 'any',
+    instantPlayQualities: (() => {
+      const valid = new Set(['4k', '1080p', '720p', '480p', 'unknown']);
+      if (Array.isArray(saved.instantPlayQualities)) {
+        const order = ['4k', '1080p', '720p', '480p', 'unknown'] as const;
+        const set = new Set(
+          saved.instantPlayQualities
+            .map((q) => String(q).trim().toLowerCase())
+            .filter((q) => valid.has(q))
+        );
+        return order.filter((q) => set.has(q));
+      }
+      if (saved.instantPlayMinQuality === '4k') return ['4k'];
+      if (saved.instantPlayMinQuality === '1080p') return ['4k', '1080p'];
+      if (saved.instantPlayMinQuality === '720p') return ['4k', '1080p', '720p'];
+      return [];
+    })(),
+    instantPlayMaxSizeGb: (() => {
+      const raw = Number(saved.instantPlayMaxSizeGb);
+      if (!Number.isFinite(raw) || raw <= 0) return 0;
+      return Math.round(Math.min(200, raw) * 100) / 100;
+    })(),
+    instantPlayAddon:
+      Array.isArray(saved.instantPlayAddons) && saved.instantPlayAddons.length > 0
+        ? String(saved.instantPlayAddons[0]).trim()
+        : typeof saved.instantPlayAddon === 'string'
+        ? saved.instantPlayAddon
+        : '',
+    instantPlayAddons: (() => {
+      const seen = new Set<string>();
+      const out: string[] = [];
+      const source = Array.isArray(saved.instantPlayAddons)
+        ? saved.instantPlayAddons
+        : typeof saved.instantPlayAddon === 'string' && saved.instantPlayAddon.trim()
+        ? [saved.instantPlayAddon]
+        : [];
+      for (const item of source) {
+        const name = String(item ?? '').trim();
+        const lower = name.toLowerCase();
+        if (name && !seen.has(lower)) {
+          seen.add(lower);
+          out.push(name);
+        }
+      }
+      return out;
+    })(),
+    instantPlayWifiOnly:
+      typeof saved.instantPlayWifiOnly === 'boolean'
+        ? saved.instantPlayWifiOnly
+        : DEFAULT_NUVIO_LAYOUT.instantPlayWifiOnly,
   };
 }
 

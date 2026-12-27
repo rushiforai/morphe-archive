@@ -18,9 +18,9 @@ import java.util.logging.Logger
 
 // Tunnel arrow: no grey arrow, no "Searching for GPS..." and no "GPS signal lost" while the car's speed reaches Maps
 // (WheelSpeed, patch "BYD motion sensors"), for up to 3 minutes after the last good fix. Maps decides all three from
-// one location state (nzc in 26.10.120003.E: a good fix within 1 min, none for 10 s, a third flag). Its location
-// pipeline works the flags out in one check (oec.l()), at every location input and every lackOfGps timer tick, and
-// passes them to one method (oec.g(ZZZ)V) that creates and posts a new state only when the flags differ from the last
+// one location state (noc in 26.11.300005.E: a good fix within 1 min, none for 10 s, a third flag). Its location
+// pipeline works the flags out in one check (ntd.l()), at every location input and every lackOfGps timer tick, and
+// passes them to one method (ntd.g(ZZZ)V) that creates and posts a new state only when the flags differ from the last
 // one. The check starts with TunnelArrow.tick, and at the start of the state method the first two flags pass through
 // TunnelArrow, which decides (with the 3-minute cap) only right after a tick on the same thread: the pipeline's stop
 // also calls the state method ("no fix"), and that state passes unchanged.
@@ -68,9 +68,9 @@ val tunnelArrowPatch = bytecodePatch(
 }
 
 // The check: the one method of the state method's class that calls the state method once and reads both of the
-// state's static Durations (oec.l() in 26.10.120003.E). An instance void method whose first instruction no branch
+// state's static Durations (ntd.l() in 26.11.300005.E). An instance void method whose first instruction no branch
 // reaches, so every run of it passes the tick inserted there.
-private fun BytecodePatchContext.locationStateCheck(state: ClassDef, update: Method): Method {
+internal fun BytecodePatchContext.locationStateCheck(state: ClassDef, update: Method): Method {
     val owner = classDefByOrNull(update.definingClass)
         ?: throw PatchException("Tunnel arrow: no class ${update.definingClass}")
     val durations = state.staticFields.filter { it.type.endsWith("/time/Duration;") }
@@ -117,7 +117,7 @@ private fun BytecodePatchContext.locationStateCheck(state: ClassDef, update: Met
     return check
 }
 
-private fun BytecodePatchContext.locationStateClass(): ClassDef {
+internal fun BytecodePatchContext.locationStateClass(): ClassDef {
     val found = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/morphe/")) return@classDefForEach
@@ -133,7 +133,7 @@ private fun BytecodePatchContext.locationStateClass(): ClassDef {
 }
 
 // The one instance method (ZZZ)V that creates the state (new-instance and its (ZZZ) constructor).
-private fun BytecodePatchContext.locationStateUpdate(stateType: String): Method {
+internal fun BytecodePatchContext.locationStateUpdate(stateType: String): Method {
     val found = mutableListOf<Method>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/morphe/") || classDef.type == stateType) return@classDefForEach

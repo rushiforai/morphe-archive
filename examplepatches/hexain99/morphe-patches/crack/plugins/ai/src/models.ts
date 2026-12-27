@@ -97,10 +97,7 @@ const OPENROUTER_MIRRORS: Array<OptionGroup> = [
   [
     'Google',
     GEMINI.flatMap(([, options]) =>
-      options.map(([label, id]): Option => [
-        label.startsWith('Gemini') ? label : `Gemini ${label}`,
-        `google/${id}`,
-      ]),
+      options.map(([label, id]): Option => [`Gemini ${label}`, `google/${id}`]),
     ),
   ],
   [
@@ -179,7 +176,7 @@ export function providerModels(
   customModels: ReadonlyArray<CustomModel> = [],
 ): Array<OptionGroup> {
   const builtIn = MODELS[provider](credential);
-  const seen = new Set(builtIn.flatMap(([, options]) => options.map(([, id]) => id)));
+  const seen = new Set(idsOf(builtIn));
   const custom: Array<Option> = [];
   for (const entry of customModels) {
     // Firebase AI Logic calls Gemini's models, so Gemini custom models apply to Firebase too.
@@ -199,9 +196,7 @@ export function providerModelIds(
   provider: Provider,
   customModels: ReadonlyArray<CustomModel> = [],
 ): Array<string> {
-  return providerModels(provider, undefined, customModels).flatMap(([, options]) =>
-    options.map(([, id]) => id),
-  );
+  return idsOf(providerModels(provider, undefined, customModels));
 }
 
 /** The model a call asks when it names none: the provider's fast one. '' for a provider that has no default. */

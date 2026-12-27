@@ -10,14 +10,12 @@
 
 package app.morphe.extension.youtube.patches.components;
 
-import com.google.protobuf.CodedInputStream;
-import com.google.protobuf.WireFormat;
-
 import java.util.List;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
-import app.morphe.extension.shared.patches.ElementHostsPatch;
+import app.morphe.extension.shared.innertube.utils.ProtoPath;
+import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 import app.morphe.extension.shared.patches.components.BufferAsciiStrings;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroupList;
@@ -34,18 +32,6 @@ import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 @SuppressWarnings("unused")
 public final class PlayerFlyoutMenuComponentsFilter extends Filter {
-
-    public static final class HideAmbientModeFlyoutMenuAvailability implements Setting.Availability {
-        @Override
-        public boolean isAvailable() {
-            return !Settings.DISABLE_AMBIENT_MODE.get() && !Settings.HIDE_SETTINGS_BUTTON.get();
-        }
-
-        @Override
-        public List<Setting<?>> getParentSettings() {
-            return List.of(Settings.DISABLE_AMBIENT_MODE, Settings.HIDE_SETTINGS_BUTTON);
-        }
-    }
 
     public static final class HideAudioTrackFlyoutMenuAvailability implements Setting.Availability {
         @Override
@@ -311,7 +297,7 @@ public final class PlayerFlyoutMenuComponentsFilter extends Filter {
                 return false; // Overflow menu is always the start of the path.
             }
 
-            if (ElementHostsPatch.isRenderNextContext(contextInterface) && isMenuItemDivider(buffer)) {
+            if (RenderNextElementsPatch.isRenderNextContext(contextInterface) && isMenuItemDivider(buffer)) {
                 // RenderNext only has the root, whose buffer is the whole element. The divider item is then
                 // drawn with Litho, and its divider component is hidden there.
                 return true;
@@ -361,34 +347,8 @@ public final class PlayerFlyoutMenuComponentsFilter extends Filter {
      */
     private static boolean isMenuItemDivider(byte[] element) {
         try {
-            int start = 0;
-            int end = element.length;
-            for (int depth = 0; depth < MENU_ITEM_DIVIDER_PATH.length; depth++) {
-                final int field = MENU_ITEM_DIVIDER_PATH[depth];
-                final boolean isFlag = depth == MENU_ITEM_DIVIDER_PATH.length - 1;
-                CodedInputStream input = CodedInputStream.newInstance(element, start, end - start);
-                int messageStart = -1;
-                while (!input.isAtEnd()) {
-                    final int tag = input.readTag();
-                    final int wireType = WireFormat.getTagWireType(tag);
-                    if (WireFormat.getTagFieldNumber(tag) != field) {
-                        input.skipField(tag);
-                    } else if (isFlag && wireType == WireFormat.WIRETYPE_VARINT) {
-                        return input.readBool();
-                    } else if (!isFlag && wireType == WireFormat.WIRETYPE_LENGTH_DELIMITED) {
-                        final int length = input.readRawVarint32();
-                        messageStart = start + input.getTotalBytesRead();
-                        end = messageStart + length;
-                        break;
-                    } else {
-                        input.skipField(tag);
-                    }
-                }
-                if (messageStart < 0) {
-                    return false;
-                }
-                start = messageStart;
-            }
+            final int index = ProtoPath.findVarint(element, MENU_ITEM_DIVIDER_PATH);
+            return index >= 0 && element[index] != 0;
         } catch (Exception ex) {
             Logger.printException(() -> "isMenuItemDivider failure", ex);
         }

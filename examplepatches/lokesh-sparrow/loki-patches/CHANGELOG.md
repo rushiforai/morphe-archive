@@ -1,3 +1,27 @@
+## 3.12.0 (2026-12-26)
+
+### New Features
+- **ChatGPT:** Hide upgrade prompts also hides the side menu upgrade, Work mode offers, upgrade cards, trial notices and the Library pop-up.
+- **Gboard:** Search in the clipboard, in a panel above the keyboard.
+
+### Fixes
+- **ChatGPT:** Hide upgrade prompts also hides Claim offer and the offers under answers (#35, #37).
+- **Gboard:** Writing Tools no longer says it is unavailable.
+- **Gboard:** Copied text stays in one clip instead of being split into its numbers, links and dates.
+- The Loki Patches row is on IMO's new Me page too.
+- Google sign-in now needs MicroG-RE 8. Install it, then patch your Google sign-in apps again (#40).
+- The Loki Patches shortcut stays visible in apps that add their own, such as IMO's recent chats.
+- The Loki Patches shortcut no longer replaces the app's own long-press shortcuts (#36).
+- Sign in with Google opens MicroG-RE's account picker on Android 14 and newer.
+
+### Updated App Support
+- **ChatGPT:** ChatGPT 1.2026.356 is supported, next to 1.2026.349.
+- **Splitwise:** Splitwise 26.12.2 is supported, replacing 26.11.3.
+- **TrackChecker:** TrackChecker 2.30.10 is supported, next to 2.30.7.
+- IMO HD 2026.11.1048 is supported, next to 2026.10.1048.
+
+**89 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.11.0 (2026-12-24)
 
 ### New Features

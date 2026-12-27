@@ -23,6 +23,12 @@ internal fun BytecodePatchContext.patchThreadTitleActions(version: String){
         else->return
     }
     val owner=mutableClassDefBy(type)
+    if(version=="0.8.10.242 dev"){
+        val compose=owner.methods.single { it.name=="e"&&it.parameterTypes==listOf("Lo/Y;","I")&&it.returnType=="V" }
+        compose.addInstructionsWithLabels(0,"""
+            invoke-static/range {p0 .. p0}, Lapp/morphe/extension/chmate/ThreadTitleActions;->bindModern(Ljava/lang/Object;)V
+        """.trimIndent())
+    }
     if(version!="0.8.10.191 dev"){
         val modern=version=="0.8.10.242 dev"
         val renderer=mutableClassDefBy(if(modern)"Lo/zzbbs;" else "Lo/getTtAdContainer;")
@@ -44,6 +50,10 @@ internal fun BytecodePatchContext.patchThreadTitleActions(version: String){
         method.addInstructionsWithLabels(index,"""
             invoke-static/range {v$list .. v$list}, Lapp/morphe/extension/chmate/ThreadTitleActions;->appendNativeGroups(Ljava/util/List;)Ljava/util/List;
             move-result-object v$list
+            ${if(modern) """
+            invoke-static/range {v$list .. v$list}, Lapp/morphe/extension/chmate/ThreadTitleActions;->appendVisibility242(Ljava/util/List;)Ljava/util/List;
+            move-result-object v$list
+            """.trimIndent() else ""}
         """.trimIndent())
         val labelOwner=mutableClassDefBy(if(modern)"Lo/ImageManagerImageReceiver;" else "Lo/TTFullScreenVideoActivity;")
         val render=labelOwner.methods.single { it.name=="invoke"&&it.parameterTypes.size==(if(modern)2 else 3) }

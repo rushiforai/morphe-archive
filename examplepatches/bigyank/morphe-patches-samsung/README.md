@@ -43,9 +43,9 @@ https://github.com/bigyank/morphe-patches-samsung
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.7.0](https://github.com/bigyank/morphe-patches-samsung/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v1.8.0](https://github.com/bigyank/morphe-patches-samsung/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
-<summary>📦 Samsung Health&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<summary>📦 Samsung Health&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -62,6 +62,7 @@ https://github.com/bigyank/morphe-patches-samsung
 | [Disable Samsung diagnostics](#disable-samsung-diagnostics) | Stops Samsung analytics and diagnostic telemetry from leaving the device: null-routes the Samsung Analytics (di.atlas.samsung.com) collector and no-ops the DiagMonAgent report writers. Events are no longer uploaded. No-ops on builds without these telemetry anchors. |  |
 | [Health data sharing on non-Samsung phones](#health-data-sharing-on-non-samsung-phones) | Lets Health data sharing open on non-Samsung phones: the sharing screens' device-maker checks read as Samsung while every other maker check is untouched, and Samsung's country check stays. No-op on Samsung phones and on builds where the sharing checks are absent or shaped differently. |  |
 | [Hide home promotion panel](#hide-home-promotion-panel) | Removes the Discover+ advertising card from the home screen by replicating the app's own offline early-exit in the promotion load path. No-ops on builds without the promotion package. |  |
+| [Return to Health after browser sign-in](#return-to-health-after-browser-sign-in) | After you sign in through the browser tab, Health stays behind the tab until you close it. Brings Health back to the front as soon as the browser hands the result back, dismissing the tab. No-ops on builds where the sign-in hand-off is shaped differently. |  |
 
 </details>
 
@@ -118,6 +119,8 @@ Same logic as [SamsungAppsPatcher](https://github.com/bigyank/SamsungAppsPatcher
 
 Samsung Health calls Samsung Account's `AccountManagerProvider`, which checks the APK signing certificate against an allowlist. Patched builds hit `SignatureInfoDbHelper … mismatched` in logcat.
 
+The string replacement makes Health behave as it does on a phone without the Samsung Account app: it signs in through the browser instead of asking that app, which rejects a re-signed Health. That allowlist lives in the account app and is separate from Knox, so the Knox bypass does not make this step redundant.
+
 | Layer | What it does |
 | :--- | :--- |
 | **Provider gates** | Stubs the `isAccountProviderSupported` / `getSupportAccountManagerProvider` methods so the provider path reports as unsupported |
@@ -151,7 +154,24 @@ Desktop-verified on 7.1.4.003; on-device confirmation is pending — please repo
 
 Each Health data-sharing screen (the sharing tile, the deep link, the set-up flow) first asks the app-wide "is this a Samsung device" check and hides itself otherwise. The patch finds those screens by their log line (`isHealthSharingAvailable: Not Samsung Device`) and rewrites only the results of that check inside them — the app-wide check itself is untouched, so nothing else changes and nothing tells Samsung's servers the phone is a Samsung. Samsung's account-country check stays, so server-side rules still apply.
 
-On a Samsung phone this changes nothing (the check already passes), which is why it ships default-on. A screen whose shape differs on a new build is skipped rather than failing the patch run. Desktop-verified on 7.1.4.003 (5 maker checks in 3 sharing screens); real-account sharing on a non-Samsung phone is untested here — please report. Adapted from [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches).
+On a Samsung phone this changes nothing (the check already passes), which is why it ships default-on. A screen whose shape differs on a new build is skipped rather than failing the patch run. Desktop-verified on 7.1.4.003, 7.00.6.011 and 7.00.0.107 (5 maker results each); on 6.32.0.001 and 6.31.3.013 the sharing checks are shaped differently and the patch skips itself; real-account sharing on a non-Samsung phone is untested here — please report. Adapted from [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches).
+
+</details>
+
+<details>
+<summary><b>Return to Health after browser sign-in</b>: the browser tab closes itself when sign-in completes</summary>
+
+<br>
+
+The account patch sends sign-in through the browser. Samsung's sign-in SDK opens the Samsung Account page in a browser tab (Chrome or Samsung Internet) that sits in Health's own task, on top of the sign-in screen. When the page is done it redirects to `sasdk://samsunghealthhybridweb/login`, which Android hands to Health's `ResponseReceiverActivity`. That activity only passes the result to the sign-in screen and finishes: nothing closes the tab or brings Health forward, so Health completes the login *behind* the browser and only shows it once the tab is closed. The account package rename plays no part in this — the redirect address is a literal and every class on the path is Health's own.
+
+| Layer | What it does |
+| :--- | :--- |
+| **Re-front** | After the redirect receiver hands the result to the waiting sign-in screen, it starts that screen on itself with `CLEAR_TOP \| SINGLE_TOP` and finishes. Everything stacked above the screen — the browser tab and the receiver — is dismissed; the screen resumes and closes itself once the sign-in completes |
+
+Every name on that path is obfuscated per build, so the patch reads the shapes from the bytecode (the callback slot from the receiver's own dispatch, the callback function from the screen that registers it, and its public accessor for the captured screen) and skips itself with a log line if any of them differ.
+
+Device-verified on 7.1.4.003 (Knox 0x1): after you sign in through the browser tab, the tab closes and Health comes back on its own. It takes effect on **7.1.4.003 only**: on the four older supported builds (7.00.6.011 down to 6.31.3.013) the sign-in hand-off is shaped differently, so the patch skips itself there and the tab stays open as before.
 
 </details>
 
@@ -186,10 +206,12 @@ Edge and Chrome Beta/Dev are **not** on Samsung's list.
 Store and update **Android System WebView**, then retry the Health sign-in.
 
 > [!NOTE]
-> After finishing the sign-in in the browser, the automatic redirect back
-> into Health may not fire (the callback actions carry the Samsung account
-> package name that the patch renames in the dex). Just reopen Health — it
-> picks up the login.
+> Health used to finish the login behind the browser tab and only show it
+> once you closed the tab. **Return to Health after browser sign-in** brings
+> Health back as soon as the browser hands over the result and dismisses the
+> tab (v1.8.0+, Health 7.1.4.003 only — on older builds the tab still stays
+> open). If it still stays open on the latest release with 7.1.4.003, please
+> report it.
 
 ---
 

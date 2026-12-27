@@ -25,12 +25,12 @@ import java.util.logging.Logger
 
 // "(+N min)" after the travel time in the navigation box on the main screen when traffic makes the rest of the route
 // slower than usual (N >= 1), and a trip progress bar; the instrument cluster's map stays as it is. From PR #35 (a BYD
-// Seal owner), 26.10.120003.E: navigation box = the status panel's time (xhu.j), the cluster's own copy runs under
+// Seal owner), 26.11.300005.E: navigation box = the status panel's time (wyf.h), the cluster's own copy runs under
 // EmbeddedClusterActivity (skipped by its Context).
 //
 // - Delay: Google's remaining time with traffic (the route's live table) minus Google's normal remaining time (the
 //   route's step table; the steps' durations add up to the route's normal time), at the shown navigation state's
-//   metersFromStart. The guidance (wvn: current state + all states) reports itself at the end of every constructor;
+//   metersFromStart. The guidance (wln: current state + all states) reports itself at the end of every constructor;
 //   its current state is the one the box shows, so the alternative route's state never leaks in. Field names come
 //   from Maps' code: the state's toString labels "metersFromStart"/"route", the route's (D)Duration remaining-time
 //   method (live table read first).
@@ -38,24 +38,27 @@ import java.util.logging.Logger
 //   with the nav_time_distance_separator string) stores that text, then the time alone; the time store gets the delay
 //   (the holder is passed first, so the cluster copy can be skipped).
 // - Trip bar: colored from the slow stretches in the route's live traffic message and the waits the extension finds in
-//   the route's times (RouteTraffic). It hides when Maps' speed limit source leaves the route (the write Speed limits
+//   the route's times (RouteTraffic): the points of both tables, a list in the table class of {distanceFromStartMeters,
+//   etaNanos} (the labels of the point's toString), which the table's own (D)J remaining-time method reads. It hides when Maps' speed limit source leaves the route (the write Speed limits
 //   counts too; both patches work alone and in either order).
 //   The extension draws it in the gap of Maps' trip card or at the edge of the map; nothing is injected for its place.
 // - Route line: the same colors. The method that draws the routes copies the message's slow stretches into a list
-//   (mya.a); the list passes through the extension first, which adds the waits as stretches of Maps' own class.
+//   (nds.c); the list passes through the extension first, which adds the waits as stretches of Maps' own class.
 // - Notices on the route (cameras, traffic lights, stop signs): the kinds are counted, and Maps' own filter for them
 //   reports its answer; nothing changes.
 // - Baseline (PR #37): Google's normal time by default; with "lowest" chosen in the Settings row, the route's lowest
 //   time, scaled to the normal time still remaining. Nothing is injected for it: only Maps' names are read, from the
 //   route builder (the "Single vertex polyline in route builder." string: the trip's summary for one leg, the first
-//   leg's for more), and the extension reads the guided route's own summaries (nbm.ae), so routes with stops work too.
-// Required: one navigation state, route remaining-time method, guidance class, route builder, traffic message, route
+//   leg's for more), and the extension reads the guided route's own summaries (mqf.ae), so routes with stops work too.
+// Required: one navigation state, route remaining-time method, table of points, guidance class, route builder, traffic message, route
 // line, notice filter, guidance flag and navigation box time store; else the patch fails.
 
 private const val TRAFFIC_DELAY = "Lapp/morphe/extension/mapsautomotive/patches/TrafficDelay;"
 private const val REMAINING_TEXT = "combinedSecondsRemaining"
 private const val METERS_FROM_START_TEXT = "metersFromStart"
 private const val ROUTE_LABEL = "route"
+private const val POINT_METERS_LABEL = "distanceFromStartMeters"
+private const val POINT_TIME_LABEL = "etaNanos"
 private const val SEPARATOR = "nav_time_distance_separator"
 private const val SINGLE_VERTEX = "Single vertex polyline in route builder."
 private val delayLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.TrafficDelayPatch")
@@ -97,6 +100,28 @@ val trafficDelayPatch = bytecodePatch(
     }
 }
 
+/**
+ * Maps' names for TrafficDelay.tablePointNames: the table's field that its one (D)J method reads before it casts entries
+ * of a list to the point class, then the point's meters and nanoseconds.
+ */
+private fun BytecodePatchContext.tablePointNames(tableType: String): String {
+    val table = classDefByOrNull(tableType) ?: throw PatchException("No table class $tableType")
+    val point = classWithString(POINT_TIME_LABEL, "table point")
+    val readers = table.methods.filter { m ->
+        !AccessFlags.STATIC.isSet(m.accessFlags) && m.parameterTypes.map { it.toString() } == listOf("D") && m.returnType == "J" &&
+            m.implementation?.instructions?.any {
+                it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == point.type
+            } == true
+    }
+    val reader = readers.singleOrNull() ?: throw PatchException("Expected one point reader in $tableType, found ${readers.map { it.name }}")
+    val lists = reader.implementation!!.instructions.filter { it.opcode == Opcode.IGET_OBJECT }
+        .map { (it as ReferenceInstruction).reference as FieldReference }.filter { it.definingClass == tableType }.map { it.name }.distinct()
+    val list = lists.singleOrNull() ?: throw PatchException("Expected one list of points in $tableType, found $lists")
+    val names = "$list ${labelledField(point, POINT_METERS_LABEL, Opcode.IGET)} ${labelledField(point, POINT_TIME_LABEL, Opcode.IGET_WIDE)}"
+    delayLogger.info("Traffic delay: points of $tableType are ${point.type}, names $names")
+    return names
+}
+
 /** Hooks the guidance's constructors and returns Maps' route class. */
 private fun BytecodePatchContext.hookNavigationState(): ClassDef {
     val navState = classWithString(REMAINING_TEXT, "navigation state")
@@ -118,6 +143,7 @@ private fun BytecodePatchContext.hookNavigationState(): ClassDef {
     setStringResult("liveTableField", live)
     setStringResult("normalTableField", normal)
     setStringResult("metersFromStartField", meters)
+    setStringResult("tablePointNames", tablePointNames(route.fields.first { it.name == live }.type))
 
     // The guidance: the one class with a no-argument method returning a navigation state and one returning
     // an array of them (the current state and all states). Every constructor reports it at its end.
@@ -214,7 +240,7 @@ private fun labelledField(classDef: ClassDef, label: String, opcode: Opcode = Op
 private fun stringOf(ins: Instruction): String? = ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string
 private fun methodOf(ins: Instruction): MethodReference? = (ins as? ReferenceInstruction)?.reference as? MethodReference
 
-// Maps' names for TrafficDelay.routeSummaryNames, in its order. The route builder, after its string (26.10.120003.E):
+// Maps' names for TrafficDelay.routeSummaryNames, in its order. The route builder, after its string (26.11.300005.E):
 //   legs.g() > 1 ? legs.h(0).c() : legs.k(), then the summary's normal time (converted to a Duration) and its traffic
 //   block, whose first Duration is the time with traffic (read there) and whose second is the lowest. The lowest is known
 //   by its place only, so a block with another number of Durations than 5 fails: inspect that Maps version first.
@@ -291,10 +317,10 @@ private fun enumGetter(classDef: ClassDef, constants: List<String>): Method? {
 
 private class SlowStretches(val message: FieldReference, val list: FieldReference, val names: String, val makerNames: String)
 
-// Maps' names 0-6, 10 and 11 for TrafficDelay.trafficNames. The slow stretches the route line is colored with (26.10.120003.E):
+// Maps' names 0-6, 10 and 11 for TrafficDelay.trafficNames. The slow stretches the route line is colored with (26.11.300005.E):
 //   route.p (the live traffic message).i (holder).b (list) of stretches {b presence, c style, d start, e length}.
 //   The style is the field read right before the style enum's number-to-constant method, everywhere. The message's own
-//   schema method lists the field names in field order; the drawing code adds start and length in a row.
+//   schema array lists the field names in field order; the drawing code adds start and length in a row.
 private fun BytecodePatchContext.slowStretches(route: ClassDef): SlowStretches {
     fun fail(what: String): Nothing = throw PatchException("Trip bar: $what")
     val getters = mutableListOf<Method>()
@@ -317,10 +343,8 @@ private fun BytecodePatchContext.slowStretches(route: ClassDef): SlowStretches {
     val style = styles.singleOrNull() ?: fail("expected one traffic style field, found $styles")
     val stretch = classDefByOrNull(style.definingClass) ?: fail("no class ${style.definingClass}")
     val ints = instanceFields(stretch).filter { it.type == "I" }.map { it.name }
-    val schema = stretch.methods.singleOrNull {
-        it.returnType == "Ljava/lang/Object;" && it.parameterTypes.map { p -> p.toString() } == listOf("I", "Ljava/lang/Object;")
-    } ?: fail("no schema method in ${stretch.type}")
-    val order = schema.implementation!!.instructions.mapNotNull { stringOf(it) }.filter { it in ints }
+    val schema = stretch.methods.firstNotNullOfOrNull { messageInfo(it) } ?: fail("no schema array in ${stretch.type}")
+    val order = schema.second.filterIsInstance<String>().filter { it in ints }
     if (order.size != 4 || order.toSet() != ints.toSet() || instanceFields(stretch).size != 4 || order[1] != style.name) {
         fail("unexpected fields in ${stretch.type}: $order of $ints, style ${style.name}")
     }
@@ -371,7 +395,7 @@ private fun BytecodePatchContext.slowStretches(route: ClassDef): SlowStretches {
 }
 
 // Maps' route line: the one method that reads the route's traffic message and copies its slow stretches with a static
-// (Collection) -> list call right after reading them (26.10.120003.E: mya.a, for each route on the map with live traffic
+// (Collection) -> list call right after reading them (26.11.300005.E: nds.c, for each route on the map with live traffic
 // for driving, alternatives too). The copied list first goes through TrafficDelay.lineStretches with the route.
 private fun BytecodePatchContext.hookRouteLine(slow: SlowStretches) {
     class Site(val method: Method, val copy: Int, val route: Int, val list: Int)
@@ -410,20 +434,20 @@ private fun BytecodePatchContext.hookRouteLine(slow: SlowStretches) {
 
 private class NoticeFilter(val filter: Method, val names: String)
 
-// Maps' filter for the notices drawn on a route: the one method (notice, Integer, route, boolean) -> boolean, true to
-// hide. It starts with the notice's kind, turned into its constant. Names 7-9 for TrafficDelay.trafficNames.
+// Maps' filter for the notices drawn on a route: the one method (notice, Integer, route, boolean) -> boolean with code
+// (its interface declares it too), true to hide. It starts with the notice's kind, turned into its constant. Names 7-9 for TrafficDelay.trafficNames.
 private fun BytecodePatchContext.noticeFilter(route: ClassDef): NoticeFilter {
     val filters = mutableListOf<Method>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/morphe/")) return@classDefForEach
         classDef.methods.forEach { method ->
             val types = method.parameterTypes.map { it.toString() }
-            if (method.returnType == "Z" && types.size == 4 && types[1] == "Ljava/lang/Integer;" && types[2] == route.type && types[3] == "Z") filters += method
+            if (method.implementation != null && method.returnType == "Z" && types.size == 4 && types[1] == "Ljava/lang/Integer;" && types[2] == route.type && types[3] == "Z") filters += method
         }
     }
     val filter = filters.singleOrNull() ?: throw PatchException("Trip bar: expected one notice filter, found $filters")
     val notice = filter.parameterTypes[0].toString()
-    val code = filter.implementation?.instructions?.toList() ?: throw PatchException("Trip bar: no code in $filter")
+    val code = filter.implementation!!.instructions.toList()
     val kind = fieldOf(code[0])
     val call = methodOf(code[1])
     val getter = call?.let { classDefByOrNull(it.definingClass) }?.let { enumGetter(it, listOf("INCIDENT_TRAFFIC_LIGHT", "INCIDENT_SPEED_CAMERA_ZONE")) }

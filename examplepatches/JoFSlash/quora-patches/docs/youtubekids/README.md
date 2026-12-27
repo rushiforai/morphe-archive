@@ -8,7 +8,7 @@ Patches for [YouTube Kids](https://play.google.com/store/apps/details?id=com.goo
 (Google), applied with [Morphe](https://morphe.software). The patches make the app play videos through MicroG-RE
 instead of Google Play services, stop its video ads and tracking pings, and skip prompts it shows by itself.
 
-Works with YouTube Kids <!-- VERSIONS_START -->11.47.542 and 11.47.541<!-- VERSIONS_END --> on Android 7 or newer. No account
+Works with YouTube Kids <!-- VERSIONS_START -->11.50.541, 11.47.542 and 11.47.541<!-- VERSIONS_END --> on Android 7 or newer. No account
 and no root needed.
 
 - **No video ads:** no ads before or during videos.
@@ -23,7 +23,7 @@ YouTube Premium features (background play, downloads) are not part of these patc
 
 - **Install MicroG-RE first.** A patched YouTube Kids is no longer signed by Google, so Google Play services
   refuses it and the app crashes when a video starts. With GmsCore support it uses
-  [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) (`app.revanced.android.gms`) instead.
+  [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) 8.0 or newer (`app.morphe.android.gms`) instead.
 - **The patched app replaces the Play Store version.** It keeps the package name and is signed with a different
   key, so uninstall the Play Store version first.
 - **Use it signed out.** Skip signing in during setup; signing in with a parent's account isn't tested yet.
@@ -45,7 +45,7 @@ YouTube Premium features (background play, downloads) are not part of these patc
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 11 patches. Supported YouTube Kids versions: 11.47.542, 11.47.541.
+Version 1.18.0, 11 patches. Supported YouTube Kids versions: 11.50.541, 11.47.542, 11.47.541.
 
 <details>
 <summary><b>Ads</b> (1)</summary>
@@ -91,7 +91,7 @@ What the app needs to play videos without Google Play services, prompts it shows
 
 | Patch | Default | What it does |
 | --- | --- | --- |
-| GmsCore support | on | Makes videos play through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by Google, and Play services stops the player. Needs MicroG-RE (app.revanced.android.gms) installed; without it the app says once that MicroG-RE is missing. |
+| GmsCore support | on | Makes videos play through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by Google, and Play services stops the player. Needs MicroG-RE 8.0 or newer (app.morphe.android.gms) installed; without it the app says once that MicroG-RE is missing. |
 | Hide review prompt | on | Stops the card that asks to rate YouTube Kids from popping up, as if the app was rated already. |
 | Hide Sign in tab | off | Hides the Sign in tab at the bottom while signed out. Off by default: after the setup it is the only way to sign in (Settings has no sign-in button), so with it on you can only sign in by clearing the app's data and choosing Sign in during the setup. |
 | Skip parent feature tour | on | Skips the "Parent feature tour" slides in the setup, as if Done was pressed at once. |

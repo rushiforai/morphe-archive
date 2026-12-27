@@ -1,0 +1,23 @@
+cameras.csv
+資料名稱：測速執法設置點
+提供機關：內政部警政署
+來源網址：https://data.gov.tw/dataset/7320
+下載日期：2026-12-25（未修改內容）
+授權：此開放資料依政府資料開放授權條款（Open Government Data License）第1版進行公眾釋出，
+使用者於遵守本條款各項規定之前提下，得利用之。https://data.gov.tw/license
+
+Source: National Police Agency, Ministry of the Interior, Taiwan (R.O.C.), "Speed enforcement locations",
+downloaded 2026-12-25 and unmodified. Made available under the Open Government Data License, version 1.0
+(https://data.gov.tw/en/license). The agency does not endorse this app.
+
+directions.csv
+由 patch/tools/tech_enforcement.py 整理（2026-12-25），補充上列資料部分列的拍攝方向與座標，依據：
+同一資料的國道里程；各警察機關的設置地點（見 tw_tech_enforcement/SOURCE.txt）；以及下列資料的地點座標，
+用以換算「往大溪方向」等文字。以上均依政府資料開放授權條款第1版釋出。
+內政部地政司 | 臺灣地區地名資料_聚落類 | https://data.gov.tw/dataset/53677
+內政部地政司 | 臺灣地區地名資料_具有地標意義公共設施類 | https://data.gov.tw/dataset/40454
+國營臺灣鐵路股份有限公司 | 臺鐵車站基本資料集 | https://data.gov.tw/dataset/33425
+農業部 | 台灣地區漁港位置圖 | https://data.gov.tw/dataset/41755
+
+Directions and corrected positions for some rows of the above, derived from the same list, the police departments'
+lists and the place names above, all under the Open Government Data License, version 1.0.

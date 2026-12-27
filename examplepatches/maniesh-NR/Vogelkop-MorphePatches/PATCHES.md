@@ -33,7 +33,7 @@ Opera GX 3.3.18.
 | **Remove ad & tracking permissions** | Same as stable: drops the five ad-profiling/tracking permissions (Privacy Sandbox, AD_ID, install referrer, basic phone state, Huawei shim). |
 | **Ignore browser boot failures** | Same as stable: keeps the welcome screen reachable if the engine boot ever fails. |
 | **Spoof app signature** | Same as stable (v1.2.3 two-layer spoof): the app sees the original Opera certificate instead of the Morphe signing key. |
-| **Hide broken installation dialog** | Same as stable: suppresses the crash-recovery nag and the broken-installation early return. |
+| **Hide broken installation dialog** | Beta 104 only: suppresses the crash-recovery nag and broken-installation early return. Unavailable on Beta 105 so real startup errors remain visible. |
 | **Remove sponsored Speed Dial** | Same as stable: neutralizes the `partner_data` / `partner_tree` / `domain_data` queries. |
 | **Disable Acceptable Ads whitelist** | Same as stable: empties the pure-whitelist lists in `assets/abp_files/op/`. |
 | **Startup diagnostics** | New in v1.2.4: self-reporting crash log + startup breadcrumbs in `Android/data/<package>/files/vogelkop-diag.log`. See the stable table. |

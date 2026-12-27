@@ -960,6 +960,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_post_save_button", FALSE);
 
     /**
+     * "12 saves" on a post's Save button in the row that puts the counts inside the buttons, from the
+     * count Facebook keeps on the post's feedback and never draws there (#721,
+     * {@link app.morphe.extension.facebook.feed.PostSaveButton#countsSaves}). Starts off. Works on a
+     * Save button Facebook draws itself too, so it doesn't hang off {@link #POST_SAVE_BUTTON}. Read
+     * each time a button's count is written, so a change shows on posts drawn after it.
+     */
+    public static final BooleanSetting POST_SAVE_COUNT =
+            new BooleanSetting("hushfacebook_post_save_count", FALSE);
+
+    /**
      * A Download button in the row under a post holding a video or photos (issue #151, {@link
      * app.morphe.extension.facebook.download.PostDownloadButton}). It saves through Download feed
      * and Watch videos and Save any photo, so it needs those on. Starts off.
@@ -4903,6 +4913,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_POST_REACTIONS =
             new BooleanSetting("hushfacebook_hide_post_reactions", FALSE);
+
+    /**
+     * With {@link #HIDE_POST_REACTIONS} on, a post's reaction count stays where Facebook draws it:
+     * beside the Like button, on it, in the bling bar and on a search result's card, while the faces
+     * and the names are left out (#721). Off by default, so the switch above takes the count too, as
+     * it did for #483. A change shows on the posts drawn after it.
+     */
+    public static final BooleanSetting KEEP_REACTION_COUNT =
+            new BooleanSetting("hushfacebook_keep_post_reaction_count", FALSE, Setting.parent(HIDE_POST_REACTIONS));
 
     /**
      * The stacked reaction faces in the corner of a comment bubble are left undrawn, and a tap on them

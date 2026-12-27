@@ -365,7 +365,7 @@ object NativeSettingsPage {
         })
         view.addView(editor, ViewGroup.LayoutParams(-1, -1))
         val detach = NativeSettingsNavigation.gestures(host, editor, { editor.post { controller.backAction() } },
-            { controller.top() }, { controller.bottom() })
+            { controller.top() }, { controller.bottom() }, searchTouch = controller::searchContains)
         editor.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = Unit
             override fun onViewDetachedFromWindow(view: View) { detach() }

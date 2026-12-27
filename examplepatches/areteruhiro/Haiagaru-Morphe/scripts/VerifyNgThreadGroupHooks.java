@@ -35,7 +35,17 @@ public final class VerifyNgThreadGroupHooks {
                                 || !call.getName().equals("ngThreadsForDisplay")) continue;
                             int words = method.getParameterTypes().size(); // all arguments are single-word here
                             int ngRegister = method.getImplementation().getRegisterCount() - words + 1;
-                            if (i != 0 || !(ins.get(i) instanceof RegisterRangeInstruction range)
+                            int hookIndex = 0;
+                            if (!args[1].equals("241")) {
+                                if (!(ins.get(0) instanceof ReferenceInstruction first)
+                                    || !(first.getReference() instanceof MethodReference shortHook)
+                                    || !shortHook.getDefiningClass().equals(call.getDefiningClass())
+                                    || !shortHook.getName().equals("shortThreadsForDisplay")
+                                    || ins.get(1).getOpcode() != Opcode.MOVE_RESULT_OBJECT)
+                                    throw new AssertionError("Short-thread entry hook missing");
+                                hookIndex = args[1].equals("191") ? 3 : 2;
+                            }
+                            if (i != hookIndex || !(ins.get(i) instanceof RegisterRangeInstruction range)
                                 || range.getStartRegister() != ngRegister || range.getRegisterCount() != 1)
                                 throw new AssertionError("Hook must read only p1 at method entry");
                             if (ins.get(i + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT

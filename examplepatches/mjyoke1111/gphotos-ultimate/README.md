@@ -2,6 +2,21 @@
 
 <img src="docs/assets/brand/banner.png" alt="GPhotos Ultimate — Stock Google Photos, Unthrottled Sync & 22 Modular Patches" width="100%" />
 
+<p align="center">
+  <img src="docs/assets/brand/stores-banner.png" alt="gphotos-ultimate release channels: Morphe Manager, GitHub Releases, Obtainium, Komi Store" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate"><img src="https://img.shields.io/badge/Morphe%20Manager-Signed%20source-22D3EE?style=for-the-badge" alt="Morphe Manager signed source" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://img.shields.io/badge/GitHub%20Releases-.mpp%20%2B%20SHA256-8B5CF6?style=for-the-badge" alt="GitHub Releases" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmjyoke1111%2Fgphotos-ultimate%22%2C%22author%22%3A%22mjyoke1111%22%2C%22name%22%3A%22GPhotos%20Ultimate%22%7D"><img src="https://img.shields.io/badge/Obtainium-APK%20tracking-34D399?style=for-the-badge" alt="Add to Obtainium" /></a>
+  <a href="https://komistore.app/"><img src="https://img.shields.io/badge/Komi%20Store-GitHub%20releases-0EA5E9?style=for-the-badge" alt="Komi Store" /></a>
+  <a href="https://awesome-morphe.pages.dev/"><img src="https://img.shields.io/badge/Awesome%20Morphe-indexed-10B981?style=for-the-badge" alt="Awesome Morphe" /></a>
+</p>
+
+> **Published everywhere, automatically.** Every release runs the store fan-out ([`.github/workflows/publish-stores.yml`](.github/workflows/publish-stores.yml)): signed `.mpp` → **Morphe Manager**, **GitHub Releases**, **Awesome Morphe** and **morphe-patches.software**; release APK assets → **Obtainium** and **Komi Store**. Tag push → release → fan-out, no manual publishing step. See [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
+
+
 <br />
 
 <img src="docs/assets/brand/logo.png" alt="GPhotos Ultimate Logo" width="80" height="80" />
@@ -146,7 +161,7 @@ Captured automatically from patched Google Photos APKs running alongside MicroG-
 ## 🧩 All 22 Modular Patches
 
 <!-- PATCHES_START -->
-Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.2.2** (`main`)
+Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.3.1** (`main`)
 
 | # | App | Patches | Versions | Package |
 |---:|---|---:|---|---|

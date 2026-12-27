@@ -245,12 +245,30 @@ public final class FixRegressionTest {
         check(gmsSupport.contains("key = \"custom-package-name\"")
                 && gmsSupport.contains("customPackageNameOption.value?.trim()?.takeIf { it.isNotEmpty() } ?: packageNameOption.value"),
                 "GmsCoreSupportPatch must offer a free-text custom-package-name option that overrides the preset");
+        check(gmsSupport.contains("key = \"gms-provider\"")
+                && gmsSupport.contains("DEFAULT_GMS_CORE_VENDOR_GROUP_ID")
+                && gmsSupport.contains("MORPHE_GMS_CORE_VENDOR_GROUP_ID"),
+                "GmsCoreSupportPatch must offer gms-provider selection for app.revanced and app.morphe");
 
         String sharedGms = Files.readString(
                 repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/shared/misc/gms/GmsCoreSupportPatch.kt"),
                 StandardCharsets.UTF_8);
         check(!sharedGms.contains("keepOfficialPackageNameOption"),
                 "Shared GmsCoreSupportPatch unexpectedly re-added keepOfficialPackageNameOption (#101)");
+        check(sharedGms.contains("DEFAULT_GMS_CORE_VENDOR_GROUP_ID = \"app.revanced\"")
+                && sharedGms.contains("MORPHE_GMS_CORE_VENDOR_GROUP_ID = \"app.morphe\""),
+                "Shared GmsCoreSupportPatch missing app.revanced / app.morphe vendor constants");
+
+        for (String rel : new String[]{
+                "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/map/PhotosMapHelper.java",
+                "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/GooglePhotosAccountAvatar.java",
+                "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/LocalCreationDownloader.java",
+                "extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/backup/health/QuotaLedgerScreen.java",
+        }) {
+            String src = Files.readString(repoDir.resolve(rel), StandardCharsets.UTF_8);
+            check(!src.contains("\"app.revanced"),
+                    rel + " must not hardcode app.revanced; use GmsCoreSupportPatch getters");
+        }
 
         String timelineFilter = Files.readString(
                 repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/PhotosTimelineFilter.java"),

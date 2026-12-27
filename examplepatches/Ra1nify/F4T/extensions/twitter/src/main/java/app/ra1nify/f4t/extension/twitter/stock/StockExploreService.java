@@ -2,7 +2,9 @@ package app.ra1nify.f4t.extension.twitter.stock;
 
 import android.util.Log;
 
+import app.ra1nify.f4t.extension.twitter.ListModel;
 import app.ra1nify.f4t.extension.twitter.TweetModel;
+import app.ra1nify.f4t.extension.twitter.UserModel;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 import app.ra1nify.f4t.extension.twitter.backend.ExploreTypes;
 
@@ -86,18 +88,10 @@ final class StockExploreService {
                         return;
                     }
                     ExploreTypes.ExploreFeed feed = new ExploreTypes.ExploreFeed();
-                    BackendTypes.PageResult<TweetModel> page =
-                            TwitterJsonParser.parseTweetPage(res.json, hidePromoted);
-                    if (page != null) {
-                        feed.tweets.addAll(page.items);
-                        feed.bottomCursor = page.bottomCursor != null ? page.bottomCursor : "";
-                        feed.topCursor = page.topCursor != null ? page.topCursor : "";
-                    }
-                    List<BackendTypes.TrendItem> trends = TwitterJsonParser.parseTrends(res.json);
-                    if (trends != null) {
-                        feed.trends.addAll(trends);
-                    }
-                    if (feed.tweets.isEmpty() && feed.trends.isEmpty() && hasGraphqlErrors(res.json)) {
+                    fillFeed(feed, res.json, hidePromoted);
+                    if (feed.tweets.isEmpty() && feed.trends.isEmpty()
+                            && feed.users.isEmpty() && feed.lists.isEmpty()
+                            && hasGraphqlErrors(res.json)) {
                         StockHttpJsonEngine.postError(callback,
                                 StockHttpJsonEngine.toBackendError(res));
                         return;
@@ -110,6 +104,190 @@ final class StockExploreService {
                 }
             }
         });
+    }
+
+    // GetAiTrendById($trendId) returns only post_timeline ids; load tweets via timelineById.
+    static void fetchAiTrend(final StockHarpyBackend.ActiveUserProvider env,
+                             final String trendId,
+                             final BackendTypes.Callback<ExploreTypes.ExploreFeed> callback) {
+        final long uid = env.getActiveUserId();
+        final boolean hidePromoted = env.isHidePromotedEnabled();
+        final String cleanId = trendId != null ? trendId.trim() : "";
+        if (cleanId.isEmpty()) {
+            StockHttpJsonEngine.postError(callback,
+                    BackendTypes.Error.of(BackendTypes.ErrorKind.UNSUPPORTED,
+                            "Missing AI trend id"));
+            return;
+        }
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONObject vars = new JSONObject();
+                    vars.put("trendId", cleanId);
+                    StockHttpJsonEngine.HttpJsonResult res = StockHttpJsonEngine
+                            .executeGraphqlPostRead(uid, "aiTrendById", vars);
+                    if (res == null || !res.ok) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    ExploreTypes.ExploreFeed feed = new ExploreTypes.ExploreFeed();
+                    fillFeed(feed, res.json, hidePromoted);
+                    List<String> timelineIds = extractTimelineIds(res.json);
+                    if (!timelineIds.isEmpty() && feed.tweets.isEmpty()) {
+                        fetchTimelineIntoFeed(uid, hidePromoted, timelineIds.get(0), feed);
+                    }
+                    if (feed.tweets.isEmpty() && feed.users.isEmpty() && feed.lists.isEmpty()
+                            && hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, feed);
+                } catch (Throwable t) {
+                    Log.w(TAG, "explore ai trend failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    // GetTopicPage($rest_id) returns a page body of timeline ids; load tweets via timelineById.
+    static void fetchTopicPage(final StockHarpyBackend.ActiveUserProvider env,
+                               final String timelineId,
+                               final BackendTypes.Callback<ExploreTypes.ExploreFeed> callback) {
+        final long uid = env.getActiveUserId();
+        final boolean hidePromoted = env.isHidePromotedEnabled();
+        final String cleanId = timelineId != null ? timelineId.trim() : "";
+        if (cleanId.isEmpty()) {
+            StockHttpJsonEngine.postError(callback,
+                    BackendTypes.Error.of(BackendTypes.ErrorKind.UNSUPPORTED,
+                            "Missing topic id"));
+            return;
+        }
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONObject vars = new JSONObject();
+                    vars.put("rest_id", cleanId);
+                    StockHttpJsonEngine.HttpJsonResult res = StockHttpJsonEngine
+                            .executeGraphqlPostRead(uid, "topicPage", vars);
+                    if (res == null || !res.ok) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    ExploreTypes.ExploreFeed feed = new ExploreTypes.ExploreFeed();
+                    fillFeed(feed, res.json, hidePromoted);
+                    List<String> timelineIds = extractTimelineIds(res.json);
+                    if (!timelineIds.isEmpty() && feed.tweets.isEmpty()) {
+                        fetchTimelineIntoFeed(uid, hidePromoted, timelineIds.get(0), feed);
+                    }
+                    if (feed.tweets.isEmpty() && feed.users.isEmpty() && feed.lists.isEmpty()
+                            && hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, feed);
+                } catch (Throwable t) {
+                    Log.w(TAG, "explore topic page failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    private static void fillFeed(ExploreTypes.ExploreFeed feed, JSONObject json,
+                                 boolean hidePromoted) {
+        if (feed == null || json == null) return;
+        BackendTypes.PageResult<TweetModel> page =
+                TwitterJsonParser.parseTweetPage(json, hidePromoted);
+        if (page != null && page.items != null) {
+            feed.tweets.addAll(page.items);
+            if (page.bottomCursor != null && !page.bottomCursor.isEmpty()) {
+                feed.bottomCursor = page.bottomCursor;
+            }
+            if (page.topCursor != null && !page.topCursor.isEmpty()) {
+                feed.topCursor = page.topCursor;
+            }
+        }
+        BackendTypes.PageResult<UserModel> users = TwitterJsonParser.parseUserPage(json);
+        if (users != null && users.items != null) {
+            feed.users.addAll(users.items);
+        }
+        BackendTypes.PageResult<ListModel> lists = TwitterJsonParser.parseListPage(json);
+        if (lists != null && lists.items != null) {
+            feed.lists.addAll(lists.items);
+        }
+        List<BackendTypes.TrendItem> trends = TwitterJsonParser.parseTrends(json);
+        if (trends != null) {
+            feed.trends.addAll(trends);
+        }
+    }
+
+    private static void fetchTimelineIntoFeed(long uid, boolean hidePromoted,
+                                              String timelineId, ExploreTypes.ExploreFeed feed)
+            throws Exception {
+        JSONObject vars = new JSONObject();
+        vars.put("timelineId", timelineId);
+        vars.put("count", 25);
+        StockHttpJsonEngine.HttpJsonResult res = StockHttpJsonEngine
+                .executeGraphqlPostRead(uid, "timelineById", vars);
+        if (res != null && res.ok) {
+            fillFeed(feed, res.json, hidePromoted);
+        }
+    }
+
+    // Landing timeline ids: AI trend page.post_timelines[].post_timeline{id};
+    // topic page_body Timeline{id} / SegmentedTimelines.timelines[].timeline{id}.
+    private static List<String> extractTimelineIds(JSONObject root) {
+        List<String> out = new ArrayList<>();
+        collectTimelineIds(root, out, 0);
+        return out;
+    }
+
+    private static void collectTimelineIds(Object node, List<String> out, int depth) {
+        if (node == null || depth > 24) return;
+        if (node instanceof JSONObject) {
+            JSONObject obj = (JSONObject) node;
+            JSONArray postTimelines = obj.optJSONArray("post_timelines");
+            if (postTimelines != null) {
+                for (int i = 0; i < postTimelines.length(); i++) {
+                    JSONObject entry = postTimelines.optJSONObject(i);
+                    JSONObject timeline = entry != null ? entry.optJSONObject("post_timeline") : null;
+                    addTimelineId(out, timeline != null ? optString(timeline, "id") : "");
+                }
+            }
+            if ("Timeline".equals(optString(obj, "__typename"))) {
+                addTimelineId(out, optString(obj, "id"));
+            }
+            JSONArray timelines = obj.optJSONArray("timelines");
+            if (timelines != null) {
+                for (int i = 0; i < timelines.length(); i++) {
+                    JSONObject seg = timelines.optJSONObject(i);
+                    JSONObject timeline = seg != null ? seg.optJSONObject("timeline") : null;
+                    addTimelineId(out, timeline != null ? optString(timeline, "id") : "");
+                }
+            }
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                collectTimelineIds(obj.opt(keys.next()), out, depth + 1);
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray arr = (JSONArray) node;
+            for (int i = 0; i < arr.length(); i++) {
+                collectTimelineIds(arr.opt(i), out, depth + 1);
+            }
+        }
+    }
+
+    private static void addTimelineId(List<String> out, String id) {
+        if (id != null && !id.isEmpty() && !out.contains(id)) out.add(id);
     }
 
     static List<ExploreTypes.ExploreTab> parseExploreTabs(JSONObject root) {

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.profile.threads
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -53,7 +53,7 @@ class EmptyProfilePromptHookTest {
 
     @Test
     fun eachGridsPromptAndNullTestAreFound() {
-        val sites = PatchContexts.of(PromptFixture.classes()).findEmptyProfilePrompt()
+        val sites = PatchContexts.of(PromptFixture.classes()).let { _ -> findEmptyProfilePrompt() }
 
         assertEquals(listOf(PromptFixture.GRID, PromptFixture.MEDIA), sites.map { it.owner })
         for (site in sites) {
@@ -71,12 +71,12 @@ class EmptyProfilePromptHookTest {
     @Test
     fun aBuilderTakingTheLineAsAnEnumIsFoundToo() {
         val context = PatchContexts.of(PromptFixture.classes(enumLine = true))
-        val sites = context.findEmptyProfilePrompt()
+        val sites = findEmptyProfilePrompt()
         assertEquals(listOf(3, 4), sites.map { it.config })
         assertEquals(setOf(PromptFixture.CONFIG), sites.map { it.configType }.toSet())
         assertEquals(setOf(PromptFixture.builder("A01", enumLine = true)), sites.map { it.builder }.toSet())
         val originals = sites.map { NeutralNativePath(context.adapter(it)) }
-        context.hideEmptyProfilePrompt(sites)
+        hideEmptyProfilePrompt(sites)
         sites.forEachIndexed { at, site -> assertHooked("the enum's ${site.owner}", context, site, originals[at]) }
     }
 
@@ -84,10 +84,10 @@ class EmptyProfilePromptHookTest {
     @Test
     fun theConfigGoesThroughTheExtension() {
         val context = PatchContexts.of(PromptFixture.classes())
-        val sites = context.findEmptyProfilePrompt()
+        val sites = findEmptyProfilePrompt()
         val originals = sites.map { NeutralNativePath(context.adapter(it)) }
 
-        context.hideEmptyProfilePrompt(sites)
+        hideEmptyProfilePrompt(sites)
 
         sites.forEachIndexed { at, site ->
             val filter = assertHooked("the stand-in ${site.owner}", context, site, originals[at])
@@ -113,7 +113,7 @@ class EmptyProfilePromptHookTest {
             PromptFixture.classes(extension = PromptFixture.fakeExtension(filter = false)) to "the extension has no public static $EMPTY_ROW",
         )
         for ((classes, expected) in cases) {
-            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).findEmptyProfilePrompt() }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findEmptyProfilePrompt() } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             assertTrue(failure.message!!, failure.message!!.startsWith("Hide the Threads button: the empty profile prompt: "))
         }
@@ -129,11 +129,11 @@ class EmptyProfilePromptHookTest {
         for (bundle in bundles) {
             val label = "${bundle.parentFile.name}/${bundle.name}"
             val context = PatchContexts.of(slice(bundle))
-            val sites = context.findEmptyProfilePrompt()
+            val sites = PatchContexts.on(context) { findEmptyProfilePrompt() }
             assertEquals("$label: both grids", EMPTY_STATE_UPDATES.size, sites.map { it.owner }.toSet().size)
             val originals = sites.map { NeutralNativePath(context.adapter(it)) }
 
-            context.hideEmptyProfilePrompt(sites)
+            PatchContexts.on(context) { hideEmptyProfilePrompt(sites) }
 
             sites.forEachIndexed { at, site -> assertHooked("$label ${site.owner}", context, site, originals[at]) }
             checked++
@@ -232,7 +232,7 @@ internal object PromptFixture {
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(0, smali.trimIndent())
+        method.addInstructions(0, smali.trimIndent())
         return ImmutableMethod.of(method)
     }
 

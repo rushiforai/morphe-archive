@@ -24,18 +24,19 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.util.logging.Logger
 
 // Maps' zoom buttons (+ and -) beside the map. Maps keeps a "zoomButtonsMode" (DISABLED or ENABLED) in its screen state
-// and the button column (iif in 26.10.120003.E) listens to it: the listener (ihz) stores "is ENABLED" in a boolean of the
-// column's view model (ikd.f) and binds the model's views again (iif.m -> tuf.a(model)). The group with the buttons
-// takes its visibility from that boolean (ijq: iget-boolean, Boolean.valueOf). Nothing in this build ever sets DISABLED.
+// and the button column (iaw in 26.11.300005.E) listens to it: the listener (iaq) stores "is ENABLED" in a boolean of the
+// column's view model (icy.e) and binds the model's views again (iaw.m, the same call as the model's own icy.a()). The
+// group with the buttons takes its visibility from that boolean (icp: iget-boolean, Boolean.valueOf). Nothing in this
+// build ever sets DISABLED.
 // The patch
 // - passes the value the group reads through ZoomButtons.shown, so Maps hides the group as for its own DISABLED mode and
 //   gives its room to the rest of the column;
-// - adds an interface method to the model that makes Maps' own "bind again" call, so a choice in the Settings row
+// - adds an interface method to the model that calls the model's own "bind again" method, so a choice in the Settings row
 //   applies at once;
 // - follows Maps' screens from MapsActivity's onCreate, to put the trip card where the buttons were (TripCardEdge, which
 //   finds Maps' views by the ids checked here);
 // - adds the "Zoom buttons" row to Maps' Settings.
-// The boolean's other reader (ijk) decides about a button that only cars with a rotary controller have; it is left alone.
+// The boolean's other reader (iby) decides about a button that only cars with a rotary controller have; it is left alone.
 // Required anchors: a missing or ambiguous one, or another layout of the code, fails the patch.
 
 private const val ZOOM_BUTTONS_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/ZoomButtons;"
@@ -90,7 +91,7 @@ val zoomButtonsPatch = bytecodePatch(
     }
 }
 
-/** The view model, its "zoom buttons enabled" field, Maps' "bind the views of this model again" call and its parameter type. */
+/** The view model, its "zoom buttons enabled" field, its own "bind my views again" method and the interface binders take. */
 private class ZoomFlag(val model: ClassDef, val field: String, val bindAgain: String, val modelInterface: String)
 
 private fun BytecodePatchContext.zoomFlag(): ZoomFlag {
@@ -131,15 +132,20 @@ private fun BytecodePatchContext.zoomFlag(): ZoomFlag {
 
     val model = classDefByOrNull(store.field.definingClass) ?: throw PatchException("${store.field.definingClass} is not in the APK")
     val update = column.methods.single { it.name == store.update.name && it.parameterTypes.isEmpty() && it.returnType == "V" }
-    val binds = update.zoomCode().filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.zoomMethod() }
+    val binds = update.zoomCode().filter { it.opcode == Opcode.INVOKE_VIRTUAL }.mapNotNull { it.zoomMethod() }
         .filter { it.parameterTypes.size == 1 && it.parameterTypes[0].toString() in model.interfaces }
     val bind = binds.singleOrNull() ?: throw PatchException("Expected one bind call in $update, found ${binds.joinToString()}")
     val modelInterface = bind.parameterTypes[0].toString()
-    zoomLogger.info("Zoom buttons: column ${column.type}, mode ${mode.type}, flag ${store.field}, bound again by $bind")
-    return ZoomFlag(
-        model, "${model.type}->${store.field.name}:Z",
-        "${bind.definingClass}->${bind.name}($modelInterface)${bind.returnType}", modelInterface,
-    )
+    // The model's own method for the same call: "binder.bind(this)" and nothing else.
+    val own = model.methods.filter { method ->
+        val code = method.zoomCode()
+        method.returnType == "V" && method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            code.map { it.opcode } == listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) &&
+            code[1].zoomMethod() == bind && (code[1] as FiveRegisterInstruction).registerD == method.implementation!!.registerCount - 1
+    }
+    val bindAgain = own.singleOrNull() ?: throw PatchException("Expected one method of ${model.type} that calls $bind, found $own")
+    zoomLogger.info("Zoom buttons: column ${column.type}, mode ${mode.type}, flag ${store.field}, bound again by $bindAgain ($bind)")
+    return ZoomFlag(model, "${model.type}->${store.field.name}:Z", "${model.type}->${bindAgain.name}()V", modelInterface)
 }
 
 // The group's visibility: in a method (model)Object, the flag read and boxed at once.
@@ -183,7 +189,7 @@ private fun BytecodePatchContext.passThroughShown(reader: Method, index: Int) {
     zoomLogger.info("Zoom buttons: the group's visibility in $reader at $index goes through ZoomButtons.shown")
 }
 
-// The model implements ZoomButtons.Model: morpheRefreshZoom() makes Maps' own call that binds its views again.
+// The model implements ZoomButtons.Model: morpheRefreshZoom() calls its own method that binds its views again.
 private fun BytecodePatchContext.addZoomRefresh(flag: ZoomFlag) {
     val refresh = ImmutableMethod(
         flag.model.type, REFRESH_ZOOM_METHOD, emptyList(), "V",
@@ -192,7 +198,7 @@ private fun BytecodePatchContext.addZoomRefresh(flag: ZoomFlag) {
         addInstructions(
             0,
             """
-                invoke-static { p0 }, ${flag.bindAgain}
+                invoke-virtual { p0 }, ${flag.bindAgain}
                 return-void
             """.trimIndent(),
         )

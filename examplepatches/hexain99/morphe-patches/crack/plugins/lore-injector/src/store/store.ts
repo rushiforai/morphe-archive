@@ -19,10 +19,7 @@ export interface Store {
   db: Database;
   settings: Settings;
   values: Values;
-  /**
-   * Reads what the database holds. Rejects when it cannot be read, and saves are refused until a
-   * later load reads it.
-   */
+  /** Reads what the database holds. Rejects when it cannot be read, and saves are then refused. */
   load(): Promise<void>;
   /** Resolves when every change is in the database. Rejects with the last save's error. */
   flush(): Promise<void>;
@@ -40,7 +37,7 @@ export function createStore(
   let timer: ReturnType<typeof setTimeout> | null = null;
   let writing: Promise<void> = Promise.resolve();
   let lastError: unknown = null;
-  /** Why the database could not be read. Until it is, saving would store changes to data never loaded. */
+  /** Why the database could not be read. Saving would then store changes to data never loaded. */
   let unreadable: unknown = null;
 
   function changed(): void {
@@ -108,7 +105,6 @@ export function createStore(
         unreadable = error;
         throw new Error(`Cannot read the lore injector's data: ${errorMessage(error)}`);
       }
-      unreadable = null;
 
       const [state, kv, ...rowsOf] = stored;
       const stateOf = new Map(state.map((row) => [String(row.key), row.value]));

@@ -1151,8 +1151,8 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
         HarpyDialog.Builder builder = new HarpyDialog.Builder(activity, theme)
                 .title(HarpyI18n.t("bookmarks.clear_all_title", "clear bookmarks"))
                 .message(hasMorePages
-                        ? HarpyI18n.tf("bookmarks.clear_all_pages_confirm",
-                                "Unbookmark %d loaded bookmarks, or also fetch and clear remaining pages? Tap Clear again to stop.",
+                        ? HarpyI18n.tf("bookmarks.clear_all_pages_server_confirm",
+                                "Unbookmark %d loaded bookmarks, or clear all bookmarks on the server (all pages)?",
                                 targetIds.size())
                         : HarpyI18n.tf("bookmarks.clear_all_confirm",
                                 "Unbookmark %d currently loaded bookmarks?",
@@ -1169,7 +1169,11 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
                                                 "clearing %d bookmarks...",
                                                 targetIds.size()),
                                         false);
-                                unbookmarkSequentially(targetIds, 0, 0, 0, allPagesSelected[0]);
+                                if (allPagesSelected[0]) {
+                                    clearAllBookmarksServerSide();
+                                } else {
+                                    unbookmarkSequentially(targetIds, 0, 0, 0, false);
+                                }
                             }
                         });
         if (hasMorePages) {
@@ -1201,6 +1205,55 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
             builder.view(optRow);
         }
         builder.tag("f4t_bookmark_clear_all").show();
+    }
+
+    // All-pages scope: single BookmarkAllDelete call instead of paging+looping.
+    private void clearAllBookmarksServerSide() {
+        HarpyBackend.get().tweets().clearAllBookmarks(new BackendTypes.Callback<Boolean>() {
+            @Override
+            public void onSuccess(final Boolean ok) {
+                activity.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        clearingBookmarks = false;
+                        cancelClearingBookmarks = false;
+                        if (destroyed) return;
+                        if (Boolean.TRUE.equals(ok)) {
+                            bookmarkModels.clear();
+                            bookmarkSearchModels.clear();
+                            bookmarkNextCursor = "";
+                            rebuildFolderStrip();
+                            applyState();
+                            HarpyToast.show(activity, theme,
+                                    HarpyI18n.t("bookmarks.clear_all_pages_done",
+                                            "all bookmarks cleared"),
+                                    true);
+                        } else {
+                            HarpyToast.show(activity, theme,
+                                    HarpyI18n.t("bookmarks.clear_failed",
+                                            "failed to clear bookmarks"),
+                                    false);
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onError(BackendTypes.Error err) {
+                activity.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        clearingBookmarks = false;
+                        cancelClearingBookmarks = false;
+                        if (destroyed) return;
+                        HarpyToast.show(activity, theme,
+                                HarpyI18n.t("bookmarks.clear_failed",
+                                        "failed to clear bookmarks"),
+                                false);
+                    }
+                });
+            }
+        });
     }
 
     private void unbookmarkSequentially(final List<Long> ids, final int index,

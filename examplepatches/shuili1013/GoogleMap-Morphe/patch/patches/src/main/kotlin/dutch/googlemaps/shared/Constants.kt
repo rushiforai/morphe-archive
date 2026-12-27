@@ -13,9 +13,9 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFFFFFF,
         targets = listOf(AppTarget(
-            version = "26.44.06.1006895251",
-            versionCodes = SupportedAbi.entries.associateWith { 1068856906 },
-            minSdk = 29,
+            version = "26.49.01.1032234246",
+            versionCodes = SupportedAbi.entries.associateWith { 1068917329 },
+            minSdk = 32,
         )),
     )
 }

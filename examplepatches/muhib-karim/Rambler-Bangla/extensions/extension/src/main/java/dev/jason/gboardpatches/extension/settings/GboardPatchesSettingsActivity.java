@@ -39,7 +39,6 @@ import dev.jason.gboardpatches.extension.settings.search.GboardSettingsSearchEng
 public final class GboardPatchesSettingsActivity extends Activity implements GboardPatchesSettingsContract.Host {
     private static final String TAG = "GboardPatches";
     public static final String EXTRA_NAVIGATION_PATH = "dev.jason.gboardpatches.extension.extra.PATCHES_NAVIGATION_PATH";
-    public static final String EXTRA_CLIPBOARD_SEARCH = "dev.jason.gboardpatches.extension.extra.CLIPBOARD_SEARCH";
     private static final String ENTER_PREF_HEADER_EXTRA = "ENTER_PREF_HEADER";
     private static final String GBOARD_SETTINGS_ACTIVITY_CLASS = "com.google.android.apps.inputmethod.latin.preference.SettingsActivity";
     private static final String SUPPORTED_DEVELOPER_OPTIONS_TARGET_VERSION = "18.5.4.993608717-release-arm64-v8a";
@@ -145,7 +144,6 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent); setRestartButtonPending(false);
-        if (openClipboardSearchFromIntentIfNeeded()) return;
         savedNavigationPath = null; initialFeatureFromIntentHandled = false; scheduleDeferredRender();
     }
 
@@ -1564,7 +1562,6 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
         try {
             ensureFeaturesInitialized();
             if (openInitialFeatureFromIntentIfNeeded()) return;
-            if (openClipboardSearchFromIntentIfNeeded()) return;
             featureSnapshot = settingsOrchestrator.snapshot().getCurrent();
             screen = featureSnapshot == null ? buildRootScreen() : featureSnapshot.buildScreen(featureHost());
         } catch (IllegalStateException ex) {
@@ -1771,14 +1768,6 @@ public final class GboardPatchesSettingsActivity extends Activity implements Gbo
         if (settingsOrchestrator.snapshot().getCurrent() != null) return false;
         if (restoredPath != null && !restoredPath.isEmpty() && restoreNavigationPath(restoredPath)) return true;
         Intent intent = getIntent(); return intent != null && restoreNavigationPathFromIntent(intent);
-    }
-
-    private boolean openClipboardSearchFromIntentIfNeeded() {
-        Intent intent = getIntent();
-        if (intent == null || !intent.getBooleanExtra(EXTRA_CLIPBOARD_SEARCH, false)) return false;
-        intent.removeExtra(EXTRA_CLIPBOARD_SEARCH);
-        runOnUiThread(() -> openFeature(new dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchFeature(this)));
-        return true;
     }
 
     private boolean restoreNavigationPath(ArrayList<String> pathIds) {

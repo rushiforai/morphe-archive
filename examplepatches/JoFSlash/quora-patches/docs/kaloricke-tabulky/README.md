@@ -9,7 +9,7 @@ Android app (also known as Kaloricke Tabulky, Dine4Fit or Таблица кал�
 with [Morphe](https://morphe.software). The patches take out the ads, the Premium offers and the rating prompts
 that show up by themselves, and the analytics and marketing trackers.
 
-Works with Kalorické Tabulky <!-- VERSIONS_START -->3.14.72 and 3.14.71<!-- VERSIONS_END --> on Android 12L or newer. No root
+Works with Kalorické Tabulky <!-- VERSIONS_START -->3.14.73, 3.14.72 and 3.14.71<!-- VERSIONS_END --> on Android 12L or newer. No root
 needed.
 
 - **No ads:** no ad banners, no full-screen ads, and the ad networks are never started.
@@ -70,7 +70,7 @@ patches don't change what your subscription gives you.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 12 patches. Supported Kalorické Tabulky versions: 3.14.72, 3.14.71.
+Version 1.18.0, 12 patches. Supported Kalorické Tabulky versions: 3.14.73, 3.14.72, 3.14.71.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

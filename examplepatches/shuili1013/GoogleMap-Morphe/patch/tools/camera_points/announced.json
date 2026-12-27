@@ -1,0 +1,8702 @@
+{
+ "sources": {
+  "cy-tech-11508": {
+   "agency": "嘉義市政府警察局",
+   "title": "固定式科技執法自動偵測系統設置地點（115年8月，新北市政府警察局轉載）",
+   "updated": "2026-08-05",
+   "url": "https://www.traffic.police.ntpc.gov.tw/cp-1084-142328-27.html",
+   "licence": "網站宣告：可自由重製、改作、散布，須註明出處"
+  },
+  "167920": {
+   "agency": "內政部國土測繪中心",
+   "title": "交叉路口-縣市鄉鎮市區路名查詢交叉路口",
+   "updated": null,
+   "url": "https://data.gov.tw/dataset/167920"
+  },
+  "hpb-ai-1150702": {
+   "agency": "內政部警政署國道公路警察局",
+   "title": "國道 AI 違規偵測設置地點（115年7月2日）",
+   "updated": "2026-07-02",
+   "url": "https://www.hpb.npa.gov.tw/ch/app/data/list?module=wg160&id=2593",
+   "licence": "網站宣告：可自由重製、改作、散布，須註明出處"
+  },
+  "hpb-fixed-1150720": {
+   "agency": "內政部警政署國道公路警察局",
+   "title": "國道公路固定式測速照相地點（只取地點、方向、速限，沒有用座標）",
+   "updated": "2026-07-20",
+   "url": "https://data.gov.tw/dataset/13940"
+  },
+  "95016": {
+   "agency": "交通部高速公路局",
+   "title": "國道百公尺里程樁",
+   "updated": "2024-08-01",
+   "url": "https://data.gov.tw/dataset/95016"
+  },
+  "hl-11503": {
+   "agency": "花蓮縣警察局",
+   "title": "115年度測速照相、闖紅燈照相固定桿及科技執法設置地點一覽表",
+   "updated": "2026-03-01",
+   "url": "https://www.hlpb.gov.tw/contents/80?node=49"
+  },
+  "il-junction-1150616": {
+   "agency": "宜蘭縣政府警察局",
+   "title": "路口科技執法設備設置地點一覽表（115年6月16日）",
+   "updated": "2026-06-16",
+   "url": "https://www.ilcpb.gov.tw/News_Content.aspx?n=16373&s=402063"
+  },
+  "matsu-daily-2026": {
+   "agency": "連江縣政府（馬祖日報）",
+   "title": "新增四支固定測速的新聞；警察局還沒有公布清單",
+   "updated": null,
+   "url": "https://www.matsu-news.gov.tw/",
+   "licence": "新聞裡的事實（地點、速限、日期），沒有複製文字"
+  },
+  "ntpc-tech-1151218": {
+   "agency": "新北市政府警察局",
+   "title": "交通科技執法設備設置地點一覽表（1151218 修訂）",
+   "updated": "2026-12-18",
+   "url": "https://www.traffic.police.ntpc.gov.tw/cp-3313-145069-27.html",
+   "licence": "政府網站資料開放宣告（註明出處即可改作）"
+  },
+  "164507": {
+   "agency": "新北市政府警察局",
+   "title": "路口安全自動偵測系統設置地點",
+   "updated": "2026-08-10",
+   "url": "https://data.gov.tw/dataset/164507"
+  },
+  "tn-fixed-1151117": {
+   "agency": "臺南市政府警察局",
+   "title": "固定式測速照相設備設置地點一覽表（1151117）",
+   "updated": "2026-11-17",
+   "url": "https://www.tnpd.gov.tw/Article/71d16651-5929-91c8-8a06-039fc3dbee6c",
+   "licence": "網站宣告：可自由重製、改作、散布，須註明出處"
+  },
+  "tn-tech-1151117": {
+   "agency": "臺南市政府警察局",
+   "title": "科技執法設備設置地點一覽表（1151117）",
+   "updated": "2026-11-17",
+   "url": "https://www.tnpd.gov.tw/Article/71d16651-5929-91c8-8a06-039fc3dbee6c",
+   "licence": "網站宣告：可自由重製、改作、散布，須註明出處"
+  },
+  "tp-tech-11512": {
+   "agency": "臺北市政府警察局交通警察大隊",
+   "title": "固定式科技執法設備設置地點一覽表（115年12月網頁版）",
+   "updated": null,
+   "url": "https://td.police.gov.taipei/cp.aspx?n=6FEDE1F9DBFD656E"
+  }
+ },
+ "rows": [
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "民族路與文化路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "轉彎車未依規定使用方向燈、行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "4"
+   },
+   "at": [
+    23.476027,
+    120.450026
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "友愛、友忠、北港路多岔路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "機車未依規定兩段式左轉、左轉車未依規定駛入內車道、右轉車未依規定使出外車道、轉彎車未依規定使用方向燈",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "5"
+   },
+   "at": [
+    23.477443,
+    120.434309
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "中興路與北港路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "6"
+   },
+   "at": [
+    23.480153,
+    120.429833
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "中山路與民生北路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者、轉彎車未依規定使用方向燈",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "7"
+   },
+   "at": [
+    23.479598,
+    120.446204
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "民生北路與民族路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者、轉彎車未依規定使用方向燈",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "8"
+   },
+   "at": [
+    23.475717,
+    120.446621
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "吳鳳北路與林森西路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "機車未依規定兩段式左轉、闖紅燈、行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "9"
+   },
+   "at": [
+    23.485516,
+    120.452141
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "垂楊路與吳鳳南、北路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "轉彎車未依規定使用方向燈、轉彎未依規定",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "10"
+   },
+   "at": [
+    23.474108,
+    120.453823
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "民生南路與興業西路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者、轉彎車未依規定使用方向燈",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "11"
+   },
+   "at": [
+    23.468564,
+    120.446299
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "林森西路與國華街口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "轉彎車未依規定使用方向燈",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "12"
+   },
+   "at": [
+    23.483767,
+    120.447733
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "博愛路、文化路、興達路多岔路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "機車未依規定兩段式左轉",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "14"
+   },
+   "at": [
+    23.489287,
+    120.446188
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "垂楊路與文化路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "15"
+   },
+   "at": [
+    23.47377,
+    120.450261
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "turn"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "忠孝路與博東路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "機車未依規定兩段式左轉",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "17"
+   },
+   "at": [
+    23.490097,
+    120.452944
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "林森東路與新生路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "19"
+   },
+   "at": [
+    23.487467,
+    120.460171
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "cy-tech-11508",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "嘉義市",
+    "RegionName": "",
+    "Address": "民族路與吳鳳北路口",
+    "DeptNm": "嘉義市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "固定式科技執法",
+    "no": "20"
+   },
+   "at": [
+    23.476328,
+    120.453589
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "hpb-fixed-1150720",
+    "95016"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道三號南向21.8公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "北往南",
+    "limit": "90",
+    "section": "固定式測速",
+    "no": "84"
+   },
+   "at": [
+    24.992829,
+    121.592971
+   ],
+   "position": "km_posts",
+   "notes": [
+    [
+     "unconfirmed",
+     "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "hpb-fixed-1150720",
+    "95016"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道三號北向10.2公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "南往北",
+    "limit": "90",
+    "section": "固定式測速",
+    "no": "110"
+   },
+   "at": [
+    25.078432,
+    121.64751
+   ],
+   "position": "km_posts",
+   "notes": [
+    [
+     "unconfirmed",
+     "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "hpb-fixed-1150720",
+    "95016"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道三號北向17.1公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "南往北",
+    "limit": "90",
+    "section": "固定式測速",
+    "no": "112"
+   },
+   "at": [
+    25.029865,
+    121.610928
+   ],
+   "position": "km_posts",
+   "notes": [
+    [
+     "unconfirmed",
+     "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "hpb-fixed-1150720",
+    "95016"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道三號北向25公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "南往北",
+    "limit": "90",
+    "section": "固定式測速",
+    "no": "113"
+   },
+   "at": [
+    24.976295,
+    121.570845
+   ],
+   "position": "km_posts",
+   "notes": [
+    [
+     "unconfirmed",
+     "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "hpb-fixed-1150720",
+    "95016"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道三號北向30.1公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "南往北",
+    "limit": "90",
+    "section": "固定式測速",
+    "no": "115"
+   },
+   "at": [
+    24.962245,
+    121.530741
+   ],
+   "position": "km_posts",
+   "notes": [
+    [
+     "unconfirmed",
+     "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "hpb-fixed-1150720",
+    "95016"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道三號甲線西向1.7公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "東往西",
+    "limit": "80",
+    "section": "固定式測速",
+    "no": "139"
+   },
+   "at": [
+    25.00998,
+    121.564344
+   ],
+   "position": "km_posts",
+   "notes": [
+    [
+     "unconfirmed",
+     "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。位置由里程推算，沒有用那份開放資料的座標"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "hpb-fixed-1150720"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道五號北向接國3南向南港系統",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "南往北",
+    "limit": "40",
+    "section": "固定式測速",
+    "no": "154"
+   },
+   "at": null,
+   "position": "unknown",
+   "notes": [
+    [
+     "unconfirmed",
+     "只在國道公路警察局 2026-07-20 的開放資料裡，警政署名單和 2026-02-12 的網頁圖表都沒有。在匝道上，沒有里程，位置不明"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "junction"
+   ],
+   "datasets": [
+    "hpb-ai-1150702"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道1號南向86.7公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "AI違規偵測",
+    "Longitude": "E1210108125",
+    "Latitude": "24.8574805",
+    "direct": "北往南",
+    "limit": "",
+    "section": "AI違規偵測",
+    "no": "國道1號86.7公里"
+   },
+   "at": [
+    24.8574805,
+    121.0108125
+   ],
+   "position": "published",
+   "notes": [
+    [
+     "remark",
+     "網站只寫「AI 違規偵測」，沒寫取締項目"
+    ],
+    [
+     "position_corrected",
+     "網站的經度寫成「E1210108125」，漏了小數點；補上後離國道里程樁的 86.7K 不到 150 公尺"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "junction"
+   ],
+   "datasets": [
+    "hpb-ai-1150702"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道1號北向86.7公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "AI違規偵測",
+    "Longitude": "E1210108125",
+    "Latitude": "24.8574805",
+    "direct": "南往北",
+    "limit": "",
+    "section": "AI違規偵測",
+    "no": "國道1號86.7公里"
+   },
+   "at": [
+    24.8574805,
+    121.0108125
+   ],
+   "position": "published",
+   "notes": [
+    [
+     "remark",
+     "網站只寫「AI 違規偵測」，沒寫取締項目"
+    ],
+    [
+     "position_corrected",
+     "網站的經度寫成「E1210108125」，漏了小數點；補上後離國道里程樁的 86.7K 不到 150 公尺"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "junction"
+   ],
+   "datasets": [
+    "hpb-ai-1150702"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道1號南向158.65公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "AI違規偵測",
+    "Longitude": "120.713533",
+    "Latitude": "24.328213",
+    "direct": "北往南",
+    "limit": "",
+    "section": "AI違規偵測",
+    "no": "國道1號158.65公里"
+   },
+   "at": [
+    24.328213,
+    120.713533
+   ],
+   "position": "published",
+   "notes": [
+    [
+     "remark",
+     "網站只寫「AI 違規偵測」，沒寫取締項目"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "junction"
+   ],
+   "datasets": [
+    "hpb-ai-1150702"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道1號北向158.65公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "AI違規偵測",
+    "Longitude": "120.713533",
+    "Latitude": "24.328213",
+    "direct": "南往北",
+    "limit": "",
+    "section": "AI違規偵測",
+    "no": "國道1號158.65公里"
+   },
+   "at": [
+    24.328213,
+    120.713533
+   ],
+   "position": "published",
+   "notes": [
+    [
+     "remark",
+     "網站只寫「AI 違規偵測」，沒寫取締項目"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "junction"
+   ],
+   "datasets": [
+    "hpb-ai-1150702"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道3號南向76.2公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "AI違規偵測",
+    "Longitude": "121.19765",
+    "Latitude": "24.802934",
+    "direct": "北往南",
+    "limit": "",
+    "section": "AI違規偵測",
+    "no": "國道3號76.2公里"
+   },
+   "at": [
+    24.802934,
+    121.19765
+   ],
+   "position": "published",
+   "notes": [
+    [
+     "remark",
+     "網站只寫「AI 違規偵測」，沒寫取締項目"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "junction"
+   ],
+   "datasets": [
+    "hpb-ai-1150702"
+   ],
+   "cells": {
+    "CityName": "國道公路警察局",
+    "RegionName": "",
+    "Address": "國道3號北向76.2公里",
+    "DeptNm": "內政部警政署國道公路警察局",
+    "BranchNm": "",
+    "items": "AI違規偵測",
+    "Longitude": "121.19765",
+    "Latitude": "24.802934",
+    "direct": "南往北",
+    "limit": "",
+    "section": "AI違規偵測",
+    "no": "國道3號76.2公里"
+   },
+   "at": [
+    24.802934,
+    121.19765
+   ],
+   "position": "published",
+   "notes": [
+    [
+     "remark",
+     "網站只寫「AI 違規偵測」，沒寫取締項目"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "府前路與北興路口（南下）",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "闖紅燈及未依標誌標線號誌",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "南下",
+    "limit": "60",
+    "section": "固定桿",
+    "no": "31"
+   },
+   "at": [
+    24.006228,
+    121.618304
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "府前路與化道路口",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "闖紅燈及未依標誌標線號誌",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "60",
+    "section": "固定桿",
+    "no": "35"
+   },
+   "at": [
+    24.002259,
+    121.619612
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "吉安鄉",
+    "Address": "中央路與建國路口（南下）",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "闖紅燈及未依標誌標線號誌",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "南下",
+    "limit": "50",
+    "section": "固定桿",
+    "no": "32"
+   },
+   "at": [
+    23.987071,
+    121.587885
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "中山路與建國路口",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "新增：車未停讓行人；取消：闖紅燈、機車未依規定兩段式左轉及未依標誌標線號誌",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口多功能",
+    "no": "3"
+   },
+   "at": [
+    23.983232,
+    121.604495
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "中山路與富安路口",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、機車未依規定兩段式左轉及未依標誌標線號誌",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口多功能",
+    "no": "4"
+   },
+   "at": [
+    23.992062,
+    121.597647
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "中山路、軒轅路、花崗街及重慶路口",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、車未停讓行人及未依標誌標線號誌",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口多功能",
+    "no": "5"
+   },
+   "at": [
+    23.974157,
+    121.611557
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "中正路與明禮路口",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、機車未依規定兩段式左轉及未依標誌標線號誌",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口多功能",
+    "no": "6"
+   },
+   "at": [
+    23.979451,
+    121.610698
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "turn"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "南濱路與和平路口",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、機車未依規定兩段式左轉及車未停讓行人",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口多功能",
+    "no": "8"
+   },
+   "at": [
+    23.967098,
+    121.608812
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "中山路與建中街口",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "車未停讓行人",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口多功能",
+    "no": "9"
+   },
+   "at": [
+    23.986764,
+    121.60175
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "hl-11503",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "花蓮縣",
+    "RegionName": "花蓮市",
+    "Address": "中山路與商校街口",
+    "DeptNm": "花蓮縣警察局",
+    "BranchNm": "",
+    "items": "車未停讓行人",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口多功能",
+    "no": "10"
+   },
+   "at": [
+    23.987181,
+    121.601437
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "宜蘭市",
+    "Address": "舊城南路、神農路、中山路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、不暫停讓行人、直行車占用轉彎車道、多車道左、右轉彎不先駛入內、外車道、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "1"
+   },
+   "at": [
+    24.754509,
+    121.75205
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "宜蘭市",
+    "Address": "泰山路、女中路、嵐峰路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、直行車占用轉彎車道、多車道左、右轉彎不先駛入內、外車道、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "2"
+   },
+   "at": [
+    24.748395,
+    121.732325
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "宜蘭市",
+    "Address": "林森路、校舍路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、不依標誌、標線、號誌指示行駛、多車道左、右轉彎不先駛入內、外車道",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "3"
+   },
+   "at": [
+    24.750254,
+    121.757951
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "宜蘭市",
+    "Address": "中山路五段、環市東路三段路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、直行車占用轉彎車道、多車道左、右轉彎不先駛入內、外車道、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "4"
+   },
+   "at": [
+    24.778243,
+    121.759288
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "宜蘭市",
+    "Address": "中山路一段、環市東路、環市南路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、直行車占用轉彎車道、多車道左、右轉彎不先駛入內、外車道、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "6"
+   },
+   "at": [
+    24.722797,
+    121.769093
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "五結鄉",
+    "Address": "中正路二段、中正東路、中正西路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、不暫停讓行人、直行車占用轉彎車道、多車道左、右轉彎不先駛入內、外車道、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "7"
+   },
+   "at": [
+    24.698792,
+    121.768861
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "羅東鎮",
+    "Address": "中山路、純精路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "快車道右轉彎、未依規定兩段式左轉、闖紅燈、直行車道左轉彎、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "8"
+   },
+   "at": [
+    24.674262,
+    121.763602
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "ban"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "羅東鎮",
+    "Address": "河濱路、仁愛路三段、復興路三段",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、不依標誌、標線、號誌指示行駛（特定路段、時段禁行砂石車、聯結車及大貨車等）",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "11"
+   },
+   "at": [
+    24.703176,
+    121.755393
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "礁溪鄉",
+    "Address": "礁溪路五段90巷口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、違規停車",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "12"
+   },
+   "at": [
+    24.82685,
+    121.771752
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "礁溪鄉",
+    "Address": "礁溪路四段與育才路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、違規停車、不暫停讓行人、直行車占用轉彎車道、多車道左、右轉彎不先駛入內、外車道、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "13"
+   },
+   "at": [
+    24.821408,
+    121.769671
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "頭城鎮",
+    "Address": "濱海路一段與烏石港路",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、違規迴車、不暫停讓行人、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "19"
+   },
+   "at": [
+    24.870921,
+    121.834568
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "蘇澳鎮",
+    "Address": "中山路一段與蘇港路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、不按遵行之方向行駛、不依規定駛入來車道",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "22"
+   },
+   "at": [
+    24.596368,
+    121.836273
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "il-junction-1150616",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "宜蘭縣",
+    "RegionName": "蘇澳鎮",
+    "Address": "蘇港路與育才路口",
+    "DeptNm": "宜蘭縣政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、不暫停讓行人、不依標誌、標線、號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "路口科技執法",
+    "no": "23"
+   },
+   "at": [
+    24.596084,
+    121.837021
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "matsu-daily-2026"
+   ],
+   "cells": {
+    "CityName": "連江縣",
+    "RegionName": "南竿鄉",
+    "Address": "介壽村中隴",
+    "DeptNm": "連江縣政府（馬祖日報）",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "35",
+    "section": "新聞",
+    "no": "1"
+   },
+   "at": null,
+   "position": "unknown",
+   "notes": [
+    [
+     "unconfirmed",
+     "只有馬祖日報的新聞，沒有警察局的清單和座標"
+    ],
+    [
+     "not_active",
+     "2027-04-01 起才取締（依報導）"
+    ]
+   ],
+   "active": {
+    "from": "2027-04-01"
+   }
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "matsu-daily-2026"
+   ],
+   "cells": {
+    "CityName": "連江縣",
+    "RegionName": "南竿鄉",
+    "Address": "福澳村中華電信、郵局前",
+    "DeptNm": "連江縣政府（馬祖日報）",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "35",
+    "section": "新聞",
+    "no": "2"
+   },
+   "at": null,
+   "position": "unknown",
+   "notes": [
+    [
+     "unconfirmed",
+     "只有馬祖日報的新聞，沒有警察局的清單和座標"
+    ],
+    [
+     "not_active",
+     "2027-04-01 起才取締（依報導）"
+    ]
+   ],
+   "active": {
+    "from": "2027-04-01"
+   }
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "matsu-daily-2026"
+   ],
+   "cells": {
+    "CityName": "連江縣",
+    "RegionName": "北竿鄉",
+    "Address": "坂里遊客中心前",
+    "DeptNm": "連江縣政府（馬祖日報）",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "35",
+    "section": "新聞",
+    "no": "3"
+   },
+   "at": null,
+   "position": "unknown",
+   "notes": [
+    [
+     "unconfirmed",
+     "只有馬祖日報的新聞，沒有警察局的清單和座標"
+    ],
+    [
+     "not_active",
+     "2027-04-01 起才取締（依報導）"
+    ]
+   ],
+   "active": {
+    "from": "2027-04-01"
+   }
+  },
+  {
+   "list": "county",
+   "status": "pending",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "matsu-daily-2026"
+   ],
+   "cells": {
+    "CityName": "連江縣",
+    "RegionName": "北竿鄉",
+    "Address": "塘岐村中山路入村前",
+    "DeptNm": "連江縣政府（馬祖日報）",
+    "BranchNm": "",
+    "items": "超速",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "35",
+    "section": "新聞",
+    "no": "4"
+   },
+   "at": null,
+   "position": "unknown",
+   "notes": [
+    [
+     "unconfirmed",
+     "只有馬祖日報的新聞，沒有警察局的清單和座標"
+    ],
+    [
+     "not_active",
+     "2027-04-01 起才取締（依報導）"
+    ]
+   ],
+   "active": {
+    "from": "2027-04-01"
+   }
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "八里區",
+    "Address": "商港一路與商港路(往八里)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.394841",
+    "Latitude": "25.146701",
+    "direct": "往八里",
+    "limit": "",
+    "section": "警察局",
+    "no": "1"
+   },
+   "at": [
+    25.146819,
+    121.395179
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 36 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "八里區",
+    "Address": "忠孝路與忠八街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.419373",
+    "Latitude": "25.16122",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "2"
+   },
+   "at": [
+    25.16122,
+    121.419373
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "八里區",
+    "Address": "忠四街與觀海大道口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.4252295",
+    "Latitude": "25.1620224",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "3"
+   },
+   "at": [
+    25.1620224,
+    121.4252295
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "八里區",
+    "Address": "賢三街與埤頭一街、二街(賢三街雙向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.415049",
+    "Latitude": "25.157011",
+    "direct": "雙向",
+    "limit": "",
+    "section": "警察局",
+    "no": "4"
+   },
+   "at": [
+    25.157011,
+    121.415049
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "八里區",
+    "Address": "龍米路1段與關渡橋口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "跨越雙白線、跨越兩車道行駛",
+    "Longitude": "121.455654",
+    "Latitude": "25.121325",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "5"
+   },
+   "at": [
+    25.121325,
+    121.455654
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "八里區",
+    "Address": "龍米路1段至關渡大橋匝道處(八里往五股方向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線號誌行駛、違規迴轉",
+    "Longitude": "121.452456",
+    "Latitude": "25.126309",
+    "direct": "往五股方向",
+    "limit": "",
+    "section": "警察局",
+    "no": "6"
+   },
+   "at": [
+    25.126309,
+    121.452456
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "八里區",
+    "Address": "觀海大道28號旁",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.4294863",
+    "Latitude": "25.1599131",
+    "direct": "南向北",
+    "limit": "",
+    "section": "警察局",
+    "no": "7"
+   },
+   "at": [
+    25.1599131,
+    121.4294863
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三重區",
+    "Address": "水漾路1段與捷運路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、不依號誌指示行駛、跨越雙白線、轉彎車占用直行車道",
+    "Longitude": "121.481938",
+    "Latitude": "25.05668",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "9"
+   },
+   "at": [
+    25.055448,
+    121.482589
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 151 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三重區",
+    "Address": "光復路二段與疏洪西路口（往東方向）",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "下台64匝道處違規右轉、迴轉",
+    "Longitude": "121.47103",
+    "Latitude": "25.062563",
+    "direct": "往東方向",
+    "limit": "",
+    "section": "警察局",
+    "no": "10"
+   },
+   "at": [
+    25.061955,
+    121.472207
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 136 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三重區",
+    "Address": "新北大道與重陽路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、機車未依規定兩段式左轉、不依標誌指示行駛",
+    "Longitude": "121.486776",
+    "Latitude": "25.061946",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "11"
+   },
+   "at": [
+    25.061493,
+    121.486775
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 50 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三重區",
+    "Address": "環河北路3段與吉祥街口(往蘆洲)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "121.4899629",
+    "Latitude": "25.0914468",
+    "direct": "往蘆洲",
+    "limit": "",
+    "section": "警察局",
+    "no": "12"
+   },
+   "at": [
+    25.091283,
+    121.490264
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 35 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三重區",
+    "Address": "環河南路與正義南路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不依標線號誌指示轉彎、闖紅燈",
+    "Longitude": "121.4994479",
+    "Latitude": "25.0568116",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "13"
+   },
+   "at": [
+    25.05645,
+    121.499244
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 45 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "ban",
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三重區",
+    "Address": "自強路5段(重陽大橋匝道處)與仁義街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、機車行駛禁行機車道、未依標誌標線號誌行駛、行駛人行道",
+    "Longitude": "121.496061",
+    "Latitude": "25.082758",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "14"
+   },
+   "at": [
+    25.082758,
+    121.496061
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三重區",
+    "Address": "重新路5段與中興南街(中興北街)交叉口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線號誌行駛、闖紅燈",
+    "Longitude": "121.46982",
+    "Latitude": "25.045713",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "15"
+   },
+   "at": [
+    25.045713,
+    121.46982
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三重區",
+    "Address": "福德南路與環河南路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線號誌行駛、闖紅燈",
+    "Longitude": "121.503086",
+    "Latitude": "25.061665",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "16"
+   },
+   "at": [
+    25.061665,
+    121.503086
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三峽區",
+    "Address": "大同路與中華路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "121.370674",
+    "Latitude": "24.92708",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "17"
+   },
+   "at": [
+    24.927071,
+    121.370891
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 22 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三峽區",
+    "Address": "大學路與學成路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈、行駛人行道、未依標誌標線號誌行駛",
+    "Longitude": "121.3754502",
+    "Latitude": "24.9427001",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "18"
+   },
+   "at": [
+    24.9427001,
+    121.3754502
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三峽區",
+    "Address": "隆恩街與復興路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛、闖紅燈、禁行大貨車",
+    "Longitude": "121.35678",
+    "Latitude": "24.9406",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "19"
+   },
+   "at": [
+    24.9406,
+    121.35678
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三峽區",
+    "Address": "國慶路148號（雙向）",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.374965",
+    "Latitude": "24.940397",
+    "direct": "雙向",
+    "limit": "",
+    "section": "警察局",
+    "no": "20"
+   },
+   "at": [
+    24.940397,
+    121.374965
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "三峽區",
+    "Address": "學成路與國成街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、車輛行駛時段性禁行路段",
+    "Longitude": "121.373335",
+    "Latitude": "24.941131",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "21"
+   },
+   "at": [
+    24.941131,
+    121.373335
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "土城區",
+    "Address": "中央路1段與中華路1段口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈",
+    "Longitude": "121.4482277",
+    "Latitude": "24.9909439",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "22"
+   },
+   "at": [
+    24.990473,
+    121.448021
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 56 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "土城區",
+    "Address": "中央路3段與中華路2段口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、直行車占用轉彎車道、跨越雙白線、跨越兩車道行駛",
+    "Longitude": "121.436858",
+    "Latitude": "24.967154",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "23"
+   },
+   "at": [
+    24.968239,
+    121.437967
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 164 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "土城區",
+    "Address": "台65線南向12K+260",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "跨越雙白線",
+    "Longitude": "121.432525",
+    "Latitude": "24.965804",
+    "direct": "北向南",
+    "limit": "",
+    "section": "警察局",
+    "no": "24"
+   },
+   "at": [
+    24.965804,
+    121.432525
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "土城區",
+    "Address": "明德路1段與延吉街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈",
+    "Longitude": "121.4652624",
+    "Latitude": "24.9843893",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "25"
+   },
+   "at": [
+    24.9843893,
+    121.4652624
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn",
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "土城區",
+    "Address": "城林路與新洲路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "轉彎車占用直行車道、禁行大貨車(違規右轉駛入管制區)、闖紅燈",
+    "Longitude": "121.4381711",
+    "Latitude": "24.97540554",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "26"
+   },
+   "at": [
+    24.97540554,
+    121.4381711
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "土城區",
+    "Address": "學府路1段與裕民路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈",
+    "Longitude": "121.4523034",
+    "Latitude": "24.9851779",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "27"
+   },
+   "at": [
+    24.985475,
+    121.452609
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 45 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "土城區",
+    "Address": "學府路1段(學府路2段)與明德路2段口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈、禁行大貨車",
+    "Longitude": "121.449561",
+    "Latitude": "24.98242",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "28"
+   },
+   "at": [
+    24.98242,
+    121.449561
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "中和區",
+    "Address": "中山路二段與員山路口(中山路二段583號附近)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "行駛人行道、違規停車",
+    "Longitude": "121.4804088",
+    "Latitude": "25.005764",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "29"
+   },
+   "at": [
+    25.006037,
+    121.479958
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 55 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "中和區",
+    "Address": "中正路與板南路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、行駛人行道、不依標誌指示行駛",
+    "Longitude": "121.499221",
+    "Latitude": "24.993826",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "30"
+   },
+   "at": [
+    24.993762,
+    121.498277
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 96 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "中和區",
+    "Address": "中山路3段與莒光路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛",
+    "Longitude": "121.472214",
+    "Latitude": "25.006531",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "31"
+   },
+   "at": [
+    25.006442,
+    121.471866
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 36 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "中和區",
+    "Address": "和城路1段與中正路589巷口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、未依標誌標線號誌行駛",
+    "Longitude": "121.485872",
+    "Latitude": "24.993724",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "32"
+   },
+   "at": [
+    24.993724,
+    121.485872
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "中和區",
+    "Address": "景平路與景安路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "違規停車、不停讓行人",
+    "Longitude": "121.50498",
+    "Latitude": "24.993688",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "33"
+   },
+   "at": [
+    24.993387,
+    121.504962
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 33 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "五股區",
+    "Address": "成泰路4段與成泰路4段22巷口(往南)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "121.4535273",
+    "Latitude": "25.1069468",
+    "direct": "往南",
+    "limit": "",
+    "section": "警察局",
+    "no": "34"
+   },
+   "at": [
+    25.10682,
+    121.453273
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 29 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "五股區",
+    "Address": "成泰路與洲后路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線號誌行駛、闖紅燈",
+    "Longitude": "121.4526855",
+    "Latitude": "25.1043582",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "35"
+   },
+   "at": [
+    25.103806,
+    121.452835
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 63 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "五股區",
+    "Address": "疏洪六路與疏洪一路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "121.45482",
+    "Latitude": "25.078064",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "36"
+   },
+   "at": [
+    25.078049,
+    121.455952
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 114 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn",
+    "box"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "五股區",
+    "Address": "新五路與中興路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、未保持路口淨空、不依號誌指示左轉",
+    "Longitude": "121.440904",
+    "Latitude": "25.082017",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "37"
+   },
+   "at": [
+    25.082017,
+    121.440904
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "五股區",
+    "Address": "新五路2段與新城一路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "121.4413226",
+    "Latitude": "25.0836913",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "38"
+   },
+   "at": [
+    25.0836913,
+    121.4413226
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "永和區",
+    "Address": "永平路及中山路1段口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、機車未依規定兩段式左轉",
+    "Longitude": "121.510455",
+    "Latitude": "25.009928",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "39"
+   },
+   "at": [
+    25.009557,
+    121.510061
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 57 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "永和區",
+    "Address": "永和路1段與永平路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈",
+    "Longitude": "121.5143785",
+    "Latitude": "25.0095953",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "40"
+   },
+   "at": [
+    25.008649,
+    121.514089
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 109 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "永和區",
+    "Address": "福和路92號",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、違規停車",
+    "Longitude": "121.5228459",
+    "Latitude": "25.0079998",
+    "direct": "東向西",
+    "limit": "",
+    "section": "警察局",
+    "no": "41"
+   },
+   "at": [
+    25.0079998,
+    121.5228459
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "永和區",
+    "Address": "永元路與永元路18巷口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人",
+    "Longitude": "121.522036",
+    "Latitude": "25.00041",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "42"
+   },
+   "at": [
+    25.00041,
+    121.522036
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "永和區",
+    "Address": "文化路與信義路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人",
+    "Longitude": "121.512421",
+    "Latitude": "25.015283",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "43"
+   },
+   "at": [
+    25.015283,
+    121.512421
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "汐止區",
+    "Address": "大同路2段與汐萬路1段口(往基隆方向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛",
+    "Longitude": "121.6557796",
+    "Latitude": "25.0668298",
+    "direct": "往基隆方向",
+    "limit": "",
+    "section": "警察局",
+    "no": "44"
+   },
+   "at": [
+    25.066988,
+    121.656301
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 55 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "汐止區",
+    "Address": "明峰街與中興路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、違規(臨時)停車",
+    "Longitude": "121.6282148",
+    "Latitude": "25.0697625",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "45"
+   },
+   "at": [
+    25.0697625,
+    121.6282148
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "汐止區",
+    "Address": "新台五路與大同路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "跨越雙白線、轉彎車占用直行車道",
+    "Longitude": "121.6345805",
+    "Latitude": "25.0576996",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "46"
+   },
+   "at": [
+    25.057057,
+    121.633423
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 137 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "box"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "汐止區",
+    "Address": "康寧街與中興路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未保持路口淨空",
+    "Longitude": "121.62968",
+    "Latitude": "25.067901",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "47"
+   },
+   "at": [
+    25.067901,
+    121.62968
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "汐止區",
+    "Address": "樟樹二路135號",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.6400535",
+    "Latitude": "25.0657773",
+    "direct": "雙向",
+    "limit": "",
+    "section": "警察局",
+    "no": "48"
+   },
+   "at": [
+    25.0657773,
+    121.6400535
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban",
+    "box"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "汐止區",
+    "Address": "中正路與禮門街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車、未保持路口淨空",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "49"
+   },
+   "at": [
+    25.067999,
+    121.656316
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "中山路與漢生東路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛",
+    "Longitude": "121.4681188",
+    "Latitude": "25.0137783",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "50"
+   },
+   "at": [
+    25.013304,
+    121.468672
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 77 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "文化路2段與文聖街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "121.474267",
+    "Latitude": "25.032087",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "51"
+   },
+   "at": [
+    25.032804,
+    121.474811
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 97 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "文化路與民生路口(含民生路3段10至26號前人行道、民生路3段62至68號前人行道、民生路3段15至27號、民生路2段247號、民生路新埔捷運站2號出口旁)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "違規停車、闖紅燈、不停讓行人、行駛人行道",
+    "Longitude": "121.4674611",
+    "Latitude": "25.0235572",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "52"
+   },
+   "at": [
+    25.02312,
+    121.468174
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 87 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "四川路2段與中央路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛",
+    "Longitude": "121.450108",
+    "Latitude": "24.993452",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "53"
+   },
+   "at": [
+    24.993452,
+    121.450108
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "民生路與萬板路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈",
+    "Longitude": "121.468924",
+    "Latitude": "25.021229",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "54"
+   },
+   "at": [
+    25.020595,
+    121.469958
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 126 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "忠孝路與重慶路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、違規停車",
+    "Longitude": "121.4620331",
+    "Latitude": "25.0021205",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "55"
+   },
+   "at": [
+    25.002255,
+    121.462716
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 70 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ],
+   "also": [
+    {
+     "CityName": "新北市",
+     "RegionName": "板橋區",
+     "Address": "重慶路與忠孝路口(忠孝路上)",
+     "DeptNm": "新北市政府交通局",
+     "BranchNm": "",
+     "items": "不停讓行人",
+     "Longitude": "",
+     "Latitude": "",
+     "direct": "",
+     "limit": "",
+     "section": "交通局",
+     "no": "3"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane",
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "縣民大道1段與南雅南路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、行駛人行道、未依標誌標線號誌行駛",
+    "Longitude": "121.4548217",
+    "Latitude": "25.0038438",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "56"
+   },
+   "at": [
+    25.004035,
+    121.454831
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 21 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "中山路1段與館前東路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人",
+    "Longitude": "121.45936",
+    "Latitude": "25.007117",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "57"
+   },
+   "at": [
+    25.007117,
+    121.45936
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "新北市",
+     "RegionName": "板橋區",
+     "Address": "中山路1段與館前東路口",
+     "DeptNm": "新北市政府交通局",
+     "BranchNm": "",
+     "items": "不停讓行人",
+     "Longitude": "121.45936",
+     "Latitude": "25.007117",
+     "direct": "",
+     "limit": "",
+     "section": "交通局",
+     "no": "1"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "大觀路2段與龍興街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "違規迴轉",
+    "Longitude": "121.442499",
+    "Latitude": "24.998858",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "58"
+   },
+   "at": [
+    24.998858,
+    121.442499
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "中山路1段與民權路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛",
+    "Longitude": "121.46281",
+    "Latitude": "25.010623",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "59"
+   },
+   "at": [
+    25.010623,
+    121.46281
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "環漢路5段與水源街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、未依標誌標線號誌行駛",
+    "Longitude": "121.427117",
+    "Latitude": "24.97817",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "60"
+   },
+   "at": [
+    24.97817,
+    121.427117
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "林口區",
+    "Address": "文化一路1段91巷口(往桃園)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "121.372165",
+    "Latitude": "25.0704847",
+    "direct": "往桃園",
+    "limit": "",
+    "section": "警察局",
+    "no": "61"
+   },
+   "at": [
+    25.0704847,
+    121.372165
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "box"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "林口區",
+    "Address": "文化一路與八德路口(文化一路雙向、林口41A匝道往八德路方向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、路口未保持淨空、未依規定行駛車道",
+    "Longitude": "121.3686534",
+    "Latitude": "25.0656508",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "62"
+   },
+   "at": [
+    25.0656508,
+    121.3686534
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "box"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "林口區",
+    "Address": "文化北路與八德路口(往桃園方向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、路口未保持淨空",
+    "Longitude": "121.3555419",
+    "Latitude": "25.0658853",
+    "direct": "往桃園方向",
+    "limit": "",
+    "section": "警察局",
+    "no": "63"
+   },
+   "at": [
+    25.06591,
+    121.35534
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 21 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "box"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "林口區",
+    "Address": "國道1號南下林口41B匝道出口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、路口未保持淨空",
+    "Longitude": "121.3576725",
+    "Latitude": "25.0656705",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "64"
+   },
+   "at": [
+    25.0656705,
+    121.3576725
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "box"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "林口區",
+    "Address": "文化一路1段與麗園一街口(文化一路雙向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、未依標誌標線號誌行駛、未保持路口淨空",
+    "Longitude": "121.375411",
+    "Latitude": "25.072829",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "65"
+   },
+   "at": [
+    25.072829,
+    121.375411
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "林口區",
+    "Address": "文化北路1段492巷口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈",
+    "Longitude": "121.366165",
+    "Latitude": "25.078043",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "66"
+   },
+   "at": [
+    25.078043,
+    121.366165
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "林口區",
+    "Address": "文化一路1段35號",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "違規(臨時)停車、行駛人行道",
+    "Longitude": "121.3705451",
+    "Latitude": "25.0692285",
+    "direct": "北向南",
+    "limit": "",
+    "section": "警察局",
+    "no": "67"
+   },
+   "at": [
+    25.0692285,
+    121.3705451
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "泰山區",
+    "Address": "新五路1段與楓江路口(楓江路上)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、未依標誌標線行駛",
+    "Longitude": "121.438327",
+    "Latitude": "25.063996",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "68"
+   },
+   "at": [
+    25.064189,
+    121.438644
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 38 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "泰山區",
+    "Address": "明志路1段與泰林路2段口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈、未依標誌標線號誌行駛",
+    "Longitude": "121.432833",
+    "Latitude": "25.061744",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "69"
+   },
+   "at": [
+    25.061744,
+    121.432833
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "box"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "泰山區",
+    "Address": "新五路1段與中港南路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、未依標誌標線號誌行駛、未保持路口淨空",
+    "Longitude": "121.441084",
+    "Latitude": "25.060914",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "70"
+   },
+   "at": [
+    25.060797,
+    121.440714
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 39 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "泰山區",
+    "Address": "新北大道6段(新北大道7段)與明志路3段口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線號誌行駛",
+    "Longitude": "121.421142",
+    "Latitude": "25.032318",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "71"
+   },
+   "at": [
+    25.032072,
+    121.421001
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 31 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "泰山區",
+    "Address": "貴子路17-2號",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.426518",
+    "Latitude": "25.041544",
+    "direct": "西向東",
+    "limit": "",
+    "section": "警察局",
+    "no": "72"
+   },
+   "at": [
+    25.041544,
+    121.426518
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "中山路與中正路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈、違規停車",
+    "Longitude": "121.44436",
+    "Latitude": "25.1694381",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "73"
+   },
+   "at": [
+    25.168914,
+    121.444693
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 67 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "中正東路與學府路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈",
+    "Longitude": "121.4477312",
+    "Latitude": "25.1670953",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "74"
+   },
+   "at": [
+    25.167417,
+    121.447286
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 57 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "北新路228號",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "行駛人行道",
+    "Longitude": "121.452448",
+    "Latitude": "25.180423",
+    "direct": "南向北",
+    "limit": "",
+    "section": "警察局",
+    "no": "75"
+   },
+   "at": [
+    25.180423,
+    121.452448
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "關渡橋(往淡水台北方向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "跨越雙白線、跨越雙黃線",
+    "Longitude": "121.45949",
+    "Latitude": "25.1267933",
+    "direct": "南向北",
+    "limit": "",
+    "section": "警察局",
+    "no": "76"
+   },
+   "at": [
+    25.1267933,
+    121.45949
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "民權路與民生路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈",
+    "Longitude": "121.460004",
+    "Latitude": "25.137741",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "77"
+   },
+   "at": [
+    25.137741,
+    121.460004
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "新市二路2段90號",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "行駛人行道",
+    "Longitude": "121.427555",
+    "Latitude": "25.195469",
+    "direct": "西向東",
+    "limit": "",
+    "section": "警察局",
+    "no": "78"
+   },
+   "at": [
+    25.195469,
+    121.427555
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "新市一路三段156巷口北側及南側人行道",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "行駛人行道",
+    "Longitude": "121.4472198",
+    "Latitude": "25.1830166",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "79"
+   },
+   "at": [
+    25.1830166,
+    121.4472198
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "濱海路1段與中山北路2段口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "行駛人行道",
+    "Longitude": "121.4439015",
+    "Latitude": "25.1887638",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "80"
+   },
+   "at": [
+    25.189103,
+    121.443823
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 38 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "淡水區",
+    "Address": "淡江大橋(中正路與沙崙路口、淡水區中正路2段51巷與淡江大橋濱海匝道交叉口)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "81"
+   },
+   "at": [
+    25.180663,
+    121.420433
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新店區",
+    "Address": "中興路2段(左轉上國道3號)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "未依號誌指示左轉、直行車占用轉彎車道",
+    "Longitude": "121.547232",
+    "Latitude": "24.9712125",
+    "direct": "南向北",
+    "limit": "",
+    "section": "警察局",
+    "no": "82"
+   },
+   "at": [
+    24.9712125,
+    121.547232
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新店區",
+    "Address": "復興路與中正路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、未依標誌標線號誌行駛",
+    "Longitude": "121.5344023",
+    "Latitude": "24.9879463",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "83"
+   },
+   "at": [
+    24.987969,
+    121.533844
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 56 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新店區",
+    "Address": "中正路與建國路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、違規(臨時)停車",
+    "Longitude": "121.539589",
+    "Latitude": "24.9731",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "84"
+   },
+   "at": [
+    24.9731,
+    121.539589
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane",
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新店區",
+    "Address": "北新路2段(北新路3段)與民族路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、機車行駛禁行機車道、未依標誌標線號誌行駛",
+    "Longitude": "121.542308",
+    "Latitude": "24.978856",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "85"
+   },
+   "at": [
+    24.978856,
+    121.542308
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新店區",
+    "Address": "北新路3段與民權路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛、違規(臨時)停車",
+    "Longitude": "121.541304",
+    "Latitude": "24.982903",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "86"
+   },
+   "at": [
+    24.982903,
+    121.541304
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane",
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新店區",
+    "Address": "北新路2段與寶橋路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、機車行駛禁行機車道",
+    "Longitude": "121.543003",
+    "Latitude": "24.973444",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "87"
+   },
+   "at": [
+    24.973444,
+    121.543003
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "石碇區",
+    "Address": "106線番子坑橋",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "跨越雙黃線",
+    "Longitude": "121.67682",
+    "Latitude": "25.010713",
+    "direct": "東向西",
+    "limit": "",
+    "section": "警察局",
+    "no": "88"
+   },
+   "at": [
+    25.010713,
+    121.67682
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "中正路與大觀街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈、行駛人行道",
+    "Longitude": "121.4539123",
+    "Latitude": "25.03645937",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "89"
+   },
+   "at": [
+    25.036454,
+    121.453678
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 24 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "中正路與中環路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、違規左轉",
+    "Longitude": "121.44211",
+    "Latitude": "25.034702",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "90"
+   },
+   "at": [
+    25.033942,
+    121.442282
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 86 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "中正路與建國一路口(往迴龍方向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈、未依標誌標線號誌行駛",
+    "Longitude": "121.4344926",
+    "Latitude": "25.0326561",
+    "direct": "往迴龍方向",
+    "limit": "",
+    "section": "警察局",
+    "no": "91"
+   },
+   "at": [
+    25.032415,
+    121.433577
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 96 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "中正路與思源路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、違規右轉(上大漢橋)",
+    "Longitude": "121.460135",
+    "Latitude": "25.039491",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "92"
+   },
+   "at": [
+    25.038889,
+    121.460296
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 69 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "中正路855巷口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "車輛行駛(時段性)禁行路段",
+    "Longitude": "121.4191145",
+    "Latitude": "25.02785842",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "93"
+   },
+   "at": [
+    25.027995,
+    121.419649
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 56 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "新北大道7段與壽山路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛、闖紅燈",
+    "Longitude": "121.4151474",
+    "Latitude": "25.0313765",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "94"
+   },
+   "at": [
+    25.03107,
+    121.414695
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 57 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "新泰路與中正路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈、跨越雙黃線、違規(臨時)停車",
+    "Longitude": "121.4482352",
+    "Latitude": "25.03627561",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "95"
+   },
+   "at": [
+    25.035376,
+    121.448798
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 115 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "中正路與化成路口(往三重方向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、未依標誌標線號誌行駛、轉彎車占用直行車道",
+    "Longitude": "121.464542",
+    "Latitude": "25.041417",
+    "direct": "往三重方向",
+    "limit": "",
+    "section": "警察局",
+    "no": "96"
+   },
+   "at": [
+    25.041584,
+    121.464667
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 22 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "思源路與幸福路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人",
+    "Longitude": "121.459893",
+    "Latitude": "25.049464",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "97"
+   },
+   "at": [
+    25.049464,
+    121.459893
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "新莊區",
+    "Address": "壽山路與水源地岔路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.407277",
+    "Latitude": "25.039188",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "98"
+   },
+   "at": [
+    25.039188,
+    121.407277
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "瑞芳區",
+    "Address": "瑞八公路與明燈路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈",
+    "Longitude": "121.8096313",
+    "Latitude": "25.1074836",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "99"
+   },
+   "at": [
+    25.1074836,
+    121.8096313
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "樹林區",
+    "Address": "八德街與中山路3段口(往南)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、不依標誌標線號誌指示行駛",
+    "Longitude": "121.3854523",
+    "Latitude": "24.9680469",
+    "direct": "往南",
+    "limit": "",
+    "section": "警察局",
+    "no": "100"
+   },
+   "at": [
+    24.9680469,
+    121.3854523
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "樹林區",
+    "Address": "保安街1段與博愛街",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、違規停車",
+    "Longitude": "121.427778",
+    "Latitude": "24.993088",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "101"
+   },
+   "at": [
+    24.993088,
+    121.427778
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "樹林區",
+    "Address": "柑園街2段125號（雙向）",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.384187",
+    "Latitude": "24.954761",
+    "direct": "雙向",
+    "limit": "",
+    "section": "警察局",
+    "no": "102"
+   },
+   "at": [
+    24.954761,
+    121.384187
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "樹林區",
+    "Address": "鎮前街與博愛一街",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、違規停車",
+    "Longitude": "121.425008",
+    "Latitude": "24.991147",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "103"
+   },
+   "at": [
+    24.991147,
+    121.425008
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "sidewalk"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "樹林區",
+    "Address": "學勤路與大義路口、學勤路(大雅路至大義路北側人行道)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人、闖紅燈、行駛人行道",
+    "Longitude": "121.377251",
+    "Latitude": "24.947306",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "104"
+   },
+   "at": [
+    24.947306,
+    121.377251
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "鶯歌區",
+    "Address": "中正二路68號旁(雙向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.34976",
+    "Latitude": "24.950466",
+    "direct": "雙向",
+    "limit": "",
+    "section": "警察局",
+    "no": "105"
+   },
+   "at": [
+    24.950466,
+    121.34976
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "鶯歌區",
+    "Address": "永和街與鳳七路口(永和街雙向)",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.3342195",
+    "Latitude": "24.9688376",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "106"
+   },
+   "at": [
+    24.967779,
+    121.332981
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 171 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "鶯歌區",
+    "Address": "尖山埔路",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "禁行大貨車",
+    "Longitude": "121.3417449",
+    "Latitude": "24.9482566",
+    "direct": "南向北",
+    "limit": "",
+    "section": "警察局",
+    "no": "107"
+   },
+   "at": [
+    24.9482566,
+    121.3417449
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "鶯歌區",
+    "Address": "尖山路",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "時段性禁行大貨車",
+    "Longitude": "121.351874",
+    "Latitude": "24.950553",
+    "direct": "西向東",
+    "limit": "",
+    "section": "警察局",
+    "no": "108"
+   },
+   "at": [
+    24.950553,
+    121.351874
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "wrongway",
+    "ban"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "鶯歌區",
+    "Address": "德昌街與德昌二街口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、逆向行駛、禁行大貨車",
+    "Longitude": "121.3332123",
+    "Latitude": "24.9591034",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "109"
+   },
+   "at": [
+    24.95978,
+    121.333227
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 75 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "鶯歌區",
+    "Address": "鶯桃路與福德一路口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "跨越雙白線、違規轉彎、闖紅燈、不停讓行人",
+    "Longitude": "121.330104",
+    "Latitude": "24.966838",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "110"
+   },
+   "at": [
+    24.96755,
+    121.330802
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 106 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "164507"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "蘆洲區",
+    "Address": "中正路與環堤大道口",
+    "DeptNm": "新北市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線號誌行駛、闖紅燈",
+    "Longitude": "121.460914",
+    "Latitude": "25.097322",
+    "direct": "",
+    "limit": "",
+    "section": "警察局",
+    "no": "112"
+   },
+   "at": [
+    25.097322,
+    121.460914
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "板橋區",
+    "Address": "民族路與館前東路口",
+    "DeptNm": "新北市政府交通局",
+    "BranchNm": "",
+    "items": "不停讓行人",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "交通局",
+    "no": "2"
+   },
+   "at": [
+    25.008829,
+    121.46496
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "中和區",
+    "Address": "員山路與民安街口",
+    "DeptNm": "新北市政府交通局",
+    "BranchNm": "",
+    "items": "不停讓行人",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "交通局",
+    "no": "4"
+   },
+   "at": [
+    25.001112,
+    121.481287
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "ntpc-tech-1151218",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "新北市",
+    "RegionName": "土城區",
+    "Address": "立德路與延和路口（安和國小）",
+    "DeptNm": "新北市政府交通局",
+    "BranchNm": "",
+    "items": "不停讓行人",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "交通局",
+    "no": "5"
+   },
+   "at": [
+    24.987509,
+    121.463473
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "tn-fixed-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "新營區",
+    "Address": "長榮路一段與東泰路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速等",
+    "Longitude": "140.326347",
+    "Latitude": "23.320054",
+    "direct": "西向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C0193"
+   },
+   "at": [
+    23.320054,
+    120.326347
+   ],
+   "position": "published",
+   "notes": [
+    [
+     "position_corrected",
+     "公告印的經度是 140.326347，在海上，應是 120.326347"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "新市區",
+    "Address": "臺一線與新港社大道",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.281584",
+    "Latitude": "23.062322",
+    "direct": "雙向",
+    "limit": "70",
+    "section": "固定式",
+    "no": "C0607"
+   },
+   "at": [
+    23.062322,
+    120.281584
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "新市區",
+     "Address": "臺一線與新港社大道",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、紅燈右轉、紅燈越線、未依標誌標線行駛等",
+     "Longitude": "120.281584",
+     "Latitude": "23.062322",
+     "direct": "雙向",
+     "limit": "70",
+     "section": "科技執法",
+     "no": "D0601"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "新市區",
+    "Address": "臺19甲線(復興路)與西拉雅大道",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.2947",
+    "Latitude": "23.106228",
+    "direct": "多向",
+    "limit": "70",
+    "section": "固定式",
+    "no": "C0608"
+   },
+   "at": [
+    23.106228,
+    120.2947
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "新市區",
+     "Address": "臺19甲線與西拉雅大道",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、紅燈右轉、紅燈越線、未依標誌標線行駛、車輛未停讓行人等",
+     "Longitude": "120.2947",
+     "Latitude": "23.106228",
+     "direct": "多向",
+     "limit": "70",
+     "section": "科技執法",
+     "no": "D0602"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "新市區",
+    "Address": "樹谷大道與紫楝路(王甲路)口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.260406",
+    "Latitude": "23.101516",
+    "direct": "雙向",
+    "limit": "快車道60機慢車道40",
+    "section": "固定式",
+    "no": "C0609"
+   },
+   "at": [
+    23.101516,
+    120.260406
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "新市區",
+     "Address": "樹谷大道與紫楝路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、紅燈右轉、紅燈越線、未依標誌標線行駛等",
+     "Longitude": "120.260406",
+     "Latitude": "23.101516",
+     "direct": "雙向",
+     "limit": "快車道60機慢車道40",
+     "section": "科技執法",
+     "no": "D0603"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "tn-fixed-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "新化區",
+    "Address": "那拔林159號對面(臺20線18.5K處)",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速等",
+    "Longitude": "120.355642",
+    "Latitude": "23.070039",
+    "direct": "雙向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C0703"
+   },
+   "at": [
+    23.070039,
+    120.355642
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed"
+   ],
+   "datasets": [
+    "tn-fixed-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "楠西區",
+    "Address": "密枝里台3線360.7K(水庫路順賢宮前)",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速等",
+    "Longitude": "120.514376",
+    "Latitude": "23.201164",
+    "direct": "雙向",
+    "limit": "40",
+    "section": "固定式",
+    "no": "C0906"
+   },
+   "at": [
+    23.201164,
+    120.514376
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "中華路與中山南路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.23084",
+    "Latitude": "23.013451",
+    "direct": "北向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1005"
+   },
+   "at": [
+    23.013451,
+    120.23084
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "永康區",
+     "Address": "中華路與中山南路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、紅燈右轉、紅燈越線、未依標誌標線行駛等",
+     "Longitude": "120.23084",
+     "Latitude": "23.013451",
+     "direct": "北向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1001"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "中華路與中央路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.215893",
+    "Latitude": "23.023358",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1006"
+   },
+   "at": [
+    23.023358,
+    120.215893
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "永康區",
+     "Address": "中華路與中央路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "超速、闖紅燈、紅燈右轉、紅燈越線、超速、未依標誌標線行駛等",
+     "Longitude": "120.215893",
+     "Latitude": "23.023358",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1004"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "中華路與大橋三街口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.225802",
+    "Latitude": "23.018847",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1007"
+   },
+   "at": [
+    23.018847,
+    120.225802
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "永康區",
+     "Address": "中華路與大橋三街口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、紅燈越線、紅燈右轉、未依標誌標線行駛等",
+     "Longitude": "120.225802",
+     "Latitude": "23.018847",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1005"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "中正北路與王行路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.271369",
+    "Latitude": "23.053675",
+    "direct": "雙向",
+    "limit": "70",
+    "section": "固定式",
+    "no": "C1008"
+   },
+   "at": [
+    23.053675,
+    120.271369
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "永康區",
+     "Address": "中正北路與王行路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、紅燈右轉、紅燈越線、未依標誌標線行駛等",
+     "Longitude": "120.271369",
+     "Latitude": "23.053675",
+     "direct": "雙向",
+     "limit": "70",
+     "section": "科技執法",
+     "no": "D1009"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "復興路與高速一街二段口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.248484",
+    "Latitude": "22.998596",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1009"
+   },
+   "at": [
+    22.998596,
+    120.248484
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "永康區",
+     "Address": "復興路與高速一街二段口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛等",
+     "Longitude": "120.248484",
+     "Latitude": "22.998596",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1010"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "中正北路與永安路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.246597",
+    "Latitude": "23.041742",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1010"
+   },
+   "at": [
+    23.041742,
+    120.246597
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "永康區",
+     "Address": "中正北路與永安路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛等",
+     "Longitude": "120.246597",
+     "Latitude": "23.041742",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1011"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "永安路與仁愛街口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.241351",
+    "Latitude": "23.049006",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1011"
+   },
+   "at": [
+    23.049006,
+    120.241351
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "永康區",
+     "Address": "永安路與仁愛街口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛等",
+     "Longitude": "120.241351",
+     "Latitude": "23.049006",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1012"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "中正南(北)路與中正路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.237426",
+    "Latitude": "23.041237",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1012"
+   },
+   "at": [
+    23.041237,
+    120.237426
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "永康區",
+     "Address": "中正南(北)路與中正路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛、不停讓行人等",
+     "Longitude": "120.237426",
+     "Latitude": "23.041237",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1013"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "中華東路三段與崇明路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.223058",
+    "Latitude": "22.974383",
+    "direct": "多向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1104"
+   },
+   "at": [
+    22.974383,
+    120.223058
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "東區",
+     "Address": "中華東路三段與崇明路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "超速、闖紅燈、紅燈右轉、紅燈越線、超速、未依標誌標線行駛、車輛未停讓行人等",
+     "Longitude": "120.223058",
+     "Latitude": "22.974383",
+     "direct": "多向",
+     "limit": "60",
+     "section": "科技執法",
+     "no": "D1103"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "167920",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "東寧路與林森路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.224471",
+    "Latitude": "22.991099",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1105"
+   },
+   "at": [
+    22.991378,
+    120.223642
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 90 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ],
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "東區",
+     "Address": "東寧路與林森路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、紅燈越線、紅燈右轉、未依標誌標線行駛等",
+     "Longitude": "120.224471",
+     "Latitude": "22.991099",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1104"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "東門路和崇學路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.226462",
+    "Latitude": "22.983211",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1106"
+   },
+   "at": [
+    22.983211,
+    120.226462
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "東區",
+     "Address": "東門路和崇學路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、紅燈右轉、紅燈越線、未依標誌標線行駛、未停讓行人等",
+     "Longitude": "120.226462",
+     "Latitude": "22.983211",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1108"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "東門路與自由路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.237388",
+    "Latitude": "22.975891",
+    "direct": "多向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1107"
+   },
+   "at": [
+    22.975891,
+    120.237388
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "東區",
+     "Address": "東門路與自由路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛等",
+     "Longitude": "120.237388",
+     "Latitude": "22.975891",
+     "direct": "多向",
+     "limit": "60",
+     "section": "科技執法",
+     "no": "D1109"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "大同路與國民路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.215883",
+    "Latitude": "22.967398",
+    "direct": "多向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1108"
+   },
+   "at": [
+    22.967398,
+    120.215883
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "東區",
+     "Address": "大同路與國民路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛、不停讓行人等",
+     "Longitude": "120.215883",
+     "Latitude": "22.967398",
+     "direct": "多向",
+     "limit": "60",
+     "section": "科技執法",
+     "no": "D1110"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "中西區",
+    "Address": "中華西路與府前路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.186842",
+    "Latitude": "22.992668",
+    "direct": "北向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1202"
+   },
+   "at": [
+    22.992668,
+    120.186842
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "中西區",
+     "Address": "中華西路與府前路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、紅燈右轉、紅燈越線、未依標誌標線行駛等等",
+     "Longitude": "120.186842",
+     "Latitude": "22.992668",
+     "direct": "北向",
+     "limit": "60",
+     "section": "科技執法",
+     "no": "D1202"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "中西區",
+    "Address": "南門路與健康路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.203701",
+    "Latitude": "22.981311",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1203"
+   },
+   "at": [
+    22.981311,
+    120.203701
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "中西區",
+     "Address": "南門路與健康路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、紅燈右轉、紅燈越線、違規停車、未依標誌標線行駛、車輛未停讓行人等",
+     "Longitude": "120.203701",
+     "Latitude": "22.981311",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1206"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "中西區",
+    "Address": "西門路與健康路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.197582",
+    "Latitude": "22.981414",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1204"
+   },
+   "at": [
+    22.981414,
+    120.197582
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "南區",
+     "Address": "西門路與健康路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、紅燈右轉、紅燈越線、違規停車等",
+     "Longitude": "120.197582",
+     "Latitude": "22.981414",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1601"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "安南區",
+    "Address": "長和路與永安橋路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.238468",
+    "Latitude": "23.052655",
+    "direct": "多向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1308"
+   },
+   "at": [
+    23.052655,
+    120.238468
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "安南區",
+     "Address": "長和路與永安橋路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛等",
+     "Longitude": "120.238468",
+     "Latitude": "23.052655",
+     "direct": "多向",
+     "limit": "60",
+     "section": "科技執法",
+     "no": "D1301"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red"
+   ],
+   "datasets": [
+    "tn-fixed-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "安南區",
+    "Address": "北安路與怡安路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.203429",
+    "Latitude": "23.042839",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1309"
+   },
+   "at": [
+    23.042839,
+    120.203429
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red"
+   ],
+   "datasets": [
+    "tn-fixed-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "安南區",
+    "Address": "怡安路與長溪路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.204111",
+    "Latitude": "23.042717",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1310"
+   },
+   "at": [
+    23.042717,
+    120.204111
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "安平區",
+    "Address": "中華西路與永華路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.186988",
+    "Latitude": "22.989068",
+    "direct": "多向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1405"
+   },
+   "at": [
+    22.989068,
+    120.186988
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "安平區",
+     "Address": "中華西路與永華路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、紅燈右轉、紅燈越線、未依標誌標線行駛、車輛未停讓行人等",
+     "Longitude": "120.186988",
+     "Latitude": "22.989068",
+     "direct": "多向",
+     "limit": "60",
+     "section": "科技執法",
+     "no": "D1401"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "安平區",
+    "Address": "永華路二段和建平路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.182492",
+    "Latitude": "22.989646",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1406"
+   },
+   "at": [
+    22.989646,
+    120.182492
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "安平區",
+     "Address": "永華路二段和建平路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、紅燈右轉、紅燈越線、未依標誌標線行駛、未停讓行人等",
+     "Longitude": "120.182492",
+     "Latitude": "22.989646",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1402"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "開元路與長榮路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.220742",
+    "Latitude": "23.007623",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1503"
+   },
+   "at": [
+    23.007623,
+    120.220742
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "北區",
+     "Address": "開元路與長榮路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、紅燈右轉、紅燈越線、未依標誌標線行駛等",
+     "Longitude": "120.220742",
+     "Latitude": "23.007623",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1505"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "中華北路和和緯路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.186239",
+    "Latitude": "23.006818",
+    "direct": "多向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1504"
+   },
+   "at": [
+    23.006818,
+    120.186239
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "北區",
+     "Address": "中華北路和和緯路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、紅燈右轉、紅燈越線、未依標誌標線行駛、未停讓行人等",
+     "Longitude": "120.186239",
+     "Latitude": "23.006818",
+     "direct": "多向",
+     "limit": "60",
+     "section": "科技執法",
+     "no": "D1514"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "東豐路-長榮路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.222449",
+    "Latitude": "23.002786",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1505"
+   },
+   "at": [
+    23.002786,
+    120.222449
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "北區",
+     "Address": "東豐路與長榮路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛、不停讓行人等",
+     "Longitude": "120.222449",
+     "Latitude": "23.002786",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1515"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "小東路與勝利路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.218519",
+    "Latitude": "23.000969",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1506"
+   },
+   "at": [
+    23.000969,
+    120.218519
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "北區",
+     "Address": "小東路與勝利路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛、不停讓行人等、違規迴轉等",
+     "Longitude": "120.218519",
+     "Latitude": "23.000969",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1517"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "西門路與北安路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.210725",
+    "Latitude": "23.016263",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1507"
+   },
+   "at": [
+    23.016263,
+    120.210725
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "北區",
+     "Address": "西門路與北安路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛、不停讓行人等",
+     "Longitude": "120.210725",
+     "Latitude": "23.016263",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1518"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red"
+   ],
+   "datasets": [
+    "tn-fixed-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "中華北路二段與北安路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.206078",
+    "Latitude": "23.021992",
+    "direct": "東往西",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1508"
+   },
+   "at": [
+    23.021992,
+    120.206078
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "南區",
+    "Address": "大成路與國民路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.203893",
+    "Latitude": "22.945259",
+    "direct": "多向",
+    "limit": "50",
+    "section": "固定式",
+    "no": "C1607"
+   },
+   "at": [
+    22.975259,
+    120.203893
+   ],
+   "position": "published",
+   "notes": [
+    [
+     "position_corrected",
+     "公告印的緯度是 22.945259，離大成路與國民路口 3.3 公里；應是 22.975259，離兩份地圖的路口 4 公尺"
+    ]
+   ],
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "南區",
+     "Address": "大成路與國民路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛等",
+     "Longitude": "120.203893",
+     "Latitude": "22.945259",
+     "direct": "多向",
+     "limit": "50",
+     "section": "科技執法",
+     "no": "D1603"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-fixed-1151117",
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "南區",
+    "Address": "中華西路與新興路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、闖紅燈等",
+    "Longitude": "120.18374",
+    "Latitude": "22.973238",
+    "direct": "多向",
+    "limit": "60",
+    "section": "固定式",
+    "no": "C1608"
+   },
+   "at": [
+    22.973238,
+    120.18374
+   ],
+   "position": "published",
+   "also": [
+    {
+     "CityName": "臺南市",
+     "RegionName": "南區",
+     "Address": "中華西路與新興路口",
+     "DeptNm": "臺南市政府警察局",
+     "BranchNm": "",
+     "items": "闖紅燈、超速、未依標誌標線行駛、不停讓行人等",
+     "Longitude": "120.18374",
+     "Latitude": "22.973238",
+     "direct": "多向",
+     "limit": "60",
+     "section": "科技執法",
+     "no": "D1605"
+    }
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "tn-tech-1151117",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "新營區",
+    "Address": "嘉芳街與復興路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "大型車違規行駛禁行路段等",
+    "Longitude": "120.285215",
+    "Latitude": "23.308951",
+    "direct": "雙向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D0102"
+   },
+   "at": [
+    23.309191,
+    120.285064
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 31 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "麻豆區",
+    "Address": "南48線龍泉太子宮前路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "大型車違規行駛禁行路段等",
+    "Longitude": "120.258962",
+    "Latitude": "23.176294",
+    "direct": "雙向",
+    "limit": "40",
+    "section": "科技執法",
+    "no": "D0301"
+   },
+   "at": [
+    23.176294,
+    120.258962
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "善化區",
+    "Address": "中正路66巷與建國路78巷口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "行經設有停字標字交岔路口，不依規定停讓等",
+    "Longitude": "120.296184",
+    "Latitude": "23.120511",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D0604"
+   },
+   "at": [
+    23.120511,
+    120.296184
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "新化區",
+    "Address": "中正路與中山路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "車輛未停讓行人等",
+    "Longitude": "120.308041",
+    "Latitude": "23.035928",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D0701"
+   },
+   "at": [
+    23.035928,
+    120.308041
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "仁德區",
+    "Address": "中山路與中正路三段路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、未停讓行人、闖紅燈等",
+    "Longitude": "120.251638",
+    "Latitude": "22.97168",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D0804"
+   },
+   "at": [
+    22.97168,
+    120.251638
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "歸仁區",
+    "Address": "歸仁圓環(與中山路段交織之行人穿越道)",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人等",
+    "Longitude": "120.293977",
+    "Latitude": "22.966721",
+    "direct": "東、西雙向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D0805"
+   },
+   "at": [
+    22.966721,
+    120.293977
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "關廟區",
+    "Address": "南雄路二段與中山路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "大型車違規行駛禁行路段等",
+    "Longitude": "120.327871",
+    "Latitude": "22.96002",
+    "direct": "雙向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D0807"
+   },
+   "at": [
+    22.96002,
+    120.327871
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "中華路與中正南路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、紅燈右轉、紅燈越線、未依標誌標線行駛等",
+    "Longitude": "120.218184",
+    "Latitude": "23.023575",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1003"
+   },
+   "at": [
+    23.023575,
+    120.218184
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "中華路與中華西街口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛等",
+    "Longitude": "120.226662",
+    "Latitude": "23.018172",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1006"
+   },
+   "at": [
+    23.018172,
+    120.226662
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "復興路與高速二街路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛等",
+    "Longitude": "120.247899",
+    "Latitude": "22.999026",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1007"
+   },
+   "at": [
+    22.999026,
+    120.247899
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "永康區",
+    "Address": "崑大路與大灣路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "超速、未依標誌標線行駛、未停讓行人、闖紅燈等",
+    "Longitude": "120.251968",
+    "Latitude": "22.998469",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1008"
+   },
+   "at": [
+    22.998651,
+    120.250668
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 135 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "turn"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "中華東路與平實路(凱旋路)口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "轉彎未依規定、違規迴轉、不停讓行人等等",
+    "Longitude": "120.234079",
+    "Latitude": "22.992664",
+    "direct": "多向",
+    "limit": "60",
+    "section": "科技執法",
+    "no": "D1102"
+   },
+   "at": [
+    22.992664,
+    120.234079
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "東門路與林森路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛等",
+    "Longitude": "120.222507",
+    "Latitude": "22.985467",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1105"
+   },
+   "at": [
+    22.985565,
+    120.222241
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "position_corrected",
+     "公布的座標離這個路口 29 公尺，兩份地圖的路口位置一致，改用路口的位置"
+    ]
+   ]
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "中華東路二段41巷與富農街二段路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "行經閃紅號誌路口未停車再開等等",
+    "Longitude": "120.23558",
+    "Latitude": "22.987366",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1106"
+   },
+   "at": [
+    22.987366,
+    120.23558
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "東區",
+    "Address": "林森路和崇善路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、超速、紅燈右轉、紅燈越線、未依標誌標線行駛、未停讓行人等",
+    "Longitude": "120.21995",
+    "Latitude": "22.983392",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1107"
+   },
+   "at": [
+    22.983392,
+    120.21995
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "wrongway",
+    "sidewalk"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "中西區",
+    "Address": "中山路與西華南街口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、紅燈越線、逆向行駛、機車行駛行穿道等",
+    "Longitude": "120.209768",
+    "Latitude": "22.995575",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1203"
+   },
+   "at": [
+    22.995575,
+    120.209768
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "中西區",
+    "Address": "中華西路二段與民權路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛等",
+    "Longitude": "120.186814",
+    "Latitude": "22.998917",
+    "direct": "多向",
+    "limit": "60",
+    "section": "科技執法",
+    "no": "D1204"
+   },
+   "at": [
+    22.998917,
+    120.186814
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "中西區",
+    "Address": "西門路與府前路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、車輛未停讓行人等",
+    "Longitude": "120.197842",
+    "Latitude": "22.990419",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1205"
+   },
+   "at": [
+    22.990419,
+    120.197842
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "中西區",
+    "Address": "中成路與慈音街路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "行經閃紅號誌路口未停車再開等",
+    "Longitude": "120.205089",
+    "Latitude": "22.997008",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1207"
+   },
+   "at": [
+    22.997008,
+    120.205089
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "中西區",
+    "Address": "西門路與民權路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、未停讓行人等",
+    "Longitude": "120.199585",
+    "Latitude": "22.996059",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1208"
+   },
+   "at": [
+    22.996059,
+    120.199585
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "ban"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "安南區",
+    "Address": "仁安路與海佃路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "大型車違規行駛禁行路段等",
+    "Longitude": "120.179718",
+    "Latitude": "23.051781",
+    "direct": "雙向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1302"
+   },
+   "at": [
+    23.051781,
+    120.179718
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "東豐路與林森路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈、紅燈右轉、紅燈越線、未依標誌標線行駛、車輛未停讓行人、違規停車等",
+    "Longitude": "120.224683",
+    "Latitude": "23.002415",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1502"
+   },
+   "at": [
+    23.002415,
+    120.224683
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "海安路與公園南路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛等",
+    "Longitude": "120.20004",
+    "Latitude": "23.003813",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1503"
+   },
+   "at": [
+    23.003813,
+    120.20004
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "speed",
+    "red",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "中華北路與文賢路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、闖紅燈、超速等",
+    "Longitude": "120.19322",
+    "Latitude": "23.018042",
+    "direct": "多向",
+    "limit": "60",
+    "section": "科技執法",
+    "no": "D1504"
+   },
+   "at": [
+    23.018042,
+    120.19322
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "公園路與公園南路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、車輛未停讓行人等",
+    "Longitude": "120.208713",
+    "Latitude": "23.000989",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1506"
+   },
+   "at": [
+    23.000989,
+    120.208713
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "中華北路與觀海橋路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛等",
+    "Longitude": "120.184871",
+    "Latitude": "23.01148",
+    "direct": "多向",
+    "limit": "60",
+    "section": "科技執法",
+    "no": "D1507"
+   },
+   "at": [
+    23.01148,
+    120.184871
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "和緯路與海安路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、車輛未停讓行人等",
+    "Longitude": "120.20059",
+    "Latitude": "23.011633",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1508"
+   },
+   "at": [
+    23.011633,
+    120.20059
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "開元路與林森路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛等",
+    "Longitude": "120.223039",
+    "Latitude": "23.008952",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1509"
+   },
+   "at": [
+    23.008952,
+    120.223039
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "公園路1092巷與公園路1074巷17弄路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "闖紅燈等",
+    "Longitude": "120.216696",
+    "Latitude": "23.018794",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1510"
+   },
+   "at": [
+    23.018794,
+    120.216696
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "西門路和公園南路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、車輛未停讓行人等等",
+    "Longitude": "120.203366",
+    "Latitude": "23.002521",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1511"
+   },
+   "at": [
+    23.002521,
+    120.203366
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "西門路和和緯路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、車輛未停讓行人等",
+    "Longitude": "120.208685",
+    "Latitude": "23.011471",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1512"
+   },
+   "at": [
+    23.011471,
+    120.208685
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "公園路和北安路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、未停讓行人等",
+    "Longitude": "120.213088",
+    "Latitude": "23.014723",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1513"
+   },
+   "at": [
+    23.014723,
+    120.213088
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "北區",
+    "Address": "公園路與和緯路",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、不停讓行人等",
+    "Longitude": "120.210802",
+    "Latitude": "23.010655",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1516"
+   },
+   "at": [
+    23.010655,
+    120.210802
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "南區",
+    "Address": "金華路與大成路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、未停讓行人等",
+    "Longitude": "120.190954",
+    "Latitude": "22.974907",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1602"
+   },
+   "at": [
+    22.974907,
+    120.190954
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian",
+    "lane"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "南區",
+    "Address": "金華路與健康路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "未依標誌標線行駛、不停讓行人、違規停車等",
+    "Longitude": "120.191482",
+    "Latitude": "22.981569",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1604"
+   },
+   "at": [
+    22.981569,
+    120.191482
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "pedestrian"
+   ],
+   "datasets": [
+    "tn-tech-1151117"
+   ],
+   "cells": {
+    "CityName": "臺南市",
+    "RegionName": "南區",
+    "Address": "永華路與夏林路口",
+    "DeptNm": "臺南市政府警察局",
+    "BranchNm": "",
+    "items": "不停讓行人等",
+    "Longitude": "120.194757",
+    "Latitude": "22.98753",
+    "direct": "多向",
+    "limit": "50",
+    "section": "科技執法",
+    "no": "D1607"
+   },
+   "at": [
+    22.98753,
+    120.194757
+   ],
+   "position": "published"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tp-tech-11512",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "臺北市",
+    "RegionName": "中正區",
+    "Address": "和平西路與重慶南路口",
+    "DeptNm": "臺北市政府警察局交通警察大隊",
+    "BranchNm": "",
+    "items": "闖紅燈、不停讓行人、不依規定轉彎、不依標誌標線號誌指示行駛",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "科技執法",
+    "no": "中正8"
+   },
+   "at": [
+    25.027268,
+    121.515891
+   ],
+   "position": "junction"
+  },
+  {
+   "list": "county",
+   "status": "official",
+   "items": [
+    "red",
+    "pedestrian",
+    "lane",
+    "turn"
+   ],
+   "datasets": [
+    "tp-tech-11512",
+    "167920"
+   ],
+   "cells": {
+    "CityName": "臺北市",
+    "RegionName": "中山區",
+    "Address": "中山北路與民權西路口",
+    "DeptNm": "臺北市政府警察局交通警察大隊",
+    "BranchNm": "",
+    "items": "闖紅燈、不停讓行人、不依標誌標線號誌指示行駛、不依規定轉彎、行駛公車專用道",
+    "Longitude": "",
+    "Latitude": "",
+    "direct": "",
+    "limit": "",
+    "section": "科技執法",
+    "no": "中山10"
+   },
+   "at": [
+    25.062851,
+    121.522631
+   ],
+   "position": "junction",
+   "notes": [
+    [
+     "not_active",
+     "2027-02-01 起才取締（公告：115/11/1 到 116/1/31 是測試宣導期）"
+    ]
+   ],
+   "active": {
+    "from": "2027-02-01"
+   }
+  }
+ ],
+ "unresolved": [
+  {
+   "county": "嘉義市",
+   "town": "",
+   "place": "忠孝路與保健街口",
+   "section": "固定式科技執法",
+   "no": 13,
+   "items": "行近行人穿越道或其他依法可供行人穿越之交岔路口，有行人穿越時，不暫停讓行人先行通過者、機車未依規定兩段式左轉",
+   "why": "這兩條路在圖資裡沒有相交"
+  },
+  {
+   "county": "嘉義市",
+   "town": "",
+   "place": "高鐵大道與埤竹路口",
+   "section": "固定式科技執法",
+   "no": 18,
+   "items": "道路設有劃分島，劃分快、慢車道，在快車道右轉彎",
+   "why": "兩份地圖的路口位置不一致，沒有第二個來源可確認"
+  },
+  {
+   "county": "國道公路警察局",
+   "town": "",
+   "place": "國道五號北向接國3南向南港系統",
+   "section": "固定式測速",
+   "no": 154,
+   "items": "超速",
+   "why": "不在國道的里程上"
+  },
+  {
+   "county": "花蓮縣",
+   "town": "新城鄉",
+   "place": "臺9線與新城鄉嘉里二路口（南下）",
+   "section": "固定桿",
+   "no": 33,
+   "items": "闖紅燈及未依標誌標線號誌",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "花蓮縣",
+   "town": "花蓮市",
+   "place": "中央路與豐村路口（北上）",
+   "section": "固定桿",
+   "no": 34,
+   "items": "闖紅燈及未依標誌標線號誌",
+   "why": "圖資沒有這條路：豐村路"
+  },
+  {
+   "county": "花蓮縣",
+   "town": "吉安鄉",
+   "place": "中山路3段與中央路2段路口",
+   "section": "路口多功能",
+   "no": 7,
+   "items": "未依行向專用車道行駛、機車未依規定兩段式左轉及未依標誌標線號誌",
+   "why": "兩份地圖的路口位置不一致，沒有第二個來源可確認"
+  },
+  {
+   "county": "宜蘭縣",
+   "town": "羅東鎮",
+   "place": "南昌街聖母醫院前",
+   "section": "路口科技執法",
+   "no": 10,
+   "items": "闖紅燈、違規停車",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "宜蘭縣",
+   "town": "頭城鎮",
+   "place": "台2線梗枋地磅站出入口",
+   "section": "路口科技執法",
+   "no": 14,
+   "items": "跨越雙黃線、超速、車種偵測-載重車輛未依規定進入過磅",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "宜蘭縣",
+   "town": "頭城鎮",
+   "place": "台9線北宜石牌縣界公園入口",
+   "section": "路口科技執法",
+   "no": 15,
+   "items": "跨越雙黃線、車種偵測-禁行聯結車",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "宜蘭縣",
+   "town": "頭城鎮",
+   "place": "台2線131k+150m(濱海路二段465巷路口)",
+   "section": "路口科技執法",
+   "no": 16,
+   "items": "闖紅燈",
+   "why": "兩份地圖的路口位置不一致，沒有第二個來源可確認"
+  },
+  {
+   "county": "宜蘭縣",
+   "town": "頭城鎮",
+   "place": "台2線131k+275m(濱海路二段427巷路口)",
+   "section": "路口科技執法",
+   "no": 17,
+   "items": "闖紅燈",
+   "why": "兩份地圖的路口位置不一致，沒有第二個來源可確認"
+  },
+  {
+   "county": "宜蘭縣",
+   "town": "頭城鎮",
+   "place": "台2線132k+100m(外澳車站前)",
+   "section": "路口科技執法",
+   "no": 18,
+   "items": "闖紅燈",
+   "why": "只有里程和車站名稱；省道里程牌的開放資料擋自動程式，沒有取得"
+  },
+  {
+   "county": "宜蘭縣",
+   "town": "蘇澳鎮",
+   "place": "新馬路、海山西、馬賽路口",
+   "section": "路口科技執法",
+   "no": 21,
+   "items": "闖紅燈、違規停車、直行車占用轉彎車道、多車道左、右轉彎不先駛入內、外車道、不依標誌、標線、號誌指示行駛",
+   "why": "這兩條路在圖資裡沒有相交"
+  },
+  {
+   "county": "宜蘭縣",
+   "town": "三星鄉",
+   "place": "上將路、大洲路口",
+   "section": "路口科技執法",
+   "no": 24,
+   "items": "闖紅燈、特定時段禁行大貨車",
+   "why": "這兩條路在附近相交不只一次"
+  },
+  {
+   "county": "連江縣",
+   "town": "南竿鄉",
+   "place": "介壽村中隴",
+   "section": "新聞",
+   "no": 1,
+   "items": "超速",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "連江縣",
+   "town": "南竿鄉",
+   "place": "福澳村中華電信、郵局前",
+   "section": "新聞",
+   "no": 2,
+   "items": "超速",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "連江縣",
+   "town": "北竿鄉",
+   "place": "坂里遊客中心前",
+   "section": "新聞",
+   "no": 3,
+   "items": "超速",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "連江縣",
+   "town": "北竿鄉",
+   "place": "塘岐村中山路入村前",
+   "section": "新聞",
+   "no": 4,
+   "items": "超速",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "新北市",
+   "town": "三芝區",
+   "place": "淡金路一段與番社路口",
+   "section": "警察局",
+   "no": 8,
+   "items": "闖紅燈",
+   "why": "找不到番社路（路名和門牌資料都沒有），公布的座標也不在淡金路上"
+  },
+  {
+   "county": "新北市",
+   "town": "淡水區",
+   "place": "中正路2段51巷與淡江大橋濱海匝道交叉口",
+   "section": "警察局",
+   "no": 81,
+   "items": "禁行大貨車",
+   "why": "新完成的匝道，圖資裡沒有這條巷和匝道的路口；同一列的中正路與沙崙路口已加入"
+  },
+  {
+   "county": "新北市",
+   "town": "鶯歌區",
+   "place": "鶯桃路295巷口",
+   "section": "警察局",
+   "no": 111,
+   "items": "不停讓行人、禁行大貨車、違規迴轉",
+   "why": "公布的座標在鶯桃路95巷口，兩份地圖和門牌資料的295巷都在約 800 公尺外，不知道哪個對"
+  },
+  {
+   "county": "澎湖縣",
+   "town": "馬公市",
+   "place": "縣道204線與線道201線岔路口(興仁圓環)",
+   "section": "科技執法",
+   "no": 1,
+   "items": "闖紅燈、超速、未依規定轉彎(左轉不先駛入內側車道)",
+   "why": "不是兩條路的路口"
+  },
+  {
+   "county": "臺北市",
+   "town": "士林區",
+   "place": "士商路與承德路口",
+   "section": "科技執法",
+   "no": "士林6",
+   "items": "闖紅燈、不停讓行人、不依標誌標線號誌指示行駛、機車未依規定車道行駛(禁行機車)、違規停車",
+   "why": "不只一個可能的位置，最遠相距 1115 公尺"
+  }
+ ]
+}

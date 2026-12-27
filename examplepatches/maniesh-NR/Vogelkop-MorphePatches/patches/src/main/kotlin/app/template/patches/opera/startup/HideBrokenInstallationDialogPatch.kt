@@ -7,7 +7,7 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import app.morphe.patcher.util.returnEarly
-import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
+import app.template.patches.opera.BOOT_BETA_APKM
 import app.template.patches.opera.OPERA_COMPATIBILITY
 import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
 import com.android.tools.smali.dexlib2.Opcode
@@ -90,7 +90,7 @@ val operaHideBrokenInstallationDialogPatch = patch(
         "check, and its reinstall advice cannot fix a patched build.",
     default = true,
 ) {
-    compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
+    compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, BOOT_BETA_APKM)
 
     execute {
         // The dialog builder becomes a no-op: no caller can show the dialog.

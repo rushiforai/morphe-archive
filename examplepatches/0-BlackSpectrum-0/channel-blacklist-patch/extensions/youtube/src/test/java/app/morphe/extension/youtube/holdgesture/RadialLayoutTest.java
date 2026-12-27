@@ -50,13 +50,18 @@ public class RadialLayoutTest {
     }
 
     @Test
+    public void hasRoomForEveryAction() {
+        assertTrue(LauncherAction.values().length <= RadialLayout.MAX_ITEMS);
+    }
+
+    @Test
     public void everyItemIsInsideTheAreaWhereverThePressIs() {
         for (float[] area : AREAS) {
             for (int count = 1; count <= RadialLayout.MAX_ITEMS; count++) {
                 for (float x = 0; x <= area[0]; x += area[0] / 24) {
                     for (float y = 0; y <= area[1]; y += area[1] / 24) {
                         RadialLayout layout = open(x, y, area[0], area[1], count);
-                        final String where = count + " items, press at " + x + ", " + y
+                        String where = count + " items, press at " + x + ", " + y
                                 + " in " + area[0] + " x " + area[1];
                         final float room = RadialLayout.ITEM_RADIUS_SELECTED * layout.scale;
                         for (int i = 0; i < count; i++) {

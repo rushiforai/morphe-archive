@@ -202,9 +202,16 @@ message VideoWithContextData {
     bytes onTap = 4;
     bytes menuOnTap = 5;
     bytes inlinePlayback = 6; // Commands that start and stop the inline playback (feed autoplay).
+    VideoWithContextStyle style = 7;
+    bool compact = 22; // Thumbnail beside the title, such as the videos of the playlists and the rows of the library.
     bytes attachment = 43; // Content below the video, such as the description and the 'Buy or rent' button of the movies.
     int32 collectionStack = 38; // Draws a stack behind the thumbnail of the playlists and the mixes.
     bool horizontal = 57; // Thumbnail beside the title and the metadata, such as the search results on tablets.
+}
+
+message VideoWithContextStyle {
+    // Draws the decorated avatar of the video. Without it, only the plain avatar is drawn.
+    bool showDecoratedAvatar = 5;
 }
 
 message VideoData {
@@ -233,6 +240,7 @@ message VideoThumbnail {
     int32 collectionStyle3 = 42;
     CollectionStackColors stackColors = 55;
     string timestampAccessibilityText = 11;
+    string badgeIcon = 19; // Drawable name, such as the live icon.
 }
 
 message CollectionStackColors {
@@ -498,6 +506,12 @@ message ThumbnailOverlay {
     ThumbnailOverlayBadgeViewModel thumbnailOverlayBadgeViewModel = 1295; // Badges of playlists and mixes.
     // Badges of playlists, mixes and courses of a newer A/B test of the cards.
     ThumbnailOverlayBadgeViewModel thumbnailNewOverlayBadgeViewModel = 36841;
+    ThumbnailElementOverlay thumbnailElementOverlay = 36905;
+}
+
+// Element drawn over the thumbnail.
+message ThumbnailElementOverlay {
+    Element element = 1;
 }
 
 message ThumbnailBottomOverlayViewModel {
@@ -580,6 +594,8 @@ message LockupImage {
 }
 
 message AvatarStackViewModel {
+    repeated AvatarViewModelHolder avatars = 1;
+    RendererContext rendererContext = 997;
 }
 
 message DecoratedAvatarViewModel {
@@ -600,6 +616,17 @@ message AvatarViewModelHolder {
 message AvatarViewModel {
     bytes image = 1;
     int32 avatarImageSize = 4;
+}
+
+// The image of an avatar. The app shows the source that fits the size of the view best.
+message AvatarImage {
+    repeated AvatarImageSource sources = 1;
+}
+
+message AvatarImageSource {
+    string url = 1;
+    int32 width = 2;
+    int32 height = 3;
 }
 
 message ContentMetadata {
@@ -692,6 +719,7 @@ message LikeButtonViewModel {
     ToggleButtonViewModelHolder toggleButtonViewModel = 1;
     string likeStatusEntityKey = 3;
     LikeStatusEntity likeStatusEntity = 6;
+    int32 likeCountEnabled = 7;
     // The following fields are of the buttons of the minimal action bar of the watch page.
     bool animationEnabled1 = 8;
     bool animationEnabled2 = 9;
@@ -708,6 +736,8 @@ message LikeStatusEntity {
 
 message AddToPlaylistButtonViewModel {
     ToggleButtonViewModelHolder toggleButtonViewModel = 1;
+    // Key of the playlists that the video is saved to. The button is toggled if the video is saved.
+    string addToPlaylistEntityKey = 2;
 }
 
 message InnertubeCommandHolder {
@@ -732,9 +762,23 @@ message InnertubeCommand {
     AddToPlaylistEndpoint addToPlaylistEndpoint = 69487224;
     // Subscribes to a channel (wrapped inside signInEndpoint.nextEndpoint when loaded signed out).
     optional bytes subscribeEndpoint = 68997349;
+    // Opens a bottom sheet, such as the Save to playlist sheet (PAadd_to_playlist).
+    ShowSheetCommand showSheetCommand = 443434441;
     // Extension-owned mark of the live ring that opens the live video, never a YouTube field.
     // The native copies of the command keep it, so the tap is recognized with any renderer.
     bool openChannelOfLiveAvatar = 500000008;
+}
+
+message ShowSheetCommand {
+    PanelLoadingStrategy panelLoadingStrategy = 1;
+}
+
+message PanelLoadingStrategy {
+    SheetRequestTemplate requestTemplate = 2;
+}
+
+message SheetRequestTemplate {
+    string panelId = 2;
 }
 
 message WatchEndpoint {
@@ -797,10 +841,16 @@ message ElementsExperiments {
 }
 
 message LockupExperiments {
+    // Style of the cards of a newer A/B test, with a gray background.
+    bool enableCardStyle = 524937;
 }
 
 // Experiments read by the cards and the classic layout. Besides these, lockup_metadata_ue.e reads 516593
 // (leaves out the menu button) and 520547, video_lockup_with_attachment.e 475852 and 513889,
 // video_lockup_attachments.e 445511.
 message CardLayoutExperiments {
+    // Background in the color sampled from the thumbnail.
+    bool enableColorSampledBackground = 491718;
+    // Background below the title and the metadata.
+    bool enableMetadataBackground = 489259;
 }

@@ -1,0 +1,11 @@
+[
+  [
+    708,
+    708,
+    [
+      "\n",
+      "    invoke-static/range {p0 .. p0}, Le/e/a/LoadingMotion314;->activity(Landroid/app/Activity;)V\n",
+      "\n"
+    ]
+  ]
+]

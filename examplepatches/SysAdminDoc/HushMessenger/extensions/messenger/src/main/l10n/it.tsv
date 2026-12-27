@@ -185,6 +185,7 @@ call_captions_shown_title	Mostra i sottotitoli in
 call_captions_shown_hint	I sottotitoli vengono tradotti sul telefono in questa lingua. L'elenco è quello che il telefono dice di saper fare, e l'ultima riga apre tutte le altre lingue che conosce.
 call_captions_phone_language	Lingua del telefono (%1$s)
 call_captions_detect	Rileva la lingua
+call_captions_detect_needs_two	Perché i sottotitoli riconoscano la lingua che parlano, il telefono deve averne due di queste. Scegline una da scaricare, poi riapri questo elenco per trovare Rileva la lingua.
 call_captions_untranslated_choice	Lingua originale, senza traduzione
 call_captions_loading	Controllo cosa ha il tuo telefono
 call_captions_download	%1$s (da scaricare prima)
@@ -214,6 +215,8 @@ local_pin_kept	Fissata su questo telefono
 local_pin_removed	Non più fissata
 pinned_chats_by_activity	Ordina le chat fissate per ultimo messaggio
 pinned_chats_by_activity_help	Mette le chat fissate in ordine di ultimo messaggio, dalla più recente, sia quelle che tiene Messenger sia quelle fissate su questo telefono. Le altre chat restano dove sono. Funziona anche con Fissa più chat spento, e allora ordina quelle che tiene Messenger.
+exact_time_full	Mostra sempre data e ora
+exact_time_full_help	Ogni chat dell'elenco mostra la data, con l'anno, e l'ora dell'ultimo messaggio, nell'ordine di data del tuo telefono, invece della sola ora per oggi e del giorno della settimana per questa settimana. Occupa più spazio, quindi si vede meno dell'ultimo messaggio.
 hidden_chats_hide	Nascondi dall'elenco delle chat
 hidden_chats_show	Mostra nell'elenco delle chat
 hidden_chats_hidden	Nascosta dall'elenco delle chat
@@ -600,6 +603,16 @@ tab_badges_keep_menu	Mantieni il badge di Menu
 tab_badges_keep_facebook	Mantieni il badge del pulsante Facebook
 experimental	Sperimentale
 new_setting	Nuovo
+new_setting_mark	Segna le nuove impostazioni
+new_setting_mark_off	Off
+new_setting_mark_visit	Finché non lascio la pagina
+new_setting_mark_3d	3 giorni
+new_setting_mark_7d	7 giorni
+new_setting_mark_help_off	Le impostazioni aggiunte da un aggiornamento non ricevono il pallino.
+new_setting_mark_help_visit	Un pallino segna ogni impostazione aggiunta da un aggiornamento, finché non lasci la pagina in cui si trova.
+new_setting_mark_help_days	Un pallino segna ogni impostazione aggiunta da un aggiornamento, per %1$s dalla prima volta che apri la sua pagina.
+new_setting_mark_hint	Scegli per quanto tempo resta il pallino accanto a ogni impostazione aggiunta da un aggiornamento.
+new_setting_mark_picked	Nuove impostazioni: %1$s
 choice_on	Attivo: %s
 choice_off	Disattivo: %s
 appearance	Aspetto

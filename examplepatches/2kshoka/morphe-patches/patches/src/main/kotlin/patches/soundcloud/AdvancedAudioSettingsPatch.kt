@@ -896,6 +896,24 @@ private fun BytecodePatchContext.rewriteExoAndPlaybackStubs(bridgeCls: MutableCl
     )
 
     bridgeCls.replaceMethodWith(
+        name = "setBasePlaybackItem",
+        params = listOf(OBJECT, OBJECT),
+        ret = "V",
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $baseType
+            if-eqz v0, :done
+            instance-of v0, p1, $playbackItemType
+            if-eqz v0, :done
+            check-cast p0, $baseType
+            check-cast p1, $playbackItemType
+            iput-object p1, p0, $baseType->${itemField.name}:$playbackItemType
+            :done
+            return-void
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
         name = "getBaseFromListener",
         params = listOf(OBJECT),
         ret = OBJECT,
@@ -1537,6 +1555,52 @@ private fun BytecodePatchContext.rewriteStreamAndCacheStubs(bridgeCls: MutableCl
         registerCount = 6,
         smali = fallbackBody,
     )
+
+    val exoPlayerType = "Landroidx/media3/exoplayer/ExoPlayer;"
+    val playerType = "Landroidx/media3/common/Player;"
+    if (!AccessFlags.PUBLIC.isSet(prepareMethod.accessFlags)) {
+        throw PatchException("BaseExoPlayer.prepare(ExoPlayer, PlaybackItem) is not public")
+    }
+    val pauseMethod = baseDef.methods.single { it.name == "pause" && it.parameterTypes.isEmpty() }
+    val setPlayWhenReadyRef = pauseMethod.implementation!!.instructions.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == playerType && mr.returnType == "V" &&
+            mr.parameterTypes.map(CharSequence::toString) == listOf("Z")
+        ) mr else null
+    } ?: throw PatchException("Player.setPlayWhenReady(Z)V not found")
+
+    bridgeCls.replaceMethodWith(
+        name = "prepareExoWithPlaybackItem",
+        params = listOf(OBJECT, OBJECT, OBJECT),
+        ret = "Z",
+        registerCount = 6,
+        smali = """
+            instance-of v0, p0, $baseType
+            if-eqz v0, :fail
+            instance-of v0, p1, $exoPlayerType
+            if-eqz v0, :fail
+            instance-of v0, p2, $playbackItemType
+            if-eqz v0, :fail
+            check-cast p0, $baseType
+            check-cast p1, $exoPlayerType
+            check-cast p2, $playbackItemType
+            invoke-virtual {p0, p2}, $baseType->${selectStreamMethod.name}($playbackItemType)$streamType
+            move-result-object v0
+            instance-of v1, v0, $webStreamType
+            if-nez v1, :ok_stream
+            instance-of v1, v0, $fileStreamType
+            if-nez v1, :ok_stream
+            :fail
+            const/4 v0, 0x0
+            return v0
+            :ok_stream
+            invoke-virtual {p0, p1, p2}, $baseType->${prepareMethod.name}($exoPlayerType$playbackItemType)V
+            const/4 v0, 0x0
+            invoke-interface {p1, v0}, $playerType->${setPlayWhenReadyRef.name}(Z)V
+            const/4 v0, 0x1
+            return v0
+        """.trimIndent(),
+    )
 }
 
 private fun BytecodePatchContext.rewriteOnlineStreamFallbackStubs(bridgeCls: MutableClass) {
@@ -1967,6 +2031,32 @@ private fun BytecodePatchContext.rewriteQueueStubs(bridgeCls: MutableClass) {
             return-object v0
         """.trimIndent(),
     )
+
+    val urnType = "${SC_ROOT}foundation/domain/Urn;"
+    val trackUrnType = "${SC_ROOT}foundation/domain/TrackUrn;"
+    bridgeCls.replaceMethodWith(
+        name = "getQueueTrackUrnAt",
+        params = listOf(OBJECT, "I"),
+        ret = OBJECT,
+        registerCount = 5,
+        smali = """
+            instance-of v0, p0, $pqType
+            if-eqz v0, :ret_null
+            check-cast p0, $pqType
+            if-ltz p1, :ret_null
+            invoke-virtual {p0}, $pqType->size()I
+            move-result v0
+            if-ge p1, v0, :ret_null
+            invoke-virtual {p0, p1}, $pqType->getUrn(I)$urnType
+            move-result-object v0
+            instance-of v1, v0, $trackUrnType
+            if-eqz v1, :ret_null
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
 }
 
 private fun BytecodePatchContext.hookSonicWithWsola(
@@ -2192,8 +2282,21 @@ private fun BytecodePatchContext.hookBaseExoPlayer() {
     val playMethod = baseCls.methods.single {
         it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(playbackItemType)
     }
-    playMethod.addInstruction(0, "invoke-static/range { p0 .. p1 }, $BRIDGE->onPlay($OBJECT$OBJECT)V")
+    if (playMethod.implementation!!.registerCount < 3) {
+        throw PatchException("BaseExoPlayer.play lacks a local register")
+    }
+    // Must run before the handoff check, so its early return-void skips onAfterPlay.
     playMethod.insertBeforeEveryReturnVoid("invoke-static/range { p0 .. p0 }, $BRIDGE->onAfterPlay($OBJECT)V")
+    playMethod.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static/range { p0 .. p1 }, $BRIDGE->onPlayOrConsumeHandoff($OBJECT$OBJECT)Z
+            move-result v0
+            if-eqz v0, :morphe_run_play
+            return-void
+        """.trimIndent(),
+        ExternalLabel("morphe_run_play", playMethod.getInstruction(0)),
+    )
 
     baseCls.methods.singleOrNull {
         it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("F")

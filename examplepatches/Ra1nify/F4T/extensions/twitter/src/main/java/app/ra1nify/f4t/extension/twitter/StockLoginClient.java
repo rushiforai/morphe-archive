@@ -27,6 +27,8 @@ final class StockLoginClient {
 
     private static volatile String cachedGuestToken;
     private static volatile long cachedGuestTokenAt;
+    // Single lock for pendingInputs, chainSubtasks and the guest-token cache.
+    private static final Object STATE_LOCK = new Object();
 
     interface Callback {
         void onStep(LoginStep step);
@@ -140,8 +142,9 @@ final class StockLoginClient {
     private String lastPayload;
     private volatile boolean hostGuestSeeded;
     private boolean busy;
-    private boolean cancelled;
+    private volatile boolean cancelled;
     private boolean succeeded;
+    private int flowGeneration;
     private LoginAccount savedAccount;
 
     StockLoginClient(Context context) {
@@ -149,7 +152,10 @@ final class StockLoginClient {
     }
 
     void start(Object factory, Callback cb) {
+        final int generation;
         synchronized (this) {
+            flowGeneration++;
+            generation = flowGeneration;
             cancelled = false;
             succeeded = false;
             callback = cb;
@@ -160,8 +166,10 @@ final class StockLoginClient {
             hostGuestSeeded = false;
             savedAccount = null;
             submittedInputs.clear();
-            pendingInputs.clear();
-            chainSubtasks.clear();
+            synchronized (STATE_LOCK) {
+                pendingInputs.clear();
+                chainSubtasks.clear();
+            }
             busy = true;
         }
         if (factory == null) {
@@ -171,6 +179,7 @@ final class StockLoginClient {
         HarpyLoginTransport.runBackground(new Runnable() {
             @Override
             public void run() {
+                if (!isCurrentGeneration(generation)) return;
                 HarpyLoginTransport.ensureOAuth2BearerGrant(callFactory);
                 ensureGuestToken(false);
                 HarpyLoginTransport.primeHardwareAttestation(callFactory);
@@ -179,19 +188,34 @@ final class StockLoginClient {
                     payload.put("flow_name", "login");
                     payload.put("subtask_inputs", new JSONArray());
                     payload.put("subtask_versions", buildSubtaskVersions());
-                    sendPayload(payload);
+                    sendPayload(payload, generation);
                 } catch (Throwable t) {
-                    fail("login request build failed: " + t.getMessage(), true);
+                    failForGeneration(generation,
+                            "login request build failed: " + t.getMessage(), true);
                 }
             }
         });
     }
 
+    private int currentGeneration() {
+        synchronized (this) {
+            return flowGeneration;
+        }
+    }
+
+    private boolean isCurrentGeneration(int generation) {
+        synchronized (this) {
+            return generation == flowGeneration && !cancelled;
+        }
+    }
+
     void retry() {
         final String payload;
+        final int generation;
         synchronized (this) {
             if (busy || cancelled) return;
             payload = lastPayload;
+            generation = flowGeneration;
             busy = true;
         }
         if (payload == null) {
@@ -201,9 +225,12 @@ final class StockLoginClient {
         HarpyLoginTransport.runBackground(new Runnable() {
             @Override
             public void run() {
-                pendingInputs.clear();
+                if (!isCurrentGeneration(generation)) return;
+                synchronized (STATE_LOCK) {
+                    pendingInputs.clear();
+                }
                 ensureGuestToken(true);
-                executePayload(payload);
+                executePayload(payload, generation);
             }
         });
     }
@@ -219,6 +246,7 @@ final class StockLoginClient {
     void submit(final String kind, final String subtaskId, final JSONObject inputFields,
                 final LoginLink clickedLink) {
         if (cancelled) return;
+        final int generation = currentGeneration();
         try {
             String sid = subtaskId != null ? subtaskId : "";
             if (inputFields != null && !sid.isEmpty()) {
@@ -230,14 +258,15 @@ final class StockLoginClient {
             JSONObject subtaskInput = new JSONObject();
             subtaskInput.put("subtask_id", sid);
             subtaskInput.put(kind, inputFields);
-            submitRaw(subtaskInput, clickedLink);
+            submitRaw(subtaskInput, clickedLink, generation);
         } catch (Throwable t) {
             fail("login input build failed: " + t.getMessage(), false);
         }
     }
 
     /** Handles the collected input/link on the background thread. */
-    private void submitRaw(final JSONObject subtaskInput, final LoginLink clickedLink) {
+    private void submitRaw(final JSONObject subtaskInput, final LoginLink clickedLink,
+                           final int generation) {
         synchronized (this) {
             if (busy || cancelled) return;
             busy = true;
@@ -245,116 +274,133 @@ final class StockLoginClient {
         HarpyLoginTransport.runBackground(new Runnable() {
             @Override
             public void run() {
-                handleActionFromBackground(subtaskInput, clickedLink);
+                if (!isCurrentGeneration(generation)) return;
+                handleActionFromBackground(subtaskInput, clickedLink, generation);
             }
         });
     }
 
-    private void handleActionFromBackground(JSONObject subtaskInput, LoginLink link) {
-        if (cancelled) return;
+    private void handleActionFromBackground(JSONObject subtaskInput, LoginLink link,
+                                            int generation) {
+        if (!isCurrentGeneration(generation)) return;
         addPendingInput(subtaskInput);
         if (link != null && "SUBTASK".equalsIgnoreCase(link.type)) {
             String targetId = firstNonEmpty(link.subtaskId, link.id);
             JSONObject target = findChainSubtask(targetId);
             if (target != null) {
                 Log.i(TAG, "login local subtask target=" + targetId);
-                processSubtask(target);
+                processSubtask(target, generation);
                 return;
             }
             Log.w(TAG, "login local subtask target not found id=" + targetId);
         }
-        sendPendingInputs();
+        sendPendingInputs(generation);
     }
 
     private void addPendingInput(JSONObject input) {
         if (input == null) return;
-        String sid = input.optString("subtask_id", "");
-        if (!sid.isEmpty()) {
-            for (int i = 0; i < pendingInputs.size(); i++) {
-                JSONObject existing = pendingInputs.get(i);
-                if (existing != null
-                        && sid.equals(existing.optString("subtask_id", ""))) {
-                    pendingInputs.set(i, input);
-                    return;
+        synchronized (STATE_LOCK) {
+            String sid = input.optString("subtask_id", "");
+            if (!sid.isEmpty()) {
+                for (int i = 0; i < pendingInputs.size(); i++) {
+                    JSONObject existing = pendingInputs.get(i);
+                    if (existing != null
+                            && sid.equals(existing.optString("subtask_id", ""))) {
+                        pendingInputs.set(i, input);
+                        return;
+                    }
                 }
             }
+            pendingInputs.add(input);
         }
-        pendingInputs.add(input);
     }
 
     private void rememberChainSubtask(JSONObject item) {
         if (item == null) return;
-        String id = item.optString("subtask_id", "");
-        if (!id.isEmpty()) {
-            for (int i = chainSubtasks.size() - 1; i >= 0; i--) {
-                JSONObject existing = chainSubtasks.get(i);
-                if (existing != null && id.equals(existing.optString("subtask_id", ""))) {
-                    chainSubtasks.remove(i);
+        synchronized (STATE_LOCK) {
+            String id = item.optString("subtask_id", "");
+            if (!id.isEmpty()) {
+                for (int i = chainSubtasks.size() - 1; i >= 0; i--) {
+                    JSONObject existing = chainSubtasks.get(i);
+                    if (existing != null && id.equals(existing.optString("subtask_id", ""))) {
+                        chainSubtasks.remove(i);
+                    }
                 }
             }
+            chainSubtasks.add(item);
         }
-        chainSubtasks.add(item);
     }
 
     private JSONObject findChainSubtask(String id) {
         if (id == null || id.isEmpty()) return null;
-        for (int i = chainSubtasks.size() - 1; i >= 0; i--) {
-            JSONObject item = chainSubtasks.get(i);
-            if (item != null && id.equals(item.optString("subtask_id", ""))) return item;
+        synchronized (STATE_LOCK) {
+            for (int i = chainSubtasks.size() - 1; i >= 0; i--) {
+                JSONObject item = chainSubtasks.get(i);
+                if (item != null && id.equals(item.optString("subtask_id", ""))) return item;
+            }
+            return null;
         }
-        return null;
     }
 
-    private void sendPendingInputs() {
-        if (cancelled) return;
+    private void sendPendingInputs(int generation) {
+        if (!isCurrentGeneration(generation)) return;
         try {
             JSONArray inputs = new JSONArray();
-            for (int i = 0; i < pendingInputs.size(); i++) {
-                JSONObject input = pendingInputs.get(i);
-                if (input != null) inputs.put(input);
+            synchronized (STATE_LOCK) {
+                for (int i = 0; i < pendingInputs.size(); i++) {
+                    JSONObject input = pendingInputs.get(i);
+                    if (input != null) inputs.put(input);
+                }
+                pendingInputs.clear();
             }
-            pendingInputs.clear();
             JSONObject payload = buildRequestPayload(inputs);
-            sendPayload(payload);
+            sendPayload(payload, generation);
         } catch (Throwable t) {
-            fail("login continuation failed: " + t.getMessage(), false);
+            failForGeneration(generation,
+                    "login continuation failed: " + t.getMessage(), false);
         }
     }
 
     private JSONObject buildRequestPayload(JSONArray inputs) throws Exception {
         JSONObject payload = new JSONObject();
-        if (flowToken != null && !flowToken.isEmpty()) payload.put("flow_token", flowToken);
+        final String token;
+        synchronized (this) {
+            token = flowToken;
+        }
+        if (token != null && !token.isEmpty()) payload.put("flow_token", token);
         payload.put("subtask_inputs", inputs != null ? inputs : new JSONArray());
         payload.put("subtask_versions", buildSubtaskVersions());
         return payload;
     }
 
-    private void sendPayload(JSONObject payload) {
+    private void sendPayload(JSONObject payload, int generation) {
         String encoded = payload.toString();
         synchronized (this) {
             lastPayload = encoded;
         }
-        executePayload(encoded);
+        executePayload(encoded, generation);
     }
 
-    private void executePayload(final String payload) {
-        executePayload(payload, true);
+    private void executePayload(final String payload, final int generation) {
+        executePayload(payload, true, generation);
     }
 
-    private void executePayload(final String payload, boolean allowGuestRefreshForAuth) {
-        if (cancelled) return;
+    private void executePayload(final String payload, boolean allowGuestRefreshForAuth,
+                                final int generation) {
+        if (!isCurrentGeneration(generation)) return;
         // Avoid duplicating X-Guest-Token when com.x.oauth.d already adds it via addHeader.
         String guestHeader = hostGuestSeeded ? null : currentGuestToken();
         String url = TASK_URL;
         HarpyLoginTransport.HttpResult res = HarpyLoginTransport.postLoginJson(
                 callFactory, url, payload, att, guestHeader);
-        if (cancelled) return;
+        if (!isCurrentGeneration(generation)) return;
         if (res != null && res.att != null && !res.att.isEmpty()) {
             att = res.att;
         }
         if (res == null) {
             Log.w(TAG, "login task network failure");
-            fail("login network failure", true);
+            failForGeneration(generation,
+                    HarpyI18n.t("login.network_failure", "login network failure"), true);
             return;
         }
         Log.i(TAG, "login task http=" + res.code + " ok=" + res.ok);
@@ -362,7 +408,9 @@ final class StockLoginClient {
             if (allowGuestRefreshForAuth && (res.code == 401 || res.code == 403)) {
                 Log.i(TAG, "login task auth rejected; refreshing guest token");
                 ensureGuestToken(true);
-                if (!cancelled) executePayload(payload, false);
+                if (isCurrentGeneration(generation)) {
+                    executePayload(payload, false, generation);
+                }
                 return;
             }
             String message = extractErrorMessage(res);
@@ -379,12 +427,14 @@ final class StockLoginClient {
                     + " attHdr=" + (att != null && !att.isEmpty())
                     + " url=" + url
                     + " msg=" + message);
-            fail(message, retryable);
+            failForGeneration(generation, message, retryable);
             return;
         }
         JSONObject json = res.json;
         if (json == null) {
-            fail("login response was not JSON", true);
+            failForGeneration(generation,
+                    HarpyI18n.t("login.response_not_json", "login response was not JSON"),
+                    true);
             return;
         }
         if (json.has("flow_token")) {
@@ -396,7 +446,7 @@ final class StockLoginClient {
             String msg = firstNonEmpty(error.optString("error_string", ""),
                     error.optString("message", ""),
                     error.optString("error_code", ""), "login failed");
-            fail(msg, false);
+            failForGeneration(generation, msg, false);
             return;
         }
         JSONArray errors = json.optJSONArray("errors");
@@ -404,15 +454,17 @@ final class StockLoginClient {
             JSONObject firstError = errors.optJSONObject(0);
             String msg = firstError != null ? firstError.optString("message", "") : "";
             if (!msg.isEmpty()) {
-                fail(msg, false);
+                failForGeneration(generation, msg, false);
                 return;
             }
         }
         JSONArray subtasks = json.optJSONArray("subtasks");
         if (subtasks == null || subtasks.length() == 0) {
             String status = json.optString("status", "");
-            fail("login ended unexpectedly" + (status.isEmpty() ? "" : " (" + status + ")"),
-                    false);
+            failForGeneration(generation, status.isEmpty()
+                    ? HarpyI18n.t("login.ended_unexpectedly", "login ended unexpectedly")
+                    : HarpyI18n.tf("login.ended_unexpectedly_status",
+                            "login ended unexpectedly (%s)", status), false);
             return;
         }
         JSONObject first = null;
@@ -423,31 +475,32 @@ final class StockLoginClient {
             if (first == null) first = item;
         }
         if (first == null) {
-            fail("login response had no subtask", false);
+            failForGeneration(generation, "login response had no subtask", false);
             return;
         }
-        processSubtask(first);
+        processSubtask(first, generation);
     }
 
-    private void processSubtask(JSONObject subtask) {
+    private void processSubtask(JSONObject subtask, int generation) {
+        if (!isCurrentGeneration(generation)) return;
         String kind = findKind(subtask);
         JSONObject body = kind != null ? subtask.optJSONObject(kind) : null;
         if (body == null) body = new JSONObject();
         if ("open_account".equals(kind)) {
             LoginAccount account = parseAccount(body);
-            saveAccount(account, parseLink(body, "next_link"));
+            saveAccount(account, parseLink(body, "next_link"), generation);
             return;
         }
         if ("check_logged_in_account".equals(kind)) {
-            handleCheckLoggedInAccount(subtask, body);
+            handleCheckLoggedInAccount(subtask, body, generation);
             return;
         }
         if ("app_attestation".equals(kind)) {
-            handleAppAttestation(subtask, body);
+            handleAppAttestation(subtask, body, generation);
             return;
         }
         if ("app_locale_update".equals(kind)) {
-            handleAppLocaleUpdate(subtask);
+            handleAppLocaleUpdate(subtask, generation);
             return;
         }
         if ("wait_spinner".equals(kind)) {
@@ -464,8 +517,8 @@ final class StockLoginClient {
                     Thread.currentThread().interrupt();
                 }
             }
-            if (cancelled) return;
-            handleActionFromBackground(null, parseLink(body, "next_link"));
+            if (!isCurrentGeneration(generation)) return;
+            handleActionFromBackground(null, parseLink(body, "next_link"), generation);
             return;
         }
         if ("fetch_persisted_data".equals(kind)) {
@@ -479,45 +532,49 @@ final class StockLoginClient {
                 input.put("subtask_id", firstNonEmpty(subtask.optString("subtask_id", ""),
                         body.optString("subtask_id", "")));
                 input.put("fetch_persisted_data", fields);
-                handleActionFromBackground(input, target);
+                handleActionFromBackground(input, target, generation);
             } catch (Throwable t) {
-                fail("persisted data failed: " + t.getMessage(), false);
+                failForGeneration(generation,
+                        "persisted data failed: " + t.getMessage(), false);
             }
             return;
         }
         if ("open_home_timeline".equals(kind) || "end_flow".equals(kind)
                 || "update_users".equals(kind) || "open_link".equals(kind)) {
             if (savedAccount != null) {
-                finishSuccess(savedAccount);
+                finishSuccess(generation, savedAccount);
             } else {
-                fail("login finished without account credentials", false);
+                failForGeneration(generation,
+                        HarpyI18n.t("login.finished_without_credentials",
+                                "login finished without account credentials"), false);
             }
             return;
         }
         if (kind == null || kind.isEmpty()) {
-            fail("unsupported login response", false);
+            failForGeneration(generation, "unsupported login response", false);
             return;
         }
         if (!isSupportedKind(kind)) {
             Log.w(TAG, "unsupported login subtask kind=" + kind);
-            fail(unsupportedMessage(kind), false);
+            failForGeneration(generation, unsupportedMessage(kind), false);
             return;
         }
         LoginStep step = parseStep(subtask, kind, body);
-        emitStep(step);
+        emitStep(step, generation);
     }
 
-    private void handleAppAttestation(JSONObject subtask, JSONObject body) {
+    private void handleAppAttestation(JSONObject subtask, JSONObject body, int generation) {
         LoginLink nextLink = parseLink(body, "next_link");
         if (nextLink == null || nextLink.id == null || nextLink.id.isEmpty()) {
-            fail("attestation step had no next link", false);
+            failForGeneration(generation, "attestation step had no next link", false);
             return;
         }
         String token = HarpyLoginTransport.acquireHostAttestationToken(callFactory);
-        if (cancelled) return;
+        if (!isCurrentGeneration(generation)) return;
         if (token == null || token.trim().isEmpty()) {
             Log.w(TAG, "host attestation token unavailable");
-            fail("device attestation check failed; try again", true);
+            failForGeneration(generation,
+                    "device attestation check failed; try again", true);
             return;
         }
         try {
@@ -530,16 +587,18 @@ final class StockLoginClient {
             input.put("subtask_id", firstNonEmpty(subtask.optString("subtask_id", ""),
                     body.optString("subtask_id", "")));
             input.put("app_attestation", fields);
-            handleActionFromBackground(input, nextLink);
+            handleActionFromBackground(input, nextLink, generation);
         } catch (Throwable t) {
-            fail("attestation continuation failed: " + t.getMessage(), false);
+            failForGeneration(generation,
+                    "attestation continuation failed: " + t.getMessage(), false);
         }
     }
 
-    private void handleCheckLoggedInAccount(JSONObject subtask, JSONObject body) {
+    private void handleCheckLoggedInAccount(JSONObject subtask, JSONObject body,
+                                            int generation) {
         LoginLink falseLink = parseLink(body, "false_link");
         if (falseLink == null || falseLink.id == null || falseLink.id.isEmpty()) {
-            fail("check login step had no link", false);
+            failForGeneration(generation, "check login step had no link", false);
             return;
         }
         try {
@@ -549,13 +608,14 @@ final class StockLoginClient {
             input.put("subtask_id", firstNonEmpty(subtask.optString("subtask_id", ""),
                     body.optString("subtask_id", "")));
             input.put("check_logged_in_account", fields);
-            handleActionFromBackground(input, falseLink);
+            handleActionFromBackground(input, falseLink, generation);
         } catch (Throwable t) {
-            fail("check login step failed: " + t.getMessage(), false);
+            failForGeneration(generation,
+                    "check login step failed: " + t.getMessage(), false);
         }
     }
 
-    private void handleAppLocaleUpdate(JSONObject subtask) {
+    private void handleAppLocaleUpdate(JSONObject subtask, int generation) {
         try {
             String sid = firstNonEmpty(subtask.optString("subtask_id", ""),
                     subtask.optJSONObject("app_locale_update") != null
@@ -563,16 +623,20 @@ final class StockLoginClient {
                             .optString("subtask_id", "") : "");
             JSONObject input = new JSONObject();
             input.put("subtask_id", sid);
-            handleActionFromBackground(input, null);
+            handleActionFromBackground(input, null, generation);
         } catch (Throwable t) {
-            fail("locale update failed: " + t.getMessage(), false);
+            failForGeneration(generation,
+                    "locale update failed: " + t.getMessage(), false);
         }
     }
 
-    private void saveAccount(final LoginAccount account, final LoginLink nextLink) {
+    private void saveAccount(final LoginAccount account, final LoginLink nextLink,
+                             final int generation) {
+        if (!isCurrentGeneration(generation)) return;
         if (account == null || account.userId <= 0L
                 || account.oauthToken.isEmpty() || account.oauthTokenSecret.isEmpty()) {
-            fail("login response did not include a usable session", false);
+            failForGeneration(generation,
+                    "login response did not include a usable session", false);
             return;
         }
         HarpyAccount.saveLoggedInAccount(context, account.userId, account.name,
@@ -581,7 +645,7 @@ final class StockLoginClient {
                 new HarpyAccount.LoginSaveCallback() {
                     @Override
                     public void onSaved(long userId, String name, String screenName) {
-                        if (cancelled) return;
+                        if (!isCurrentGeneration(generation)) return;
                         LoginAccount out = new LoginAccount();
                         out.userId = userId;
                         out.name = name;
@@ -592,25 +656,28 @@ final class StockLoginClient {
                         savedAccount = out;
                         if (nextLink != null && nextLink.id != null
                                 && !nextLink.id.isEmpty()) {
-                            continueAfterAccount(out, nextLink);
+                            continueAfterAccount(out, nextLink, generation);
                             return;
                         }
-                        finishSuccess(out);
+                        finishSuccess(generation, out);
                     }
 
                     @Override
                     public void onError(String message) {
-                        fail(message != null ? message : "could not save login session", false);
+                        failForGeneration(generation,
+                                message != null ? message : "could not save login session",
+                                false);
                     }
                 });
     }
 
-    private void continueAfterAccount(final LoginAccount account, final LoginLink nextLink) {
+    private void continueAfterAccount(final LoginAccount account, final LoginLink nextLink,
+                                      final int generation) {
         if (account == null || nextLink == null) return;
         HarpyLoginTransport.runBackground(new Runnable() {
             @Override
             public void run() {
-                if (cancelled) return;
+                if (!isCurrentGeneration(generation)) return;
                 String type = nextLink.type != null ? nextLink.type.trim() : "";
                 if ("SUBTASK".equalsIgnoreCase(type)) {
                     String targetId = firstNonEmpty(nextLink.subtaskId, nextLink.id);
@@ -619,33 +686,37 @@ final class StockLoginClient {
                         synchronized (StockLoginClient.this) {
                             busy = true;
                         }
-                        processSubtask(target);
+                        processSubtask(target, generation);
                         return;
                     }
-                    finishSuccess(account);
+                    finishSuccess(generation, account);
                     return;
                 }
                 if (!type.isEmpty() && !"TASK".equalsIgnoreCase(type)) {
-                    finishSuccess(account);
+                    finishSuccess(generation, account);
                     return;
                 }
                 synchronized (StockLoginClient.this) {
                     busy = true;
                 }
                 try {
-                    pendingInputs.clear();
+                    synchronized (STATE_LOCK) {
+                        pendingInputs.clear();
+                    }
                     JSONArray inputs = new JSONArray();
                     JSONObject payload = buildRequestPayload(inputs);
-                    sendPayload(payload);
+                    sendPayload(payload, generation);
                 } catch (Throwable t) {
-                    fail("login continuation failed: " + t.getMessage(), true);
+                    failForGeneration(generation,
+                            "login continuation failed: " + t.getMessage(), true);
                 }
             }
         });
     }
 
-    private void finishSuccess(final LoginAccount out) {
+    private void finishSuccess(final int generation, final LoginAccount out) {
         synchronized (this) {
+            if (generation != flowGeneration) return;
             busy = false;
             succeeded = true;
         }
@@ -653,7 +724,7 @@ final class StockLoginClient {
         main.post(new Runnable() {
             @Override
             public void run() {
-                if (cancelled) return;
+                if (generation != currentGeneration() || cancelled) return;
                 Callback cb = callback;
                 if (cb != null) cb.onSuccess(out);
             }
@@ -918,8 +989,9 @@ final class StockLoginClient {
         }
     }
 
-    private void emitStep(final LoginStep step) {
+    private void emitStep(final LoginStep step, final int generation) {
         synchronized (this) {
+            if (generation != flowGeneration) return;
             busy = false;
         }
         final Callback cb = callback;
@@ -929,13 +1001,21 @@ final class StockLoginClient {
         main.post(new Runnable() {
             @Override
             public void run() {
-                if (!cancelled && callback != null) callback.onStep(step);
+                if (generation == currentGeneration() && !cancelled && callback != null) {
+                    callback.onStep(step);
+                }
             }
         });
     }
 
     private void fail(final String message, final boolean retryable) {
+        failForGeneration(currentGeneration(), message, retryable);
+    }
+
+    private void failForGeneration(final int generation, final String message,
+                                   final boolean retryable) {
         synchronized (this) {
+            if (generation != flowGeneration) return;
             busy = false;
         }
         final String msg = message != null && !message.isEmpty() ? message : "login failed";
@@ -944,23 +1024,30 @@ final class StockLoginClient {
         main.post(new Runnable() {
             @Override
             public void run() {
-                if (!cancelled && callback != null) callback.onError(msg, retryable);
+                if (generation == currentGeneration() && !cancelled && callback != null) {
+                    callback.onError(msg, retryable);
+                }
             }
         });
     }
 
     private String currentGuestToken() {
-        long age = System.currentTimeMillis() - cachedGuestTokenAt;
-        if (cachedGuestToken != null && !cachedGuestToken.isEmpty() && age < 3600_000L) {
-            return cachedGuestToken;
+        synchronized (STATE_LOCK) {
+            long age = System.currentTimeMillis() - cachedGuestTokenAt;
+            if (cachedGuestToken != null && !cachedGuestToken.isEmpty()
+                    && age < 3600_000L) {
+                return cachedGuestToken;
+            }
+            return null;
         }
-        return null;
     }
 
     private void ensureGuestToken(boolean force) {
         if (force) {
-            cachedGuestToken = null;
-            cachedGuestTokenAt = 0L;
+            synchronized (STATE_LOCK) {
+                cachedGuestToken = null;
+                cachedGuestTokenAt = 0L;
+            }
             hostGuestSeeded = false;
             HarpyLoginTransport.clearHostGuestToken(callFactory);
         }
@@ -975,8 +1062,10 @@ final class StockLoginClient {
                     token = firstNonEmpty(res.json.optString("guest_token", ""),
                             res.json.optString("guestToken", ""));
                     if (!token.isEmpty()) {
-                        cachedGuestToken = token;
-                        cachedGuestTokenAt = System.currentTimeMillis();
+                        synchronized (STATE_LOCK) {
+                            cachedGuestToken = token;
+                            cachedGuestTokenAt = System.currentTimeMillis();
+                        }
                     }
                 } else if (res != null) {
                     Log.w(TAG, "guest activate failed code=" + res.code
@@ -1112,18 +1201,19 @@ final class StockLoginClient {
 
     private static String unsupportedMessage(String kind) {
         if ("passkey".equals(kind)) {
-            return "passkey login is not supported in Harpy yet";
+            return HarpyI18n.t("login.unsupported_passkey",
+                    "passkey login is not supported in Harpy yet");
         }
         if ("js_instrumentation".equals(kind)) {
-            return "X requested a device integrity check that Harpy cannot complete yet";
+            return HarpyI18n.t("login.unsupported_device_check",
+                    "X requested a device integrity check that Harpy cannot complete yet");
         }
         if ("web_modal".equals(kind) || "open_link".equals(kind)) {
-            return "this login step requires a web verification page";
+            return HarpyI18n.t("login.unsupported_web_step",
+                    "this login step requires a web verification page");
         }
-        if ("enter_account_identifier".equals(kind)) {
-            return "unsupported login step: enter_account_identifier";
-        }
-        return "unsupported login step: " + kind;
+        return HarpyI18n.tf("login.unsupported_step",
+                "unsupported login step: %s", kind);
     }
 
     private static LoginAccount parseAccount(JSONObject body) {

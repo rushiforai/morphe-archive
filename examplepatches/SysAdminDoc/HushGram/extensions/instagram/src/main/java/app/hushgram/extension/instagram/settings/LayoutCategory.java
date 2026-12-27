@@ -7,6 +7,7 @@
 package app.hushgram.extension.instagram.settings;
 
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.accentCustomRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.accentPartRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.accentHueRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.appIconRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
@@ -54,6 +55,9 @@ final class LayoutCategory {
                         L10n.t("On a foldable or tablet, Instagram keeps its phone layout across the whole screen, "
                                 + "with the tab bar at the bottom instead of down the side. Restart Instagram to see "
                                 + "the change.")));
+                layout.addPreference(toggle(context, Settings.PHONE_WIDTH_IN_LANDSCAPE, L10n.t("Phone width in landscape"),
+                        L10n.t("On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a "
+                                + "phone in the middle of the screen instead of stretching across it.")));
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 layout.addPreference(toggle(context, Settings.SEE_THROUGH_STATUS_BAR, L10n.t("See-through status bar"),
@@ -90,6 +94,18 @@ final class LayoutCategory {
                 layout.addPreference(toggle(context, Settings.ACCENT_SUBTEXT, L10n.t("Gray text in the accent color"),
                         L10n.t("Gray text, like times and labels, takes a softer shade of the same color. Restart "
                                 + "Instagram to see the change.")));
+                layout.addPreference(accentPartRow(context, Settings.ACCENT_TEXT_COLOR, L10n.t("Text color"),
+                        L10n.t("A color for text as six hex digits, like #4A6B82. Text in the accent color uses it "
+                                + "instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it."),
+                        L10n.t("None. Text takes the icons' color.")));
+                layout.addPreference(accentPartRow(context, Settings.ACCENT_LINK_COLOR, L10n.t("Link color"),
+                        L10n.t("A color for links as six hex digits, like #4A6B82. Links use it instead of the color "
+                                + "you picked. Leave it empty to keep that. Restart Instagram to see it."),
+                        L10n.t("None. Links take the color you picked.")));
+                layout.addPreference(accentPartRow(context, Settings.ACCENT_DIVIDER_COLOR, L10n.t("Divider color"),
+                        L10n.t("A color for the thin lines between rows and sections, as six hex digits, like "
+                                + "#4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it."),
+                        L10n.t("None. Dividers keep Instagram's gray.")));
                 layout.addPreference(toggle(context, Settings.ACCENT_REELS, L10n.t("Reel buttons in the accent color"),
                         L10n.t("The buttons beside a reel and their counts take the color you picked instead of "
                                 + "white. Restart Instagram to see the change.")));

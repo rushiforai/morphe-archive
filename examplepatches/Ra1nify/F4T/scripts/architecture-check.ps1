@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 
 $repo = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
 $extRoot = Join-Path $repo 'extensions/twitter/src/main/java/app/ra1nify/f4t/extension/twitter'
-$patchFile = Join-Path $repo 'patches/src/main/kotlin/app/ra1nify/f4t/twitter/HarpyTimelinePatch.kt'
+$patchFile = Join-Path $repo 'patches/src/main/kotlin/app/ra1nify/f4t/twitter/HarpyPatch.kt'
 $failures = @()
 
 function Report([bool]$ok, [string]$label) {

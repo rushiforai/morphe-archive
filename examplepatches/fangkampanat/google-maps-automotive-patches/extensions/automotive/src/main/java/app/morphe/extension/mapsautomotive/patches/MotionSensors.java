@@ -1,10 +1,14 @@
 package app.morphe.extension.mapsautomotive.patches;
 
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.Application;
 import android.content.Context;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -21,8 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import app.morphe.extension.shared.Utils;
 
@@ -52,12 +54,11 @@ import app.morphe.extension.shared.Utils;
  * inertial input, two short listeners of ours compare the same events as an app sees them and as that exception sees
  * them. If they differ by exactly that turn, Maps' accelerometer values are turned back onto the gyroscope's axes; if
  * they are the same, nothing is turned. If the check ends any other way, Maps does without the car's sensors (they are
- * not registered, or are taken off Maps' listener), as without a gyroscope. A check that saw no event at all (Maps
- * started without a screen at a wake-up, and Android sends no accelerometer events then: 10 of 22 starts in an
- * owner's report) runs again when Maps next registers the pair, with the screen on: on Maps' thread for up to 500 ms (3
- * times per process, 5 s apart), and Maps' registration then goes ahead or is refused by that result; when Maps
- * registers on the main thread, on a thread of its own instead, and a pass within 2 s registers Maps' refused listener
- * late (see startLateCheck).
+ * not registered, or are taken off Maps' listener), as without a gyroscope. Only a check that saw no event at all
+ * decides nothing: Maps started without a screen at a wake-up, and Android sends no accelerometer events then (10 of 22
+ * starts in an owner's report). Maps (300005.E) registers the pair once, when its location starts, and not again when its
+ * screen opens, so it stays registered; the first accelerometer event of the pair starts the check again (see
+ * checkAgain). Until a check has decided, Maps does not get the accelerometer's events, whose axes are not known yet.
  * <p>
  * The choice is made once, when Maps builds its inertial input; the report screen restarts Maps after a switch change.
  * <p>
@@ -91,47 +92,42 @@ public final class MotionSensors {
     private static final String UNTURNED_LISTENER = "com.android.server.policy.WindowOrientationListener";
     private static final long TURN_CHECK_MS = 3000;
     private static final int TURN_CHECK_EVENTS = 32;
-    /** A repeated check waits this long for a common event, on Maps' registering thread (never the main thread). */
-    private static final long RETRY_WAIT_MS = 500;
-    /** Repeated checks per process, and the least time between two (Maps registers the gyroscope and the accelerometer in turn). */
-    private static final int MAX_RETRIES = 3;
-    private static final long RETRY_SPACING_MS = 5_000;
     static final String TURN_UNKNOWN = "unknown", TURN_NONE = "none", TURN_BYD = "byd", TURN_OTHER = "other",
             TURN_UNVERIFIED = "unverified";
 
-    private static final Object lock = new Object(), retryLock = new Object();
+    private static final Object lock = new Object();
     private static volatile boolean decided, turnCheckStarted, refused;
     /**
-     * The last check saw no common event (Maps started without a screen, so Android sent it no accelerometer events;
-     * an owner's report): Maps' next registration of the pair checks again. Other failures stay refused.
+     * The last check saw no event (Maps started without a screen, so Android sent none; an owner's report): the next
+     * accelerometer event Maps gets starts the check again. Other failures stay refused.
      */
-    private static volatile boolean noEvents;
-    private static volatile int retries;
-    private static volatile long lastRetryAt;
-    private static volatile String lastRetry, lastLate;
-    private static volatile boolean screenOffLogged;
-    /** A late registration only this soon after Maps' refused one: Maps' inertial stage has surely not stopped yet. */
-    private static final long LATE_WINDOW_MS = 2_000;
-    /** Maps' refused registrations of the pair (main thread, no event yet), one per sensor. Guarded by lock. */
-    private static final List<Pending> pending = new ArrayList<>();
-    private static long pendingSince;
-    private static boolean lateCheckRunning;
-    private static volatile int lateChecks, lateRegistrations, screenOffSkips;
-    /**
-     * The "started" flag of Maps' inertial input (ohz.n in 26.10.120003.E): set right after nzp.q's registrations,
-     * cleared before its stop's unregisterListener. No late registration without it.
-     */
-    private static final String STAGE_STARTED_FIELD = "n", STAGE_STARTED_BUILD = "26.10.120003.E";
-    /** Whether this Maps is the build the field name was read from; null before the first look. */
-    private static volatile Boolean knownBuild;
+    private static volatile boolean waiting;
+    private static volatile int checks;
+    private static volatile String lastCheck;
+    /** The first checks follow each other as events come; the ones after them at least this far apart. */
+    private static final int CLOSE_CHECKS = 5;
+    private static final long CHECK_GAP_MS = 60_000;
+    private static volatile long checkedAt;
+    /** When Maps got its last accelerometer event, and the first one of the same run (no gap over 1 s); 0 before any. */
+    private static volatile long lastAccelAt, accelRunAt;
+    private static final long RUN_GAP_MS = 1_000;
+    /** With this much of an unbroken run behind it, a check's own listeners should have seen Maps' events too. */
+    private static final long SEEN_BY_ALL_MS = 2_000;
+    /** Maps' registrations of the pair, one per sensor: to take off, or to ask for again. Guarded by lock. */
+    private static final List<Registration> registered = new ArrayList<>();
+    /** How long after a Maps screen opened its events may still be missing, and how often the pair is asked for again. */
+    private static final long ASK_AGAIN_MS = 3_000;
+    private static final int MAX_ASKS = 3;
+    private static final String STAGE_STOPPED = "stage stopped";
+    private static volatile int asks;
+    private static volatile String lastAsk;
+    /** Guarded by lock. */
+    private static boolean followsScreens;
     /** The pair Maps uses; null while Maps has its own sensors. */
     private static volatile Sensor gyro, accel;
     private static volatile String why, sensors, turn = TURN_UNKNOWN;
-    private static volatile int registrations, gyroEvents, accelEvents, turned;
+    private static volatile int registrations, gyroEvents, accelEvents, heldBack, turned;
     private static volatile long firstEventAt;
-    /** Maps' inertial listener once registered on the car's pair. Guarded by lock. */
-    private static SensorEventListener mapsListener;
-    private static SensorManager mapsManager;
 
     private MotionSensors() {
     }
@@ -168,14 +164,26 @@ public final class MotionSensors {
         }
     }
 
-    /** Injection point: start of onSensorChanged of Maps' inertial input. Turns BYD's turned accelerometer values back. */
-    public static void onEvent(SensorEvent event) {
+    /**
+     * Injection point: start of onSensorChanged of Maps' inertial input. Turns BYD's turned accelerometer values back.
+     * True keeps the event from Maps: the car's accelerometer before a check has decided about its axes.
+     */
+    public static boolean onEvent(SensorEvent event) {
         try {
-            if (gyro == null || event == null || event.sensor == null) return;
+            if (gyro == null || event == null || event.sensor == null) return false;
             float[] values = event.values;
             if (isCarAccel(event.sensor)) {
                 accelEvents++;
-                if (TURN_BYD.equals(turn) && values != null && values.length >= 2) {
+                long now = SystemClock.elapsedRealtime();
+                if (now - lastAccelAt > RUN_GAP_MS) accelRunAt = now;
+                lastAccelAt = now;
+                if (waiting) checkAgain(now);
+                String known = turn;
+                if (!TURN_BYD.equals(known) && !TURN_NONE.equals(known)) {
+                    heldBack++;
+                    return true;
+                }
+                if (TURN_BYD.equals(known) && values != null && values.length >= 2) {
                     // BYD gave x' = y, y' = -x.
                     float x = values[1] == 0 ? 0 : -values[1];
                     values[1] = values[0];
@@ -187,18 +195,18 @@ public final class MotionSensors {
                 gyroEvents++;
                 if (values != null && values.length >= 3) Drive.gyro(event.timestamp, values);
             } else {
-                return;
+                return false;
             }
             if (firstEventAt == 0) firstEventAt = System.currentTimeMillis();
         } catch (Throwable ignored) {
         }
+        return false;
     }
 
     /**
      * Injection point: SensorManager.registerListener(listener, sensor, period, latency, handler) at the start of
      * Maps' inertial stage. The car's pair is asked at no less than the car's own 20 ms, and not at all once the
-     * accelerometer's axes are known to be unusable. When the last check saw no event at all, the check runs again
-     * first (up to 500 ms on this thread), so Maps gets the pair once its screen is up.
+     * accelerometer's axes are known to be unusable.
      */
     public static boolean register(SensorManager manager, SensorEventListener listener, Sensor sensor, int periodUs,
                                    int latencyUs, Handler handler) {
@@ -209,45 +217,25 @@ public final class MotionSensors {
             car = false;
         }
         if (!car) return manager.registerListener(listener, sensor, periodUs, latencyUs, handler);
-        boolean mainThread = Looper.myLooper() == Looper.getMainLooper();
-        if (refused && noEvents && !mainThread) {
-            try {
-                retryTurnCheck(manager);
-            } catch (Throwable ignored) {
-                // Still refused.
-            }
-        }
         int asked = Math.max(periodUs, CAR_PERIOD_US);
-        boolean registered, skipped, late = false;
+        boolean ok, skipped;
         synchronized (lock) {
             skipped = refused;
-            registered = !skipped && manager.registerListener(listener, sensor, asked, latencyUs, handler);
-            if (registered) {
-                mapsListener = listener;
-                mapsManager = manager;
-            } else if (skipped && noEvents && mainThread) {
-                // Not blocking the main thread: the check runs on its own thread and registers this one if it passes.
-                keepPending(new Pending(manager, listener, sensor, asked, latencyUs, handler));
-                late = true;
-            }
-        }
-        if (late) {
-            try {
-                startLateCheck(manager);
-            } catch (Throwable ignored) {
-                // Stays refused.
+            ok = !skipped && manager.registerListener(listener, sensor, asked, latencyUs, handler);
+            if (ok) {
+                registered.removeIf(known -> known.sensor.equals(sensor));
+                registered.add(new Registration(manager, listener, sensor, asked, latencyUs, handler));
             }
         }
         registrations++;
         try {
-            // The thread's name: whether Maps registers on its main thread decides whether the check can run again here.
             ReportLog.i(TAG, (skipped
                     ? "Maps' " + sensor.getName() + " not registered (accelerometer turn " + turn + ")"
-                    : "Maps registered " + sensor.getName() + " every " + asked + " us (asked " + periodUs + "): " + registered)
+                    : "Maps registered " + sensor.getName() + " every " + asked + " us (asked " + periodUs + "): " + ok)
                     + " on thread " + Thread.currentThread().getName());
         } catch (Throwable ignored) {
         }
-        return registered;
+        return ok;
     }
 
     private static boolean isCarGyro(Sensor sensor) {
@@ -347,12 +335,30 @@ public final class MotionSensors {
         return text.toString();
     }
 
-    /** The turn check, once per process, when Maps builds its inertial input with the car's pair. */
+    /** The first turn check, when Maps builds its inertial input with the car's pair. */
     private static void startTurnCheck(SensorManager manager, Sensor sensor) {
         synchronized (lock) {
             if (turnCheckStarted) return;
             turnCheckStarted = true;
         }
+        check(manager, sensor);
+    }
+
+    /** On Maps' sensor thread, at the first accelerometer event after a check without any: the check again, on its own thread. */
+    private static void checkAgain(long now) {
+        if (checks >= CLOSE_CHECKS && now - checkedAt < CHECK_GAP_MS) return;
+        SensorManager manager;
+        synchronized (lock) {
+            if (!waiting || refused || registered.isEmpty()) return;
+            waiting = false;
+            manager = registered.get(0).manager;
+        }
+        check(manager, accel);
+    }
+
+    private static void check(SensorManager manager, Sensor sensor) {
+        checks++;
+        checkedAt = SystemClock.elapsedRealtime();
         try {
             new TurnCheck(manager, TURN_CHECK_MS, MotionSensors::ended).start(sensor);
         } catch (Throwable error) {
@@ -360,73 +366,15 @@ public final class MotionSensors {
         }
     }
 
-    /**
-     * On Maps' registering thread, when the last check saw no event: the check again, waiting up to 500 ms for a common
-     * event. A pass lets the registration go ahead; no event leaves the next registration to try (3 tries per process,
-     * 5 s apart); any other result stays refused. Not on the main thread.
-     */
-    private static void retryTurnCheck(SensorManager manager) {
-        // With the screen off Android sends Maps no events: a check would only use up a try.
-        if (retries >= MAX_RETRIES) return;
-        if (!interactive()) {
-            screenOffSkips++;
-            if (!screenOffLogged) {
-                screenOffLogged = true;
-                ReportLog.i(TAG, "Accelerometer turn not checked again yet: the screen is off");
-            }
-            return;
-        }
-        synchronized (retryLock) {
-            long now = SystemClock.elapsedRealtime();
-            if (!refused || !noEvents || retries >= MAX_RETRIES || lastRetryAt != 0 && now - lastRetryAt < RETRY_SPACING_MS) return;
-            int attempt = ++retries;
-            lastRetryAt = now;
-            CountDownLatch answered = new CountDownLatch(1);
-            String[] outcome = {TURN_UNVERIFIED, "no answer in " + RETRY_WAIT_MS + " ms"};
-            boolean[] withoutEvents = {true};
-            new TurnCheck(manager, RETRY_WAIT_MS, (result, detail, none) -> {
-                outcome[0] = result;
-                outcome[1] = detail;
-                withoutEvents[0] = none;
-                answered.countDown();
-            }).start(accel);
-            boolean done;
-            try {
-                done = answered.await(RETRY_WAIT_MS + 250, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                done = false;
-            }
-            // After await, the check thread's writes are visible; without an answer they are not read.
-            String result = done ? outcome[0] : TURN_UNVERIFIED, detail = done ? outcome[1] : "no answer";
-            boolean pass = TURN_BYD.equals(result) || TURN_NONE.equals(result);
-            synchronized (lock) {
-                if (pass) {
-                    turn = result;
-                    refused = false;
-                    noEvents = false;
-                } else {
-                    noEvents = !done || withoutEvents[0];
-                }
-            }
-            lastRetry = "check " + (attempt + 1) + ": " + result + " (" + detail + ")";
-            ReportLog.i(TAG, "Accelerometer turn, " + lastRetry + " at Maps' registration; "
-                    + (TURN_BYD.equals(result) ? "Maps gets the pair, values turned back"
-                    : pass ? "Maps gets the pair, values unchanged"
-                    : noEvents ? "still no event, Maps does without the car's sensors for now"
-                    : "Maps does without the car's sensors"));
-        }
-    }
-
-    /** One of Maps' refused registrations, kept for a late one. */
-    private static final class Pending {
+    /** One of Maps' registrations of the pair, with the arguments it was made with. */
+    private static final class Registration {
         final SensorManager manager;
         final SensorEventListener listener;
         final Sensor sensor;
         final int periodUs, latencyUs;
         final Handler handler;
 
-        Pending(SensorManager manager, SensorEventListener listener, Sensor sensor, int periodUs, int latencyUs, Handler handler) {
+        Registration(SensorManager manager, SensorEventListener listener, Sensor sensor, int periodUs, int latencyUs, Handler handler) {
             this.manager = manager;
             this.listener = listener;
             this.sensor = sensor;
@@ -434,129 +382,109 @@ public final class MotionSensors {
             this.latencyUs = latencyUs;
             this.handler = handler;
         }
-    }
 
-    /** Under lock: keeps a refused registration, replacing an older one of the same sensor. */
-    private static void keepPending(Pending registration) {
-        for (int i = pending.size() - 1; i >= 0; i--) if (pending.get(i).sensor.equals(registration.sensor)) pending.remove(i);
-        if (pending.isEmpty()) pendingSince = SystemClock.elapsedRealtime();
-        pending.add(registration);
+        /** False when Android refuses or throws, so the other sensor still gets its turn. */
+        boolean register() {
+            try {
+                return manager.registerListener(listener, sensor, periodUs, latencyUs, handler);
+            } catch (Throwable error) {
+                ReportLog.w(TAG, sensor.getName() + " not registered again", error);
+                return false;
+            }
+        }
     }
 
     /**
-     * When Maps registers the pair on the main thread and the last check saw no event: the check on its own thread (up
-     * to 500 ms, 3 per process, not with the screen off). A pass within 2 s of Maps' refused registration registers Maps'
-     * listener with Maps' own arguments. Maps' code (26.10.120003.E, nzp.q) sets its inertial input up whatever
-     * registerListener answers and its onSensorChanged takes every event; the answer only goes to its
-     * "inertial sensors working" flag, which decides the 100 ms GPS request and a usage counter. So late events are
-     * used as if the registration had passed, and Maps keeps its 100 ms GPS request until the next start.
+     * After a check without events. Android sends a registered listener its events once the app is in front. In case the
+     * car does not, a Maps screen that is still without an event 3 s after it opened asks for the pair again.
      */
-    private static void startLateCheck(SensorManager manager) {
-        boolean screenOn = interactive();
-        boolean start;
+    private static void followScreens() {
         synchronized (lock) {
-            start = !lateCheckRunning && lateChecks < MAX_RETRIES && screenOn && refused && noEvents;
-            if (start) {
-                lateCheckRunning = true;
-                lateChecks++;
-            } else if (!lateCheckRunning) {
-                pending.clear();
-                pendingSince = 0;
-            }
-        }
-        if (!start) {
-            if (!screenOn) {
-                screenOffSkips++;
-                if (!screenOffLogged) {
-                    screenOffLogged = true;
-                    ReportLog.i(TAG, "Accelerometer turn not checked again yet: the screen is off");
-                }
-            }
-            return;
+            if (followsScreens) return;
+            followsScreens = true;
         }
         try {
-            new TurnCheck(manager, RETRY_WAIT_MS, MotionSensors::lateResult).start(accel);
+            Context context = Utils.getContext();
+            Screens screens = new Screens(new Handler(Looper.getMainLooper()));
+            ((Application) context.getApplicationContext()).registerActivityLifecycleCallbacks(screens);
+            // For a screen that opened during the check.
+            screens.askSoon();
         } catch (Throwable error) {
-            lateResult(TURN_UNVERIFIED, "check not started: " + error, false);
+            ReportLog.w(TAG, "Maps' screens not followed", error);
         }
     }
 
-    /** On the late check's thread: its result, and Maps' kept registrations when it passed in time. */
-    private static void lateResult(String result, String detail, boolean withoutEvents) {
-        boolean pass = TURN_BYD.equals(result) || TURN_NONE.equals(result);
-        StringBuilder done = new StringBuilder();
-        boolean inTime;
-        synchronized (lock) {
-            lateCheckRunning = false;
-            inTime = pendingSince != 0 && SystemClock.elapsedRealtime() - pendingSince <= LATE_WINDOW_MS;
-            if (pass) {
-                turn = result;
-                refused = false;
-                noEvents = false;
-                if (inTime) {
-                    for (Pending registration : pending) {
-                        String outcome = registerLate(registration);
-                        done.append(done.length() > 0 ? ", " : "").append(registration.sensor.getName()).append(' ').append(outcome);
-                    }
-                }
-            } else {
-                noEvents = withoutEvents;
-            }
-            pending.clear();
-            pendingSince = 0;
+    private static final class Screens implements Application.ActivityLifecycleCallbacks {
+        private final Handler main;
+        private final Runnable ask = MotionSensors::askAgain;
+
+        Screens(Handler main) {
+            this.main = main;
         }
-        lastLate = "check " + lateChecks + " off the main thread: " + result + " (" + detail + ")";
+
+        /** 3 s after the last of several screens in a row. */
+        void askSoon() {
+            main.removeCallbacks(ask);
+            main.postDelayed(ask, ASK_AGAIN_MS);
+        }
+
+        @Override
+        public void onActivityResumed(Activity activity) {
+            if (waiting) askSoon();
+        }
+
+        @Override public void onActivityCreated(Activity activity, Bundle state) { }
+        @Override public void onActivityStarted(Activity activity) { }
+        @Override public void onActivityPaused(Activity activity) { }
+        @Override public void onActivityStopped(Activity activity) { }
+        @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
+        @Override public void onActivityDestroyed(Activity activity) { }
+    }
+
+    /** On the main thread: Maps' registrations again, with their own arguments, while Maps is in front without an event. */
+    private static void askAgain() {
         try {
-            ReportLog.i(TAG, "Accelerometer turn, " + lastLate + "; "
-                    + (!pass ? (withoutEvents ? "still no event, " : "") + "Maps does without the car's sensors"
-                    : inTime ? "Maps' listener registered late: " + done + " (its 100 ms GPS request stays until the next start)"
-                    : "too late for Maps' refused registration; its next one gets the pair"));
-        } catch (Throwable ignored) {
+            if (!waiting || asks >= MAX_ASKS || !inFront()) return;
+            StringBuilder done = new StringBuilder();
+            synchronized (lock) {
+                if (!waiting || refused || registered.isEmpty()) return;
+                boolean asked = false;
+                for (Registration registration : registered) {
+                    String result = again(registration);
+                    asked |= !STAGE_STOPPED.equals(result);
+                    done.append(done.length() > 0 ? ", " : "").append(registration.sensor.getName()).append(' ').append(result);
+                }
+                // A stopped stage registers the pair itself when it starts again.
+                if (asked) asks++;
+            }
+            lastAsk = done.toString();
+            ReportLog.i(TAG, "no accelerometer event " + ASK_AGAIN_MS / 1000 + " s after Maps opened, the car's pair asked for again: " + done);
+        } catch (Throwable error) {
+            ReportLog.w(TAG, "the car's pair not asked for again", error);
         }
     }
 
     /**
-     * Under lock: one kept registration, only while Maps' inertial stage runs (its started flag before and after, so a
-     * stop in between takes ours off again). "true", "false" (Android refused), "stage stopped" or "no started flag".
+     * Under lock: one registration again, only while Maps' inertial stage runs (its started flag before and after, so a
+     * stop in between takes ours off again). "true", "false" (Android refused twice), "stage stopped" or a failure.
      */
-    private static String registerLate(Pending registration) {
+    private static String again(Registration registration) {
         Boolean started = stageStarted(registration.listener);
         if (started == null) return "no started flag";
-        if (!started) return "stage stopped";
-        boolean ok;
-        try {
-            ok = registration.manager.registerListener(registration.listener, registration.sensor,
-                    registration.periodUs, registration.latencyUs, registration.handler);
-        } catch (Throwable error) {
-            ok = false;
-        }
-        if (!ok) return "false";
+        if (!started) return STAGE_STOPPED;
+        registration.manager.unregisterListener(registration.listener, registration.sensor);
+        boolean ok = registration.register() || registration.register();
         if (!Boolean.TRUE.equals(stageStarted(registration.listener))) {
-            try {
-                registration.manager.unregisterListener(registration.listener, registration.sensor);
-            } catch (Throwable ignored) {
-            }
-            return "stage stopped";
+            registration.manager.unregisterListener(registration.listener, registration.sensor);
+            return STAGE_STOPPED;
         }
-        mapsListener = registration.listener;
-        mapsManager = registration.manager;
-        lateRegistrations++;
-        return "true";
+        return String.valueOf(ok);
     }
 
-    /** Maps' started flag on its inertial input, or null on another Maps build or without the field. */
+    /** Maps' started flag on its inertial input, or null without it. */
     private static Boolean stageStarted(Object listener) {
         try {
-            // An obfuscated name: on another Maps build "n" may be another flag.
-            Boolean known = knownBuild;
-            if (known == null) {
-                Context context = Utils.getContext();
-                known = STAGE_STARTED_BUILD.equals(context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName);
-                knownBuild = known;
-            }
-            if (!known) return null;
-            Field field = listener.getClass().getDeclaredField(STAGE_STARTED_FIELD);
-            if (field.getType() != boolean.class) return null;
+            Field field = listener.getClass().getDeclaredField(startedField());
             field.setAccessible(true);
             return field.getBoolean(listener);
         } catch (Throwable error) {
@@ -564,15 +492,25 @@ public final class MotionSensors {
         }
     }
 
-    /** From WheelSpeed.stop (Maps' location pipeline stops): no late registration after it. */
-    static void dropPending() {
-        synchronized (lock) {
-            pending.clear();
-            pendingSince = 0;
-        }
+    /**
+     * The name of the "started" flag of Maps' inertial input: set right after its registrations, cleared before its
+     * stop's unregisterListener. Replaced by the patch; as compiled it names nothing.
+     */
+    public static String startedField() {
+        return "";
     }
 
-    /** Whether the screen is on; true when unknown, so a check is not skipped for nothing. */
+    /** Whether the screen is on and shows Maps. */
+    private static boolean inFront() {
+        if (!interactive()) return false;
+        ActivityManager.RunningAppProcessInfo own = new ActivityManager.RunningAppProcessInfo();
+        ActivityManager.getMyMemoryState(own);
+        // Not the foreground service that guidance runs behind another app.
+        return own.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+                || own.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE;
+    }
+
+    /** Whether the screen is on; true when unknown. */
     private static boolean interactive() {
         try {
             PowerManager power = Utils.isContextSet() ? (PowerManager) Utils.getContext().getSystemService(Context.POWER_SERVICE) : null;
@@ -582,32 +520,43 @@ public final class MotionSensors {
         }
     }
 
-    /** The check's result. Unusable axes: the car's pair is not registered, or is taken off Maps' listener. */
+    /**
+     * A check's result, on its thread. Unusable axes: the car's pair is not registered, or is taken off Maps' listener.
+     * No event at all: the pair stays, and the first event Maps gets starts the next check.
+     */
     private static void ended(String result, String detail, boolean withoutEvents) {
-        turn = result;
-        boolean refuse = !TURN_BYD.equals(result) && !TURN_NONE.equals(result);
-        if (refuse) {
-            synchronized (lock) {
+        boolean pass = TURN_BYD.equals(result) || TURN_NONE.equals(result), wait;
+        synchronized (lock) {
+            long now = SystemClock.elapsedRealtime();
+            // Events that reach Maps' listener all along but none of ours: not a missing screen.
+            boolean onlyMaps = withoutEvents && lastAccelAt != 0 && now - lastAccelAt <= RUN_GAP_MS && now - accelRunAt >= SEEN_BY_ALL_MS;
+            if (onlyMaps) detail += "; Maps got events meanwhile";
+            wait = !pass && withoutEvents && !onlyMaps;
+            if (!wait) turn = result;
+            if (!pass && !wait) {
                 refused = true;
-                noEvents = withoutEvents;
-                if (mapsListener != null && mapsManager != null) {
+                for (Registration registration : registered) {
                     try {
-                        mapsManager.unregisterListener(mapsListener, gyro);
-                        mapsManager.unregisterListener(mapsListener, accel);
-                        detail += "; Maps' listener taken off the car's pair";
+                        registration.manager.unregisterListener(registration.listener, registration.sensor);
+                        detail += "; Maps' listener taken off " + registration.sensor.getName();
                     } catch (Throwable error) {
                         detail += "; Maps' listener not taken off: " + error;
                     }
                 }
+                registered.clear();
             }
+            waiting = wait;
         }
+        lastCheck = "check " + checks + ": " + result + " (" + detail + ")";
         try {
-            ReportLog.i(TAG, "Accelerometer turn: " + result + " (" + detail + "); "
+            ReportLog.i(TAG, "Accelerometer turn, " + lastCheck + "; "
                     + (TURN_BYD.equals(result) ? "Maps' values are turned back"
-                    : refuse ? "Maps does without the car's sensors" + (withoutEvents ? " until a registration checks again" : "")
-                    : "Maps' values unchanged"));
+                    : pass ? "Maps' values unchanged"
+                    : wait ? "checked again at the first event Maps gets"
+                    : "Maps does without the car's sensors"));
         } catch (Throwable ignored) {
         }
+        if (wait) followScreens();
     }
 
     /** A check's end: its result, the detail, and whether it saw no common event in its time. */
@@ -1019,14 +968,13 @@ public final class MotionSensors {
                 .put("registrations", registrations)
                 .put("gyro_events", gyroEvents)
                 .put("accel_events", accelEvents)
+                .put("accel_held_back", heldBack)
                 .put("turned", turned)
-                .put("turn_no_events", noEvents)
-                .put("turn_retries", retries)
-                .put("turn_retry", lastRetry != null ? lastRetry : JSONObject.NULL)
-                .put("late_checks", lateChecks)
-                .put("late_registrations", lateRegistrations)
-                .put("late_check", lastLate != null ? lastLate : JSONObject.NULL)
-                .put("screen_off_skips", screenOffSkips)
+                .put("turn_no_events", waiting)
+                .put("turn_checks", checks)
+                .put("turn_check", lastCheck != null ? lastCheck : JSONObject.NULL)
+                .put("asked_again", asks)
+                .put("asked_again_result", lastAsk != null ? lastAsk : JSONObject.NULL)
                 .put("first_event_at", first != 0 ? ReportBuilder.formatUtc(first) : JSONObject.NULL)
                 .put("sensors", seen != null ? seen : JSONObject.NULL);
     }

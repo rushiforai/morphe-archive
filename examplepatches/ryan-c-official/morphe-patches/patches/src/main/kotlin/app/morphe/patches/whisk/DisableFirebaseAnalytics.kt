@@ -155,7 +155,28 @@ private fun BytecodePatchContext.firebaseDispatcher(): MutableMethod {
 private fun MutableMethod.stubReturnVoid() {
     val total = instructions.size
     removeInstructions(0, total)
+    clearTryBlocks()
     addInstruction(0, "return-void")
+}
+
+
+private fun MutableMethod.clearTryBlocks() {
+    val impl = this.implementation ?: return
+    try {
+        var cls: Class<*>? = impl::class.java
+        while (cls != null) {
+            try {
+                val f = cls.getDeclaredField("tryBlocks")
+                f.isAccessible = true
+                (f.get(impl) as? MutableList<*>)?.clear()
+                return
+            } catch (nsf: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+    } catch (e: Exception) {
+        // best effort
+    }
 }
 
 @Suppress("unused")

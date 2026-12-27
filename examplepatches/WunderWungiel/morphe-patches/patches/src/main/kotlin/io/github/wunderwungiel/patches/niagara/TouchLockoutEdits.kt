@@ -1,29 +1,16 @@
 package io.github.wunderwungiel.patches.niagara
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 internal object TouchLockoutEdits {
     const val homeActivityName = "bitpit.launcher.ui.HomeActivity"
-    const val homeActivityType = "Lbitpit/launcher/ui/HomeActivity;"
     const val releaseActivityName = "io.github.wunderwungiel.patches.niagara.runtime.TouchReleaseActivity"
     const val settingsPermission = "android.permission.WRITE_SECURE_SETTINGS"
     private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
-    private const val SERVICE_TYPE = "Lbitpit/launcher/lock_screen/LockScreenService;"
-    private const val RELEASE_ACTIVITY_TYPE = "${MethodHooks.RUNTIME_PACKAGE}TouchReleaseActivity;"
-    private const val OVERLAY_TYPE = "${MethodHooks.RUNTIME_PACKAGE}TouchOverlay;"
-    private const val ACTIVITY_TYPE = "Landroid/app/Activity;"
-    private const val ACCESSIBILITY_TYPE = "Landroid/accessibilityservice/AccessibilityService;"
-    private const val INTENT_TYPE = "Landroid/content/Intent;"
-    private val hooks = listOf(
-        MethodHook(homeActivityType, "onNewIntent", listOf(INTENT_TYPE), "V", ACTIVITY_TYPE, RELEASE_ACTIVITY_TYPE, "onHomeIntent"),
-        MethodHook(homeActivityType, "onWindowFocusChanged", listOf("Z"), "V", ACTIVITY_TYPE, OVERLAY_TYPE, "onHomeFocusChanged"),
-        MethodHook(homeActivityType, "onPause", emptyList(), "V", ACTIVITY_TYPE, OVERLAY_TYPE, "onHomePause"),
-        MethodHook(SERVICE_TYPE, "onServiceConnected", emptyList(), "V", ACCESSIBILITY_TYPE, OVERLAY_TYPE, "onServiceConnected"),
-        MethodHook(SERVICE_TYPE, "onUnbind", listOf(INTENT_TYPE), "Z", ACCESSIBILITY_TYPE, OVERLAY_TYPE, "onServiceUnbind"),
-    )
 
     /** Declares the invisible activity. It only works in a task of its own, hence the separate affinity. */
     fun addActivity(manifest: Document) {
@@ -58,5 +45,42 @@ internal object TouchLockoutEdits {
         manifest.documentElement.insertBefore(element, manifest.documentElement.firstChild)
     }
 
-    fun hookTouches(lookup: (String) -> MutableClass) = MethodHooks.apply(hooks, lookup)
+    fun hookTouches() {
+        val overlay = "$RUNTIME_PACKAGE/TouchOverlay;"
+        val service = "Landroid/accessibilityservice/AccessibilityService;"
+        HomeNewIntentFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p0, p1 }, " +
+                "$RUNTIME_PACKAGE/TouchReleaseActivity;->onHomeIntent(Landroid/app/Activity;Landroid/content/Intent;)V",
+        )
+        HomeFocusChangedFingerprint.method.addInstruction(
+            0, "invoke-static { p0, p1 }, $overlay->onHomeFocusChanged(Landroid/app/Activity;Z)V",
+        )
+        HomePauseFingerprint.method.addInstruction(
+            0, "invoke-static { p0 }, $overlay->onHomePause(Landroid/app/Activity;)V",
+        )
+        ServiceConnectedFingerprint.method.addInstruction(
+            0, "invoke-static { p0 }, $overlay->onServiceConnected($service)V",
+        )
+        ServiceUnbindFingerprint.method.addInstruction(
+            0, "invoke-static { p0, p1 }, $overlay->onServiceUnbind(${service}Landroid/content/Intent;)V",
+        )
+    }
+
+    /**
+     * On the way home Niagara slides its list in with a spring that sets the list's offset on every frame for about
+     * 0.5 s. Dragging the list past its end changes the same offset, so the spring undid every drag in that time.
+     * This makes a drag cancel the spring and go on from where the list is. Niagara's other spring brings the list
+     * back when the finger lifts, as always.
+     */
+    fun stopSpringOnDrag() {
+        val spring = ReturnHomeFingerprint.instructionMatches.single().fieldReference
+        DragListFingerprint.method.addInstructions(
+            0,
+            """
+                iget-object t0, p0, $spring
+                invoke-virtual { t0 }, ${CancelSpringFingerprint.originalMethod}
+            """,
+        )
+    }
 }

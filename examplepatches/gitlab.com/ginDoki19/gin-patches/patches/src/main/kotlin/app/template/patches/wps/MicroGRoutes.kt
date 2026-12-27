@@ -1,22 +1,19 @@
 package app.template.patches.wps
 
 // ============================================================================
-// Google Play services names -> MicroG RE names.
+// Google Play services names -> Morphe MicroG 8+ names.
 //
-// Copied verbatim from the proven "GmsCore support" table used by
-// Heval-Morphe-Patches / MorpheApp morphe-patches (GPLv3), with the vendor id
-// fixed to `app.revanced`: MicroG RE (Morphe's build) installs as
-// `app.revanced.android.gms` and registers its services, permissions and
-// provider authorities under that namespace.
+// The provider namespace is deliberately pinned to Morphe MicroG 8 and newer.
+// Legacy MicroG RE 7.x (`app.revanced.*`) is not supported by this patch.
 //
 // Only EXACT string constants are rewritten. A class descriptor such as
 // "com.google.android.gms.ads.AdActivity" never matches, so component names,
 // log tags and similar strings are left untouched.
 // ============================================================================
 
-internal const val MICROG_PACKAGE = "app.revanced.android.gms"
-internal const val MICROG_VENDOR = "app.revanced"
-internal const val MICROG_C2DM = "app.revanced.android.c2dm"
+internal const val MICROG_PACKAGE = "app.morphe.android.gms"
+internal const val MICROG_VENDOR = "app.morphe"
+internal const val MICROG_C2DM = "app.morphe.android.c2dm"
 
 internal object MicroGRoutes {
     val PERMISSIONS = setOf(

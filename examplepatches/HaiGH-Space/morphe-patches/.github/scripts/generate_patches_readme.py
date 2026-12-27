@@ -200,60 +200,75 @@ def format_options_summary(options):
     return ", ".join(items)
 
 
-def build_readme_section():
+def build_readme_section(expanded=False):
     data = load_patches_list()
-    ver = data.get("version", "unknown")
+    raw_ver = data.get("version", "unknown")
+    ver = raw_ver.lstrip("v")
     by_pkg, universal = group_patches_by_package(data)
 
     all_packages = sorted(by_pkg.keys())
     if universal:
         all_packages.insert(0, "universal")
 
-    icons = resolve_icons(all_packages, existing_icons(readme_path.read_text(encoding="utf-8"))) if INCLUDE_APP_ICONS else {}
+    cached_icons = {}
+    if patches_path.exists():
+        cached_icons.update(existing_icons(patches_path.read_text(encoding="utf-8")))
+    cached_icons.update(existing_icons(readme_path.read_text(encoding="utf-8")))
+
+    icons = resolve_icons(all_packages, cached_icons) if INCLUDE_APP_ICONS else {}
+
+    app_count = len(by_pkg)
+    total_patches = sum(len(info["patches"]) for info in by_pkg.values()) + len(universal)
 
     lines = [
-        f"### 📦 Patches List (v{ver})",
+        f"**{app_count} apps · {total_patches} patches** (`v{ver}`) — [Full patch details & options →](PATCHES.md)",
         "",
-        "For full patch descriptions and options, see [PATCHES.md](PATCHES.md).",
-        "",
-        "| App | Patches | Target Versions |",
-        "| :--- | :---: | :--- |",
     ]
+
+    if not expanded:
+        lines.extend([
+            "<details>",
+            f"<summary>View all supported apps ({app_count})</summary>",
+            "",
+        ])
+
+    lines.extend([
+        "| App | Patches |",
+        "| :--- | :---: |",
+    ])
 
     if universal:
         anchor = anchor_for_app("Universal Patches", "universal")
         icon_url = icons.get("universal")
         if icon_url:
             icon_html = format_icon_html(icon_url, "universal")
-            app_cell = f"{icon_html} [**Universal Patches**]({anchor})"
+            app_cell = f"{icon_html} [**Universal Patches**](PATCHES.md{anchor})"
         else:
-            app_cell = f"[**Universal Patches**]({anchor})"
+            app_cell = f"[**Universal Patches**](PATCHES.md{anchor})"
 
-        lines.append(f"| {app_cell} | {len(universal)} | ALL |")
+        lines.append(f"| {app_cell} | {len(universal)} |")
 
     sorted_pkg_items = sorted(by_pkg.items(), key=lambda item: item[1]["name"].lower())
 
     for pkg, info in sorted_pkg_items:
         app_name = info["name"]
         patch_count = len(info["patches"])
-        targets = info.get("targets", [])
-        targets_cell = format_targets_summary(targets)
         anchor = anchor_for_app(app_name, pkg)
 
         icon_url = icons.get(pkg)
         if icon_url:
             icon_html = format_icon_html(icon_url, pkg)
-            app_cell = f'{icon_html} [**{escape(app_name)}**]({anchor})<br><code>{escape(pkg)}</code>'
+            app_cell = f"{icon_html} [**{escape(app_name)}**](PATCHES.md{anchor})"
         else:
-            app_cell = f'[**{escape(app_name)}**]({anchor})<br><code>{escape(pkg)}</code>'
+            app_cell = f"[**{escape(app_name)}**](PATCHES.md{anchor})"
 
-        lines.append(f"| {app_cell} | {patch_count} | {targets_cell} |")
+        lines.append(f"| {app_cell} | {patch_count} |")
 
-    lines.append("")
-    lines.append(
-        f"[![Add to Morphe](.github/assets/add-to-morphe.svg)]"
-        f"(https://morphe.software/add-source?github={repo_full})"
-    )
+    if not expanded:
+        lines.extend([
+            "",
+            "</details>",
+        ])
 
     return "\n".join(lines)
 
@@ -399,8 +414,9 @@ if not marker_match or END_MARKER not in readme:
     sys.exit(1)
 
 actual_start = marker_match.group(0)
+is_expanded = "EXPANDED" in actual_start
 
-generated = build_readme_section()
+generated = build_readme_section(expanded=is_expanded)
 # A function replacement inserts the section as is: a string replacement would treat
 # backslashes in it (e.g. in an app name) as regex escapes.
 new_readme = re.sub(

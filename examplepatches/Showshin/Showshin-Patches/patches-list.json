@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. It is generated with ./gradlew generatePatchesList for every release. Manually editing this file can break third party tools that use this file.",
-  "version": "1.20.0",
+  "version": "1.21.1",
   "patches": [
     {
       "name": "Accent color",
@@ -8,6 +8,36 @@
       "default": true,
       "category": null,
       "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess.com",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#69923E",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.10.40-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "All-square coordinates",
+      "description": "Adds an All-square coordinates toggle in Showshin's Patches (off by default) that shows subtle a1–h8 notation in the bottom-left corner of every square.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
@@ -92,7 +122,7 @@
     },
     {
       "name": "Arrows in games",
-      "description": "Adds Arrows and Clear buttons to the game bars (live, daily, archived, pass and play, coach). While Arrows is on, dragging on the board draws an arrow and tapping marks a square, as on the website, and pieces don't move.",
+      "description": "Adds Arrows and Clear buttons to game screens (live, daily, bots, coach, archived, pass and play). While Arrows is on, dragging on the board draws an arrow and tapping marks a square, as on the website, and pieces don't move.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -455,7 +485,7 @@
     },
     {
       "name": "Great and Brilliant moves analysis",
-      "description": "Marks chess.com's Great (!) and Brilliant (!!) moves in a review by Local Stockfish or by Stockfish on your computer: the engine's own best move when it was the only one that kept the position good, and a best or nearly best move that offers material for good. It needs the engine's second-best line, so a review asks for two lines at once (MultiPV 2) - no extra time at the same node budget, but the best line ends a ply or two shallower. Selected by default. Needs Unlimited Game Review from this bundle: select both patches, and do not also select Unlimited Game Review from another source - two of them cannot be applied to one app, the second one fails.",
+      "description": "Marks chess.com's Great (!), Brilliant (!!) and Tricky (!? Beta) moves in a review by Local Stockfish or by Stockfish on your computer: the engine's own best move when it was the only one that kept the position good, a best or nearly best move that offers material for good, and a Good or Inaccuracy move creating a concrete tactical trap or bait. It needs the engine's second-best line (MultiPV 2) - no extra time at the same node budget, though the best line ends a ply or two shallower. Selected by default. Needs Unlimited Game Review from this bundle: select both patches, and do not also select Unlimited Game Review from another source - two of them cannot be applied to one app, the second one fails.",
       "default": true,
       "category": null,
       "dependencies": [

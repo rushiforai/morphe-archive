@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.11.0",
+  "version": "3.12.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -21,14 +21,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.3",
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.12.1",
+              "version": "26.12.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -200,6 +200,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2026.11.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -231,6 +238,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2026.11.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -258,6 +272,13 @@
           "targets": [
             {
               "version": "2026.10.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.11.1048",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -469,10 +490,12 @@
     },
     {
       "name": "Clipboard history (Gboard)",
-      "description": "Keeps clips up to 30 days or forever, shows up to 500 and removes trackers from copied links. Copied passwords still go after 1 hour.",
+      "description": "Keeps clips up to 30 days or forever, shows and searches up to 500, and removes trackers from copied links. Copied passwords still go after 1 hour.",
       "default": true,
       "category": "Feature",
       "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
@@ -537,14 +560,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -711,14 +734,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -847,6 +870,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2026.11.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -959,14 +989,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.3",
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.12.1",
+              "version": "26.12.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1096,14 +1126,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1166,7 +1196,7 @@
     },
     {
       "name": "GmsCore support (ChatGPT)",
-      "description": "Notifications through MicroG-RE (installed and signed in) instead of Google Play services. Google sign-in can't work in patched ChatGPT; use email.",
+      "description": "Notifications through MicroG-RE 8 or newer (signed in) instead of Google Play services. Google sign-in can't work in patched ChatGPT; use email.",
       "default": false,
       "category": "Privacy",
       "dependencies": [
@@ -1183,14 +1213,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1210,7 +1240,7 @@
     },
     {
       "name": "GmsCore support (Doc Scanner)",
-      "description": "Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
+      "description": "Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -1254,7 +1284,7 @@
     },
     {
       "name": "GmsCore support (Google Photos)",
-      "description": "Google sign-in and backup work through MicroG-RE instead of Google Play services. MicroG-RE must be signed in to the same Google account.",
+      "description": "Google sign-in and backup work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in to the same account.",
       "default": true,
       "category": "Setup",
       "dependencies": [
@@ -1298,7 +1328,7 @@
     },
     {
       "name": "GmsCore support (LinkedIn)",
-      "description": "Continue with Google and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
+      "description": "Continue with Google and notifications work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in.",
       "default": false,
       "category": "Privacy",
       "dependencies": [
@@ -1341,7 +1371,7 @@
     },
     {
       "name": "GmsCore support (MX Player Pro)",
-      "description": "Google sign-in and Google Drive work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
+      "description": "Google sign-in and Google Drive work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -1371,7 +1401,7 @@
     },
     {
       "name": "GmsCore support (Splitwise)",
-      "description": "Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
+      "description": "Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -1388,14 +1418,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.3",
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.12.1",
+              "version": "26.12.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1415,7 +1445,7 @@
     },
     {
       "name": "GmsCore support (Truecaller)",
-      "description": "Google sign-in, Drive backup and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
+      "description": "Google sign-in, Drive backup and notifications work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -1479,6 +1509,13 @@
           "targets": [
             {
               "version": "2026.10.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.11.1048",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1551,14 +1588,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.3",
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.12.1",
+              "version": "26.12.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1639,14 +1676,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1903,6 +1940,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2026.11.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1929,14 +1973,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2042,7 +2086,7 @@
     },
     {
       "name": "Hide upgrade prompts (ChatGPT)",
-      "description": "Hides the Try Plus and free-trial pop-ups, the upgrade banners and invite prompts. Your plan does not change.",
+      "description": "Hides Try Plus and trial pop-ups, Claim offer, upgrade banners, cards and menu items, Work mode offers and invite prompts. Your plan does not change.",
       "default": true,
       "category": "Declutter",
       "dependencies": [
@@ -2060,14 +2104,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2106,6 +2150,13 @@
           "targets": [
             {
               "version": "2026.10.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.11.1048",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2379,14 +2430,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.3",
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.12.1",
+              "version": "26.12.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2555,14 +2606,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2989,6 +3040,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2026.11.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -3015,6 +3073,13 @@
           "targets": [
             {
               "version": "2.30.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.30.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3085,14 +3150,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.3",
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.12.1",
+              "version": "26.12.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3174,14 +3239,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3220,14 +3285,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3423,6 +3488,13 @@
           "targets": [
             {
               "version": "2026.10.1048",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.11.1048",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3626,14 +3698,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.2026.342",
+              "version": "1.2026.349",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

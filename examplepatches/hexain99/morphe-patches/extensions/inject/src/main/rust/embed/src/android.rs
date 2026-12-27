@@ -58,7 +58,5 @@ pub extern "system" fn Java_app_crack_extension_EmbedMethods_embed<'caller>(mut 
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_crack_extension_EmbedMethods_release<'caller>(_env: EnvUnowned<'caller>, _class: JClass<'caller>, encoder: jlong) {
-    if encoder != 0 {
-        drop(unsafe { Box::from_raw(encoder as *mut Encoder) });
-    }
+    drop(unsafe { Box::from_raw(encoder as *mut Encoder) });
 }

@@ -3,15 +3,16 @@
 // All of it is read in the background, when the chat's composer shows, when a reply has finished,
 // and when a rule or a pin changed, and never while a message is typed or sent. What was read for a
 // room that has switched plugins since is thrown away.
-import type { ChatContext, NativeMemory, Turn } from '../compose/recall.ts';
+import type { ChatContext, Turn } from '../compose/recall.ts';
 import type { RoomView } from '../store/view.ts';
+import type { ChatMemories } from '../../../lib/crack-chat.ts';
 import { errorMessage } from '../../../lib/util.ts';
 
 /** Crack's chat, as far as this plugin reads it. Both reject when Crack's API fails. */
 export interface ChatReader {
   /** The chat's newest messages, oldest first. */
   recent(chatId: string, count: number): Promise<Array<Turn>>;
-  memory(chatId: string): Promise<NativeMemory>;
+  memory(chatId: string): Promise<ChatMemories>;
 }
 
 export interface Sessions {
@@ -50,7 +51,7 @@ type Part = 'view' | 'recent' | 'memory';
 interface Session {
   view?: RoomView;
   recent: ReadonlyArray<Turn> | null;
-  memory: NativeMemory | null;
+  memory: ChatMemories | null;
   /**
    * What is being read now, so it is not read twice at once: `outdated` when the part changed since
    * the read started, so what it reads is dropped, and `again` when it should also be read again then.

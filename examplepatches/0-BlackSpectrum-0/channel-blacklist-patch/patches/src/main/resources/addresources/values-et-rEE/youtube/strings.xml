@@ -74,7 +74,7 @@ Second \"item\" text"</string>
   <string name="morphe_cast_ad_free_quality_title">Videokvaliteet</string>
   <string name="morphe_cast_ad_free_quality_summary">Cast-seadmele saadetakse kõrgeim kvaliteet. Kui võrk on aeglane, esitatakse madalamad kvaliteed</string>
   <string name="morphe_cast_ad_free_stop">Lõpeta castimine</string>
-  <string name="morphe_disable_tv_autoconnect_title">Lülita automatic TV-ühendus välja</string>
+  <string name="morphe_disable_tv_autoconnect_title">Lülita automaatset TV-ühendust välja</string>
   <string name="morphe_disable_tv_autoconnect_summary">Rakendus ei ühendu automaatselt TV-ga, kus esitatakse videot sama kontoga, ega ava TV-kaugjuhatsut</string>
   <string name="morphe_restore_old_cast_behavior_title">Taasta Casti vana käitumine</string>
   <string name="morphe_restore_old_cast_behavior_summary">Casti sessioon jääb aktiivseks ka siis, kui valitakse teine video või suletakse pleier, et videod mängiksid TV-s edasi</string>
@@ -103,7 +103,7 @@ Second \"item\" text"</string>
   <string name="morphe_comment_search_cleared">Otsing tühistatud. Muuda sorteerimist või ava kommentaarid uuesti, et näidata kõiki kommentaare</string>
   <string name="morphe_comment_search_hint">Sõnad otsimiseks</string>
   <!-- interaction.continuewatching.disableContinueWatchingPromptPatch -->
-  <string name="morphe_continue_watching_prompt_title">\"Jätkata vaatamist?\" kutset</string>
+  <string name="morphe_continue_watching_prompt_title">\"Jätkata vaatamist?\" kutse</string>
   <string name="morphe_continue_watching_prompt_entry_1">Vaikimisi</string>
   <string name="morphe_continue_watching_prompt_entry_2">Keelatud</string>
   <string name="morphe_continue_watching_prompt_entry_3">Keelatud, kuva alati automaatsituse pöördloendurit</string>
@@ -130,7 +130,7 @@ Second \"item\" text"</string>
   <string name="morphe_shorts_copy_link_flyout_button_title">Kuva \"Kopeeri link\" Shorts-menüüs</string>
   <string name="morphe_shorts_copy_link_flyout_button_summary">Lisab Shorts-pleieri menüüsse elementi \"Kopeeri link\". Lingil on ajatempel, kui on märgitud \"Kopeeri vaikimisi ajatempel\"</string>
   <!-- interaction.discordrpc.discordRpcPatch -->
-  <string name="morphe_discord_rpc_screen_ai_hint">Kuvab teie Discordi kasutajaprofiili staatuses videot, mida vaadate</string>
+  <string name="morphe_discord_rpc_enabled_ai_hint">Kuvab teie Discordi kasutajaprofiili staatuses videot, mida vaadate</string>
   <string name="morphe_discord_rpc_about_summary">"Discord Rich Presence kuvab mängivat videot teie Discordi profiilis
 
 Kui Discordi rakendus on sellele seadmele installitud, kuvatakse video kontol, millega on sisse logitud. Vastasel juhul logige sisse oma Discordi kontoga
@@ -143,11 +143,17 @@ Et see töötaks ka taustal esituse ajal, määrake YouTube'i akukasutus seadeks
   <string name="morphe_discord_rpc_button_label_summary">Nupu tekst, mis avab video</string>
   <string name="morphe_discord_rpc_placeholders_summary">Asendajad: {video.name}, {channel.name}</string>
   <string name="morphe_discord_rpc_hide_when_paused_summary">Eemalda video profiilist, kui esitus on peatatud</string>
+  <string name="morphe_discord_rpc_animated_artwork_title">Kuva animeeritud eelvaade</string>
+  <string name="morphe_discord_rpc_animated_artwork_summary">"Kuva video lühike animeeritud eelvaade pisipildi asemel, kui videol see on
+
+Nõuab sisselogimist oma Discordi kontoga"</string>
   <string name="morphe_discord_rpc_show_buttons_summary">Kuva nupp, mis avab video YouTube\'is</string>
   <string name="morphe_discord_rpc_show_timestamps_summary">Kuva video kulunud ja jäänud aeg</string>
   <!-- interaction.doubletap.disableDoubleTapActionsPatch -->
   <string name="morphe_disable_chapter_skip_double_tap_title">Keela peatükide möödahüpamine topeltpuudutusega</string>
   <string name="morphe_disable_chapter_skip_double_tap_summary">Keelab kahe sõrmega topeltpuudutuse žesti, mis hüppab peatükkide vahel ja mida võib kogemata ühe sõrmega käivitada</string>
+  <string name="morphe_disable_double_tap_seek_pill_title">Keela kahekordselt puudutades otsimise märgis</string>
+  <string name="morphe_disable_double_tap_seek_pill_summary">Keelab kahekordselt puudutamisel otsinguriba nuppi järgneva märgi, mis näitab üleshüppaanud sekunde</string>
   <!-- interaction.doubletap.doubleTapLengthPatch -->
   <!-- interaction.downloads.downloadsPatch -->
   <string name="morphe_download_force_4k_summary">Pakub 1440p ja 4K allalaadimist, isegi kui YouTube otsustab, et see seade ei saa neid esitada</string>
@@ -247,14 +253,14 @@ Ekspordikaust: %s"</string>
   <string name="morphe_hold_gesture_unlock_on_video_change_summary">Lukustatud kiirus lõppeb, kui algab teine video</string>
   <!-- interaction.keyboard.keyboardShortcutsPatch -->
   <string name="morphe_keyboard_shortcuts_screen_title">Klaviatuuri kiirklahvid</string>
-  <string name="morphe_keyboard_shortcuts_screen_summary">Juhi esitaját riistmikklaviatuuriga</string>
+  <string name="morphe_keyboard_shortcuts_screen_summary">Juhi pleierit riistmikklaviatuuriga</string>
   <string name="morphe_keyboard_shortcuts_title">Klaviatuuri kiirklahvid</string>
   <string name="morphe_keyboard_shortcuts_summary">Lisab veebilehe kiirklahvid rakendusse. Kirjutamise ajal kiirklahveid ignoreeritakse</string>
   <string name="morphe_keyboard_shortcut_play_pause_title">K esitab ja peatab</string>
   <string name="morphe_keyboard_shortcut_hold_speed_title">Kiiendamiseks hoia tühiku</string>
   <string name="morphe_keyboard_shortcut_hold_speed_summary">Tühiku hoidmine esitab sisu kahekordse kiirusega kuni klahvi vabastamiseni, selle asemel et esitust korduvalt peataks ja käivitataks. Tühiku vajutamine esitab ja peatab endiselt</string>
   <string name="morphe_keyboard_shortcut_seek_title">J ja L tagupoiutavad ja kiendavad</string>
-  <string name="morphe_keyboard_shortcut_seek_length_title">Tagupoiutamise ja kiendamise pikkus</string>
+  <string name="morphe_keyboard_shortcut_seek_length_title">Tagasikerimine &amp; kiendamise pikkus</string>
   <string name="morphe_keyboard_shortcut_seek_length_entry_5s">5 sekundit</string>
   <string name="morphe_keyboard_shortcut_seek_length_entry_10s">10 sekundit</string>
   <string name="morphe_keyboard_shortcut_seek_length_entry_15s">15 sekundit</string>
@@ -262,27 +268,27 @@ Ekspordikaust: %s"</string>
   <string name="morphe_keyboard_shortcut_seek_length_entry_60s">60 sekundit</string>
   <string name="morphe_keyboard_shortcut_speed_title">Shift koos , ja . muudab kiirust</string>
   <string name="morphe_keyboard_shortcut_speed_summary">Iga vajutus muudab taasestuskiirust ühe neljanda osa võrra</string>
-  <string name="morphe_keyboard_shortcut_step_title">, ja . liiguvad videos samm-sammult</string>
-  <string name="morphe_keyboard_shortcut_step_summary">Peatab ja liigutab umbes ühe kaadri. Otsing toimub aja, mitte kaadrite põhjal, mistõttu samm landed lähedale kaadrile, mitte täpselt järgmisele</string>
+  <string name="morphe_keyboard_shortcut_step_title">, ja . liigu videos samm-sammult edasi</string>
+  <string name="morphe_keyboard_shortcut_step_summary">Peatab ja liigutab umbes ühe kaadri. Otsing toimub aja, mitte kaadrite põhjal, mistõttu samm landub lähedale kaadrile, mitte täpselt järgmisele</string>
   <string name="morphe_keyboard_shortcut_start_end_title">Home ja End hüppavad otsadesse</string>
   <string name="morphe_keyboard_shortcut_percentage_title">0 kuni 9 hüppavad läbi video</string>
   <string name="morphe_keyboard_shortcut_percentage_summary">Hüppab vastavasse video kümnendasse osasse, näiteks 5 on pooltee</string>
   <string name="morphe_keyboard_shortcut_volume_title">Nool üles ja all muudab helitugevust</string>
   <string name="morphe_keyboard_shortcut_volume_summary">Ainult siis, kui video on avatud. Teised kohad ekraanil liiguvad nooled elementide vahel, ja see funktsioon katkestab selle liikumise</string>
   <string name="morphe_keyboard_shortcut_mute_title">M vaigistab</string>
-  <string name="morphe_keyboard_shortcut_mute_summary">Vaigistab meediaheli, kuna rakendus ei paku võimalust mängijat iseseisvalt vaigistada</string>
+  <string name="morphe_keyboard_shortcut_mute_summary">Vaigistab meediaheli, kuna rakendus ei paku võimalust pleierit iseseisvalt vaigistada</string>
   <string name="morphe_keyboard_shortcut_fullscreen_title">F lülitab täisekraani</string>
-  <string name="morphe_keyboard_shortcut_miniplayer_title">I vähendab mängija suurust</string>
-  <string name="morphe_keyboard_shortcut_miniplayer_summary">Liigutab mängija nurka ja toob selle uuesti tagasi. Täisekraanil ei tee midagi, kus tagasi minek lülitab täisekraani välja</string>
+  <string name="morphe_keyboard_shortcut_miniplayer_title">I vähendab pleieri suurust</string>
+  <string name="morphe_keyboard_shortcut_miniplayer_summary">Liigutab pleieri nurka ja toob selle uuesti tagasi. Täisekraanil ei tee midagi, kus tagasi minek lülitab täisekraani välja</string>
   <string name="morphe_keyboard_shortcut_next_previous_title">Shift koos N ja P klahviga muudab videot</string>
-  <string name="morphe_keyboard_shortcut_next_previous_summary">Surub mängija järgmise ja eelmise nupud, seega ei juhtu midagi seal, kus mängija neid ei paku</string>
+  <string name="morphe_keyboard_shortcut_next_previous_summary">Vajutab pleieri järgmise ja eelmise nupud, seega ei juhtu midagi seal, kus pleieri neid ei paku</string>
   <string name="morphe_keyboard_shortcut_search_title">Control ja F avavad otsingu</string>
   <string name="morphe_keyboard_shortcut_refresh_title">Control ja R värskendavad voogu</string>
   <string name="morphe_keyboard_shortcut_refresh_summary">Värskendab voogu samamoodi kui selle allapoole tõmbamine. Toimib ainult seal, kus on tõmmatav voog</string>
   <string name="morphe_keyboard_shortcuts_show_list_title">Control avab otasutemnu</string>
   <string name="morphe_keyboard_shortcuts_show_list_summary">Kui klahv control on pressitud üksinda, avab rakendus oma otasutemnu. Lülitage see välja, et seda vältida. Control toimib endiselt osa otasutest</string>
-  <string name="morphe_keyboard_shortcuts_hide_controls_title">Hoidke mängija juhtimispaneel peidetuna</string>
-  <string name="morphe_keyboard_shortcuts_hide_controls_summary">Hoidkab mängija juhtimispaneeli ilmumast, kui otasutega paused või otsitakse, kuna kasutasite klaviatuuri asemel nuppe</string>
+  <string name="morphe_keyboard_shortcuts_hide_controls_title">Hoidke pleieri juhtimispaneel peidetuna</string>
+  <string name="morphe_keyboard_shortcuts_hide_controls_summary">Hoiab pleieri juhtimispaneeli ilmumast, kui kiirklahvidega peatatakse või otsitakse, kuna kasutasite klaviatuuri, mitte nuppe</string>
   <!-- interaction.loop.loopCountPatch -->
   <string name="morphe_loop_count_screen_title">Korduste arv</string>
   <string name="morphe_loop_count_screen_summary">Valige, mitu korda video kordub enne järgmise video algust</string>
@@ -308,7 +314,7 @@ Ekspordikaust: %s"</string>
   <string name="morphe_loop_video_range_invalid_time">Kehtetu ajavahemik</string>
   <string name="morphe_loop_video_range_dialog_title">Korduse vahemik</string>
   <string name="morphe_loop_video_range_hint_end">[hh:]mm:ss (tühi = video lõpp)</string>
-  <string name="morphe_loop_video_range_hint_start">[hh:]mm:ss</string>
+  <string name="morphe_loop_video_range_hint_start">[hh:]mm:ss (tühi = video algus)</string>
   <string name="morphe_loop_video_range_label_end">Lõpp</string>
   <string name="morphe_loop_video_range_label_start">Algus</string>
   <!-- interaction.loop.loopVideoPatch -->
@@ -327,7 +333,7 @@ Ekspordikaust: %s"</string>
   <string name="morphe_video_bookmarks_library_button_title">Kuva kõigi märgiste nupp</string>
   <string name="morphe_video_bookmarks_library_button_summary">Puuduta, et näidata kõigi videote märgiseid</string>
   <string name="morphe_video_bookmarks_library_title">Kõik märgised</string>
-  <string name="morphe_video_bookmarks_library_summary">Kuva, nimeta ümber ja kustuta kõigi videote järjehoidjad</string>
+  <string name="morphe_video_bookmarks_library_summary">Kuva kõigi videote kirjamärgid. Puudutage ja hoidke kirjamärki, et seda ümber nimetada või kustutada, või videot, et kustutada kõik selle kirjamärgid</string>
   <string name="morphe_video_bookmarks_title">Märgised</string>
   <string name="morphe_video_bookmarks_search_hint">Otsi videoid ja märgiseid</string>
   <string name="morphe_video_bookmarks_empty">Märgiseid pole veel. Puuduta videopleieris märgise nuppu, et märgistada praegune aeg</string>
@@ -336,6 +342,7 @@ Ekspordikaust: %s"</string>
   <string name="morphe_video_bookmarks_already_added">Kirjemärge on juba olemas ajal %s</string>
   <string name="morphe_video_bookmarks_label_hint">Kirjemärgi nimi</string>
   <string name="morphe_video_bookmarks_delete">Kustuta</string>
+  <string name="morphe_video_bookmarks_delete_all_confirm">Kustutada kõik selle video kirjamärgid (%s)?</string>
   <!-- interaction.nativeplaylistqueue.nativePlaylistQueuePatch -->
   <string name="morphe_native_playlist_queue_clear">Tühjenda järjekord</string>
   <string name="morphe_native_playlist_queue_cleared">Järjekord tühjendatud</string>
@@ -351,7 +358,7 @@ Ekspordikaust: %s"</string>
   <string name="morphe_on_the_go_title">Aktiveeri Morphe liikvel ajal</string>
   <string name="morphe_on_the_go_ai_hint">Lisa pleieri menüüsse otsetee \"Liikvel\" helirežiimi ja kohandatud juhtimiste jaoks</string>
   <!-- 'On-the-go' should be translated using the same localized wording YouTube displays for the menu item. -->
-  <string name="morphe_on_the_go_summary">Mängija kiirevaade \"Liikvel\" avab Morphe kohandatud mängija juhtimised</string>
+  <string name="morphe_on_the_go_summary">Pleier kiirevaade \"Liikvel\" avab Morphe kohandatud pleieri juhtimised</string>
   <string name="morphe_on_the_go_audio_mode">Lülita helirežiimi</string>
   <!-- 'On-the-go' should be translated using the same localized wording YouTube displays for the menu item. -->
   <string name="morphe_on_the_go_panel_title">Liikvel</string>
@@ -396,6 +403,8 @@ Info: Ei pruugi töötada otseülekannetele"</string>
   <string name="morphe_play_all_button_type_entry_11">Ainult liikmetele mõeldud Shorts</string>
   <string name="morphe_play_all_button_type_entry_12">Ainult liikmetele mõeldud otseülekandeid</string>
   <!-- interaction.playlist.playlistPatch -->
+  <string name="morphe_keep_playlist_panel_position_title">Hoidke esitusloendi paneeli asukoht</string>
+  <string name="morphe_keep_playlist_panel_position_summary">Esitusloend pleieri all ei kerki, kui puudutate selles videot</string>
   <string name="morphe_playlist_hide_removal_snackbar_title">Peida esitusloendist eemaldamise teavitusriba</string>
   <string name="morphe_playlist_hide_removal_snackbar_summary">Pärast video eemaldamist esitusloendist ei kuvata kinnitust</string>
   <string name="morphe_playlist_long_press_drag_title">Pikkvajutage, et esitusloendi videote järjekorda muuta</string>
@@ -496,9 +505,9 @@ Info: Ei pruugi töötada otseülekannetele"</string>
   <string name="morphe_queue_manager_save_queue">Salvesta järjekord loendisse</string>
   <string name="morphe_queue_restore_title">Säilita järjekord istunde vahel</string>
   <string name="morphe_queue_restore_summary">Järjekord säilib pärast rakenduse taaskäivitamist</string>
-  <string name="morphe_save_to_watch_later_button_title">Näita nuppu \"Salvesta Hiljem vaatamiseks\"</string>
+  <string name="morphe_save_to_watch_later_button_title">Näita nuppu \"Salvesta hiljem vaatamiseks\"</string>
   <string name="morphe_save_to_watch_later_button_summary">Puudutage, et salvestada hiljem vaatamiseks; puudutage ja hoidke nuppu, et näha järjekorra valikuid</string>
-  <string name="morphe_save_to_watch_later_flyout_button_title">Kuva nupp \"Salvesta Hiljem vaatamiseks\" pleier seadete menüüs</string>
+  <string name="morphe_save_to_watch_later_flyout_button_title">Kuva nupp \"Salvesta hiljem vaatamiseks\" pleieri seadete menüüs</string>
   <string name="morphe_save_to_watch_later_flyout_button_summary">Võimaldab salvestada praegu vaadatavat videot jaotisse \"Hiljem vaatamiseks\" video seadete menüüst</string>
   <string name="morphe_save_to_watch_later_redirect_playlist_id_title">Suuna \"Hiljem vaatamiseks\" esitusloendisse</string>
   <string name="morphe_swap_save_and_queue_actions_title">Vaheta toimingud Salvesta ja Lisa järjekorda</string>
@@ -620,6 +629,8 @@ Selle parandamiseks luba \"Videovoogude imiteerimine\" ja muuda \"Vaikimiskliend
   <string name="morphe_volume_boost_title">Heli tõstmine</string>
   <string name="morphe_volume_boost_summary">Maksimaalsest helitugevusest ülespoole liigutamine suurendab helitugevust veelgi, mis võib põhjustada valju heli moonutamist</string>
   <!-- layout.animations.forceAnimationsPatch -->
+  <string name="morphe_animate_search_cursor_title">Animeeri otsinguriba kursorit</string>
+  <string name="morphe_animate_search_cursor_summary">Kursor liigub kirjutamise ajal libisevalt ja kaob järk-järgult, selle asemel et vilkuda</string>
   <string name="morphe_force_animations_title">Käivita jõuga animatsioonid</string>
   <string name="morphe_force_animations_entry_default">Vaikimisi</string>
   <string name="morphe_force_animations_entry_always_on">Alati sisse</string>
@@ -662,6 +673,8 @@ Selle parandamiseks luba \"Videovoogude imiteerimine\" ja muuda \"Vaikimiskliend
   <!-- 'Hype' should be translated using the same localized wording YouTube displays for the button.
           This button usually appears on videos uploaded by the logged-in user. -->
   <string name="morphe_hide_hype_button_title">Peida Hype\'i nupp</string>
+  <string name="morphe_hide_like_count_title">Peida meeldivate märgistuste arvu</string>
+  <string name="morphe_hide_like_count_summary">Peidab meeldivate arvu, kuid mitte nuppu Meeldiv</string>
   <string name="morphe_hide_more_button_title">Peida nupp Rohkem</string>
   <!-- 'Promote' should be translated using the same localized wording YouTube displays for the button. -->
   <string name="morphe_hide_promote_button_title">Peida reklaami lisamine nuppu</string>
@@ -697,6 +710,9 @@ Selle parandamiseks luba \"Videovoogude imiteerimine\" ja muuda \"Vaikimiskliend
   <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_hide_home_button_title">Peida nupp Avaleht</string>
   <!-- 'You' should be translated using the same localized wording YouTube displays for the tab. -->
+  <string name="morphe_you_button">Teie</string>
+  <string name="morphe_move_you_button_to_toolbar_title">Liiguta nuppu \"Teie\" tööriistapaneelile</string>
+  <string name="morphe_move_you_button_to_toolbar_summary">Kuvab nupu \"Teie\" navigatsioonipaneelil asemel tööriistapaneelil</string>
   <string name="morphe_hide_you_button_title">Peita Teie nupp </string>
   <string name="morphe_hide_you_button_user_dialog_message">"See peidab nuppu \"Teie\", mida kasutatakse seadetele pääsemiseks.
 
@@ -732,19 +748,24 @@ Seadetele pääsemiseks aktiveerige seadete nupp järgmiselt:
   <string name="morphe_navigation_bar_glass_bottom_margin_summary">Reguleeri vahe klaasist navigatsiooniriba ja ekraani alumise osa või süsteemi navigatsiooni vahel</string>
   <string name="morphe_navigation_bar_glass_edge_title">Klaasise navigeerimisriba serv</string>
   <string name="morphe_navigation_bar_glass_edge_summary">Joonistab klaasise navigeerimisriba ümber valgusriba</string>
+  <string name="morphe_navigation_bar_glass_edge_match_player_title">Sobita klaasjate mängijanuppude servaga</string>
+  <string name="morphe_navigation_bar_glass_edge_match_player_summary">Joonistab klaasist navigeerimisriba ümber serva samasuguse õhukese ja ühtlase joonena nagu klaasist mängijanuppude ümber</string>
   <string name="morphe_navigation_bar_glass_opacity_summary">Reguleeri klaasist navigeerimisriba läbipaistvust (0 on läbipaistev, 100 on läbipaistmatu)</string>
   <string name="morphe_navigation_bar_glass_round_title">Ümar klaasist navigeerimisriba</string>
   <string name="morphe_navigation_bar_glass_round_summary">Annab klaasist navigeerimisribale ümarad otsad, mitte nurgad nagu klaasist minipleieril</string>
   <string name="morphe_navigation_bar_glass_size_title">Klaasise navigeerimisriba suurus</string>
   <string name="morphe_navigation_bar_glass_size_summary">Reguleerige klaasise navigeerimisriba kõrgust, laialgust ja nuppude vahemaad koos eelvaatega. Nupud, mis ei mahu ekraani laialgusse, on peidetud</string>
+  <string name="morphe_navigation_downloads">Allalaadimised</string>
+  <string name="morphe_navigation_history">Ajalugu</string>
   <string name="morphe_navigation_bar_style_title">Navigatsiooniriba stiil</string>
   <string name="morphe_navigation_bar_style_entry_1">Vaikimisi</string>
   <string name="morphe_navigation_bar_style_entry_2">Poolläbipaistev</string>
   <string name="morphe_navigation_bar_style_entry_3">Läbipaistev</string>
   <string name="morphe_navigation_bar_style_entry_4">Katteline</string>
   <string name="morphe_navigation_bar_style_user_dialog_message">Seda stiili ei pruugi teie seade või YouTube\'i versioon toetada, mis võib põhjustada paigutuse probleeme või rakenduse kokkujooksmisi</string>
+  <string name="morphe_show_downloads_button_title">Näita allalaadimisnuppu</string>
+  <string name="morphe_show_history_button_title">Näita ajaloo nuppu</string>
   <string name="morphe_show_search_button_title">Näita Otsi-nuppu</string>
-  <string name="morphe_show_settings_button_type_summary">Kui see on sisse lülitatud, avab lühike puudutus Morphe seaded ja pikk vajutus YouTube\'i seaded. Funktsioonide vastupidiseks muutmiseks lülita see välja</string>
   <!-- 'Watch later' should be translated using the same localized wording YouTube displays for the playlist. -->
   <string name="morphe_show_watch_later_button_title">Kuva nupp \"Hiljem vaatamiseks\"</string>
   <string name="morphe_swap_create_with_notifications_button_title">Vaheta Loo nuppu Teavituste nupuga</string>
@@ -754,10 +775,10 @@ Seadetele pääsemiseks aktiveerige seadete nupp järgmiselt:
   <string name="morphe_you_button_account_switcher_title">Konto vahetamise otsetee</string>
   <!-- 'You' should be translated using the same localized wording YouTube displays for the navigation button. -->
   <string name="morphe_you_button_account_switcher_summary">Konto vahetamise avamiseks hoia nuppu \"Teie\" pikka</string>
-  <string name="morphe_hide_account_picture_title">Peida konto pilt</string>
-  <string name="morphe_hide_account_picture_summary">Asendab teie profiilipildi vahelehtes \"Sina\" üldise konto ikooniga</string>
-  <string name="morphe_hide_account_picture_as_library_title">Kuva vaheleht kui Raamatukogu</string>
-  <string name="morphe_hide_account_picture_as_library_summary">Asendab teie profiilipildi vahelehtes \"Sina\" videoteekogu ikooniga ja nimetab vahelehte Raamatukogu</string>
+  <string name="morphe_you_tab_icon_title">„Sina” vahekaardi ikoon</string>
+  <string name="morphe_you_tab_icon_entry_account_picture">Konto pilt</string>
+  <string name="morphe_you_tab_icon_entry_generic">Üldine kontoikoon</string>
+  <string name="morphe_you_tab_icon_entry_library">Videoteegi ikoon, vahekaardi nimi on Teek</string>
   <!-- layout.buttons.overlay.hidePlayerOverlayButtonsPatch -->
   <string name="morphe_overlay_buttons_screen_title">Ülekattenupud</string>
   <string name="morphe_overlay_buttons_screen_summary">Valige, millised nupud kuvatakse üle videopleieri</string>
@@ -778,10 +799,12 @@ Seadetele pääsemiseks aktiveerige seadete nupp järgmiselt:
   <string name="morphe_player_control_buttons_background_opacity_title">Juhtnupude tausta läbipaistvus</string>
   <string name="morphe_player_control_buttons_background_opacity_summary">Reguleeri pleieri juhtnupude ja ajariba tausta läbipaistvust (0 on nähtamatu, 100 on läbimääramatu)</string>
   <string name="morphe_player_top_buttons_background_title">Ülemiste nuppude taust</string>
-  <string name="morphe_player_top_buttons_background_summary">Kuvab ka juhtnupude tausta mängija ülaosas olevate nuppude taga, et need oleksid loetavad valgela video peal</string>
+  <string name="morphe_player_top_buttons_background_summary">Kuvab ka juhtnupude tausta pleieri ülaosas olevate nuppude taga, et need oleksid loetavad valgela video peal</string>
   <!-- layout.buttons.overlay.glassPlayerControlButtonsPatch -->
   <string name="morphe_glass_player_control_buttons_title">Pleieri juhtimiste klaasjas taust</string>
-  <string name="morphe_glass_player_control_buttons_summary">Joonistab mängija juhtnupude, video aja, täisekraani kiirtoimingute ja SponsorBlocki möödahüppamise nuppude taustaga matte klaase. Järequires Android 12 või uuemas</string>
+  <string name="morphe_glass_player_control_buttons_summary">Joonistab pleieri juhtnupude, video aja, täisekraani kiirtoimingute, SponsorBlocki möödahüppamise nuppude ja pühkimisjuhtimise katte tausta matklaasina. Nõuab Android 12 või uuema</string>
+  <string name="morphe_glass_player_control_buttons_edge_title">Klaaspleieri juhtimispaneeli serv</string>
+  <string name="morphe_glass_player_control_buttons_edge_summary">Joonistab klaaspleieri juhtimispaneeli ümber valgusriba</string>
   <string name="morphe_glass_player_control_buttons_tint_title">Pleieri juhtimiste klaasjas toon</string>
   <string name="morphe_glass_player_control_buttons_tint_entry_none">Ilma toonita</string>
   <string name="morphe_glass_player_control_buttons_tint_entry_blue">Sinine</string>
@@ -792,9 +815,9 @@ Seadetele pääsemiseks aktiveerige seadete nupp järgmiselt:
   <string name="morphe_glass_player_control_buttons_tint_entry_cyan">Tsyaan</string>
   <string name="morphe_glass_player_control_buttons_tint_entry_custom">Kohandatud</string>
   <string name="morphe_glass_player_control_buttons_tint_entry_ambient">Ümbisev (video värvid)</string>
-  <string name="morphe_glass_player_control_buttons_tint_custom_color_title">Klaas-playeri juhtimispaneeli värvitoon</string>
-  <string name="morphe_glass_player_control_buttons_tint_intensity_title">Klaas-playeri juhtimispaneeli värvitooni intensiivsus</string>
-  <string name="morphe_glass_player_control_buttons_tint_intensity_summary">Kui tugev on mängija juhtimispaneeli klaasi värv</string>
+  <string name="morphe_glass_player_control_buttons_tint_custom_color_title">Klaaspleieri juhtimispaneeli värvitoon</string>
+  <string name="morphe_glass_player_control_buttons_tint_intensity_title">Klaaspleieri juhtimispaneeli värvitooni intensiivsus</string>
+  <string name="morphe_glass_player_control_buttons_tint_intensity_summary">Kui tugev on pleieri juhtimispaneeli klaasi värv</string>
   <!-- layout.captions.autoCaptionsPatch -->
   <string name="morphe_auto_captions_style_title">Automaatsed altekirjad</string>
   <string name="morphe_auto_captions_style_entry_default">Vaikimisi</string>
@@ -807,11 +830,7 @@ Seadetele pääsemiseks aktiveerige seadete nupp järgmiselt:
   <string name="morphe_caption_regular_videos">Tavalised videod</string>
   <string name="morphe_shorts_auto_captions_style_entry_inherit">Sama mis tavalistel videotel</string>
   <string name="morphe_caption_link_shorts">Kasuta Shortside puhul sama seatet</string>
-  <string name="morphe_caption_known_languages_empty">Tuntud keeli ei ole valitud</string>
   <string name="morphe_caption_known_picker_hint">Peida automaatsed altekirjad, kui audio on keeles, mille siit valid</string>
-  <!-- layout.captions.autoTranslateCaptionsPatch -->
-  <string name="morphe_auto_translate_additional_languages_title">Lisakeeled automaatseks tõlkimiseks</string>
-  <string name="morphe_auto_translate_additional_languages_summary">Lisab menüüsse märgitud tõlkestihendeid. Saadavalolu sõltub valitud allikast</string>
   <!-- layout.captions.captionCookiesPatch -->
   <string name="morphe_caption_cookies_title">Subtiitrite küpsised</string>
   <string name="morphe_caption_cookies_summary">Küpsised, mida määratakse Timed Text API (Caption Data API) päringutes</string>
@@ -826,14 +845,13 @@ Seadetele pääsemiseks aktiveerige seadete nupp järgmiselt:
 'Subtiitrite küpsed' peavad olema edastatud."</string>
   <!-- layout.captions.captionsPatch -->
   <string name="morphe_captions_screen_title">Altekstid</string>
-  <string name="morphe_captions_enabled_title">Kasuta Morphe\'i altekirju</string>
-  <string name="morphe_captions_enabled_summary">Lülita välja, et kasutada YouTube\'i sisseekilutatud altekirju ja transkriptiooni juhtimist. Sinu seaded on salvestatud</string>
+  <string name="morphe_captions_enabled_title">Luba Morphe alumtekstide funktsioonid</string>
+  <string name="morphe_captions_enabled_summary">Lülita välja, et keelata kõik Morphe poolt lisatud alumtekstide funktsioonid</string>
   <string name="morphe_captions_advanced_title">Täpsemad seaded</string>
   <string name="morphe_captions_advanced_summary">Küpsiste ja transkriptide valikud</string>
   <string name="morphe_captions_languages_title">Keel ja tõlge</string>
   <string name="morphe_captions_presentation_title">Välimus ja käitumine</string>
   <string name="morphe_caption_visibility_group_title">Nähtavus</string>
-  <string name="morphe_caption_languages_group_title">Keeled</string>
   <string name="morphe_community_captions_title">Luba kogukonna altekste</string>
   <string name="morphe_community_captions_summary">Saadab praeguse YouTube\'i video ID- nummeri NekoCap-ile avalike altekstide leidmiseks. Altekstide sisu loetakse vaid siis, kui valite konkreetse räda</string>
   <string name="morphe_community_captions_provider">NekoCap</string>
@@ -845,7 +863,6 @@ Seadetele pääsemiseks aktiveerige seadete nupp järgmiselt:
   <string name="morphe_community_captions_active">NekoCap · %s</string>
   <string name="morphe_community_captions_selected">Valitud · %s</string>
   <string name="morphe_community_captions_no_video">Luba kogukonna altekirjad ja ava video vaatajasseinikus</string>
-  <string name="morphe_community_captions_no_tracks">NekoCapi rajad pole veel saadaval. Oota leidmist ja proovi uuesti</string>
   <string name="morphe_community_captions_confirmed_empty">Sellele videole ei ole avalikke NekoCapi rajasid</string>
   <string name="morphe_community_captions_checking">Kontrollima NekoCapist subtiitrid…</string>
   <string name="morphe_community_captions_short_end">Kogukonna subtiitrid laaditi lühendatud lõppmärgiga. Algne fail võib olla mittetäielik</string>
@@ -867,7 +884,7 @@ Tuntud keeled peidavad automaatselt aktiveeritud alapealkirju, kui on kinnitatud
 
 Kasutage menüüd Auto-translate, et seadistada lemmikeeled ja valida, kas kuvatakse hiljutised või täiendavad keeled. Salvestage keelemuutused enne lahkumist."</string>
   <string name="morphe_captions_about_bilingual_title">Kahekeelsed alapealkirjad</string>
-  <string name="morphe_captions_about_bilingual_summary">"Valige sekundaarne keel. Kui kahekeelsed altekirjad on mängija menüüs juba aktiveeritud, võib see pärast taaskäivitamist tõlke aktiveerida.
+  <string name="morphe_captions_about_bilingual_summary">"Valige sekundaarne keel. Kui kahekeelsed altekirjad on pleieri menüüs juba aktiveeritud, võib see pärast taaskäivitamist tõlke aktiveerida.
 
 Üleslaaditud raidid säilitavad oma ajastuse ja stiilid. Kui raid pole saadaval või laeb aeglaselt, võib Google või Microsoft tõlkida mõlemat keelt. See saadab altekirjade teksti teenusele.
 
@@ -877,15 +894,15 @@ Staatusteated teavitavad teid, kui teist keelt valmistatakse ette või kui see p
 
 Kui ajastus võimaldab, mahuvad plokid kahe rea suurusele ilma, et teksti eemaldaks või valitud kirja suurust vähendaks. Üleslaaditud altekstid säilivad oma algse paigutuse."</string>
   <string name="morphe_captions_about_appearance_title">Välimus ja paigutus</string>
-  <string name="morphe_captions_about_appearance_summary">"Avage mängija menüüst Alumiste kirjade kohandamine või Suurus ja stiil. Muudatused salvestatakse automaatselt. Ühis- ja kahekeelsed profiilid on sõltumatud. Kahekeelse režiimi puhul kasutage ühist stiili või kohandage peamist ja teisest stiili eraldi; vaheline kaugus ja kuvamise järjekord jäävad ühiseks.
+  <string name="morphe_captions_about_appearance_summary">"Avage pleieri menüüst Alumiste kirjade kohandamine või Suurus ja stiil. Muudatused salvestatakse automaatselt. Ühis- ja kahekeelsed profiilid on sõltumatud. Kahekeelse režiimi puhul kasutage ühist stiili või kohandage peamist ja teisest stiili eraldi; vaheline kaugus ja kuvamise järjekord jäävad ühiseks.
 
-Reguleerige suurust, fonti, värve, läbipaistvust, teksti servi ja taustasid. Automaatne laius valib toetatud stabiilsetele blokkidele loetava laiususe; käsitsi määratud laius seab maksimaalse väärtuse. Automaatne asukoht säilitab mängija paigutuse. Käsitsi asukoht liigutab tavalisi alumisi kirju mängija ohutses piirjoonis, sealhulgas täisekraani mustade ribade juurde. Automaatse juhtimise väljalülitamine taastab selle viimase käsitsi määratud väärtuse.
+Reguleerige suurust, fonti, värve, läbipaistvust, teksti servi ja taustasid. Automaatne laius valib toetatud stabiilsetele blokkidele loetava laiususe; käsitsi määratud laius seab maksimaalse väärtuse. Automaatne asukoht säilitab pleieri paigutuse. Käsitsi asukoht liigutab tavalisi alumisi kirju pleieri ohutses piirjoonis, sealhulgas täisekraani mustade ribade juurde. Automaatse juhtimise väljalülitamine taastab selle viimase käsitsi määratud väärtuse.
 
 Selle asemel saate mõlema keele jaoks kasutada Androidi alumiste kirjade stiili. Teie Morphe profiilid jäävad alles. Publikaatori paigutus võib olla prioriteetne. Nupp \"Lähtestamine\" võimaldab valida oma profiilile sobiva ulatuse"</string>
   <string name="morphe_captions_about_publisher_title">Avaldaja vormindus</string>
   <string name="morphe_captions_about_publisher_summary">"Toetatud üleslaaditud alumtekstid säilitavad oma fondid, suhtlikud tekstisuurused, värvid, läbipaistvuse, taustad, teksti servad ja paigutuse, sealhulga erinevusi ühe rea sees. Ruby-loetavused, vertikaalne tekst, pööratud märgid ja tihendatud tekst on säilitatud toetatud kombinatsioonide puhul.
 
-Karaoke ja animatsiooni muudatused järgivad alumtekstidega kaasasaadetud ajastust. Toetamata kombinatsioonide puhul kasutatakse mängija algset renderdamist või loetavat asendust."</string>
+Karaoke ja animatsiooni muudatused järgivad alumtekstidega kaasasaadetud ajastust. Toetamata kombinatsioonide puhul kasutatakse pleieri algset renderdamist või loetavat asendust."</string>
   <string name="morphe_captions_about_playback_title">Taasesitusrežiimid</string>
   <string name="morphe_captions_about_playback_summary">"Altekirjad järgnevad pleierit, kui kerite või lülitate täisekranile. Kasutage altekirju pildis-pildis režiimis ja minipleieris, et hoida altekirjad nähtavil igas kompaktses pleieris. Minimalistlikud ribad peidavad altekirjad, kuni laiendate pleierit.
 
@@ -903,20 +920,15 @@ Kogukonna altekstid mängivad koos videoga isegi siis, kui YouTube'i CC on välj
 
 Avastamine saadab video ID-d, mitte YouTube'i küpsiseid või kontoandmeid. Altekstide sisu laaditakse alla alles pärast rada valimist. See eksperimentaalne funktsioon on mõeldud vaatamisplaieri jaoks ja sõltub NekoCapi saadavusest."</string>
   <!-- layout.captions.captionViewportPatch -->
-  <string name="morphe_caption_scale_title">Subtiitrite suurus</string>
-  <string name="morphe_caption_scale_summary">Rakendub nii ühekeelsetele kui ka kahekeelsetele subtiitritele</string>
-  <string name="morphe_caption_appearance_group_title">Välimus ja käitumine</string>
   <string name="morphe_caption_appearance_use_android_style">Kasuta Androidi alumiste kirjade stiili</string>
   <string name="morphe_caption_appearance_android_summary">Mõlemad keeled kasutavad teie seadme alumiste kirjade stiili</string>
-  <string name="morphe_caption_appearance_android_settings">Androidi altekstide seaded</string>
-  <string name="morphe_caption_appearance_android_unavailable">Androidi altekstide seadeid ei õnnestunud avada</string>
+  <string name="morphe_caption_appearance_android_settings">Androidi altekstide sätted</string>
+  <string name="morphe_caption_appearance_android_unavailable">Androidi altekstide sätted ei õnnestunud avada</string>
   <string name="morphe_caption_appearance_editor_title">Kohanda altekste</string>
   <string name="morphe_caption_width_title">Laius</string>
   <string name="morphe_caption_size_slider_title">Suurus</string>
   <string name="morphe_caption_position_slider_title">Asukoht</string>
   <string name="morphe_caption_position_automatic">YouTube (automaatne)</string>
-  <string name="morphe_caption_appearance_style">Stiil</string>
-  <string name="morphe_caption_appearance_style_summary">Altekirjade profiilid on sõltumatud Androidi altekirjade eelistustest. Värvi ja läbipaistvuse saab päristada eraldi.</string>
   <string name="morphe_caption_appearance_back">Tagasi</string>
   <string name="morphe_caption_appearance_layout">Paigutus</string>
   <string name="morphe_caption_appearance_background">Taust</string>
@@ -928,13 +940,14 @@ Avastamine saadab video ID-d, mitte YouTube'i küpsiseid või kontoandmeid. Alte
   <string name="morphe_caption_appearance_secondary">Teine</string>
   <string name="morphe_caption_appearance_independent">Kohanda iga keelt eraldi</string>
   <string name="morphe_caption_appearance_match_primary">Vasta esmasele altekstile</string>
+  <string name="morphe_caption_appearance_override_publisher_styles">Kirjastaja stiilide eiramine</string>
+  <string name="morphe_caption_appearance_override_publisher_styles_summary">Kasuta oma suuruse ja stiili valikuid ükskeelsete ja kahekeelsete altekstide jaoks. Lase looja asetus ja kõik stiilid, mis on jäetud vaikeseaded, jääda muutmata</string>
   <string name="morphe_caption_appearance_automatic_width">Automaatne laius</string>
   <string name="morphe_caption_appearance_automatic_position">Automaatne asend</string>
   <string name="morphe_caption_appearance_gap">Vahe keelte vahel (dp)</string>
   <string name="morphe_caption_appearance_primary_below">Peamine allpool</string>
   <string name="morphe_caption_appearance_primary_above">Peamine ülalpool</string>
   <string name="morphe_caption_appearance_none">Pole</string>
-  <string name="morphe_caption_appearance_accessibility">Androidi altekirjade eelistused ei muuda seda profiili.</string>
   <string name="morphe_caption_menu_appearance_title">Suurus ja stiil</string>
   <string name="morphe_caption_menu_appearance_summary">Kohandage alteksti suurust, värve ja stiili</string>
   <string name="morphe_caption_appearance_editor_summary">Kohandage suurust, värve ja kahekeelseid stiile</string>
@@ -960,17 +973,13 @@ Avastamine saadab video ID-d, mitte YouTube'i küpsiseid või kontoandmeid. Alte
   <string name="morphe_caption_appearance_text_color">Teksti värv</string>
   <string name="morphe_caption_appearance_text_opacity">Teksti läbipaistvus</string>
   <string name="morphe_caption_appearance_line_color">Rea taustavärv</string>
-  <string name="morphe_caption_appearance_line_opacity">Rea tausta läbipaistvus</string>
   <string name="morphe_caption_appearance_window_color">Akna taustavärv</string>
-  <string name="morphe_caption_appearance_window_opacity">Akna tausta läbipaistvus</string>
   <string name="morphe_caption_appearance_shadow">Servuse efekt</string>
   <string name="morphe_caption_appearance_shadow_color">Servuse värv</string>
   <string name="morphe_caption_appearance_outline">Piirjoon</string>
   <string name="morphe_caption_appearance_text_group">Tekst</string>
   <string name="morphe_caption_appearance_line_group">Rea taust</string>
   <string name="morphe_caption_appearance_window_group">Akna taust</string>
-  <string name="morphe_caption_appearance_edge_group">Teksti serv</string>
-  <string name="morphe_caption_appearance_inherit">Pärida</string>
   <string name="morphe_caption_appearance_default">Vaikimisi</string>
   <string name="morphe_caption_appearance_color_auto">Automaatne</string>
   <string name="morphe_caption_appearance_sans_serif">Sans serif</string>
@@ -993,14 +1002,13 @@ Avastamine saadab video ID-d, mitte YouTube'i küpsiseid või kontoandmeid. Alte
   <string name="morphe_caption_appearance_green">Roheline</string>
   <string name="morphe_caption_appearance_red">Punane</string>
   <string name="morphe_caption_appearance_blue">Sinine</string>
-  <string name="morphe_caption_appearance_single">Üksikud altekstid</string>
   <string name="morphe_caption_preview_primary">Järv on täna hommikul täiesti vaikne</string>
   <!-- These companion samples intentionally differ from the language of the editor. -->
-  <string name="morphe_caption_vertical_offset_title">Alteksti vertikaalne nihke</string>
-  <string name="morphe_caption_vertical_offset_summary">Positiivsed väärtused tõstavad subtiitreid tavapärases pleieris. Lähtestamine taastab algse asukoha.</string>
   <!-- layout.captions.copyTranscriptPatch -->
   <string name="morphe_captions_in_pip_title">Altekstid pilt-pildis-režiimis</string>
   <string name="morphe_captions_in_miniplayer_title">Altekirjad minipleieris</string>
+  <string name="morphe_hide_captions_on_fullscreen_drag_title">Peida altekirjad täisekraani lohikutusel</string>
+  <string name="morphe_hide_captions_on_fullscreen_drag_summary">Täisekraani režiimis lohutage veidi alla, et peita altekirjad kuni vabastase</string>
   <string name="morphe_captions_about_export_title">Transkripti eksport</string>
   <string name="morphe_captions_about_export_summary">"Lülitage seadingsest „Täpsemalt“ alt sisse Transkripti kopeerimine ja avage seejärel video transkripti paneel. Kopeerimine asetab teksti kirjaklambrisse; eksport salvestab failid TXT, SRT või WebVTT, kasutades Androidi dokumendivalijat.
 
@@ -1021,44 +1029,32 @@ Transkript peab olema saadaval. SRT ja WebVTT kasutavad selle olemasolevaid ajat
   <!-- layout.captions.transcriptSearchPatch -->
   <string name="morphe_transcript_search_category_title">Transkripti otsing</string>
   <string name="morphe_transcript_search_title">Luba transkripti otsing</string>
-  <string name="morphe_transcript_search_ai_hint">Leia videotranskriptist kõnelematud sõnad või fraasid ja hüppa nende ajatemplitele</string>
-  <string name="morphe_transcript_search_summary">Lisab transkripti paneelile otsingunupu kõnelematud sõnad leidmiseks, vastaste rõhutamiseks edukevõtmel ja vastaste vahel liikumiseks</string>
+  <string name="morphe_transcript_search_ai_hint">Leia videotranskriptist kõdetud sõnu või fraase ja hüppa nende ajatemplitele</string>
+  <string name="morphe_transcript_search_summary">Lisab transkripti paneelile otsingunupu kõdetud sõnu leidmiseks, vastaste rõhutamiseks otsimisribal ja vastaste vahel liikumiseks</string>
   <string name="morphe_transcript_search_flyout_title">Kuva pleieri menüüs</string>
   <string name="morphe_transcript_search_flyout_summary">Lisab videopleieri menüüsse valiku \"Otsi transkriptist\"</string>
   <string name="morphe_transcript_search_menu_title">Otsi transkriptist</string>
-  <string name="morphe_transcript_search_hint">Otsi kõnumuutsust</string>
+  <string name="morphe_transcript_search_hint">Otsi laustatud sõnu</string>
   <string name="morphe_transcript_search_line_one">1 rida</string>
   <string name="morphe_transcript_search_line_many">%s rida</string>
   <string name="morphe_transcript_search_no_transcript">Selle video puhul pole transkripti saadaval</string>
-  <string name="morphe_transcript_search_no_matches">Üksustikke ei leitud</string>
+  <string name="morphe_transcript_search_no_matches">Tulemusi ei leitud</string>
   <string name="morphe_transcript_search_error">Transkripti laadimine ebaõnnestus</string>
-  <string name="morphe_transcript_search_match_one">1 üksikutke</string>
-  <string name="morphe_transcript_search_match_many">%s vastust</string>
+  <string name="morphe_transcript_search_match_one">1 tulemus</string>
+  <string name="morphe_transcript_search_match_many">%s tulemust</string>
   <string name="morphe_transcript_search_counter">%1$s / %2$s</string>
-  <string name="morphe_transcript_search_open_list">Näita vastuste nimekirja</string>
-  <string name="morphe_transcript_search_previous">Eelmine vastus</string>
-  <string name="morphe_transcript_search_next">Järgmine vastus</string>
+  <string name="morphe_transcript_search_open_list">Näita tulemuste nimekirja</string>
+  <string name="morphe_transcript_search_previous">Eelmine tulemus</string>
+  <string name="morphe_transcript_search_next">Järgmine tulemus</string>
   <string name="morphe_transcript_search_close">Sulge transkriptsiooni otsing</string>
-  <string name="morphe_transcript_search_precision_word">Sõna aeg</string>
+  <string name="morphe_transcript_search_precision_word">Sõna kestus</string>
   <string name="morphe_transcript_search_precision_line">Rida algus</string>
-  <string name="morphe_transcript_search_truncated">Näitatakse vastuseid esimeselt %s minutilt (transkriptsiooni suuruse piirang on saavutatud)</string>
+  <string name="morphe_transcript_search_truncated">Näitatakse tulemusi esimeselt %s minutilt (transkriptsiooni suuruse piirang on saavutatud)</string>
   <string name="morphe_copy_transcript_language_title">Keel</string>
   <string name="morphe_copy_transcript_auto_generated">%s (autoloogitud)</string>
   <!-- layout.captions.preferredCaptionLanguagePatch -->
-  <string name="morphe_preferred_caption_language_title">Eelistatud subtiitrite keel</string>
-  <string name="morphe_preferred_caption_language_summary">Valib sobiva looga, kui altekstid on aktiveeritud. Kui sobivat lugu pole saadaval, saab kasutada automaatset tõlkimist</string>
   <string name="morphe_preferred_caption_language_entry_off">Väljas</string>
   <string name="morphe_caption_original_language">Video originaalkeel</string>
-  <string name="morphe_caption_video_language">Video keel</string>
-  <string name="morphe_caption_fallback_language_1_title">Teise prioriteedi keel</string>
-  <string name="morphe_caption_fallback_language_2_title">Kolmanda prioriteedi keel</string>
-  <string name="morphe_caption_fallback_language_summary">Ühekeelsete subtiitrite puhul proovige prioriteedi järgi sobivat rada enne automaatset tõlkimist</string>
-  <string name="morphe_caption_favorite_language_1_title">Esimene lemmiksubtiitrite keel</string>
-  <string name="morphe_caption_favorite_language_2_title">Teine lemmiksubtiitrite keel</string>
-  <string name="morphe_caption_favorite_language_3_title">Kolmas lemmiksubtiitrite keel</string>
-  <string name="morphe_caption_favorite_language_summary">Liigutab saadaval oleva keele automaatse tõlkimise menüü ülaosasse</string>
-  <string name="morphe_caption_show_recent_languages_title">Kuva viimati valitud altekstide keeled</string>
-  <string name="morphe_caption_show_recent_languages_summary">Kuvab automaatse tõlkimise menüüs lemmikeide järel kuni viie käsitsi valitud keelt</string>
   <string name="morphe_caption_language_order_title">Eelistatud keeled</string>
   <string name="morphe_caption_language_order_ai_hint">Altekstid kuvatakse vales keeles</string>
   <string name="morphe_caption_language_order_empty">YouTube valib keele</string>
@@ -1080,10 +1076,8 @@ Transkript peab olema saadaval. SRT ja WebVTT kasutavad selle olemasolevaid ajat
   <string name="morphe_caption_menu_favorites_summary">Lemmikud: %s</string>
   <string name="morphe_caption_menu_recent_enabled">Viimased keeled on sisse lülitatud</string>
   <string name="morphe_caption_menu_additional_enabled">Lisakeeled on sisse lülitatud</string>
-  <string name="morphe_caption_menu_default">YouTube vaikimismenüü</string>
   <!-- layout.captions.stableCaptionBlocksPatch -->
   <string name="morphe_caption_block_translation_failed">Mõned altekstide tõlked pole saadaval. Kuvatakse saadaval olevad altekstid</string>
-  <string name="morphe_caption_blocks_too_large">Mõlemad subtiitrite keeled ei mahu sellesse pleierisse. Kuvatakse esmase keele subtiitrid</string>
   <string name="morphe_dual_captions_enabled_title">Kahekeelsed subtiitrid</string>
   <string name="morphe_secondary_caption_language_title">Teine keel</string>
   <string name="morphe_secondary_caption_language_summary">Keele valimine võib aktiveerida tõlke, kui kahekeelsed altekirjad on sisse lülitatud. Üleslaaditud radad säilivad oma ajastuse ja stiilid. Teenusepoolse tõlke puhul saadetakse altekirjade tekst Google\'ile või Microsoftile</string>
@@ -1110,7 +1104,7 @@ Transkript peab olema saadaval. SRT ja WebVTT kasutavad selle olemasolevaid ajat
   <string name="morphe_caption_secondary_status_retry">Tõlge pole hetkel saadaval</string>
   <string name="morphe_caption_secondary_choose">Valige keel kahekeelsete altekstide jaoks</string>
   <string name="morphe_caption_secondary_menu_on">Kahekeelsed altekstid on sisse lülitatud. Muudatused jõustuvad pärast taaskäivitamist</string>
-  <string name="morphe_caption_secondary_menu_hint">Lülitage mängija menüüs sisse kahekeelsed altekstid</string>
+  <string name="morphe_caption_secondary_menu_hint">Lülitage pleieri menüüs sisse kahekeelsed altekstid</string>
   <!-- layout.captions.transcriptPatch -->
   <string name="morphe_fix_transcript_title">Paranda transkriptsiooni</string>
   <string name="morphe_fix_transcript_summary">Lahendab eeltingimuste kontrolli ebaõnnestumise, mis võib takistada transkriptsiooni laadimist</string>
@@ -1151,11 +1145,16 @@ Iga vastus sisaldab siis rohkem andmeid, mistõttu võivad pealkirjad ja pisi-pi
   <string name="morphe_dearrow_guidelines_popup_open">Näita mulle</string>
   <string name="morphe_dearrow_private_user_id_summary">Sama kasutaja-ID kui SponsorBlockil. Seda tuleks hoida privaatseks. See on nagu parool ja seda ei tohi kellegagi jagada. Kui keegi selle saab, saab ta end Teie asemel välja anda</string>
   <string name="morphe_dearrow_submitting_title">Pealkirjade ja pisipiltide esitamine</string>
+  <string name="morphe_dearrow_icon_title">Ikoon algse pealkirja &amp; miniatuuri kuvamiseks</string>
+  <string name="morphe_dearrow_icon_entry_none">Kunagi mitte</string>
+  <string name="morphe_dearrow_icon_entry_titles">Tugistajate poolt loodud pealkirjad</string>
+  <string name="morphe_dearrow_icon_entry_thumbnails">Asendatud miniatuurid</string>
+  <string name="morphe_dearrow_icon_entry_titles_and_thumbnails">Tugistajate poolt loodud pealkirjad &amp; asendatud miniatuurid</string>
   <string name="morphe_dearrow_thumbnail_options_entry_1">Originaalsed pöialpildid</string>
   <string name="morphe_dearrow_thumbnail_options_entry_2">DeArrow &amp; originaalsed pöialpildid</string>
   <string name="morphe_dearrow_thumbnail_options_entry_3">DeArrow &amp; Püsikaadrid</string>
   <string name="morphe_dearrow_thumbnail_options_entry_4">Püsikaadrid</string>
-  <string name="morphe_dearrow_thumbnail_home_ai_hint">Asenda klikipüügiminiatuurpildid videost väljatud kaadritega</string>
+  <string name="morphe_dearrow_thumbnail_home_ai_hint">Asenda klikipüügiminiatuurpildid kogukonna valikutega või staatiliste videokaadritega</string>
   <string name="morphe_dearrow_thumbnail_stills_about_title">Video püsipildid</string>
   <string name="morphe_dearrow_thumbnail_stills_about_summary">Iga video algusest, keskpaigast ja lõpust on võetud kaadrid. Need pildid on YouTube\'i sisseehitatud lahenduse osa ning välist API-t ei kasutata</string>
   <string name="morphe_dearrow_thumbnail_stills_time_title">Ekstraheeri videokaader ajamast</string>
@@ -1163,23 +1162,18 @@ Iga vastus sisaldab siis rohkem andmeid, mistõttu võivad pealkirjad ja pisi-pi
   <string name="morphe_dearrow_thumbnail_stills_time_entry_2">Kesk</string>
   <string name="morphe_dearrow_thumbnail_stills_time_entry_3">Lõpp</string>
   <string name="morphe_dearrow_thumbnails_title">DeArrow\' pöialpildid</string>
-  <string name="morphe_dearrow_thumbnails_ai_hint">Asenda klikipüügiminiatuurpildid kogukonna valikutega või staatiliste videokaadritega</string>
   <!-- "DeArrow" must be kept untranslated. -->
   <string name="morphe_dearrow_titles_title">DeArrow pealkirjad</string>
-  <string name="morphe_dearrow_titles_ai_hint">Asenda klikipüügi-videote pealkirjad täpsete rahutarkuse abil loodud pealkirjadega</string>
   <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_dearrow_titles_where_title">Kuhu asendada pealkirjad</string>
+  <string name="morphe_dearrow_titles_where_ai_hint">Asenda klikipüügi-videote pealkirjad täpsete rahutarkuse abil loodud pealkirjadega</string>
   <string name="morphe_dearrow_titles_home_title">Avaleht</string>
-  <string name="morphe_dearrow_titles_icon_title">Näita DeArrow ikooni</string>
-  <string name="morphe_dearrow_titles_icon_summary">Kuvab DeArrow ikooni nende videote pealkirjade juures, mille pealkiri või pisipilt on loodud kasutajate poolt või on video kadreist tehtud pisipilt. Algse pealkirja ja pisipildi nägemiseks puuduta ikooni</string>
   <!-- 'You' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_dearrow_titles_library_title">Teie</string>
   <string name="morphe_dearrow_titles_player_title">Playeri loendid &amp; soovitused</string>
   <string name="morphe_dearrow_titles_search_title">Otsingutulemused</string>
   <!-- 'Subscriptions' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_dearrow_titles_subscription_title">Tellimused</string>
-  <string name="morphe_dearrow_unblur_thumbnails_title">Kuva mitte-hägusetatud põialtähjed</string>
-  <string name="morphe_dearrow_unblur_thumbnails_summary">Asendab ka põialtähjed, mille YouTube hägustab kui tundlik sisu, et need ei oleks hägustatud</string>
   <string name="morphe_dearrow_vote_title">DeArrow</string>
   <string name="morphe_dearrow_vote_button_title">Kuva DeArrow-nupp</string>
   <string name="morphe_dearrow_vote_button_summary">Lisab videopleieri ülaossa nupu, mille abil saab DeArrow pealkirjade ja pisipiltide poolt hääletada või esitada uusi</string>
@@ -1230,6 +1224,10 @@ Muudatused hõlmavad:
   <!-- layout.feedcards.feedCardLayoutPatch -->
   <string name="morphe_feed_card_layout_title">Voo kaardi paigutus</string>
   <string name="morphe_feed_card_layout_entry_1">Klassikaline</string>
+  <string name="morphe_feed_card_layout_entry_2">Kaardid</string>
+  <string name="morphe_feed_card_layout_entry_3">Kaardid meeldiva, kommentaari ja salvestamise nupudega</string>
+  <string name="morphe_feed_card_layout_entry_4">Kaardid avatari säraga</string>
+  <string name="morphe_feed_card_layout_entry_5">Kaardid meeldivaks märkimise, kommentaari ja salvestamise nupudega ning avatari säraga</string>
   <!-- layout.feedrefresh.disableAutoFeedRefreshPatch -->
   <string name="morphe_disable_auto_feed_refresh_title">Keela voo automaatne värskendamine</string>
   <string name="morphe_disable_auto_feed_refresh_summary">Hoiab kodu ja tellimuste vooge ning loende automaatsest värskendamisest, kui need aeguvad</string>
@@ -1264,6 +1262,9 @@ Muudatused hõlmavad:
   <string name="morphe_queue_type_entry_2">Kohalik järjekord</string>
   <string name="morphe_queue_type_entry_3">Morphe järjekord</string>
   <string name="morphe_queue_type_entry_4">Morphe\'i kliendipoolne järjekord</string>
+  <!-- layout.font.restoreOldYouTubeFontPatch -->
+  <string name="morphe_restore_old_youtube_font_title">Taasta vana YouTube\'i font</string>
+  <string name="morphe_restore_old_youtube_font_summary">Kasutab eelmise YouTube\'i fonti uue YouTube Marquee fonti asemel</string>
   <!-- layout.formfactor.changeFormFactorPatch -->
   <string name="morphe_change_form_factor_title">Seadme paigutus</string>
   <string name="morphe_change_form_factor_ai_hint">Muuda rakenduse välimus tahvelarvuti-, teleri- või autoversioonile vastavaks</string>
@@ -1294,13 +1295,14 @@ Auto paigutus
   <string name="morphe_change_form_factor_car_display_hide_navigation_bar_delay_summary">Kui kaua navigeerimisriba jääb nähtavaks pärast selle kuvamist või puudutamist</string>
   <!-- layout.hide.ambientmode.ambientModePatch -->
   <string name="morphe_ambient_mode_screen_title">Ambient režiim</string>
-  <string name="morphe_ambient_mode_screen_ai_hint">Seaded videopleieri ümber olevale värvilisele healgusele ja heleduse käitumisele</string>
   <string name="morphe_ambient_mode_screen_summary">Halda ambient režiimi nähtavust ja energiapiiranguid</string>
   <string name="morphe_bypass_ambient_mode_restrictions_title">Ümbergaa ambient režiimi piirangud</string>
   <string name="morphe_bypass_ambient_mode_restrictions_summary">Lubab ambient režiimi jääda aktiivseks akusäästurežiimis</string>
   <string name="morphe_disable_ambient_mode_title">Keela ambientrežiim</string>
-  <string name="morphe_disable_ambient_mode_ai_hint">Videovärvide healgus pleieri ümber tumedas režiimis</string>
-  <string name="morphe_disable_fullscreen_ambient_mode_title">Keela Ambient-režiim täisekraanil</string>
+  <string name="morphe_disable_ambient_mode_where_ai_hint">Video värvide hõljumine mängija ümber tumerežiimis</string>
+  <string name="morphe_disable_ambient_mode_where_entry_never">Kunagi mitte</string>
+  <string name="morphe_disable_ambient_mode_where_entry_fullscreen">Täisekraanil</string>
+  <string name="morphe_disable_ambient_mode_where_entry_always">Alati</string>
   <string name="morphe_enhanced_ambient_mode_title">Uuendatud ambientrežiim</string>
   <string name="morphe_enhanced_ambient_mode_summary">Valgustab kogu vaatamislehte ja musti ribasid koos videoga, asendades ambient-režiimi</string>
   <string name="morphe_enhanced_ambient_mode_battery_saving_title">Akusääst</string>
@@ -1327,6 +1329,8 @@ Auto paigutus
   <string name="morphe_interface_ambient_colors_summary">Värvib avalehe ja kanalite lehtede ülaosa pehmega säraga nende väikepiltide, bännerite või avatarite põhjal</string>
   <string name="morphe_shorts_ambient_mode_title">Shorts ambient-režiim</string>
   <string name="morphe_shorts_ambient_mode_summary">Täidab Shorts ümber olevad tumedad alad pehme videovärvides särakega</string>
+  <string name="morphe_watch_page_ambient_colors_title">Vaatamislehe ümbritsevad värvid</string>
+  <string name="morphe_watch_page_ambient_colors_summary">Värvab vaatamislehte pleieri all pehmelt videopõikpildi heaga, kui pleieri menüüs on Ambient-režiim välja lülitatud. Lülitab välja täiustatud Ambient-režiimi</string>
   <!-- layout.hide.autoplaypreview.hideAutoplayPreviewPatch -->
   <string name="morphe_hide_autoplay_preview_title">Peida automaatse esituse eelvaadet</string>
   <string name="morphe_hide_autoplay_preview_summary">Peidab täisekraani režiimis tuleviku video eelvaate enne automaatset esitust</string>
@@ -1344,6 +1348,7 @@ Seaded → Esitus (või Automaatne esitus) → Järgmise video automaatne esitus
   <string name="morphe_hide_account_menu_badges_title">Peida märgid</string>
   <string name="morphe_hide_account_menu_downloads_title">Peida allalaadimised</string>
   <string name="morphe_hide_account_menu_filter_strings_title">Kogu / Teie alumise menüü filter</string>
+  <string name="morphe_filter_names_add_text_hint">Peidetava nime osa</string>
   <string name="morphe_filter_names_discovered_hint">Punktid loetletakse siin pärast seda, kui need rakenduses kuvati</string>
   <string name="morphe_hide_account_menu_filter_strings_summary">Peidetavad alumise menüü punktid Kogu / Teie</string>
   <string name="morphe_hide_account_menu_liked_videos_title">Peida \"Meeldivad videod\"</string>
@@ -1410,7 +1415,7 @@ Seaded → Esitus (või Automaatne esitus) → Järgmise video automaatne esitus
   <string name="morphe_hide_members_only_videos_summary">Peidab feedides, kanalite lehtedel ja seotud videote hulgas videod märgisega \"Ainult liikmetele\" ning kanalite filtri riba nupu \"Ainult liikmetele\"</string>
   <string name="morphe_hide_course_cards_title">Peida kursuskaardid</string>
   <string name="morphe_hide_mix_playlists_title">Peida miks-esitusloendid</string>
-  <string name="morphe_hide_playlist_cards_title">Peida loendikaardid</string>
+  <string name="morphe_hide_playlist_cards_title">Peida esitusloendikaardid</string>
   <string name="morphe_hide_podcast_cards_title">Peida podkastikaardid</string>
   <string name="morphe_hide_movies_section_title">Peida filmide jaotis</string>
   <!-- 'Notifications' should be translated using the same localized wording YouTube displays for the menu item. -->
@@ -1432,10 +1437,11 @@ Seaded → Esitus (või Automaatne esitus) → Järgmise video automaatne esitus
           This button usually appears when searching for a YouTube creator. -->
   <string name="morphe_hide_show_more_button_title">Peida nuppu \"Kuva rohkem\"</string>
   <string name="morphe_hide_show_more_button_summary">Peidab laiendamise nuppu otsingutulemustes videote all</string>
-  <string name="morphe_hide_subscribed_channels_bar_title">Peida tellitud kanalite riba</string>
-  <string name="morphe_hide_subscribed_channels_bar_ai_hint">Eemalda kanalite avatarite horisontaalne rida Tellimuste ülaosast</string>
-  <string name="morphe_hide_subscribed_channels_bar_names_title">Peida tellitud kanalite nimed</string>
-  <string name="morphe_hide_subscribed_channels_bar_names_summary">Peidab kanalite nimed tellitud kanalite ribal</string>
+  <string name="morphe_subscribed_channels_bar_title">Tellitud kanalite riba</string>
+  <string name="morphe_subscribed_channels_bar_ai_hint">Eemalda kanalite avataride horisontaalne rida tellimuste ülaosas</string>
+  <string name="morphe_subscribed_channels_bar_entry_show">Näita</string>
+  <string name="morphe_subscribed_channels_bar_entry_hide_names">Peida kanalite nimed</string>
+  <string name="morphe_subscribed_channels_bar_entry_hide">Peida</string>
   <string name="morphe_hide_subscribers_community_guidelines_title">Peida tellijate juhiseid</string>
   <string name="morphe_hide_surveys_title">Peida küsitlused</string>
   <string name="morphe_hide_surveys_summary">Peida küsitlused ja suunavad märguanded voo soovituste täpsuse kohta</string>
@@ -1513,9 +1519,11 @@ Seaded → Esitus (või Automaatne esitus) → Järgmise video automaatne esitus
   <string name="morphe_hide_comments_menu_button_summary">Peidab iga kommentaari 3-punktilise menüünupu</string>
   <string name="morphe_hide_comments_none_yet_title">Peida eelvaates tekst \"Kommentaare pole veel\"</string>
   <string name="morphe_hide_comments_preview_comment_title">Peida kommentaari eelvaade</string>
+  <string name="morphe_hide_comments_preview_comment_summary">Peidab kommentaaride nupul kuvatavat eelvaate või kommentaari kirjutamise akent</string>
   <string name="morphe_hide_comments_preview_comment_cards_title">Peida kommentaaride eelvaadekaardid</string>
   <string name="morphe_hide_comments_preview_comment_cards_summary">Peidab kommentaaride nupul kuvatavaid libisevaid kaarte ja leheindikaatorit</string>
   <string name="morphe_hide_comments_section_title">Peida kommentaaride jaotis</string>
+  <string name="morphe_hide_comments_section_in_player_title">Peida kommentaaride osa videomängijas</string>
   <string name="morphe_hide_comments_section_in_home_feed_title">Peida kommentaaride jaotist Avalehe voos</string>
   <string name="morphe_hide_comments_topics_title">Peida \"Teemad\"</string>
   <string name="morphe_hide_comments_topics_summary">Peidab filtri riba valiku \"Teemad\" ja kommentaaride eelvaate \"Teema\" video all</string>
@@ -1613,6 +1621,8 @@ Märksõnades võib olla ükskõik milline videote pealkirjades kuvatav tekst. M
   <string name="morphe_hide_stats_hidden_24h_reset_title">Kas lähtestada viimase 24 tunni loendaja?</string>
   <string name="morphe_hide_stats_hidden_all_title">Peidetud videod, kogu aeg</string>
   <string name="morphe_hide_stats_hidden_all_reset_title">Kas lähtestada kogu aja loendaja?</string>
+  <string name="morphe_show_full_feed_titles_title">Kuva feedides täielikud videopealkirjad</string>
+  <string name="morphe_show_full_feed_titles_summary">Kapslab pikad videopealkirjad voogudes, kanalite videotes, esitusloendites, tellimustes ja vaatamisajaloos</string>
   <string name="morphe_unwatched_videos_screen_title">Vaatamata videod</string>
   <string name="morphe_unwatched_videos_screen_summary">Filtreeri vaadatud videod ja vali, kus näidata tööriistapaneeli lülitit</string>
   <string name="morphe_hide_watched_videos_title">Peida vaadatud videod</string>
@@ -1689,7 +1699,11 @@ Piirangud:
   <string name="morphe_post_buttons_screen_summary">Valige kogukonna postituste all olevate nuppude paigutus ja millised nupud peita</string>
   <string name="morphe_hide_post_comments_preview_title">Peida kommentaaride eelvaade</string>
   <string name="morphe_hide_post_comments_preview_summary">Peidab postituste all olevate kommentaaride eelvaate</string>
-  <string name="morphe_hide_post_dislike_button_summary">Sunnitud paigutusega jääb nupu koht vabaks</string>
+  <string name="morphe_post_like_dislike_buttons_title">Meeldimise ja mittemeeldimise nupud</string>
+  <string name="morphe_post_like_dislike_buttons_summary">Kui ainult mittemeeldimise nupp on peidetud, jätab sunnitud paigutus selle ruumi tühjaks</string>
+  <string name="morphe_post_like_dislike_buttons_entry_show">Näita</string>
+  <string name="morphe_post_like_dislike_buttons_entry_hide_dislike">Peida mittemeeldimine</string>
+  <string name="morphe_post_like_dislike_buttons_entry_hide">Peida mõlemad</string>
   <string name="morphe_hide_post_share_button_summary">Postituse piltide allalaadimisnupp on asutatud Jaga nupu kõrvale, seega on peidetud ka see</string>
   <string name="morphe_post_buttons_layout_title">Postituse nuppude paigutus</string>
   <string name="morphe_post_buttons_layout_entry_1">Server</string>
@@ -1766,6 +1780,7 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <!-- layout.hide.shorts.hideShortsComponentsPatch -->
   <string name="morphe_disable_shorts_double_tap_to_like_title">Keela kahekordselt puudutades meeldimise märgistamine</string>
   <string name="morphe_disable_shorts_horizontal_swiping_title">Keela horisontaalne pühimine</string>
+  <string name="morphe_disable_shorts_swiping_title">Keela pühkimine</string>
   <string name="morphe_disable_shorts_vertical_swiping_title">Lülita vertikaalne pühimine välja</string>
   <string name="morphe_hide_shorts_action_button_labels_title">Peida tegevusnuppude sildid</string>
   <string name="morphe_hide_shorts_ai_button_title">Peida AI nupp</string>
@@ -1774,11 +1789,12 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_hide_shorts_effect_button_title">Peida efekti nupp</string>
   <string name="morphe_hide_shorts_full_video_link_label_title">Peida linki märge</string>
   <string name="morphe_hide_shorts_full_video_link_label_ai_hint">Eemaldage Shorts pealkirja kohal asuv seotud täispikkuse klipi nupp</string>
+  <string name="morphe_hide_shorts_gemini_button_title">Peida Gemini nupp</string>
   <string name="morphe_hide_shorts_gesture_hints_title">Peida žestivihjeid</string>
   <string name="morphe_hide_shorts_green_screen_button_title">Peida nuppu \"Roheline ekran\"</string>
   <string name="morphe_hide_shorts_hashtag_button_title">Peida hashtagi nupp</string>
   <string name="morphe_hide_shorts_header_title">Pealkirja peitmine</string>
-  <string name="morphe_hide_shorts_header_summary">Peidab Shorts\'a pleieri ülaosast tagasinupu, pealkirja, otsingu ja menüü nupud. Otsing ja menüü ei ole siis Shorts\'is saadaval ning tagasi liikumiseks on võimalik kasutada ainult süsteemi tagasižesti või nuppu</string>
+  <string name="morphe_hide_shorts_header_summary">Peidab Shorts-pleieri ülaosast tagasinupu, pealkirja, otsingu ja menüü nupud. Otsing ja menüü ei ole siis Shorts\'is saadaval ning tagasi liikumiseks on võimalik kasutada ainult süsteemi tagasižesti või nuppu</string>
   <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_hide_shorts_home_title">Peida Avalehe voos &amp; seotud videotes</string>
   <string name="morphe_hide_shorts_info_panel_title">Peida infopaneel</string>
@@ -1807,6 +1823,42 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_disable_sign_in_to_tv_popup_title">Keela hüpikaken \"Logi sisse telerisse\"</string>
   <!-- layout.hide.time.hideTimestampPatch -->
   <string name="morphe_hide_timestamp_title">Peida video ajatempel</string>
+  <!-- layout.liquidglass.liquidGlassPatch -->
+  <string name="morphe_liquid_glass_settings_title">Vedel klaas</string>
+  <string name="morphe_liquid_glass_settings_summary">Joonistab klaasist navigatsiooniriba, minipleieri, menüüd, pisipildi märgiseid ning pleieri ja minipleieri nuppe kui vedelat klaasi</string>
+  <string name="morphe_liquid_glass_badges_summary">Rakendab vedelat klaasi klaasilaadsetele pisipildi märgistele</string>
+  <string name="morphe_liquid_glass_badges_title">Pisipildi märgised</string>
+  <string name="morphe_liquid_glass_menus_summary">Rakendab vedelat klaasi klaasilaadsetele lehtedele, menüudele ja rihulakatele</string>
+  <string name="morphe_liquid_glass_menus_title">Menüüd ja hüpikaknad</string>
+  <string name="morphe_liquid_glass_miniplayer_summary">Kannab vedelklaasi klaasist minimalistilisele minipleierile</string>
+  <string name="morphe_liquid_glass_miniplayer_title">Minipleier</string>
+  <string name="morphe_liquid_glass_navigation_bar_summary">Kannab vedelklaasi klaasist navigeerimisribale</string>
+  <string name="morphe_liquid_glass_navigation_bar_title">Navigeerimisriba</string>
+  <string name="morphe_liquid_glass_player_buttons_summary">Rakendab vedela klaasi efekti klaasist pleieri juhtimisseadmetele ja minipleieri nuppudele, kui klaasist pleieri juhtimisseadmed on sisse lülitatud</string>
+  <string name="morphe_liquid_glass_player_buttons_title">Pleieri ja minipleieri nupud</string>
+  <string name="morphe_liquid_glass_settings_summary_none">Sisse lülitatud, kuid mitte kusagil rakendatud</string>
+  <string name="morphe_liquid_glass_settings_summary_off">Väljas</string>
+  <string name="morphe_liquid_glass_settings_summary_on">Sisse: %s</string>
+  <string name="morphe_liquid_glass_studio_detached_search_summary">Kuvab otsingunupu omaette klaasringis</string>
+  <string name="morphe_liquid_glass_studio_detached_search_title">Eraldiseisev otsingunupp</string>
+  <string name="morphe_liquid_glass_studio_enabled_summary">Lülitab vedela klaasi efekti kõikjal sisse või välja</string>
+  <string name="morphe_liquid_glass_studio_hint">Lohista eelvaadet või puuduta vahekaarte</string>
+  <string name="morphe_liquid_glass_studio_hold_drag_summary">Hoia ja lohista üle vahekaardid, kasutades tõstetud klaasläätse</string>
+  <string name="morphe_liquid_glass_studio_hold_drag_title">Hoia ja libista vahekaarte</string>
+  <string name="morphe_liquid_glass_studio_note">Vedela klaasi efekt on rakendatud klaasist navigatsiooniriba, klaasist minipleieri, klaasist menüüde, klaasist pisipiltide märkide ja klaasist pleieri juhtimisseadmete kohale. Lülita need sisse vastavates seadetes. Minipleieri nupud kasutavad klaasist pleieri juhtimisseadmete seadet</string>
+  <string name="morphe_liquid_glass_studio_preview_dark">Tume</string>
+  <string name="morphe_liquid_glass_studio_preview_light">Hele</string>
+  <string name="morphe_liquid_glass_studio_preview_move">Liigu</string>
+  <string name="morphe_liquid_glass_studio_preview_pause">Peata</string>
+  <string name="morphe_liquid_glass_studio_preview_tab_home">Avaleht</string>
+  <string name="morphe_liquid_glass_studio_preview_tab_shorts">Shorts</string>
+  <string name="morphe_liquid_glass_studio_preview_tab_subscriptions">Tellimused</string>
+  <string name="morphe_liquid_glass_studio_preview_tab_you">Teie</string>
+  <string name="morphe_liquid_glass_studio_section_navigation_bar">Navigeerimisriba</string>
+  <string name="morphe_liquid_glass_studio_section_where">Kus seda kasutada</string>
+  <string name="morphe_liquid_glass_studio_tint_summary">Lisab õrna kihi, et ikoonid ja tekst oleksid heleda sisu taustal endiselt hästi loetavad</string>
+  <string name="morphe_liquid_glass_studio_tint_title">Toonimine</string>
+  <string name="morphe_liquid_glass_studio_title">Vedelklaas</string>
   <!-- layout.livechat.liveChatTranslatePatch -->
   <string name="morphe_live_chat_translate_screen_title">Live-chat\'i tõlge</string>
   <string name="morphe_live_chat_translate_screen_summary">Tõlkige live-chat\'i ja live-chat\'i korduse sõnumeid</string>
@@ -1821,7 +1873,7 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_live_chat_translate_deepl_api_key_title">DeepL API võti</string>
   <string name="morphe_live_chat_translate_deepl_api_key_summary">Teie DeepL-i API-võti. Kui DeepL-i kasutamine ebaõnnestub, näiteks kui API-võtme igakuine limiit on täis, kasutatakse Google\'i tõlge.</string>
   <string name="morphe_live_chat_translate_exclude_title">Välja jäetud keeled</string>
-  <string name="morphe_live_chat_translate_exclude_summary">Selle keeltes olevaid sõnumeid ei tõlgita</string>
+  <string name="morphe_live_chat_translate_exclude_summary">Nende keeltes olevaid sõnumeid ei tõlgita</string>
   <string name="morphe_live_chat_translate_max_length_title">Sõnumi maksimaalne pikkus</string>
   <string name="morphe_live_chat_translate_max_length_summary">Pikemaid sõnumeid ei tõlgita</string>
   <string name="morphe_live_chat_translate_provider_deepl">DeepL\'i tõlge</string>
@@ -1885,7 +1937,7 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_override_youtube_music_buttons_summary">Avab YouTube Musicu vaikerakenduse asemel sinu eelistatud muusikarakenduse</string>
   <!-- layout.niconicocomments.niconicoCommentsPatch -->
   <string name="morphe_niconico_comments_screen_title">Niconico kommentaarid</string>
-  <string name="morphe_niconico_comments_screen_ai_hint">Kuvage video üle lendavad danmaku või bullet-stiilis rullivad vestlussõnumid</string>
+  <string name="morphe_niconico_comments_ai_hint">Kuvage video üle lendavad danmaku või bullet-stiilis rullivad vestlussõnumid</string>
   <string name="morphe_niconico_comments_screen_summary">Kuva otsevestlust ja vestluse taasesitust videol liikuvate kommentaaridena</string>
   <string name="morphe_niconico_comments_summary">Kuvab videopleieris katendinupp. Puuduta kommentaaride kuvamiseks või peitmiseks, kiirseadete avamiseks vajuta ja hoia all</string>
   <string name="morphe_niconico_comments_display_area_title">Kuvaala</string>
@@ -1931,6 +1983,7 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_niconico_comments_timed_comments_with_replay_summary">Otseülekannete ja esilinastuste taasesituste puhul on ajastatud kommentaarid nähtavad koos vestlusega</string>
   <string name="morphe_niconico_comments_translate_title">Tõlgi kommentaare</string>
   <string name="morphe_niconico_comments_translate_summary">Tõlkib võõrkeelseid kommentaare enne nende ekraanil kuvamist</string>
+  <string name="morphe_niconico_comments_translate_color_title">Tõlgitud teksti värv</string>
   <string name="morphe_niconico_comments_translation_title">Tõlkimine</string>
   <string name="morphe_niconico_comments_travel_duration_title">Liikumise kestus</string>
   <string name="morphe_niconico_comments_travel_duration_summary">Kui palju sekundeid kulub kommentaaridel ekraani läbimiseks. Väiksemad väärtused liiguvad kiiremini</string>
@@ -1997,12 +2050,13 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_player_icon_style_entry_regular">Õõsas</string>
   <string name="morphe_player_icon_style_entry_bold">Paks</string>
   <string name="morphe_player_icon_style_entry_custom">Kohandatud</string>
+  <string name="morphe_tint_player_icons_title">Kasuta mängija ikoonide jaoks teema värvi</string>
+  <string name="morphe_tint_player_icons_summary">Mängija nupud kasutavad valge asemel teema teksti- ja ikoonivärvi. Videol nähtamatuks jäävaid liiga tumedaid värve ei kasutata</string>
   <!-- layout.player.overlay.customPlayerOverlayOpacityPatch -->
   <string name="morphe_player_overlay_opacity_title">Pleieri ülekatte läbipaistvus</string>
   <!-- layout.player.playlistpanel.fullscreenPlaylistPanelPatch -->
   <string name="morphe_fullscreen_playlist_panel_title">Kuva esitusloendi paneel täisekranis</string>
-  <string name="morphe_fullscreen_playlist_panel_summary_on">Esitusloendi paneel avaneb täisekraana pleieri kohale</string>
-  <string name="morphe_fullscreen_playlist_panel_summary_off">Esitusloendi paneel väljub tahvlitel täisekranirežiimist</string>
+  <string name="morphe_fullscreen_playlist_panel_summary">Avab esitusloenditepaneeli täisekraani pleier kohale. Kui see on välja lülitatud, siis paneeli avamine tahvlitel lõpetab täisekraani režiimi</string>
   <!-- layout.playlistautoplay.disablePlaylistAutoplayPatch -->
   <string name="morphe_disable_playlist_autoplay_title">Keela loendi automaatne esitus</string>
   <string name="morphe_disable_playlist_autoplay_summary">Hoiab ära loendite automaatse edenemise järgmise videoni</string>
@@ -2014,15 +2068,18 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_restore_home_feed_summary">Pärast Avalehe värskendamist toob tööriistapaneeli tagasipööramisnupp tagasi voo, millega see asendati, kuni sellele kohale oli skrollitud</string>
   <string name="morphe_restore_home_feed_redo_title">Kuva uuesti tegemise nupp</string>
   <string name="morphe_restore_home_feed_redo_summary">Jätkab nupu pärast tagasipööramist alles, et saaks taastada voo, millelt tulid. Lülita see välja, et nupp teeks ainult tagasipööramise</string>
-  <string name="morphe_restore_home_feed_undo_description">Tõuna tagasi avale voo värskendus</string>
-  <string name="morphe_restore_home_feed_redo_description">Korda avale voo värskendust</string>
+  <string name="morphe_restore_home_feed_undo_description">Too tagasi avalehe voo värskendamine</string>
+  <string name="morphe_restore_home_feed_redo_description">Uuenda avalehe voogu uuesti</string>
   <!-- layout.returnyoutubedislike.returnYouTubeDislikePatch -->
   <string name="morphe_ryd_feed_counts_position_title">Voo minipildi meeldimise asukoht</string>
   <string name="morphe_ryd_feed_counts_position_entry_1">Vaatamiste arvu kõrval</string>
   <string name="morphe_ryd_feed_counts_position_entry_2">Keskelt paremale</string>
   <string name="morphe_ryd_feed_counts_position_entry_3">Ülal vasakule</string>
-  <string name="morphe_ryd_feed_like_count_title">Kuva voo minipildil meeldimiste arv</string>
-  <string name="morphe_ryd_feed_like_ratio_title">Kuva voo minipildil meeldimiste protsent</string>
+  <string name="morphe_ryd_feed_likes_title">Voo pisipildi meeldimised</string>
+  <string name="morphe_ryd_feed_likes_entry_off">Väljas</string>
+  <string name="morphe_ryd_feed_likes_entry_count">Meeldimiste arv</string>
+  <string name="morphe_ryd_feed_likes_entry_percentage">Meeldimiste protsent</string>
+  <string name="morphe_ryd_feed_likes_entry_both">Meeldimiste arv ja protsent</string>
   <!-- Title of the dislike count row, added below the 'Likes' row of the 'Video details' section of the video description. -->
   <string name="morphe_ryd_video_details_dislikes">Mittemeeldimisi</string>
   <!-- layout.returnyoutubeusername.returnYouTubeUsernamePatch -->
@@ -2051,11 +2108,39 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_shorts_autoplay_flyout_toast_on">Shorts\'i automaatne esitus on sisse lülitatud</string>
   <string name="morphe_shorts_autoplay_flyout_toast_off">Shorts\'i automaatne esitus on välja lülitatud</string>
   <string name="morphe_shorts_autoplay_flyout_button_title">Automaatne esitus Shorts\'i menüüs</string>
-  <string name="morphe_shorts_autoplay_flyout_button_summary">Kuvab Shorts\'i mängija menüüs elementi, mis lülitab Shorts\'i automaatse esituse sisse või välja</string>
+  <string name="morphe_shorts_autoplay_flyout_button_summary">Kuvab Shorts\'i pleier menüüs elementi, mis lülitab Shorts\'i automaatse esituse sisse või välja</string>
   <string name="morphe_shorts_autoplay_flyout_title_off">Shorts\'i automaatne esitus · Välja</string>
   <string name="morphe_shorts_autoplay_flyout_title_on">Shorts\'i automaatne esitus · Sisse</string>
   <!-- layout.shortsicons.shortsIconStylePatch -->
   <string name="morphe_shorts_icon_style_title">Shorts ikooni stiil</string>
+  <string name="morphe_shorts_like_photo_title">Shortsi meeldis-südameikoon</string>
+  <string name="morphe_shorts_like_photo_summary">Valige PNG või foto, et täita Shortsis meeldis-südameikoon</string>
+  <string name="morphe_shorts_like_photo_studio_big_heart_summary">Täidab ka suurt südant, mis ilmub Shortsi topeltpuutmisel</string>
+  <string name="morphe_shorts_like_photo_studio_big_heart_title">Täida ka suurt südant</string>
+  <string name="morphe_shorts_like_photo_studio_change">Muuda fotot</string>
+  <string name="morphe_shorts_like_photo_studio_enabled_summary">Asendab meeldimise südame ainult Shortsis</string>
+  <string name="morphe_shorts_like_photo_studio_enabled_title">Kuva Shortsis</string>
+  <string name="morphe_shorts_like_photo_studio_heart_fill">Südame täitmisvärv</string>
+  <string name="morphe_shorts_like_photo_studio_hint">Testimiseks puudutage südant</string>
+  <string name="morphe_shorts_like_photo_studio_original">Algsene PNG</string>
+  <string name="morphe_shorts_like_photo_studio_pick">Vali foto või PNG</string>
+  <string name="morphe_shorts_like_photo_studio_preview_liked_custom">Meeldis koos fotoga. Puudutage, et eemaldada meeldimine</string>
+  <string name="morphe_shorts_like_photo_studio_preview_liked_no_photo">Meeldis. Vali alltpool foto</string>
+  <string name="morphe_shorts_like_photo_studio_preview_liked_off">Meeldis. Foto on välja lülitatud</string>
+  <string name="morphe_shorts_like_photo_studio_preview_unliked">Ei meeldi. Puuduta, et märkida meeldivaks</string>
+  <string name="morphe_shorts_like_photo_studio_rim_summary">Lisab õhukese piirjoone südame täitvate fotode ümber</string>
+  <string name="morphe_shorts_like_photo_studio_rim_title">Õhuke valge piirjoon</string>
+  <string name="morphe_shorts_like_photo_studio_section_options">Valikud</string>
+  <string name="morphe_shorts_like_photo_studio_section_shape">Täida kuju</string>
+  <string name="morphe_shorts_like_photo_studio_size_summary">Suurem foto katab punased servad täielikult</string>
+  <string name="morphe_shorts_like_photo_studio_size_title">Foto suurus</string>
+  <string name="morphe_shorts_like_photo_studio_title">Meeldinud Shortside südameikoon</string>
+  <string name="morphe_shorts_like_photo_summary_heart_fill">Südame täitmine, ainult Shorts</string>
+  <string name="morphe_shorts_like_photo_summary_no_photo">Vali PNG või foto, et täita Shortsis meeldivaks märgitud süda</string>
+  <string name="morphe_shorts_like_photo_summary_off">Väljas. Foto on salvestatud</string>
+  <string name="morphe_shorts_like_photo_summary_original">Originaalne PNG, ainult Shorts</string>
+  <string name="morphe_shorts_like_photo_toast_invalid">Seda pilti ei õnnestunud laadida</string>
+  <string name="morphe_shorts_like_photo_toast_updated">Shorts meeldis-südame ikoon on uuendatud</string>
   <!-- layout.shortsincognito.enableShortsIncognitoScrollingPatch -->
   <string name="morphe_enable_shorts_incognito_scrolling_title">Luba kerimine incognito režiimis</string>
   <string name="morphe_enable_shorts_incognito_scrolling_ai_hint">Vaata Shorts-videoid ilma nende lisamata ajalugusse</string>
@@ -2064,12 +2149,24 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_disable_shorts_resuming_on_startup_title">Keela taaskäivitamisel jätkamine</string>
   <!-- layout.shortsplayer.openShortsInRegularPlayerPatch -->
   <string name="morphe_shorts_player_type_title">Ava Shorts rakendusega</string>
-  <string name="morphe_shorts_player_type_regular_player">Tavaline mängija</string>
+  <string name="morphe_shorts_player_type_regular_player">Tavaline pleier</string>
   <string name="morphe_shorts_player_type_regular_player_fullscreen">Tavaline pleier täisekraanil</string>
   <string name="morphe_shorts_player_type_shorts">Shorts esitaja</string>
+  <!-- layout.shortsseekbar.shortsSeekbarPositionPatch -->
+  <string name="morphe_shorts_seekbar_position_title">Shorts otsimisriba</string>
+  <string name="morphe_shorts_seekbar_position_summary">Liigutage Shorts pleieri otsimisribat ja muutke selle küljemäärandeid</string>
+  <string name="morphe_shorts_seekbar_position_summary_default">Vaikimisi asukoht</string>
+  <string name="morphe_shorts_seekbar_position_summary_height">Kõrgus %s%%</string>
+  <string name="morphe_shorts_seekbar_studio_height_summary">Liigutage edendamisribat allpoolt (0%) ülespoole (100%)</string>
+  <string name="morphe_shorts_seekbar_studio_height_title">Kõrgus</string>
+  <string name="morphe_shorts_seekbar_studio_note">Puudutage ja nihutage ülalpoolset eelvaadet, et asetada edendamisriba soovitud kõrgusele</string>
+  <string name="morphe_shorts_seekbar_studio_preview_label">%1$s%% (umbes %2$s dp)</string>
+  <string name="morphe_shorts_seekbar_studio_section_position">Asukoht</string>
+  <string name="morphe_shorts_seekbar_studio_side_margin_summary">Hoiab otsimisbari otsad eemal ekraani ümaratest nurkadest. 0 jätab vaikimisi marginaali</string>
+  <string name="morphe_shorts_seekbar_studio_side_margin_title">Külgruum</string>
+  <string name="morphe_shorts_seekbar_studio_title">Shorts otsimisriba</string>
   <!-- layout.snackbar.snackbarPatch -->
   <string name="morphe_snackbar_screen_title">Teavituste riba</string>
-  <string name="morphe_snackbar_screen_ai_hint">Kohandage või eemaldage väikeseid teavitusi, mis kuvatakse ekraani allosas</string>
   <string name="morphe_snackbar_screen_summary">Peida teavitusteribad või muuda nende värve ja kujundust</string>
   <string name="morphe_custom_snackbar_color_dark_title">Tume teema taustavärv</string>
   <string name="morphe_custom_snackbar_color_dark_summary">Snackbarite taustavärv tumedas teemas. Tekst on must või valge, sõltuvalt sellest, kumb on paremini loetav</string>
@@ -2098,19 +2195,19 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_change_start_page_entry_purchases">Ostud</string>
   <string name="morphe_change_start_page_entry_shopping">Ostlemine</string>
   <string name="morphe_change_start_page_entry_sports">Sport</string>
-  <string name="morphe_change_start_page_entry_trending">Trendis</string>
   <string name="morphe_change_start_page_entry_virtual_reality">Virtuaalne reaalsus</string>
-  <string name="morphe_change_start_page_entry_you">Sina</string>
+  <string name="morphe_change_start_page_entry_you">Teie</string>
   <string name="morphe_change_start_page_entry_your_clips">Sinu klipid</string>
   <string name="morphe_change_start_page_entry_your_videos">Sinu videod</string>
   <!-- layout.statusbar.hideStatusBarPatch -->
   <string name="morphe_hide_status_bar_title">Peida staatust riba</string>
-  <string name="morphe_hide_status_bar_ai_hint">Peidage ülalest süsteemiriba, kus on kell, aku ja teavitused</string>
-  <string name="morphe_hide_status_bar_summary">Peidab süsteemi olekuriba. Libistage ülevalt alla, et näidata seda hetkeks</string>
+  <string name="morphe_hide_status_bar_mode_ai_hint">Peida süsteemiriba ülaosas kellaaja, aku ja teavituste näidik</string>
+  <string name="morphe_hide_status_bar_mode_summary">Pühka ülaservast alla, et lühikeseks ajaks olekuriba näha. Lauarežiim on siis, kui seade on pooleks volditud, videoga ülemisel poolel ja juhtnuppudega alumisel poolel</string>
+  <string name="morphe_hide_status_bar_mode_entry_never">Kunagi mitte</string>
+  <string name="morphe_hide_status_bar_mode_entry_tabletop">Lauarežiimis</string>
+  <string name="morphe_hide_status_bar_mode_entry_always">Alati</string>
   <string name="morphe_hide_status_bar_avoid_cutout_title">Hoidke pleier ekraaniväljalõige all</string>
   <string name="morphe_hide_status_bar_avoid_cutout_summary">Liigutab portreerežiimi videopleierit ekraaniväljalõige alla, kui staatusriba on peidetud, jättes ülesse tühja riba. Lülitage see välja, et video täidaks ekraani ka väljalõike taga</string>
-  <string name="morphe_hide_status_bar_tabletop_title">Peida staatusriba lauarežiimis</string>
-  <string name="morphe_hide_status_bar_tabletop_summary">Peidab süsteemi staatusriba, kui vaadatakse videot pooleldi kokkupäetud seadme lauarežiimis, kus video on ülalpoole ja taasestuse juhtimised allpool</string>
   <!-- layout.theme.themePatch -->
   <string name="morphe_gradient_loading_screen_title">Luba gradiendne laadimise ekraan</string>
   <string name="morphe_gradient_loading_screen_summary">Kuva laadimise ekraanil ühtlase värvi asemel gradienttaust</string>
@@ -2127,9 +2224,6 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_splash_screen_style_entry_7">Morphe Glow 1</string>
   <string name="morphe_splash_screen_style_entry_8">Morphe Glow 2</string>
   <string name="morphe_splash_screen_style_glow_not_supported">Seda seadet ei toeta säraefektiga avamise ekraan</string>
-  <string name="morphe_theme_color_change_foreground_title">Muuda esiplaani värvi</string>
-  <string name="morphe_theme_color_change_foreground_summary">Kasutage teemavärvi teksti ja ikoonide jaoks</string>
-  <string name="morphe_theme_color_light_title">Helle teema taust</string>
   <string name="morphe_theme_color_light_entry_2">Valge</string>
   <string name="morphe_theme_color_light_entry_3">Material You (valge)</string>
   <string name="morphe_theme_color_light_entry_9">Hele roosa</string>
@@ -2138,7 +2232,6 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_theme_color_light_entry_12">Helekollane</string>
   <string name="morphe_theme_color_light_entry_13">Heleoranž</string>
   <string name="morphe_theme_color_light_entry_14">Hele punane</string>
-  <string name="morphe_theme_color_light_custom_title">Kohandatud hele taust</string>
   <!-- layout.thumbnails.bypassImageRegionRestrictionsPatch -->
   <string name="morphe_bypass_image_region_restrictions_title">Määra pildide piirkondlikud piirangud kõrvale</string>
   <string name="morphe_bypass_image_region_restrictions_summary">Suunab minipiltide päringud alternatiivsele serverile, et parandada puuduvate piltide probleemi piiratud riikides</string>
@@ -2149,7 +2242,7 @@ Menüü \"Audio Track\" kuvamiseks muutke \"Videovoogude imiteerimine\" suvalise
   <string name="morphe_searchbar_type_entry_extra_wide">Eriti lai</string>
   <!-- misc.aislist.aiSListPatch -->
   <string name="morphe_hide_aislist_screen_title">AI kanalite filter</string>
-  <string name="morphe_hide_aislist_screen_ai_hint">Blokeerige AiSListi andmebaasi abil sisu \"slop\" ja sünteetilise hääle või visuaalsete failide üleslaadimised</string>
+  <string name="morphe_hide_aislist_blocklist_home_ai_hint">Blokeerib AiSList andmebaasi abil „slopi“ ning sünteetilised hääle- või visuaalsed üleslaadimised</string>
   <string name="morphe_hide_aislist_screen_summary">Peida videod kanalitelt, millel on AiSListi kogukonna nimekirjas AI-generitud sisu märgistus</string>
   <string name="morphe_aislist_submit_title">Teata AI kanalist</string>
   <string name="morphe_aislist_submit_dialog_message">"Saada %s AiSList-ile, kasutades seda videot tõendina?
@@ -2236,7 +2329,7 @@ Nimekiri allalaaditakse GitHubist ja videod filtreeritakse teie seadmel"</string
   <string name="morphe_video_action_bar_layout_entry_4">Klassikaline kaheriviline</string>
   <string name="morphe_video_action_bar_layout_user_dialog_message">Piirang: klassikaliste paigutuste puhul naaseb \"Rohkem videoid\" kattuv element vana stiili juurde</string>
   <string name="morphe_show_full_video_title_title">Kuva video täielik pealkiri</string>
-  <string name="morphe_show_full_video_title_summary">Kuvab pikad videopealkirjad pleier all ühe asemel kahele real</string>
+  <string name="morphe_show_full_video_title_summary">Kuvab pikad videopealkirjad pleieri all nii mitkeks realid, kui on vaja</string>
   <!-- misc.gms.accountCredentialsInvalidTextPatch -->
   <string name="microg_offline_account_login_error">Kui muutsite hiljuti oma konto sisselogimise andmeid, siis eemaldage MicroG ja installige see uuesti</string>
   <!-- misc.links.bypassLinkRedirectsPatch -->
@@ -2247,10 +2340,19 @@ Nimekiri allalaaditakse GitHubist ja videod filtreeritakse teie seadmel"</string
   <string name="morphe_external_browser_summary">Avab lingid välisele brauseri asemel rakenduse sisesele brauserile</string>
   <!-- misc.links.openSharedLinksPatch -->
   <string name="morphe_open_shared_links_no_link">Jagatud tekstis puudub YouTube link</string>
+  <!-- misc.litho.filter.lithoThreadLimitPatch -->
+  <string name="morphe_disable_litho_thread_limit_title">Keela Litho lõimede piirang</string>
+  <string name="morphe_disable_litho_thread_limit_summary">Võimaldab rakendusel ette valmistada mitu paigutuskomponenti korraga, mitte ükshaaval, mis võib lehtede laadimist kiirendada</string>
+  <string name="morphe_disable_litho_thread_limit_user_dialog_message">"Morphe piirab rakenduse paigutusrenderdaja Lithot 1 lõimeni, et vältida paigutusprobleeme.
+
+Piirangu keelamine võib põhjustada:
+• Sinu-vahekaardi riiulid, nagu Ajalugu ja Esitusloendid, mõnikord kaovad
+• Ainult mõnel vahekaardil peidetud komponendid kuvatakse mõnikord või peidetakse vales vahekaardis
+
+Kui märkate neid probleeme, lülitage see seade välja."</string>
   <!-- misc.litho.rendernext.forceRenderNextPatch -->
   <string name="morphe_force_rendernext_title">RenderNexti sundrenderimine</string>
-  <string name="morphe_force_rendernext_summary_on">Paigutuse komponendid joonistatakse rakenduse uuema renderija RenderNextiga. Morphe poolt peidetud komponendid joonistatakse ikka veel Lithoga</string>
-  <string name="morphe_force_rendernext_summary_off">Paigutuse komponendid joonistatakse rakenduse poolt valitud renderijaga</string>
+  <string name="morphe_force_rendernext_summary">Joonistab paigutuse komponendid RenderNextiga, rakenduse uuema renderijaga. Morphe poolt peidetud komponendid joonistatakse ikka veel Lithoga</string>
   <string name="morphe_force_rendernext_user_dialog_message">RenderNext on rakenduses veel eksperimentaalne ja mõned komponendid võivad joonistuda valesti või mitte joonistuda üldse</string>
   <!-- misc.playercontrols.legacyPlayerControlsPatch -->
   <string name="morphe_restore_old_player_buttons_title">Taasta pleieri nuppide vana stiil</string>
@@ -2260,11 +2362,10 @@ Nimekiri allalaaditakse GitHubist ja videod filtreeritakse teie seadmel"</string
   <string name="morphe_disable_post_history_summary">Kogukonnapostitused, mille avate või millega skrollite mööda, ei lisata teie YouTube\'i ajalugusse</string>
   <!-- misc.privacy.ghostplay.ghostPlayPatch -->
   <string name="morphe_ghost_play_screen_title">Ghost-režiim</string>
-  <string name="morphe_ghost_play_screen_ai_hint">Privaatne inkognito taastoopimine, mis hoiab teie vaatamise ajaloo ja feedi soovituste sealt väljas</string>
   <string name="morphe_ghost_play_screen_summary">Vaata videoid, ilma et see mõjutaks ajalugu või soovitusi</string>
   <string name="morphe_ghost_play_already_saved_to_history_toast">Juba salvestatud YouTube\'i vaatamisajaloosse</string>
   <string name="morphe_ghost_play_anonymize_requests_title">Anonimiseeri esituse päringud</string>
-  <string name="morphe_ghost_play_anonymize_requests_summary">Eemaldab konto päisid Ghost-esituse ja sündmuste päringutest suurema isolatsiooni tagamiseks. Vanusepiiranguga, liikmetele mõeldud ja Premium-funktsioonid pole lubatud oleku ajal saadaval</string>
+  <string name="morphe_ghost_play_anonymize_requests_summary">Eemaldab konto päisid Ghost-esituse ja sündmuste päringutest suurema isolatsiooni tagamiseks. Vanusepiiranguga, ainult liikmetele mõeldud, privaatsed loendid ja Premium-funktsioonid pole lubatud oleku ajal saadaval</string>
   <string name="morphe_ghost_play_auto_search_title">Otsingutulemuste videode automaatne Ghost-režiim</string>
   <string name="morphe_ghost_play_auto_search_summary">Vaatab otsingutulemustes avatud videoid automaatselt Ghost-režiimis</string>
   <string name="morphe_ghost_play_auto_shorts_title">Auto-Ghost Shorts</string>
@@ -2403,7 +2504,7 @@ Nimekiri allalaaditakse GitHubist ja videod filtreeritakse teie seadmel"</string
   <string name="morphe_explore_menu_apps_category_title">Rohkem YouTube\'ist</string>
   <string name="morphe_comments_section_category_title">Kommentaaride jaotis</string>
   <string name="morphe_shorts_autoplay_category_title">Automaatne esitus</string>
-  <string name="morphe_shorts_menu_category_title">Shorts menüü</string>
+  <string name="morphe_shorts_menu_category_title">Shorts-menüü</string>
   <string name="morphe_shorts_player_suggested_actions_category_title">Soovitatud tegevused</string>
   <string name="morphe_shorts_player_video_details_category_title">Video üksikasjad</string>
   <string name="morphe_feed_shelves_category_title">Riiulid ja jaotised</string>
@@ -2415,7 +2516,7 @@ Nimekiri allalaaditakse GitHubist ja videod filtreeritakse teie seadmel"</string
   <string name="morphe_feed_playlists_category_title">Esitusloendid</string>
   <string name="morphe_shorts_player_screen_title">Shorts esitaja</string>
   <string name="morphe_shorts_player_screen_summary">Valige, millised komponendid Shortsi pleieris kuvatakse</string>
-  <string name="morphe_translation_screen_summary">Keele ja teenuse valik live-vestluste, kommentaaride ja postituste tõlgimiseks</string>
+  <string name="morphe_translation_screen_summary">Keele ja teenuse live-vestluste, kommentaaride ja postituste tõlgimiseks</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_target_entry_21_11">21.11.48 - Taastatakse tekstide vana käitumine</string>
   <string name="morphe_spoof_app_version_target_entry_20_39">20.39.41 - Taasta vana salvestus loendisse</string>
@@ -2458,7 +2559,7 @@ AV1-i videote esitus võib tõrgata või raame kaotada"</string>
   <string name="morphe_ads_channel_whitelist_flyout_menu_title">Reklaamide valge nimekiri hüpikmenüüs</string>
   <string name="morphe_ads_channel_whitelist_flyout_menu_summary">Lisab hüpikmenüü üksuse, mis lubab reklaamid esiteda selle video kanalil</string>
   <!-- "Spoof video streams" must use the same translation as morphe_spoof_video_streams_screen_title -->
-  <string name="morphe_ads_channel_whitelist_flyout_user_dialog_message">Selle funktsiooni kasutamiseks võib olla vaja PotHelperit või \"Videovoogude imiteerimine\" muutmist TV-le või Android VR sisselogimisele</string>
+  <string name="morphe_ads_channel_whitelist_flyout_user_dialog_message">Selle funktsiooni kasutamiseks võib olla vaja \"Morphe MicroG stream spoofing\" kasutamist või \"Videovoogude imiteerimine\" muutmist TV-le või Android VR sisselogimisele</string>
   <string name="morphe_playback_speed_channel_whitelist_title">Kanalite kiiruse valge nimekiri</string>
   <string name="morphe_playback_speed_channel_whitelist_summary">Valge nimekirja kanalite videod esitatakse alati kiirusega 1,0x</string>
   <string name="morphe_playback_speed_channel_whitelist_flyout_add">Lisa kanal kiiruse lubatud loendisse</string>
@@ -2480,16 +2581,20 @@ AV1-i videote esitus võib tõrgata või raame kaotada"</string>
   <string name="morphe_playback_buffer_size_entry_medium">Keskmine</string>
   <string name="morphe_playback_buffer_size_entry_maximum">Maksimum</string>
   <!-- video.codecs.disableVideoCodecsPatch -->
-  <string name="morphe_disable_hdr_video_title">Deaktiveeri HDR-video</string>
-  <string name="morphe_disable_hdr_video_ai_hint">HDR-videod näevad liiga eredad, värvituud või on värvid valed</string>
-  <string name="morphe_force_hdr_video_title">Sunni HDR-video</string>
-  <string name="morphe_force_hdr_video_summary">Sunnib rakendust tuvastama seda seadet HDR-i toetavana</string>
-  <string name="morphe_force_hdr_video_user_dialog_message">"Kasutage seda, kui HDR-i dekoodimine toimib, kuid YouTube ei paku HDR-i, näiteks mõnedel HyperOS seadmetel, mis peidavad HLG.
+  <string name="morphe_hdr_video_title">HDR-video</string>
+  <string name="morphe_hdr_video_ai_hint">HDR-videod tunduvad liiga heledad, tuhmid või värvid on valed</string>
+  <string name="morphe_hdr_video_entry_default">Vaikimisi</string>
+  <string name="morphe_hdr_video_entry_disable">Lülita välja</string>
+  <string name="morphe_hdr_video_entry_force">Sunni</string>
+  <string name="morphe_hdr_video_user_dialog_message">"Keela
+• Videod esitatakse ilma HDR-ita
 
-Piirangud:
-• Värvid võivad olla valed, kui ekraan ei suuda HDR-i tegelikult kuvada
-• Esitamine võib ebaõnnestuda, kui dekooder ei suuda HDR-iga toime tulla
-• HDR sõltub endiselt videovoolide imiteeriva kliendi seadetest"</string>
+Sunni
+• Rakendus käsitleb seda seadet HDR-võimelisena
+• Kasuta seda, kui HDR-dekodeerimine töötab, kuid YouTube ei paku HDR-i, näiteks mõnedel HyperOS-seadmetel, mis peidavad HLG-d
+• Värvid võivad tunduda valed, kui ekraan ei suuda tegelikult HDR-i näidata
+• Esitus võib ebaõnnestuda, kui dekooder ei suuda HDR-i käsitleda
+• HDR sõltub ikka veel jäljendava videovoo kliendist"</string>
   <string name="morphe_video_codec_title">Video koodek</string>
   <string name="morphe_video_codec_ai_hint">Valige kergem videoformaat, et säästa akut ja vähendada kuumenemist</string>
   <string name="morphe_video_codec_entry_default">Vaikimisi</string>
@@ -2592,6 +2697,7 @@ AVC (H.264)
 Automaatne salvestamine on valikuline. See peatub inkognito režiimis või konto vahetamisel"</string>
   <string name="morphe_series_tracker_follow_unavailable">Episoode ei õnnestunud laadida. Võite loendi kirjemärgina salvestada</string>
   <string name="morphe_series_tracker_followed">Jälgitavad sarjad</string>
+  <string name="morphe_series_tracker_hide_episode">Peida selle sarja episood</string>
   <string name="morphe_series_tracker_hide_watched">Peida vaadatud</string>
   <string name="morphe_series_tracker_identity_unavailable">Jälitamist ei saa aktiveerida incognito režiimis või enne kui YouTube on laadinud konto praeguse oleku. Naasge avalehele ja proovige uuesti. Sisselogimist ei nõuta</string>
   <string name="morphe_series_tracker_marked">Episoodid märgitud vaadatudaks</string>
@@ -2622,12 +2728,15 @@ Automaatne salvestamine peatub incognito režiimis, kui konto identiteet pole sa
   <string name="morphe_series_tracker_recovery_duplicate">See episood ilmub nüüd rohkem kui üks kord. Valige, millega jätkata</string>
   <string name="morphe_series_tracker_recovery_missing">Teie salvestatud episood ei ole enam selles loendis. Teie salvestatud asukoht säilib</string>
   <string name="morphe_series_tracker_removed">Sari eemaldatud</string>
+  <string name="morphe_series_tracker_restore_all_episodes">Taasta kõik peidetud episoodid</string>
+  <string name="morphe_series_tracker_restore_episode">Taasta peidetud episood</string>
   <string name="morphe_series_tracker_resume_at">Jätka kohast %s</string>
   <string name="morphe_series_tracker_reverse_order">Pööra esitusloendi järjestus pööratud</string>
   <string name="morphe_series_tracker_saved_position">Salvestatud video · %s</string>
   <string name="morphe_series_tracker_search_series">Otsi sarju</string>
   <string name="morphe_series_tracker_show_button_title">Näita sarjade jälgija nuppu</string>
   <string name="morphe_series_tracker_show_button_summary">Lisab pleieri nuppu, et jälgida või avada praeguse video sarja</string>
+  <string name="morphe_series_tracker_show_hidden_episodes">Näita peidetud episoode</string>
   <string name="morphe_series_tracker_show_navigation_button_title">Kuva sarjad navigatsiooniribas</string>
   <string name="morphe_series_tracker_start_here">Alusta siit</string>
   <string name="morphe_series_tracker_start_saved">Alguspunkt salvestatud</string>
@@ -2687,7 +2796,7 @@ Automaatne salvestamine peatub incognito režiimis, kui konto identiteet pole sa
   <string name="morphe_playback_speed_button_cycle_speeds_summary">Kiirused, mida puudutades vahetatakse. Pärast viimast kiirust viib puudutamine tagasi esimesele</string>
   <string name="morphe_playback_speed_button_cycle_speeds_picked">Nupu kiirused</string>
   <string name="morphe_playback_speed_button_cycle_speeds_available">Muud kiirused</string>
-  <string name="morphe_playback_speed_button_cycle_speeds_empty">Valige kiirused, mida puudutades vahetatakse</string>
+  <string name="morphe_playback_speed_button_cycle_speeds_empty">Vali kiirused, mida puudutus tsükli jooksul läbib</string>
   <string name="morphe_playback_speed_button_cycle_speeds_invalid">Kiirusetsükli loend on vale, lähtestatakse vaikimisele</string>
   <string name="morphe_playback_speed_dialog_button_title">Näita esituskiiruse nuppu</string>
   <string name="morphe_playback_speed_dialog_button_summary">Puudutage ja hoidke all, et lähtestada kiirus vaikimispärasele</string>
@@ -2740,7 +2849,7 @@ Automaatne salvestamine peatub incognito režiimis, kui konto identiteet pole sa
   <string name="morphe_shorts_playback_speed_flyout_button_summary">Lisab Shorts-pleieri menüüsse taasesituskiiruse valiku</string>
   <!-- video.voiceovertranslation.voiceOverTranslationPatch -->
   <string name="morphe_vot_screen_title">Hääletõlge</string>
-  <string name="morphe_vot_screen_ai_hint">Dubbeerige võõrkeelset videot, lugedes tõlgitud altekste TTS-iga valjusti</string>
+  <string name="morphe_vot_enabled_ai_hint">Dubbeerib välismaiseid videoid, lugedes tõlgitud altekste TTS-iga valjal</string>
   <string name="morphe_vot_screen_summary">Loetakse video altekirju seadme tekst-kõne funktsiooni abil, sünkroonides need esitusega</string>
   <string name="morphe_vot_caption_language_title">Keel</string>
   <string name="morphe_vot_cost_free">Tasuta</string>
@@ -2778,10 +2887,8 @@ Puudutage siia, et avada OpenRouter.ai"</string>
   <string name="morphe_vot_openrouter_not_configured_message">Enne selle teenuse valimist sisestage seadistesse oma OpenRouteri API võti</string>
   <string name="morphe_vot_openrouter_open_website">Ava OpenRouter.ai</string>
   <string name="morphe_vot_original_audio_volume_title">Originaalse heli kõvus</string>
-  <string name="morphe_vot_original_audio_volume_summary">YouTube\'i originaalse heli kõvus tõlke esitamise ajal</string>
   <string name="morphe_vot_translation_service_title">Tõlketeenuse pakkuja</string>
   <string name="morphe_vot_translation_volume_title">Tõlkimise helitugevus</string>
-  <string name="morphe_vot_translation_volume_summary">Dubleeritud tõlkehääle helitugevus</string>
   <string name="morphe_vot_tts_sample">On aeg muuta kuju!</string>
   <string name="morphe_vot_tts_system">Süsteem</string>
   <string name="morphe_vot_tts_voice_type">Hääl</string>
@@ -2789,6 +2896,7 @@ Puudutage siia, et avada OpenRouter.ai"</string>
   <string name="morphe_vot_voice_gender_female_multilingual">Multikeelne naine</string>
   <string name="morphe_vot_voice_gender_male">Mees</string>
   <string name="morphe_vot_voice_gender_male_multilingual">Multikeelne mees</string>
+  <string name="morphe_vot_voice_unavailable">Hääle %1$s ei reageerita, kasutatakse %2$s</string>
   <!-- Shared YouTube strings -->
   <string name="morphe_all_settings">Kõik seaded</string>
   <string name="morphe_clear_all">Tühjenda kõik</string>
@@ -2849,7 +2957,7 @@ Puudutage siia, et avada OpenRouter.ai"</string>
   <string name="morphe_youtube_builtin_restricted_mode_does">Peidab sellel seadmel potentsiaalselt täisvanutele mõeldud videod</string>
   <string name="morphe_youtube_builtin_stats_for_nerds_title">Luba statistika nerdidele</string>
   <string name="morphe_youtube_builtin_stats_for_nerds_path">Seaded &gt; Üldine &gt; Luba statistika nerdidele</string>
-  <string name="morphe_youtube_builtin_stats_for_nerds_does">Lisab tehnilised videostatistikad mängija menüüsse</string>
+  <string name="morphe_youtube_builtin_stats_for_nerds_does">Lisab tehnilised videostatistikad pleieri menüüsse</string>
   <string name="morphe_youtube_builtin_autoplay_next_title">Järgmise video automaatne esitus</string>
   <string name="morphe_youtube_builtin_autoplay_next_path">Seaded &gt; Taasestus &gt; Järgmise video automaatne esitus</string>
   <string name="morphe_youtube_builtin_autoplay_next_does">Esitab soovitatud videot, kui praegune lõppeb</string>

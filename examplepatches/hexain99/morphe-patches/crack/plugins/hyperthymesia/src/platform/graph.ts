@@ -1,7 +1,7 @@
 // What the memory graph is drawn with, all of it Crack's own: the dagre library that lays out Crack's
 // event map, and the Reanimated and gesture handler libraries that move it.
-import type * as GestureHandler from 'react-native-gesture-handler';
-import type * as Reanimated from 'react-native-reanimated';
+import { findMotion } from '../../../lib/motion.ts';
+import type { Motion } from '../../../lib/motion.ts';
 
 interface Point {
   x: number;
@@ -22,10 +22,8 @@ export interface Dagre {
   layout(graph: DagreGraph, options: { disableOptimalOrderHeuristic: boolean }): void;
 }
 
-export interface GraphParts {
+export interface GraphParts extends Motion {
   dagre: Dagre;
-  reanimated: typeof Reanimated;
-  gestures: Pick<typeof GestureHandler, 'Gesture' | 'GestureDetector'>;
 }
 
 /** Whether a module that requires `ids` is dagre's: graphlib, layout, debug, util, and version, of which debug requires graphlib and util alone, layout both, and version nothing. */
@@ -56,16 +54,7 @@ export function findGraphParts(): GraphParts | undefined {
   const { loadByDependencies, lookupModule, withProps } = palace.modules;
   const isLibrary = withProps<Dagre>('graphlib', 'layout');
   const [dagre] = lookupModule(isLibrary);
-  const [reanimated] = lookupModule(
-    withProps<typeof Reanimated>(
-      'useSharedValue',
-      'withDecay',
-      'withRepeat',
-      'withTiming',
-      'cancelAnimation',
-    ),
-  );
-  const [gestures] = lookupModule(withProps<GraphParts['gestures']>('Gesture', 'GestureDetector'));
+  const motion = findMotion();
   const library = dagre ?? loadByDependencies(isDagre, isLibrary)[0];
-  return library && reanimated && gestures && { dagre: library, reanimated, gestures };
+  return library && motion && { dagre: library, ...motion };
 }

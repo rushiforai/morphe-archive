@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T05:09:55",
-  "description": "\n### Tính năng mới\n\n* **Tự chọn giữ phím phẩy để làm gì**: đổi ngôn ngữ, mở sticker của bạn, hoặc mở emoji như Gboard gốc. Chọn xong là phím đổi ngay.\n* **Tự chọn giữ phím cách để làm gì**: di con trỏ, đổi ngôn ngữ, hoặc không làm gì.\n\nCả hai nằm trong cài đặt Gboard Việt+, mục **Gõ phím**.\n\n### Sửa lỗi\n\n* Đã chọn di con trỏ thì giữ phím cách không còn bật bảng ngôn ngữ, kể cả khi Gboard trên máy chưa mở chế độ di con trỏ.\n\n",
-  "download_url": "https://github.com/Blaise0707/Banphimmode/releases/download/v5.4.0/gboard-viet-5.4.0.mpp",
+  "created_at": "2026-12-26T12:32:13",
+  "description": "\n### Tính năng mới\n\n* **Nhớ cụm từ hay dùng**: cụm nào viết từ 3 lần thì hiện ở hàng gợi ý, chạm là viết tiếp cả cụm. Đang gõ dở một từ cũng gợi ý được, chưa cần bỏ dấu. Nhấn giữ gợi ý để quên cụm đó.\n* **Vuốt quen dần với bạn**: ưu tiên từ và cặp từ bạn hay viết. Từ riêng như tên, từ viết tắt dùng 3 lần là vuốt ra được.\n* Chỉ học những gì chính bạn gõ, sau khi gửi hoặc đóng bàn phím, và lưu trong máy. Không học ở ô mật khẩu, email, địa chỉ web, ô ẩn danh, và không lưu số. Tắt hoặc xoá hết trong cài đặt, mục **Ghi nhớ cách bạn viết**. File sao lưu có kèm phần này.\n\n### Thay đổi\n\n* **Bỏ vuốt liền cả câu** qua phím cách.\n\n### Sửa lỗi\n\n* **Nút sticker trên thanh emoji** không hiện dù đã bật: thanh emoji giờ thu nhỏ lại một chút để nút luôn có chỗ, ở mọi ô chữ và mọi kiểu bàn phím.\n* Chọn giữ phím phẩy để mở sticker thì hình nhỏ trên phím cũng đổi thành sticker.\n\n",
+  "download_url": "https://github.com/Blaise0707/Banphimmode/releases/download/v5.6.0/gboard-viet-5.6.0.mpp",
   "signature_download_url": "",
-  "version": "5.4.0"
+  "version": "5.6.0"
 }

@@ -282,6 +282,25 @@ public final class PlaybackBridge {
         CrossfadeController.onPlay(baseExoPlayer, playbackItem);
     }
   
+    public static boolean onPlayOrConsumeHandoff(Object baseExoPlayer, Object playbackItem) {
+        if (baseExoPlayer == null) return false;
+        String urn = extractItemUrn(playbackItem);
+        if (CrossfadeController.consumeSeamlessHandoff(baseExoPlayer, playbackItem, urn)) {
+            setBasePlaybackItem(baseExoPlayer, playbackItem);
+            activeBaseExo = new WeakReference<>(baseExoPlayer);
+            activePlaybackItem = new WeakReference<>(playbackItem);
+            if (urn != null) {
+                lastTrackUrn = urn;
+                AudioProfileStore.onTrackChanged(urn);
+            }
+            AbLoopController.onPlay(baseExoPlayer, playbackItem);
+            emitPlayerReady(baseExoPlayer);
+            return true;
+        }
+        onPlay(baseExoPlayer, playbackItem);
+        return false;
+    }
+
     public static void onAfterPlay(Object baseExoPlayer) {
         if (baseExoPlayer == null) return;
         applySpeedAndPitchToBase(baseExoPlayer, false);
@@ -396,6 +415,46 @@ public final class PlaybackBridge {
         if ("REPEAT_ONE".equals(rep)) return false;
         if (pos + 1 < size) return true;
         return rep != null && !"REPEAT_NONE".equals(rep);
+    }
+
+    public static Object getNextTrackUrnInQueue() {
+        Object qm = queueManagerRef.get();
+        if (qm == null) return null;
+        Object q = getPlayQueue(qm);
+        if (q == null) return null;
+        int size = getQueueSize(q);
+        if (size <= 0) return null;
+        int pos = getQueuePosition(q);
+        String rep = getQueueRepeatName(q);
+        if ("REPEAT_ONE".equals(rep)) return null;
+        int nextIdx;
+        if (pos + 1 < size) {
+            nextIdx = pos + 1;
+        } else if ("REPEAT_ALL".equals(rep)) {
+            nextIdx = 0;
+        } else {
+            return null;
+        }
+        return getQueueTrackUrnAt(q, nextIdx);
+    }
+
+    /** Must be called on a background thread. */
+    public static Object resolvePlaybackItemForUrn(Object trackUrn, Object sourceInfo) {
+        if (trackUrn == null || sourceInfo == null) return null;
+        Object ops = playbackItemOpsRef.get();
+        if (ops == null) return null;
+        Class<?>[] rxClasses = getRxObserverClasses();
+        if (rxClasses == null || rxClasses.length < 2 || rxClasses[0] == null || rxClasses[1] == null) {
+            return null;
+        }
+        Object trackObs = fetchTrackObservable(ops, trackUrn);
+        if (trackObs == null) return null;
+        Object response = RxWaitProxy.awaitFirstObservable(trackObs, rxClasses[0], 10_000L, new String[1]);
+        Object track = unwrapFoundTrack(response);
+        if (track == null) return null;
+        Object maybe = fetchOnlinePlaybackItemMaybe(ops, sourceInfo, track);
+        if (maybe == null) return null;
+        return RxWaitProxy.awaitMaybe(maybe, rxClasses[1], 10_000L, new String[1]);
     }
 
     public static void onMediaMetadata(Object metadataCompat) {
@@ -780,5 +839,17 @@ public final class PlaybackBridge {
         if (progressEvent != null && progressEvent.hashCode() == -3) {
             onProgress(0L, 0L);
         }
+    }
+
+    public static void setBasePlaybackItem(Object baseExoPlayer, Object playbackItem) {
+        if (baseExoPlayer == playbackItem) System.identityHashCode(baseExoPlayer);
+    }
+
+    public static boolean prepareExoWithPlaybackItem(Object baseExoPlayer, Object exoPlayer, Object playbackItem) {
+        return baseExoPlayer != null && exoPlayer != null && playbackItem != null;
+    }
+
+    public static Object getQueueTrackUrnAt(Object playQueue, int index) {
+        return playQueue == null && index < 0 ? null : new Object();
     }
 }

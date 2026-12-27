@@ -4,8 +4,8 @@ Thanks for helping improve Bettercord! Keep changes focused, honest about what w
 
 ## Branch & Release Workflow
 
-- **`main` (stable):** Matches the latest stable Morphe release (`v0.0.13`). Do not push experimental changes directly here.
-- **`dev` (pre-release):** Powers Morphe Manager's **Pre-release patches** toggle (`refs/heads/dev/patches-bundle.json`, currently `v0.0.14-beta.2`). Verified beta fixes land here first.
+- **`main` (stable):** Matches the latest stable Morphe release (`v0.0.14`, Discord `359.24 - Stable`). Do not push experimental changes directly here.
+- **`dev` (pre-release):** Powers Morphe Manager's **Pre-release patches** toggle (`refs/heads/dev/patches-bundle.json`, currently matching `v0.0.14`). Verified beta fixes land here first.
 - **Private lab / fork testing:** Experimental builds and multi-iteration test APKs live in forks or the private lab sandbox until confirmed on a real device.
 
 ## Local & CI Checks
@@ -17,7 +17,7 @@ python3 scripts/sign_bundle.py --self-test    # Ed25519 MorpheSig1 vector check
 python3 scripts/build.py                      # build bundle + regenerate PATCHES.md
 python3 scripts/build.py --check-metadata     # verify patches-bundle.json & DEX linkage
 python3 scripts/release_notes.py --check      # validate CHANGELOG.md format
-python3 scripts/hbc/signature_audit.py        # check contracts vs Discord 357.17 HBC98
+python3 scripts/hbc/signature_audit.py        # check contracts vs Discord 359.24 HBC98
 node scripts/hbc/runtime_audit.cjs --built    # AST scope, Rules of Hooks & UI render audit
 ```
 

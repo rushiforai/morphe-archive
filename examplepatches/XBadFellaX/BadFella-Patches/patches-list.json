@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "patches": [
     {
       "name": "Accent color",
@@ -2504,6 +2504,38 @@
     },
     {
       "name": "Restore notifications",
+      "description": "Restores Firebase installation certificate metadata and PackageManager signature spoofing on re-signed Tickbase builds so push notifications keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.tickbase.mobile",
+          "name": "Tickbase",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#2563EB",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.3",
+              "versionCodes": {
+                "ARM64_V8A": 69,
+                "ARMEABI_V7A": 69,
+                "X86_64": 69,
+                "X86": 69
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 1.6.3, build 69."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Restore notifications",
       "description": "Restores Firebase certificate metadata on re-signed apps, with an Android 17 compatible token setup. Push delivery still requires device testing.",
       "default": true,
       "category": null,
@@ -2895,6 +2927,83 @@
       "options": []
     },
     {
+      "name": "Tickbase GmsCore support",
+      "description": "Routes push notifications through Morphe MicroG (or legacy microG RE) instead of Google Play services. Requires MicroG installed. Google sign-in opens in the browser and works without this patch. Includes Restore notifications.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.tickbase.mobile",
+          "name": "Tickbase",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#2563EB",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.3",
+              "versionCodes": {
+                "ARM64_V8A": 69,
+                "ARMEABI_V7A": 69,
+                "X86_64": 69,
+                "X86": 69
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 1.6.3, build 69."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendor",
+          "title": "GmsCore vendor namespace",
+          "description": "Package prefix of the MicroG provider to route Google Play services calls to.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG 8.0+ (app.morphe.android.gms)": "app.morphe",
+            "MicroG RE / ReVanced GmsCore (app.revanced.android.gms)": "app.revanced"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tickbase Premium",
+      "description": "Enables client-side Premium features and limits, bypasses PairIP license checks, and disables Expo OTA updates. Server-side attachments, shared list creation, and email-to-task remain unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.tickbase.mobile",
+          "name": "Tickbase",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#2563EB",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.3",
+              "versionCodes": {
+                "ARM64_V8A": 69,
+                "ARMEABI_V7A": 69,
+                "X86_64": 69,
+                "X86": 69
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 1.6.3, build 69."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Torrent Search Revolution local Pro",
       "description": "Enables local Pro and ad-free features, including search, ads, and Pro settings. Does not grant a Pro Key subscription.",
       "default": true,
@@ -3045,6 +3154,38 @@
               "isExperimental": false,
               "minSdk": 33,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all achievements",
+      "description": "Shows every badge as earned and adds one billion XP, which reaches the top level (99). On this device only. Includes Tickbase Premium.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.tickbase.mobile",
+          "name": "Tickbase",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#2563EB",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.3",
+              "versionCodes": {
+                "ARM64_V8A": 69,
+                "ARMEABI_V7A": 69,
+                "X86_64": 69,
+                "X86": 69
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 1.6.3, build 69."
             }
           ]
         }

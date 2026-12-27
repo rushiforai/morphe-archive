@@ -1,0 +1,20 @@
+[
+  {
+    "type": "Le/e/a/PageCache;",
+    "kind": "replace",
+    "path": "core/deltas/e/e/a/PageCache.json",
+    "payload": "nicoid/helpers.mpe",
+    "sha256": "ca5af8bcfdd2dfb1034d5220e91c8cccc2aace095b8b97e1e27cb9523c3c6049",
+    "parent_sha256": "032463164d5036fa64ef09ae17640f7212b61607bb2d1f92b6805079baac17ef",
+    "definition_sha256": "5381154d0c9e716e29cc3c7ca714e6c53dfff4fabff3ed551aadad62e9c5f56c"
+  },
+  {
+    "type": "Le/e/a/PredictiveBack264;",
+    "kind": "replace",
+    "path": "core/deltas/e/e/a/PredictiveBack264.json",
+    "payload": "nicoid/helpers.mpe",
+    "sha256": "f2bf0b962b06fdae711b4350023336542500b3fdcbe5bac86673c41872eb01c9",
+    "parent_sha256": "5fbc95504c921b4d04a767b2114061bb80f5c1c13fcc5c4c29933c03bcee80d6",
+    "definition_sha256": "57fe3d6b6beaaa95525a7ff032ceeb06bcbe722ac92c858716404d848e793021"
+  }
+]

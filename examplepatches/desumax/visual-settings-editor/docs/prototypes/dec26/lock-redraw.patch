@@ -1,0 +1,40 @@
+--- app/app-post.js
++++ app/app-post.js
+@@ -26,6 +26,7 @@
+ import { select, quickSection, switching } from "./select.js";
+ import { kbComing } from "./press.js";
+ import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
++import { shortNeed, needText, blockerOf, borrowedParent } from "./list-needs.js";
+ import { stillMoving } from "./liquid.js";
+ import { LIVE } from "./app-pre.js";
+ import { nav } from "./nav.js";
+@@ -104,20 +105,27 @@
+   override("classicParentsOk", k => (ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
+   // (why: what holds each locked row locked now, list-needs.js liveNeeds; a lock whose reason changed is drawn again)
+   window.morpheAvailability = (map, why) => {
+-    const shown = k => [ext.availLive(k), classicParentsOk(k), JSON.stringify(ext.liveWhy[k])].join();
++    const shown = k => { const a = ext.availLive(k), c = classicParentsOk(k); return (a ? "1" : "0") + (c ? "1" : "0"); };
++    // (the reason of a lock is drawn only on a locked card, and mostly from the catalogue's own rule: compared by what the
++    // card says and where it leads, only for the rows whose reason differs)
++    const says = k => (parentsOk(k) ? String(borrowedParent(k) || "") : [shortNeed(k), needText(k), blockerOf(k)].join("|"));
++    const whyWas = new Map(); let next = null;
+     const before = new Map();
+     let changed;
+     answering = Object.create(null);
+     try {
++      if (why) { next = {}; for (const mk in why) next[ext.editorKey(mk)] = why[mk];
++        for (const k of new Set([...Object.keys(ext.liveWhy), ...Object.keys(next)])) if (PREF[k] && JSON.stringify(ext.liveWhy[k]) !== JSON.stringify(next[k])) whyWas.set(k, says(k)); }
+       for (const mk in map) {
+         const k = ext.editorKey(mk); if (!(k in ext.liveAvail)) continue;
+         if (!before.has(k)) before.set(k, shown(k));
+         ext.liveAvail[k] = map[mk];
+       }
+-      if (why) { ext.liveWhy = {}; for (const mk in why) ext.liveWhy[ext.editorKey(mk)] = why[mk]; }
++      if (next) ext.liveWhy = next;
+       snapCat();
+       changed = false;
+       for (const [k, was] of before) if (shown(k) !== was) { changed = true; break; }
++      if (!changed) for (const [k, was] of whyWas) if (says(k) !== was) { changed = true; break; }
+     } finally { answering = null; }
+     if (changed) afterGlides(commitAnswer); // (arrives a moment after the change: the control's glide lands first, and a running animation of the preview carries on, list.js)
+   };

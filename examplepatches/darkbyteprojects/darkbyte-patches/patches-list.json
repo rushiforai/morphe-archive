@@ -1,7 +1,51 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.8.0",
   "patches": [
+    {
+      "name": "Change package name",
+      "description": "Installs next to Samsung's own Samsung Capture on Galaxy phones (One UI Core).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.app.smartcapture",
+          "name": "Samsung Capture",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F12828",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.2.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "needs Android 13 or newer"
+            },
+            {
+              "version": "6.2.44.29",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "needs Android 13 or newer"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Must be a valid Android package name.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.darkbyte.smartcapture",
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Disable ads and trackers",
       "description": "Disables Firebase Analytics, Mixpanel, Comscore, Facebook SDK, Bhaskar analytics tracking, and non-DB API telemetry.",
@@ -101,9 +145,77 @@
       "options": []
     },
     {
+      "name": "Disable share one app toggle",
+      "description": "Adds a toggle to disable Android default picker's 'Share one app' option to set 'Share entire screen' option as a default.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.app.smartcapture",
+          "name": "Samsung Capture",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F12828",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.2.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "needs Android 13 or newer"
+            },
+            {
+              "version": "6.2.44.29",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "needs Android 13 or newer"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable non-One UI ROM support",
+      "description": "Makes Samsung Capture's screen recorder and editor usable on non-One UI ROMs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.app.smartcapture",
+          "name": "Samsung Capture",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F12828",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.2.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "needs Android 13 or newer"
+            },
+            {
+              "version": "6.2.44.29",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "needs Android 13 or newer"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "MicroG support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds.",
-      "default": false,
+      "description": "Redirects Google Play Services and Credential Manager to Morphe MicroG (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -129,12 +241,13 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.morphe -> app.morphe.android.gms).",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
-            "MicroG-RE (app.revanced)": "app.revanced",
+            "Morphe MicroG (app.morphe)": "app.morphe",
+            "ReVanced microG (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
           }
@@ -152,8 +265,8 @@
     },
     {
       "name": "MicroG support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds — needed for HabitKit's Google Drive backup/restore.",
-      "default": false,
+      "description": "Redirects Google Play Services and Credential Manager to Morphe MicroG (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds — needed for HabitKit's Google Drive backup/restore.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -179,12 +292,13 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.morphe -> app.morphe.android.gms).",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
-            "MicroG-RE (app.revanced)": "app.revanced",
+            "Morphe MicroG (app.morphe)": "app.morphe",
+            "ReVanced microG (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
           }
@@ -408,6 +522,40 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock selfie camera",
+      "description": "Unlocks the selfie camera button on the screen recording floating toolbar.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.app.smartcapture",
+          "name": "Samsung Capture",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F12828",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.2.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "needs Android 13 or newer"
+            },
+            {
+              "version": "6.2.44.29",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "needs Android 13 or newer"
             }
           ]
         }

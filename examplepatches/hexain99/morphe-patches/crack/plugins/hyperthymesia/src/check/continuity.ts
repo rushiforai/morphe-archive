@@ -29,7 +29,6 @@ export interface Flag {
   reply: string;
   passage: string;
   entry: Entry;
-  probability: number;
 }
 
 export interface Continuity {
@@ -37,14 +36,10 @@ export interface Continuity {
   replied(chatId: string, messageId: string, reply: string): void;
   /** The player sent a message, as typed. */
   sent(chatId: string, message: string): void;
-  /** A reroll goes out, so the newest reply is about to be another. */
-  rerolled(chatId: string): void;
   /** The player edited a stored message. */
   edited(chatId: string, messageId: string): void;
   /** The flag on the message, or undefined: the same object until it changes. */
   flag(chatId: string, messageId: string): Flag | undefined;
-  /** The player read the flag and wants it gone. */
-  dismiss(chatId: string): void;
   /** Drops the flag of the chat, or with null of every chat, and cancels its request. */
   close(chatId: string | null): void;
   onChange(listener: () => void): () => void;
@@ -63,7 +58,6 @@ export interface ContinuityDeps {
    * cloud one included. Null when the texts cannot be encoded.
    */
   near?(
-    chatId: string,
     entries: ReadonlyArray<Entry>,
     texts: ReadonlyArray<string>,
   ): Promise<ReadonlyArray<ReadonlyArray<{ revision: number; score: number }>> | null>;
@@ -139,7 +133,6 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
    * room that pairs by words.
    */
   async function nearOf(
-    chatId: string,
     view: RoomView,
     reply: string,
   ): Promise<Map<number, ReadonlyArray<{ revision: number; score: number }>> | undefined> {
@@ -147,7 +140,7 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
       return undefined;
     }
     const all = sentences(reply);
-    const found = all.length ? await deps.near?.(chatId, view.entries, all) : null;
+    const found = all.length ? await deps.near?.(view.entries, all) : null;
     return new Map(found ? all.map((_, index) => [index, found[index] ?? []]) : []);
   }
 
@@ -163,7 +156,7 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     // Read through a function, since the chat can move on during each wait.
     const stopped = () => signal.aborted;
     const tail = deps.tail(chatId).filter((text) => text !== reply);
-    const near = await nearOf(chatId, view, reply);
+    const near = await nearOf(view, reply);
     if (stopped()) {
       return;
     }
@@ -200,10 +193,10 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     if (!scored.length) {
       return;
     }
-    const { pair, probability } = scored.reduce((surest, each) =>
+    const { pair } = scored.reduce((surest, each) =>
       each.probability > surest.probability ? each : surest,
     );
-    held.flag = { messageId, reply, passage: pair.passage, entry: pair.entry, probability };
+    held.flag = { messageId, reply, passage: pair.passage, entry: pair.entry };
     notify();
   }
 
@@ -226,12 +219,6 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
       reset(held);
       held.asked = message;
     },
-    rerolled(chatId) {
-      const held = rooms.get(chatId);
-      if (held) {
-        reset(held);
-      }
-    },
     edited(chatId, messageId) {
       const held = rooms.get(chatId);
       if (!held) {
@@ -247,12 +234,6 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     flag: (chatId, messageId) => {
       const flag = rooms.get(chatId)?.flag;
       return flag?.messageId === messageId ? flag : undefined;
-    },
-    dismiss(chatId) {
-      const held = rooms.get(chatId);
-      if (held) {
-        reset(held);
-      }
     },
     close(chatId) {
       for (const [id, held] of rooms) {

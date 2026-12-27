@@ -5,12 +5,13 @@
 package app.morphe.patches.instagram.reels.fullscreen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -18,6 +19,7 @@ import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -50,6 +52,7 @@ internal const val HEIGHTS_DROPPED = "$FULL_SCREEN_BARS->heightsDropped(Landroid
 internal const val TELL_HEIGHTS = "$FULL_SCREEN_BARS->tellHeights(Ljava/lang/Object;II)V"
 internal const val TAB_BAR_KEPT_HOOK = "$FULL_SCREEN_BARS->keepsTabBarThroughATell(I)Z"
 internal const val CHAT_THEME_STRIP = "$FULL_SCREEN_BARS->chatThemeStrip(I)I"
+internal const val KEYBOARD_HEIGHT_HOOK = "$FULL_SCREEN_BARS->keyboardHeight(I)I"
 internal const val MAIN_ACTIVITY = "Lcom/instagram/mainactivity/InstagramMainActivity;"
 
 /** What the main activity's layout for a new screen size logs as it moves the tab bar, held by that method alone. */
@@ -71,7 +74,7 @@ internal const val NAV_BAR_CHANGED =
  * 386513438), and the listener is then the one method calling both helpers. None or more than one of
  * either stops the patch.
  */
-private fun BytecodePatchContext.findBarHeightsListener(): MutableMethod {
+private fun findBarHeightsListener(): MutableMethod {
     fun logging(line: String) = classesLoadingString(line).flatMap { it.methods }.filter { loadsString(it, line) }
     val status = logging(STATUS_BAR_CHANGED)
     val nav = logging(NAV_BAR_CHANGED)
@@ -114,7 +117,7 @@ private fun Method.calls(target: Method) = implementation?.instructions?.any { i
  * ([giveTheCameraTheStatusBar], #1087). Declared above [fullScreenBarsPatch]: a file's properties start
  * in order, and a patch that names this one before it exists would name nothing.
  */
-internal val barHeightsPatch = bytecodePatch {
+internal val barHeightsPatch = patch {
     dependsOn(instagramExtensionPatch)
 
     execute {
@@ -149,7 +152,7 @@ internal val barHeightsPatch = bytecodePatch {
  * asks for the height of the strip it paints under the status bar ([closeChatThemeStrip], #187).
  */
 @Suppress("unused")
-val fullScreenBarsPatch = bytecodePatch(
+val fullScreenBarsPatch = patch(
     name = "Full screen Reels and Home",
     description = "Hides the status bar and the navigation bar while Reels shows, and optionally on Home, your messages, " +
         "stories, Explore or your profile. " +
@@ -173,6 +176,9 @@ val fullScreenBarsPatch = bytecodePatch(
         fillStoryScreen()
         layStoriesOutAsTheyBind()
         closeChatThemeStrip()
+        keepHiddenBarsFromTheKeyboardWatcher()
+        requireStatusMethod(LIGHT_BARS_STATUS)
+        if (addReelsLightBars()) enableStatus(LIGHT_BARS_STATUS)
         enableStatus("fullScreenBars")
     }
 }
@@ -183,7 +189,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$FULL_SCREEN_BA
 internal data class BarHeightStore(val index: Int, val register: Int, val field: FieldReference)
 
 /** The insets listener, proved to hold both stores before anything changes. */
-internal fun BytecodePatchContext.findBarHeights(): MutableMethod {
+internal fun findBarHeights(): MutableMethod {
     val listener = findBarHeightsListener()
     listener.barHeightStores()
     return listener
@@ -235,7 +241,7 @@ private fun FieldReference.sameAs(other: FieldReference) =
  * own activity reads them before that window's insets reach the listener. The fields must be public
  * statics of a public class, as on 451, for the extension to write them.
  */
-internal fun BytecodePatchContext.fillKeptHeights(stores: List<BarHeightStore>) {
+internal fun fillKeptHeights(stores: List<BarHeightStore>) {
     val bars = classDefByOrNull(FULL_SCREEN_BARS)?.let { mutableClassDefBy(FULL_SCREEN_BARS) }
         ?: refuse("$FULL_SCREEN_BARS isn't in the extension")
     for ((store, stub) in stores.zip(listOf(KEEP_STATUS_BAR_HEIGHT, KEEP_NAV_BAR_HEIGHT))) {
@@ -262,7 +268,7 @@ internal fun BytecodePatchContext.fillKeptHeights(stores: List<BarHeightStore>) 
  * companion (08bA on 386214574, kept in 08bs.A0G) registers through an instance (Activity, listener,
  * once) and removes through a static (Activity, listener).
  */
-internal fun BytecodePatchContext.heightListenerHomes(holderType: String): List<String> {
+internal fun heightListenerHomes(holderType: String): List<String> {
     val holder = classDefByOrNull(holderType) ?: refuse("$holderType isn't in the app")
     val kept = holder.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != holderType }
         .map { it.type }.distinct().filter { classDefByOrNull(it) != null }
@@ -278,7 +284,7 @@ internal fun BytecodePatchContext.heightListenerHomes(holderType: String): List<
  * and lets them go, so the Reels viewer built before Full screen Reels hid the bars kept their old
  * heights as black strips until it resumed.
  */
-internal fun BytecodePatchContext.followHeightListeners(holderType: String, call: MethodReference) {
+internal fun followHeightListeners(holderType: String, call: MethodReference) {
     val type = call.definingClass
     val listener = classDefByOrNull(type) ?: refuse("$type isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(listener.accessFlags) || !AccessFlags.INTERFACE.isSet(listener.accessFlags)) {
@@ -321,7 +327,7 @@ internal fun BytecodePatchContext.followHeightListeners(holderType: String, call
  * ([TAB_BAR_MIGRATION]) calls on it, the visibility first. That layout runs from the activity's own
  * bar heights listener, one of those FullScreenBars keeps and tells, and shows the bar again.
  */
-internal fun BytecodePatchContext.tabBarVisibilityMethod(): MutableMethod {
+internal fun tabBarVisibilityMethod(): MutableMethod {
     val main = classDefByOrNull(MAIN_ACTIVITY) ?: refuse("$MAIN_ACTIVITY isn't in the app")
     val layout = main.methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, TAB_BAR_MIGRATION)
@@ -353,9 +359,9 @@ internal val TAB_BAR_VISIBILITY_PARAMETERS = listOf("I", "Z")
  * among them, whose layout then showed the pill over the message box. The extension answers yes only
  * for a show asked for during a tell.
  */
-internal fun BytecodePatchContext.keepTabBarThroughTells() {
+internal fun keepTabBarThroughTells() {
     val method = tabBarVisibilityMethod()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { p1 }, $TAB_BAR_KEPT_HOOK
@@ -403,13 +409,13 @@ private const val SET_LAYER_INSET = "$LAYER_DRAWABLE->setLayerInset(IIIII)V"
  * on 386314340) stacks the theme's ShapeDrawable over its background and gives it, in its layers' first
  * setLayerInset call, the screen's height less the status bar's as its bottom inset. The bar's height comes
  * from getInsetsIgnoringVisibility, or the status_bar_height resource, so a hidden bar's height still. The
- * site is the sub-int making that inset, which both ways there pass. None, with a warning, unless exactly
+ * site is the sub-int making that inset, which both ways there pass. None, with a note, unless exactly
  * one method has it; refuses without the extension's hook.
  */
-internal fun BytecodePatchContext.findChatThemeStrip(): ChatThemeStripSite? {
+internal fun findChatThemeStrip(): ChatThemeStripSite? {
     val sites = chatBackgroundSites().mapNotNull(::stripSite)
     val site = sites.singleOrNull() ?: run {
-        patchLog.warning(
+        patchLog.info(
             "$FULL_SCREEN_BARS_PATCH: found ${sites.size} chat backgrounds sizing a strip under the status bar, " +
                 "so a themed chat keeps it with Full screen Messages",
         )
@@ -457,7 +463,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * its inset is made, so with Full screen Messages hiding that bar a themed chat paints no band where the bar
  * was (#187). A branch onto the sub-int lands on the call. Leaves chats as they are when there's no strip.
  */
-internal fun BytecodePatchContext.closeChatThemeStrip() {
+internal fun closeChatThemeStrip() {
     val site = findChatThemeStrip() ?: return
     val method = mutableClassDefBy(site.method.definingClass).methods.single {
         it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString) &&
@@ -468,6 +474,65 @@ internal fun BytecodePatchContext.closeChatThemeStrip() {
         """
             invoke-static/range { v${site.height} .. v${site.height} }, $CHAT_THEME_STRIP
             move-result v${site.height}
+        """,
+    )
+}
+
+/** What Instagram's older keyboard watcher logs as it starts watching a window. */
+internal const val KEYBOARD_WATCHER_START = "KeyboardHeightChangeDetectorImpl::initialise"
+
+private val KEYBOARD_TELL_PARAMETERS = listOf("Ljava/lang/Iterable;", "I")
+
+/**
+ * Where Instagram's older keyboard watcher tells its screens a new keyboard height (#1155): in the class
+ * loading [KEYBOARD_WATCHER_START], the static V taking the watcher, its screens and the height, which
+ * hands each screen the height and a boolean (0Go6.A03 on 386614099). Both of the watcher's layout
+ * listeners tell through it. Null, with a note, unless exactly one method has that shape or something
+ * jumps to its start; refuses without the extension's hook.
+ */
+internal fun findKeyboardHeightTell(): Method? {
+    val found = classesLoadingString(KEYBOARD_WATCHER_START).flatMap { it.methods }.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameterTypes.map(Any::toString) == listOf(method.definingClass) + KEYBOARD_TELL_PARAMETERS &&
+            method.implementation?.instructions?.any { instruction ->
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_INTERFACE && call != null && call.returnType == "V" &&
+                    call.parameterTypes.map(Any::toString) == listOf("I", "Z")
+            } == true
+    }
+    val tell = found.singleOrNull()?.takeIf { 0 !in it.jumpTargets() } ?: run {
+        patchLog.info(
+            "$FULL_SCREEN_BARS_PATCH: found ${found.size} places Instagram's older keyboard watcher tells a height " +
+                "with nothing jumping to their start, so a hidden bar can still read as the keyboard there",
+        )
+        return null
+    }
+    if (classDefByOrNull(FULL_SCREEN_BARS)?.methods?.any {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == KEYBOARD_HEIGHT_HOOK &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        } != true
+    ) {
+        refuse("the extension has no public static $KEYBOARD_HEIGHT_HOOK")
+    }
+    return tell
+}
+
+/**
+ * Has Instagram's older keyboard watcher ask [KEYBOARD_HEIGHT_HOOK] about each height first, as its tell
+ * ([findKeyboardHeightTell]) starts (#1155). The watcher works the keyboard's height out from the window's
+ * size less the bars it sees, and a bar HushGram hides isn't seen, so with Full screen Reels on the reply
+ * bar of a reel opened from a chat took the hidden bar for a keyboard and laid a shade over the reel that
+ * took every tap. The height is the method's last register, read before anything else.
+ */
+internal fun keepHiddenBarsFromTheKeyboardWatcher() {
+    val tell = findKeyboardHeightTell() ?: return
+    val method = mutableClassDefBy(tell.definingClass).methods.single { it.sameMethodAs(tell) }
+    val height = method.implementation!!.registerCount - 1
+    method.addInstructions(
+        0,
+        """
+            invoke-static/range { v$height .. v$height }, $KEYBOARD_HEIGHT_HOOK
+            move-result v$height
         """,
     )
 }

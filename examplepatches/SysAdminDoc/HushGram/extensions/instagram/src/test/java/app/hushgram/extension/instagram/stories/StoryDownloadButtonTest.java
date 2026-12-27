@@ -5,12 +5,14 @@
 package app.hushgram.extension.instagram.stories;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -37,6 +39,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 
+import app.hushgram.extension.instagram.download.DownloadHistory;
+import app.hushgram.extension.instagram.download.SavedDot;
+import app.hushgram.extension.instagram.download.SavesForTests;
 import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.download.TickedImageView;
 import app.hushgram.extension.instagram.misc.AccentHue;
@@ -158,6 +163,11 @@ public class StoryDownloadButtonTest {
             highlightAsked.add(reel);
             return highlightRows;
         }
+
+        @Override
+        public String mediaId(Object media) {
+            return media instanceof String ? (String) media : null;
+        }
     };
 
     private final Object session = new Object();
@@ -277,7 +287,7 @@ public class StoryDownloadButtonTest {
         assertTrue(StoryDownloadButton.find(header.row).performLongClick());
 
         assertEquals(1, asked.size());
-        assertSame(highlightRows, askedMore.get(0));
+        assertEquals("the highlight's own rows, with no Download quality row on a story that offers none", highlightRows, askedMore.get(0));
         assertSame("the rows are read for the reel the header shows", reel, highlightAsked.get(0));
         assertTrue(saved.isEmpty());
     }
@@ -295,7 +305,7 @@ public class StoryDownloadButtonTest {
 
         assertEquals(Collections.singletonList(Collections.singletonList(media)), asked);
         assertSame(media, askedFront.get(0));
-        assertSame(highlightRows, askedMore.get(0));
+        assertEquals("the highlight's own rows, with no Download quality row on a story that offers none", highlightRows, askedMore.get(0));
         assertTrue("nothing saves until a row is picked", saved.isEmpty());
     }
 
@@ -853,6 +863,62 @@ public class StoryDownloadButtonTest {
         button.performClick();
         assertEquals(1, saved.size());
         assertSame(media, saved.get(0));
+    }
+
+    /** #1224: the Speed button showing up on a video goes before Download, which stays by the menu. */
+    @Test
+    public void aButtonAddedLaterGoesBeforeDownloadSoItStaysByTheMenu() {
+        Header header = new Header();
+        bind(new Item(new Object()), header);
+        ImageView download = StoryDownloadButton.find(header.row);
+        View speed = new View(activity);
+        StoryDownloadButton.insertBeforeDownload(header.row, speed);
+        assertEquals(1, header.row.indexOfChild(speed));
+        assertEquals(2, header.row.indexOfChild(download));
+        assertSame(header.menu, header.row.getChildAt(3));
+
+        Header bare = new Header();
+        View alone = new View(activity);
+        StoryDownloadButton.insertBeforeDownload(bare.row, alone);
+        assertEquals("without Download it goes before the menu", 1, bare.row.indexOfChild(alone));
+        assertSame(bare.menu, bare.row.getChildAt(2));
+    }
+
+    /**
+     * #792: with Mark what you've saved on, a story saved before shows the green dot on its Download
+     * button, which a recycled header drops for a story never saved and the switch going off takes away.
+     */
+    @Test
+    public void aStorySavedBeforeGetsTheGreenDot() throws Exception {
+        Context application = activity.getApplicationContext();
+        SavesForTests.forgetHistoryForTests();
+        try {
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            SavesForTests.rememberSave(application, "3456", "file:///saved.mp4");
+            Header header = new Header();
+            bind(new Item("3456_12"), header);
+            ImageView button = StoryDownloadButton.find(header.row);
+            assertNotNull("still found under the dot", button);
+            assertTrue("its <pk>_<owner> id read as the pk a save keeps", SavesForTests.dotted(button.getDrawable()));
+            assertTrue(SavedDot.unwrap(button.getDrawable()) instanceof StoryDownloadButton.Arrow);
+
+            bind(new Item("7890"), header);
+            assertSame(button, StoryDownloadButton.find(header.row));
+            assertEquals(3, header.row.getChildCount());
+            assertFalse("a story never saved has none", SavesForTests.dotted(button.getDrawable()));
+
+            bind(new Item("3456"), header);
+            assertTrue(SavesForTests.dotted(button.getDrawable()));
+            Settings.DOWNLOAD_SAVED_MARK.save(false);
+            bind(new Item("3456"), header);
+            assertTrue("the plain arrow with the switch off", button.getDrawable() instanceof StoryDownloadButton.Arrow);
+        } finally {
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            SavesForTests.forgetHistoryForTests();
+        }
     }
 
     @Test

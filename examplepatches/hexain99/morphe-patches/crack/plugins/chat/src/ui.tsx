@@ -14,7 +14,7 @@ import type { Rooms, Row } from './rooms.ts';
 import { master as layers } from '@master/icons/data/native/24/sharp/layers';
 import { CHAT_SETTINGS_FIRST_TITLE, registerChatSettingRow } from '../../lib/chat-screen.ts';
 import { crack, keyboardScreenLayout, masterIcon } from '../../lib/crack.ts';
-import { Note, Section } from '../../lib/kit.tsx';
+import { Note, Section, SectionTitle } from '../../lib/kit.tsx';
 import { Fragment, h, native, useEffect, useState } from '../../lib/react.ts';
 import type { Component, Node } from '../../lib/react.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
@@ -226,15 +226,7 @@ function ContributionsScreen(props: SettingsUiDeps & { room: Room; navigation: N
         contentContainerStyle={{ paddingBottom: 48 }}
         ListHeaderComponent={
           <View ph={20} pt={20} pb={12} gap={12}>
-            <Typo
-              accessibilityRole="header"
-              size="sm"
-              weight="semibold"
-              fontColor="lineGray2"
-              leading="none"
-            >
-              {ORDER_TITLE}
-            </Typo>
+            <SectionTitle text={ORDER_TITLE} />
             <Note text={note(`${ORDER_NOTE} ${DRAG_NOTE}`)} />
           </View>
         }
@@ -278,8 +270,7 @@ export function installSettingsUi(deps: SettingsUiDeps): () => void {
   const unregister = screen.register();
   const room = (chat: Room): Room => ({ chatId: chat.chatId, kind: chat.kind });
   const unrow = registerChatSettingRow({
-    section: TITLE,
-    crackSection: () => CHAT_SETTINGS_FIRST_TITLE,
+    section: CHAT_SETTINGS_FIRST_TITLE,
     title: ROW_TITLE,
     icon: RowIcon,
     shows: (chat) => deps.coordinator.contributors(room(chat)).length > 0,

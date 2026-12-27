@@ -1,0 +1,47 @@
+[
+  {
+    "type": "Le/e/a/VideoTabInlineController248;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "overlays/e/e/a/VideoTabInlineController248.json",
+    "sha256": "f51348618fad7c6b264b2e78952970449fc4ec9bc67f62655896616c9c73943e",
+    "parent_sha256": "7c452c9383d7b6a651fa0ea1bd92eecf380c2f8800426a9737ae018236142713",
+    "definition_sha256": "46c1500952da3b298caae657768833bae5c53c10bc03fdc826aacd0ef09f700c"
+  },
+  {
+    "type": "Le/e/a/SharedThumbnail319;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "add",
+    "path": "overlays/e/e/a/SharedThumbnail319.smali",
+    "sha256": "6bf1ad2782e529ce741ecef5b7ecd20fcc6c208a7bae0c76bd4691ad46f6062f",
+    "parent_sha256": null,
+    "definition_sha256": "6bf1ad2782e529ce741ecef5b7ecd20fcc6c208a7bae0c76bd4691ad46f6062f"
+  },
+  {
+    "type": "Le/e/a/CommentListExtras$Follow;",
+    "payload": "nicoid/helpers.mpe",
+    "kind": "replace",
+    "path": "overlays/e/e/a/CommentListExtras$Follow.json",
+    "sha256": "050b70ee7a21b8479e1b60204acceeae0b1f0a0894d5216edcdd06a4599b3b8b",
+    "parent_sha256": "bf81aefafbb4ee38ecdbdde29e286dfb73b75d747572182b4f028806264d6b79",
+    "definition_sha256": "d50c1bc285bc5086fafb3e9b4fe61056b6197bd3aae9913f00a02ed6c121656e"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidVideoInfoFragment;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "replace",
+    "path": "overlays/com/sauzask/nicoid/NicoidVideoInfoFragment.json",
+    "sha256": "a3cf3ad17df652ebe65aef67b646473b45c2f35d18402f118b51c8f8435bc959",
+    "parent_sha256": "6fc974903d53701c29e8a48faace9f48074d3e0cf479e35574ef74c8e42774d8",
+    "definition_sha256": "8e7da7eb399f77d0f597f9a89ebc3d2df02afcbab08a91a1e1a9fc7b91b62695"
+  },
+  {
+    "type": "Lcom/sauzask/nicoid/NicoidVideoInfoFragment$k;",
+    "payload": "nicoid/method-delta.dex",
+    "kind": "add",
+    "path": "overlays/com/sauzask/nicoid/NicoidVideoInfoFragment$k.smali",
+    "sha256": "cf08e5ff2f0948d5ba003b348b4470bbc7b4853694c9552b19f2bc227637ef0c",
+    "parent_sha256": null,
+    "definition_sha256": "cf08e5ff2f0948d5ba003b348b4470bbc7b4853694c9552b19f2bc227637ef0c"
+  }
+]

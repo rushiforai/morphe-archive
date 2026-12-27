@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Split-screen layout. Maps' viewport (Llfg in 120003.E) reads the window size
+ * Split-screen layout. Maps' viewport (Lkuu in 26.11.300005.E) reads the window size
  * through androidx.window, which below API 30 is {@link ApiCompat#getCurrentWindowBounds}, only when
  * it is created and when window insets are applied to the content view. A window resized after that
  * with the same insets keeps the old size: started by Quick Controls straight into split screen, Maps

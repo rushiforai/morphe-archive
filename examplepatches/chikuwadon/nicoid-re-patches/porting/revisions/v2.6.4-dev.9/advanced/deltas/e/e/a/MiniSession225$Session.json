@@ -1,0 +1,44 @@
+[
+  [
+    360,
+    361,
+    [
+      "    .registers 9\n"
+    ]
+  ],
+  [
+    491,
+    491,
+    [
+      "    # Compare requested geometry, not the last rendered height: an identical\n",
+      "    # target can be submitted twice before the next layout traversal.\n",
+      "    iget v4, v0, Landroid/widget/FrameLayout$LayoutParams;->gravity:I\n",
+      "    iget v5, v0, Landroid/view/ViewGroup$LayoutParams;->height:I\n",
+      "    iget v6, v0, Landroid/view/ViewGroup$MarginLayoutParams;->topMargin:I\n",
+      "\n"
+    ]
+  ],
+  [
+    539,
+    540,
+    [
+      "    if-ne v6, p1, :cond_a7\n"
+    ]
+  ],
+  [
+    541,
+    542,
+    [
+      "    iget v1, v0, Landroid/widget/FrameLayout$LayoutParams;->height:I\n",
+      "    if-ne v5, v1, :cond_a7\n"
+    ]
+  ],
+  [
+    543,
+    552,
+    [
+      "    iget v1, v0, Landroid/widget/FrameLayout$LayoutParams;->gravity:I\n",
+      "    if-eq v4, v1, :cond_ae\n"
+    ]
+  ]
+]

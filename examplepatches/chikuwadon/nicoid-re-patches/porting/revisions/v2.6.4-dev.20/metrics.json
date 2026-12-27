@@ -1,0 +1,238 @@
+{
+  "baseline": {
+    "mpp": {
+      "size": 11408309,
+      "sha256": "2576648095b3849f4e97b74fedd5b6b2b23dc8bd95ac06e5d1e2c16c4e9aaffa"
+    },
+    "apk": {
+      "size": 15485469,
+      "sha256": "e09b3f2ddcdd792618c5b5d0e78bf418433cd2a1a21b0752011bfa75fcf9b35c"
+    },
+    "payload": {
+      "classes.dex": {
+        "bytes": 575236,
+        "methods": 752,
+        "fields": 145,
+        "types": 265,
+        "classes": 31,
+        "format": "038"
+      },
+      "nicoid/helpers.mpe": {
+        "bytes": 9124144,
+        "methods": 56155,
+        "fields": 19010,
+        "types": 8380,
+        "classes": 6917,
+        "format": "039"
+      },
+      "nicoid/method-delta.dex": {
+        "bytes": 497920,
+        "methods": 4049,
+        "fields": 2263,
+        "types": 1573,
+        "classes": 259,
+        "format": "039"
+      },
+      "nicoid/material-slider.mpe": {
+        "bytes": 902384,
+        "methods": 5968,
+        "fields": 2880,
+        "types": 1254,
+        "classes": 659,
+        "format": "039"
+      },
+      "nicoid/helpers-media3.mpe": {
+        "bytes": 3058948,
+        "methods": 21212,
+        "fields": 13153,
+        "types": 3407,
+        "classes": 2718,
+        "format": "039"
+      },
+      "nicoid/cast-sdk.zip!entrypoints.dex": {
+        "bytes": 14804,
+        "methods": 168,
+        "fields": 67,
+        "types": 88,
+        "classes": 3,
+        "format": "039"
+      },
+      "nicoid/cast-sdk.zip!sdk-1.dex": {
+        "bytes": 4308120,
+        "methods": 30121,
+        "fields": 10558,
+        "types": 6551,
+        "classes": 2843,
+        "format": "039"
+      },
+      "nicoid/cast-sdk.zip!sdk-2.dex": {
+        "bytes": 4897892,
+        "methods": 35102,
+        "fields": 11874,
+        "types": 7279,
+        "classes": 3570,
+        "format": "039"
+      },
+      "nicoid/cast-sdk.zip!sdk-3.dex": {
+        "bytes": 3337348,
+        "methods": 24808,
+        "fields": 9763,
+        "types": 6151,
+        "classes": 2602,
+        "format": "039"
+      }
+    },
+    "apk_dex": {
+      "classes.dex": {
+        "bytes": 10512784,
+        "methods": 65533,
+        "fields": 32742,
+        "types": 10507,
+        "classes": 8542,
+        "format": "035"
+      },
+      "classes2.dex": {
+        "bytes": 2686244,
+        "methods": 18756,
+        "fields": 8986,
+        "types": 3067,
+        "classes": 2083,
+        "format": "035"
+      },
+      "classes3.dex": {
+        "bytes": 9966304,
+        "methods": 65500,
+        "fields": 27178,
+        "types": 11342,
+        "classes": 7305,
+        "format": "035"
+      },
+      "classes4.dex": {
+        "bytes": 3761744,
+        "methods": 28674,
+        "fields": 11290,
+        "types": 6779,
+        "classes": 3320,
+        "format": "035"
+      }
+    }
+  },
+  "candidate": {
+    "mpp": {
+      "size": 11408563,
+      "sha256": "c5a4a0d9893681193d43ac546c6222e7b74268c4d61392856b560a49c4dfae41"
+    },
+    "apk": {
+      "size": 15559121,
+      "sha256": "410981441af98874e3c22df181b10c57bbc96d7afa81d9520f030208c5667fe2"
+    },
+    "payload": {
+      "classes.dex": {
+        "bytes": 575276,
+        "methods": 752,
+        "fields": 145,
+        "types": 265,
+        "classes": 31,
+        "format": "038"
+      },
+      "nicoid/helpers.mpe": {
+        "bytes": 9129396,
+        "methods": 56187,
+        "fields": 19038,
+        "types": 8383,
+        "classes": 6918,
+        "format": "039"
+      },
+      "nicoid/method-delta.dex": {
+        "bytes": 498340,
+        "methods": 4052,
+        "fields": 2267,
+        "types": 1574,
+        "classes": 260,
+        "format": "039"
+      },
+      "nicoid/material-slider.mpe": {
+        "bytes": 902384,
+        "methods": 5968,
+        "fields": 2880,
+        "types": 1254,
+        "classes": 659,
+        "format": "039"
+      },
+      "nicoid/helpers-media3.mpe": {
+        "bytes": 3058948,
+        "methods": 21212,
+        "fields": 13153,
+        "types": 3407,
+        "classes": 2718,
+        "format": "039"
+      },
+      "nicoid/cast-sdk.zip!entrypoints.dex": {
+        "bytes": 14804,
+        "methods": 168,
+        "fields": 67,
+        "types": 88,
+        "classes": 3,
+        "format": "039"
+      },
+      "nicoid/cast-sdk.zip!sdk-1.dex": {
+        "bytes": 4308120,
+        "methods": 30121,
+        "fields": 10558,
+        "types": 6551,
+        "classes": 2843,
+        "format": "039"
+      },
+      "nicoid/cast-sdk.zip!sdk-2.dex": {
+        "bytes": 4897892,
+        "methods": 35102,
+        "fields": 11874,
+        "types": 7279,
+        "classes": 3570,
+        "format": "039"
+      },
+      "nicoid/cast-sdk.zip!sdk-3.dex": {
+        "bytes": 3337348,
+        "methods": 24808,
+        "fields": 9763,
+        "types": 6151,
+        "classes": 2602,
+        "format": "039"
+      }
+    },
+    "apk_dex": {
+      "classes.dex": {
+        "bytes": 5554284,
+        "methods": 40268,
+        "fields": 22962,
+        "types": 7175,
+        "classes": 5313,
+        "format": "035"
+      },
+      "classes2.dex": {
+        "bytes": 7775972,
+        "methods": 46370,
+        "fields": 19130,
+        "types": 6974,
+        "classes": 5313,
+        "format": "035"
+      },
+      "classes3.dex": {
+        "bytes": 7363696,
+        "methods": 50070,
+        "fields": 22053,
+        "types": 9605,
+        "classes": 5313,
+        "format": "035"
+      },
+      "classes4.dex": {
+        "bytes": 6419500,
+        "methods": 44885,
+        "fields": 16409,
+        "types": 8561,
+        "classes": 5312,
+        "format": "035"
+      }
+    }
+  }
+}

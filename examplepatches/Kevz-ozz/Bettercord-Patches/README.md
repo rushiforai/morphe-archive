@@ -1,19 +1,20 @@
 <div align="center">
 
-<img src="patches-bundle.png" alt="Bettercord logo" width="92" height="92" />
+<img src="patches-bundle.png" alt="Bettercord logo" width="96" height="96" />
 
-# Bettercord
+# 🎄 Bettercord
 
 **218 offline-first patches, 32 QuickJS-NG Phoenix plugins, QoL tools, studios, and privacy guards for Discord on Android.**
 
+<sub>❄️ Happy Holidays from Bettercord! ❄️</sub>
+
 <p>
-  <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases/tag/v0.0.14"><img src="https://img.shields.io/badge/Stable-v0.0.14-6366f1?style=flat" alt="Stable v0.0.14" /></a>
-  <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases/tag/v0.0.14"><img src="https://img.shields.io/badge/Pre--release-matches%20v0.0.14-f59e0b?style=flat" alt="Pre-release matches v0.0.14" /></a>
-  <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest"><img src="https://img.shields.io/badge/Discord-359.24%20Stable-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord 359.24 Stable" /></a>
-  <a href="PATCHES.md"><img src="https://img.shields.io/badge/Morphe%20Patches-218-10b981?style=flat" alt="218 Morphe Patches" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-475569?style=flat" alt="License GPL-3.0" /></a>
-  <a href="https://github.com/sponsors/Kevz-ozz"><img src="https://img.shields.io/badge/Sponsor-Kevz--ozz-ea4aaa?style=flat&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" /></a>
-  <a href="https://ko-fi.com/kpatch"><img src="https://img.shields.io/badge/Ko--fi-kpatch-ff5e5b?style=flat&logo=kofi&logoColor=white" alt="Support on Ko-fi" /></a>
+  <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases/tag/v0.0.14"><img src="https://img.shields.io/badge/Latest%20Release-v0.0.14-c41e3a?style=flat-square&logo=github&logoColor=white" alt="Latest Release v0.0.14" /></a>
+  <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases"><img src="https://img.shields.io/github/downloads/Kevz-ozz/Bettercord-Patches/total?style=flat-square&color=1b5e20&label=Downloads" alt="Total Downloads" /></a>
+  <a href="https://github.com/Kevz-ozz/Bettercord-Patches/stargazers"><img src="https://img.shields.io/github/stars/Kevz-ozz/Bettercord-Patches?style=flat-square&color=d4af37&label=Stars&logo=github&logoColor=white" alt="GitHub Stars" /></a>
+  <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest"><img src="https://img.shields.io/badge/Discord-359.24%20Stable-1b5e20?style=flat-square&logo=discord&logoColor=white" alt="Discord 359.24 Stable" /></a>
+  <a href="PATCHES.md"><img src="https://img.shields.io/badge/Morphe%20Patches-218-c41e3a?style=flat-square" alt="218 Morphe Patches" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-1b5e20?style=flat-square" alt="License GPL-3.0" /></a>
 </p>
 
 <a href="https://morphe.software/add-source?github=Kevz-ozz/Bettercord-Patches&name=Bettercord">
@@ -25,8 +26,19 @@
   <a href="#stable-vs-pre-release"><strong>Releases</strong></a> &nbsp;·&nbsp;
   <a href="#features"><strong>Features</strong></a> &nbsp;·&nbsp;
   <a href="#reference--troubleshooting"><strong>Troubleshooting</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Kevz-ozz/Bettercord-Patches/discussions"><strong>Discussions</strong></a> &nbsp;·&nbsp;
   <a href="#support-bettercord"><strong>Support</strong></a>
 </p>
+
+<p>
+  <a href="https://github.com/sponsors/Kevz-ozz"><img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-Kevz--ozz-c41e3a?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" height="32" /></a>
+  &nbsp;
+  <a href="https://ko-fi.com/kpatch"><img src="https://img.shields.io/badge/Buy%20a%20Ko--fi-kpatch-1b5e20?style=for-the-badge&logo=kofi&logoColor=white" alt="Buy a Ko-fi" height="32" /></a>
+  &nbsp;
+  <a href="https://github.com/Kevz-ozz/Bettercord-Patches"><img src="https://img.shields.io/badge/Star%20this%20Repo-%E2%AD%90-d4af37?style=for-the-badge&logo=github&logoColor=white" alt="Star this Repo" height="32" /></a>
+</p>
+
+<sub>🎁 Not able to donate right now? Dropping a <strong>⭐ Star</strong> on the repo (or sharing it with a friend) helps just as much and keeps Bettercord growing!</sub>
 
 </div>
 
@@ -147,23 +159,25 @@ python3 scripts/verify_apk.py <discord.apkm>  # patches & verifies signed APK vi
 
 ## Docs & Contributing
 
-[**Morphe Patching Guide**](docs/morphe-patching-guide.md) &nbsp;·&nbsp; [**Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**Contributing**](CONTRIBUTING.md) &nbsp;·&nbsp; [**Bug Reports**](https://github.com/Kevz-ozz/Bettercord-Patches/issues/new?template=bug_report.yml) &nbsp;·&nbsp; [**Phoenix Logs**](https://github.com/Kevz-ozz/Bettercord-Patches/issues/new?template=phoenix_logs.yml) &nbsp;·&nbsp; [**All Issues**](https://github.com/Kevz-ozz/Bettercord-Patches/issues)
+[**Morphe Patching Guide**](docs/morphe-patching-guide.md) &nbsp;·&nbsp; [**Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**Contributing**](CONTRIBUTING.md) &nbsp;·&nbsp; [**Support**](SUPPORT.md) &nbsp;·&nbsp; [**Security**](SECURITY.md) &nbsp;·&nbsp; [**Discussions**](https://github.com/Kevz-ozz/Bettercord-Patches/discussions) &nbsp;·&nbsp; [**Feature Requests**](https://github.com/Kevz-ozz/Bettercord-Patches/issues/new?template=feature_request.yml) &nbsp;·&nbsp; [**Bug Reports**](https://github.com/Kevz-ozz/Bettercord-Patches/issues/new?template=bug_report.yml) &nbsp;·&nbsp; [**Phoenix Logs**](https://github.com/Kevz-ozz/Bettercord-Patches/issues/new?template=phoenix_logs.yml) &nbsp;·&nbsp; [**All Issues**](https://github.com/Kevz-ozz/Bettercord-Patches/issues)
 
 <br/>
 
 <div align="center">
 
-<h2 id="support-bettercord">Support Bettercord</h2>
+<h2 id="support-bettercord">🎁 Support Bettercord</h2>
 
-<p>Bettercord will always be free and open source.<br/>If it saves you time or makes Discord nicer to use, optional support helps cover dev and testing hours.</p>
+<p>Bettercord will always be free and open source. ❤️<br/>If it makes Discord a little cozier this holiday season, optional support helps cover dev and testing hours.</p>
 
 <p>
-  <a href="https://github.com/sponsors/Kevz-ozz"><img src="https://img.shields.io/badge/GitHub%20Sponsors-Kevz--ozz-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor Kevz-ozz on GitHub" height="36" /></a>
+  <a href="https://github.com/sponsors/Kevz-ozz"><img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-Kevz--ozz-c41e3a?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor Kevz-ozz on GitHub" height="36" /></a>
   &nbsp;&nbsp;
-  <a href="https://ko-fi.com/kpatch"><img src="https://img.shields.io/badge/Ko--fi-kpatch-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white" alt="Support kpatch on Ko-fi" height="36" /></a>
+  <a href="https://ko-fi.com/kpatch"><img src="https://img.shields.io/badge/Buy%20a%20Ko--fi-kpatch-1b5e20?style=for-the-badge&logo=kofi&logoColor=white" alt="Support kpatch on Ko-fi" height="36" /></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/Kevz-ozz/Bettercord-Patches"><img src="https://img.shields.io/badge/Star%20this%20Repo-%E2%AD%90-d4af37?style=for-the-badge&logo=github&logoColor=white" alt="Star this Repo" height="36" /></a>
 </p>
 
-<p><sub>Starring the repo, opening clear bug reports, and sharing Troubleshooting logs help just as much.</sub></p>
+<p><sub>Not able to donate right now? <strong>Dropping a ⭐ Star on the repo</strong> or sharing Bettercord with a friend helps just as much — thank you for being here! 🎄</sub></p>
 
 <p><sub>Released under <a href="LICENSE"><strong>GPL-3.0</strong></a> · Third-party attributions in <a href="NOTICE"><strong>NOTICE</strong></a></sub></p>
 

@@ -45,7 +45,7 @@ public final class AppleCanvas {
     /**
      * Off the main thread. The clip to show and the other shape's ({preferred, alternate or null}):
      * the tall 3:4 one first when [tall] (full-screen art), else the square one; null when none.
-     * Prism's rules: every credited artist must match, compilation albums are skipped for the next
+     * Every credited artist must match, compilation albums are skipped for the next
      * hit, and without a token or a hit the public album page is read instead.
      */
     static String[] find(String title, String artist, String album, long songMs, boolean tall) throws Exception {
@@ -198,7 +198,7 @@ public final class AppleCanvas {
     }
 
     /**
-     * Prism's applePage: the iTunes search for the album (named [album], often the single's title)
+     * Adapted from Prism's applePage, with grab: the iTunes search for the album (named [album], often the single's title)
      * by every credited artist, and the motion clips in its public page's markup.
      */
     private static String[] applePage(String artist, String album, boolean tall) throws Exception {

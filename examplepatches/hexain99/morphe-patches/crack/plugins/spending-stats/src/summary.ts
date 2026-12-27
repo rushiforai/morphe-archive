@@ -3,6 +3,9 @@ import type { HistoryRow, StoryChat } from './api.ts';
 import { attributeCharges } from './breakdown.ts';
 import type { Mode, Parts, Reply } from './breakdown.ts';
 
+/** What the names of the chat modes with a Fable model, such as 페이블챗, contain. */
+const FABLE = '페이블';
+
 export type Period = 'week' | 'month' | 'quarter' | 'year';
 
 /** A bar of the chart: the crackers spent from `from` until the next bar's. */
@@ -19,6 +22,8 @@ export interface Ranked {
 
 export interface Breakdown {
   modes: Array<Ranked>;
+  /** What a charged reply cost, without those in 페이블챗 or an unknown mode. */
+  perTurn: { count: number; average: number; median: number };
   /** Crackers of replies whose mode is not known. */
   unknownMode: number;
   /** Crackers whose mode was taken from another charge of the story. */
@@ -117,6 +122,19 @@ function byStory<Item>(items: ReadonlyArray<Item>, storyOf: (item: Item) => stri
   return groups;
 }
 
+function perTurn(prices: Array<number>): Breakdown['perTurn'] {
+  const count = prices.length;
+  if (!count) {
+    return { count, average: 0, median: 0 };
+  }
+  const sorted = prices.sort((a, b) => a - b);
+  return {
+    count,
+    average: sorted.reduce((all, price) => all + price, 0) / count,
+    median: (sorted[Math.floor((count - 1) / 2)] + sorted[Math.floor(count / 2)]) / 2,
+  };
+}
+
 /** What the charges paid for. Charges and replies may come in any order. */
 export function breakDown(
   charges: ReadonlyArray<HistoryRow>,
@@ -128,6 +146,7 @@ export function breakDown(
   const none = () => ({ total: 0, count: 0 });
   const result: Breakdown = {
     modes: [],
+    perTurn: perTurn([]),
     unknownMode: 0,
     inferredMode: 0,
     extras: { length: none(), thinking: none(), note: none(), wiki: none() },
@@ -165,5 +184,8 @@ export function breakDown(
     }
   }
   result.modes = rank(paid);
+  result.perTurn = perTurn(
+    paid.filter(({ name }) => !name.includes(FABLE)).map(({ total }) => total),
+  );
   return result;
 }

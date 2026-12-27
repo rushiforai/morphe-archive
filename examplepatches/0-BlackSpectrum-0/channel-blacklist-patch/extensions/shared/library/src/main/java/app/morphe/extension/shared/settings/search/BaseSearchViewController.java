@@ -51,7 +51,6 @@ import android.widget.Toolbar;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
@@ -77,10 +76,12 @@ import app.morphe.extension.shared.settings.SharedSettings;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.shared.settings.preference.NewIndicatorSpan;
 import app.morphe.extension.shared.settings.preference.NoTitlePreferenceCategory;
+import app.morphe.extension.shared.settings.preference.PreferenceNavigator;
 import app.morphe.extension.shared.settings.preference.SettingsGroupCategory;
 import app.morphe.extension.shared.settings.preference.ToolbarButtons;
 import app.morphe.extension.shared.settings.preference.about.MorpheAboutPreference;
 import app.morphe.extension.shared.theme.ThemeUtils;
+import app.morphe.extension.shared.ui.AfterDetached;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.LanguageDirection;
 
@@ -243,16 +244,9 @@ public abstract class BaseSearchViewController {
                         && event.getAction() == KeyEvent.ACTION_UP
                         && handleBackPress());
         // Stop listening to setting changes if the page closes while searching.
-        searchContainer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(@NonNull View view) {
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(@NonNull View view) {
-                if (isSearchActive) {
-                    closeSearch();
-                }
+        searchContainer.addOnAttachStateChangeListener((AfterDetached) view -> {
+            if (isSearchActive) {
+                closeSearch();
             }
         });
     }
@@ -393,7 +387,7 @@ public abstract class BaseSearchViewController {
     // Abstract interface for preference fragments.
     public interface BasePreferenceFragment {
         PreferenceScreen getPreferenceScreenForSearch();
-        View getView();
+        PreferenceNavigator getNavigator();
         Activity getActivity();
     }
 
@@ -686,13 +680,6 @@ public abstract class BaseSearchViewController {
         }
     }
 
-    public void navigateAndScrollToPreferenceByKey(String preferenceKey) {
-        BaseSearchResultItem item = keyToSearchItem.get(preferenceKey);
-        if (item != null) {
-            searchResultsAdapter.navigateAndScrollToPreferenceAccurately(item);
-        }
-    }
-
     /**
      * Closes the settings, such as with the toolbar back button of the main screen while
      * search is not open.
@@ -844,7 +831,7 @@ public abstract class BaseSearchViewController {
             String currentPath = null;
             for (BaseSearchResultItem item : filteredSearchItems) {
                 if (!item.navigationPath.equals(currentPath)) {
-                    BaseSearchResultItem header = new BaseSearchResultItem.GroupHeaderItem(item.navigationPath, item.navigationKeys);
+                    BaseSearchResultItem header = new BaseSearchResultItem.GroupHeaderItem(item);
                     displayItems.add(header);
                     currentPath = item.navigationPath;
                 }
@@ -908,7 +895,7 @@ public abstract class BaseSearchViewController {
                 continue;
             }
             if (!item.navigationPath.isEmpty() && !item.navigationPath.equals(currentPath)) {
-                rows.add(new BaseSearchResultItem.GroupHeaderItem(item.navigationPath, item.navigationKeys));
+                rows.add(new BaseSearchResultItem.GroupHeaderItem(item));
             }
             currentPath = item.navigationPath;
             rows.add(item);

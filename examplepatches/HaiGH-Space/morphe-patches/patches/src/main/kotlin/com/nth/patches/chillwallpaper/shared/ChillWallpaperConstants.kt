@@ -12,8 +12,8 @@ object ChillWallpaperConstants {
         appIconColor = 0x673AB7,
         targets = listOf(
             AppTarget(
-                version = "1.2.7.6",
-                versionCode = 10200710
+                version = "2.1.2",
+                versionCode = 20100201
             )
         )
     )

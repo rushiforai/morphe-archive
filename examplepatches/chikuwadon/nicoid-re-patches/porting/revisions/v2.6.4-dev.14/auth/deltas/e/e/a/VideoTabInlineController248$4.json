@@ -1,0 +1,31 @@
+[
+  [
+    28,
+    28,
+    [
+      "\n",
+      ".field epoch314:J\n"
+    ]
+  ],
+  [
+    71,
+    71,
+    [
+      "    iget-object v0,p0,Le/e/a/VideoTabInlineController248$4;->this$0:Le/e/a/VideoTabInlineController248;\n",
+      "    invoke-static {v0}, Le/e/a/VideoTabInlineController248;->access$5(Le/e/a/VideoTabInlineController248;)Landroid/app/Activity;\n",
+      "    move-result-object v0\n",
+      "    invoke-static {v0}, Le/e/a/SessionCookies194;->generation314(Landroid/content/Context;)J\n",
+      "    move-result-wide v2\n",
+      "    iput-wide v2,p0,Le/e/a/VideoTabInlineController248$4;->epoch314:J\n"
+    ]
+  ],
+  [
+    140,
+    140,
+    [
+      "    invoke-static {}, Le/e/a/SessionCookies194;->currentGeneration314()J\n",
+      "    move-result-wide v2\n",
+      "    iput-wide v2,p0,Le/e/a/VideoTabInlineController248$4;->epoch314:J\n"
+    ]
+  ]
+]

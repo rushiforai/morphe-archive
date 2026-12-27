@@ -19,6 +19,8 @@ import android.widget.LinearLayout;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -27,6 +29,8 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowLooper;
 
 import app.hushpinterest.extension.pinterest.settings.Settings;
@@ -37,7 +41,7 @@ import app.hushpinterest.extension.shared.settings.PauseForTests;
 
 /** #33: Expand board list on the list Save to sheet, all the way up at the size picked. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 30)
+@Config(sdk = 30, shadows = BoardSheetTest.Peeks.class, instrumentedPackages = "app.hushpinterest.extension.pinterest.ui")
 public class BoardSheetTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -339,8 +343,28 @@ public class BoardSheetTest {
         });
     }
 
-    /** The height Pinterest gives the grid Save to sheet, sized for three boards, and its footer's. */
-    private static final int GRID = 1400, FOOTER = 200;
+    /** The height Pinterest gives the grid Save to sheet, sized for three boards, how much of it shows at rest, and its footer's. */
+    private static final int GRID = 1400, PEEK = 1200, FOOTER = 200;
+
+    /** What the patch writes into the peek stubs, for the stand-in behavior. */
+    @Implements(value = BoardSheet.class, isInAndroidSdk = false)
+    public static class Peeks {
+        @Implementation protected static int peekOf(Object behavior) { return ((BottomSheetBehavior) behavior).peek; }
+        @Implementation protected static void peekTo(Object behavior, int peek) {
+            ((BottomSheetBehavior) behavior).peek = peek;
+            ((BottomSheetBehavior) behavior).kept = peek;
+        }
+    }
+
+    /** The sheet's layout params, which hold its bottom sheet behavior as the coordinator's do. */
+    private static final class Behaved extends FrameLayout.LayoutParams {
+        final Object behavior;
+
+        Behaved(Object behavior) {
+            super(ViewGroup.LayoutParams.MATCH_PARENT, GRID, Gravity.BOTTOM);
+            this.behavior = behavior;
+        }
+    }
 
     /** The grid Save to sheet's views: the sheet resting on the bottom of the screen, and its footer pinned there over it. */
     private static final class Grid {
@@ -348,8 +372,13 @@ public class BoardSheetTest {
         final LinearLayout sheet;
         final RecyclerView list;
         final View footer;
+        final BottomSheetBehavior behavior = new BottomSheetBehavior(PEEK);
 
         Grid(Activity activity, int rows) {
+            this(activity, rows, true);
+        }
+
+        Grid(Activity activity, int rows, boolean behaved) {
             root = new FrameLayout(activity);
             FrameLayout coordinator = new FrameLayout(activity);
             sheet = new LinearLayout(activity);
@@ -359,7 +388,8 @@ public class BoardSheetTest {
             list = new RecyclerView(activity);
             list.rangeForTests = rows;
             sheet.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            coordinator.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GRID, Gravity.BOTTOM));
+            coordinator.addView(sheet, behaved ? new Behaved(behavior)
+                    : new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, GRID, Gravity.BOTTOM));
             footer = new View(activity);
             footer.setId(View.generateViewId());
             coordinator.addView(footer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FOOTER, Gravity.BOTTOM));
@@ -379,28 +409,46 @@ public class BoardSheetTest {
         }
     }
 
-    @Test public void fitEndsTheGridSheetWhereItsFooterStarts() throws Exception {
+    /**
+     * Fit your boards has the grid sheet rest with its boards ending where its footer starts: its
+     * bottom sheet shows that much of it at rest, and Pinterest's controller keeps the same to put
+     * back. Its height stays Pinterest's, taller than that, so a drag up has room and doesn't close it.
+     */
+    @Test public void fitRestsTheGridSheetWhereItsBoardsEndAtTheFooterAndKeepsItsHeight() throws Exception {
         Settings.EXPAND_BOARD_LIST.save(true);
         BoardSheet.SIZE.save(BoardSheet.FIT);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Grid grid = new Grid(controller.get(), 600);
             UiHooks.saveSheetView(grid.root);
             grid.layout();
-            assertEquals("the header, the boards and the footer's room", HEADER + 600 + FOOTER, grid.sheet.getLayoutParams().height);
-            assertEquals("the boards end where Create new board starts", grid.footer.getTop(), grid.sheet.getTop() + HEADER + 600);
+            int need = HEADER + 600 + FOOTER;
+            assertEquals("the header, the boards and the footer's room show at rest", need, grid.behavior.peek);
+            assertEquals("Pinterest's controller puts the same back", need, grid.behavior.kept);
+            assertEquals("the boards end where Create new board starts", grid.footer.getTop(), SCREEN - need + HEADER + 600);
+            assertEquals("the sheet keeps Pinterest's height", GRID, grid.sheet.getLayoutParams().height);
+            assertTrue("room to go up from where it rests", grid.sheet.getLayoutParams().height > grid.behavior.peek);
 
-            // More boards than Pinterest's height holds keep Pinterest's height.
+            // More boards than Pinterest shows at rest rest where Pinterest has them.
             grid.list.rangeForTests = 1800;
             grid.layout();
+            assertEquals(PEEK, grid.behavior.peek);
             assertEquals(GRID, grid.sheet.getLayoutParams().height);
         }
 
-        // Full screen leaves the grid sheet to Pinterest, which opens it all the way.
+        // A sheet without a bottom sheet behavior, and Full screen, are left to Pinterest.
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Grid grid = new Grid(controller.get(), 600, false);
+            UiHooks.saveSheetView(grid.root);
+            grid.layout();
+            assertEquals(GRID, grid.sheet.getLayoutParams().height);
+            assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains("grid sheet has no bottom sheet behavior"));
+        }
         BoardSheet.SIZE.save(BoardSheet.FULL);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Grid grid = new Grid(controller.get(), 600);
             UiHooks.saveSheetView(grid.root);
             grid.layout();
+            assertEquals(PEEK, grid.behavior.peek);
             assertEquals(GRID, grid.sheet.getLayoutParams().height);
         }
     }

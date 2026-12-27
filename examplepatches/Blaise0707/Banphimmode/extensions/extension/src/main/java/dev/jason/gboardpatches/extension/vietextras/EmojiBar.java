@@ -6,7 +6,6 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -20,34 +19,21 @@ import java.util.Map;
 /**
  * Sticker button at the start of the emoji panel's category bar, before the recent emoji.
  *
- * <p>The whole bar moves aside by one icon, wherever Gboard puts it: the search field before it grows
- * and shrinks. Nothing else is touched, since Gboard ignores or undoes changes to its layout. At its
- * end the bar moves back, or the last icon could not be reached. Everything is found by size and
+ * <p>The whole bar gets a little smaller, just enough to leave room for one more icon at its start.
+ * So no icon is pushed out, whether all of them fit in or the bar can be scrolled. Nothing else is
+ * touched, since Gboard ignores or undoes changes to its layout. Everything is found by size and
  * place, since Gboard's names for it change. If it is not found, the panel stays as it is.
  */
 final class EmojiBar {
     private static final int LOOK_MS = 90;
     private static final int LOOKS = 14;
-    /** The bar has to rest this long at its end before it moves back. */
-    private static final int REST_MS = 100;
-    private static final int SLIDE_MS = 140;
+    /** While the panel is on screen without the button, it is worth another look now and then. */
+    private static final int AGAIN_MS = 400;
 
     private static final class Bar {
         ImageView button;
         ViewGroup host;
         int size;
-        /** Where Gboard wants the bar, and where it was put instead. */
-        float natural;
-        float set = Float.NaN;
-        /** From 0, where Gboard wants it, to 1, with room for the button. */
-        float aside = 1;
-        boolean wanted = true;
-        long frameAt;
-        int restingAt = Integer.MIN_VALUE;
-        long restingSince;
-        boolean checking;
-        /** False if all icons just fit in, so that the button would push one out. */
-        boolean room = true;
     }
 
     private static final Map<View, Bar> BARS = new HashMap<>();
@@ -56,11 +42,12 @@ final class EmojiBar {
     private static final int[] B = new int[2];
     /** Changes with every panel, so that a search for an earlier one ends. */
     private static int session;
-    private static long lookedAgain;
+    /** A search is on its way, up to this time. */
+    private static long searching;
     private static ImageView pressed;
-    /** A finger on the bar would feel it move. */
-    private static boolean touching;
     private static String status = "not looked for yet";
+    /** What is around the place of the bar, for the check report. */
+    private static String around = "";
 
     private EmojiBar() {
     }
@@ -73,12 +60,13 @@ final class EmojiBar {
             if (!strip.isShown()) continue;
             strip.getLocationInWindow(A);
             bar.button.getLocationInWindow(B);
-            out.append("; bar ").append(A[0]).append('+').append(strip.getWidth()).append(" left ")
-                    .append(strip.getLeft()).append(" moved ").append(bar.natural).append('>')
-                    .append(strip.getTranslationX()).append(" button ").append(B[0])
-                    .append(bar.button.isShown() ? "" : " hidden").append(bar.room ? "" : ", no room");
+            out.append("; bar ").append(A[0]).append('+').append(strip.getWidth())
+                    .append(" scale ").append(strip.getScaleX())
+                    .append(" button ").append(B[0]).append(',').append(B[1])
+                    .append('+').append(bar.size)
+                    .append(bar.button.isShown() ? "" : " hidden");
         }
-        return out.toString();
+        return out.append(around).toString();
     }
 
     /** Another key area is shown, or the same one for another text field. Never while drawing. */
@@ -100,18 +88,20 @@ final class EmojiBar {
             it.remove();
         }
         if (wanted) look(keys, session, 0);
-        else status = "field takes no pictures, or switched off";
+        else status = "switched off, or not a text field";
     }
 
+    /** Also where the app takes no pictures: the panel says so, while a missing button does not. */
     private static boolean wanted(View keys) {
-        EditorInfo info = KeyboardHost.editorInfo(keys);
-        return ExtrasSettings.emojiBar(keys.getContext()) && info != null
-                && StickerStore.acceptsImages(info.contentMimeTypes);
+        return ExtrasSettings.emojiBar(keys.getContext())
+                && KeyboardHost.isPlainText(KeyboardHost.editorInfo(keys));
     }
 
     /** The bar and the emoji appear a moment after the panel. */
     private static void look(View keys, int current, int looks) {
-        if (current != session || !KeyboardHost.isKeyArea(keys)) return;
+        if (current != session) return;
+        searching = 0;
+        if (!KeyboardHost.isKeyArea(keys)) return;
         if (KeyboardHost.isLetters(keys)) {
             status = "letters";
             return;
@@ -124,6 +114,7 @@ final class EmojiBar {
                     return;
                 }
                 status = "emoji, but no bar";
+                if (looks == LOOKS && around.isEmpty()) around = describeTop(keys);
             } else {
                 status = "no emoji panel";
             }
@@ -133,25 +124,27 @@ final class EmojiBar {
         }
         if (looks < LOOKS) {
             // Mostly it is there soon. Later on it is not worth many frames.
-            KeyboardHost.MAIN.postDelayed(() -> look(keys, current, looks + 1),
-                    looks < 6 ? LOOK_MS : LOOK_MS * 3);
+            long wait = looks < 6 ? LOOK_MS : LOOK_MS * 3;
+            searching = SystemClock.uptimeMillis() + 2 * wait;
+            KeyboardHost.MAIN.postDelayed(() -> look(keys, current, looks + 1), wait);
+        } else {
+            searching = SystemClock.uptimeMillis() + AGAIN_MS;
         }
     }
 
-    /** From GIF back to emoji it can be a new bar in the same key area. */
-    private static void lookAgain(View touched) {
-        View keys = KeyboardHost.anchor();
+    /**
+     * The panel can change without another key area coming up, as from GIF back to emoji. Cheap for
+     * all frames but the few that have to look.
+     */
+    private static void lookAgain(View keys) {
         long now = SystemClock.uptimeMillis();
-        if (keys == null || now - lookedAgain < 1000 || keys.getRootView() != touched.getRootView()
-                || KeyboardHost.isLetters(keys) || !wanted(keys)) {
-            return;
-        }
-        for (Map.Entry<View, Bar> entry : BARS.entrySet()) {
-            if (entry.getKey().isShown()) return;
-        }
-        lookedAgain = now;
+        if (now < searching) return;
+        for (Map.Entry<View, Bar> entry : BARS.entrySet()) if (entry.getKey().isShown()) return;
+        searching = now + 2 * AGAIN_MS;
+        if (KeyboardHost.isLetters(keys) || !wanted(keys)) return;
         int current = ++session;
-        KeyboardHost.MAIN.postDelayed(() -> look(keys, current, LOOKS - 3), 300);
+        // Not in the middle of drawing, and once more after what this frame has begun is done.
+        KeyboardHost.MAIN.postDelayed(() -> look(keys, current, LOOKS - 1), AGAIN_MS / 4);
     }
 
     /** Everything as Gboard made it, for another mode. Never while drawing. */
@@ -251,6 +244,37 @@ final class EmojiBar {
         return false;
     }
 
+    /** Names and places of what is in the row where the bar should be. Never what it shows. */
+    private static String describeTop(View keys) {
+        StringBuilder out = new StringBuilder("; top ");
+        int top = KeyboardHost.toolbarTop(keys);
+        out.append(top);
+        describeTop(keys.getRootView(), top, new int[]{40}, 0, out);
+        return out.toString();
+    }
+
+    private static void describeTop(
+            View view, int top, int[] left, int depth, StringBuilder out) {
+        if (view.getVisibility() != View.VISIBLE || depth > 30 || left[0] <= 0) return;
+        int height = view.getHeight();
+        if (height > 0 && height <= KeyboardHost.dp(view, 80)) {
+            view.getLocationInWindow(A);
+            if (A[1] + height < top || A[1] > top + KeyboardHost.dp(view, 80)) return;
+            left[0]--;
+            out.append("\n  ").append(depth).append(' ').append(view.getClass().getName())
+                    .append(' ').append(A[0]).append(',').append(A[1]).append(' ')
+                    .append(view.getWidth()).append('x').append(height)
+                    .append(view instanceof ViewGroup
+                            ? " holds " + ((ViewGroup) view).getChildCount() : "")
+                    .append(isScroller(view) ? " scrolls" : "");
+        }
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            describeTop(group.getChildAt(i), top, left, depth + 1, out);
+        }
+    }
+
     /** The view that holds the single icons. */
     private static ViewGroup items(ViewGroup strip) {
         ViewGroup group = strip;
@@ -292,6 +316,7 @@ final class EmojiBar {
         bar.host.addView(bar.button, new ViewGroup.LayoutParams(bar.size, bar.size));
         bar.button.setVisibility(View.INVISIBLE);
         BARS.put(strip, bar);
+        around = "";
         status = "in " + strip.getClass().getName() + " / " + bar.host.getClass().getName()
                 + ", size " + bar.size;
         strip.invalidate();
@@ -299,7 +324,8 @@ final class EmojiBar {
 
     private static void remove(View strip, Bar bar) {
         bar.host.removeView(bar.button);
-        if (strip.getTranslationX() == bar.set) strip.setTranslationX(bar.natural);
+        strip.setScaleX(1);
+        strip.setScaleY(1);
     }
 
     /** Something around the bar that lets its children be placed freely. */
@@ -326,109 +352,45 @@ final class EmojiBar {
     // Following
 
     /** Before each frame: Gboard moves the bar, and hides it when the search field opens. */
-    static void onFrame() {
+    static void onFrame(View keys) {
         for (Map.Entry<View, Bar> entry : BARS.entrySet()) sync(entry.getKey(), entry.getValue());
+        if (keys != null) lookAgain(keys);
     }
 
     private static void sync(View strip, Bar bar) {
         if (!strip.isAttachedToWindow() || !bar.button.isAttachedToWindow()) return;
-        if (!strip.isShown() || strip.getWidth() <= bar.size * 2) {
-            show(bar, false);
-            return;
+        int width = strip.getWidth();
+        boolean shown = strip.isShown() && width > bar.size * 2;
+        int visibility = shown ? View.VISIBLE : View.INVISIBLE;
+        if (bar.button.getVisibility() != visibility) bar.button.setVisibility(visibility);
+        // Its right end stays where it is, and its left end moves by one icon.
+        float scale = shown ? 1 - (float) bar.size / width : 1;
+        if (strip.getScaleX() != scale) {
+            strip.setPivotX(width);
+            strip.setPivotY(strip.getHeight() / 2f);
+            strip.setScaleX(scale);
+            strip.setScaleY(scale);
+        } else if (strip.getPivotX() != width) {
+            strip.setPivotX(width);
         }
-        float now = strip.getTranslationX();
-        if (now != bar.set) bar.natural = now;
-        long time = SystemClock.uptimeMillis();
-        decide(strip, bar, time);
-        float goal = bar.wanted ? 1 : 0;
-        if (bar.aside != goal && !touching) {
-            float step = Math.min(1, (time - bar.frameAt) / (float) SLIDE_MS);
-            bar.aside = goal > bar.aside ? Math.min(goal, bar.aside + step)
-                    : Math.max(goal, bar.aside - step);
-            strip.postInvalidateOnAnimation();
-        }
-        bar.frameAt = time;
-        bar.set = bar.natural + bar.size * bar.aside;
-        if (now != bar.set) strip.setTranslationX(bar.set);
-        show(bar, bar.aside > 0.02f);
+        if (!shown) return;
         strip.getLocationInWindow(A);
         bar.host.getLocationInWindow(B);
         float x = A[0] - bar.size - B[0];
-        float y = A[1] - B[1] + (strip.getHeight() - bar.size) / 2f;
+        float y = A[1] - B[1] + (strip.getHeight() * scale - bar.size) / 2f;
         if (bar.button.getX() != x) bar.button.setX(x);
         if (bar.button.getY() != y) bar.button.setY(y);
-        // On its way back the bar covers the place of the button.
-        float alpha = strip.getAlpha() * Math.max(0, 2 * bar.aside - 1);
-        if (bar.button.getAlpha() != alpha) bar.button.setAlpha(alpha);
-    }
-
-    private static void show(Bar bar, boolean shown) {
-        int visibility = shown ? View.VISIBLE : View.INVISIBLE;
-        if (bar.button.getVisibility() != visibility) bar.button.setVisibility(visibility);
-    }
-
-    /** Whether the bar can stay aside, or has to go back for its last icon to be seen. */
-    private static void decide(View strip, Bar bar, long time) {
-        ViewGroup items = items((ViewGroup) strip);
-        int count = items.getChildCount();
-        if (count == 0) return;
-        strip.getLocationInWindow(A);
-        int from = A[0];
-        int start = Integer.MAX_VALUE;
-        int end = Integer.MIN_VALUE;
-        for (int i = 0; i < count; i++) {
-            View item = items.getChildAt(i);
-            if (item.getVisibility() != View.VISIBLE || item.getWidth() == 0) continue;
-            item.getLocationInWindow(A);
-            start = Math.min(start, A[0] - from);
-            end = Math.max(end, A[0] - from + item.getWidth());
-        }
-        if (start != bar.restingAt) {
-            bar.restingAt = start;
-            bar.restingSince = time;
-        }
-        // What of the bar is on the keyboard when it is aside.
-        View holder = KeyboardParts.holder(strip);
-        View frame = holder == null ? strip.getRootView() : holder;
-        frame.getLocationInWindow(A);
-        int right = A[0] + frame.getWidth();
-        int visible = Math.min(strip.getWidth(),
-                right - Math.round(from - strip.getTranslationX() + bar.natural) - bar.size);
-        boolean wanted = end <= visible + 3 || end > strip.getWidth() + 3
-                || strip.canScrollHorizontally(1);
-        bar.room = wanted || start < -3;
-        if (wanted == bar.wanted) return;
-        if (!touching && time - bar.restingSince >= REST_MS) {
-            bar.wanted = wanted;
-            bar.frameAt = time;
-            strip.postInvalidateOnAnimation();
-        } else if (!bar.checking) {
-            // Nothing is drawn while nothing moves.
-            bar.checking = true;
-            KeyboardHost.MAIN.postDelayed(() -> {
-                bar.checking = false;
-                strip.invalidate();
-            }, REST_MS);
-        }
+        if (bar.button.getAlpha() != strip.getAlpha()) bar.button.setAlpha(strip.getAlpha());
     }
 
     /** Gboard handles all touches on its toolbar itself, so take ours first. True if it was. */
     static boolean onTouch(View view, MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            touching = true;
             pressed = null;
             for (Bar bar : BARS.values()) if (isOn(bar.button, view, event)) pressed = bar.button;
-            if (pressed == null) {
-                lookAgain(view);
-                return false;
-            }
-            pressed.setPressed(true);
-            return true;
-        }
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            touching = false;
-            for (View strip : BARS.keySet()) strip.invalidate();
+            if (pressed != null) pressed.setPressed(true);
+            return pressed != null;
         }
         if (pressed == null) return false;
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
@@ -441,7 +403,10 @@ final class EmojiBar {
     }
 
     private static boolean isOn(View button, View view, MotionEvent event) {
-        if (!button.isShown() || button.getAlpha() < 0.5f || button.getRootView() != view.getRootView()) return false;
+        if (!button.isShown() || button.getAlpha() < 0.5f
+                || button.getRootView() != view.getRootView()) {
+            return false;
+        }
         view.getLocationInWindow(A);
         button.getLocationInWindow(B);
         float x = A[0] + event.getX() - B[0];

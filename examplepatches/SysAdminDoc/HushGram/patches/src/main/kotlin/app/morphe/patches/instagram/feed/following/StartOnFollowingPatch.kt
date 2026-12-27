@@ -5,13 +5,13 @@
 package app.morphe.patches.instagram.feed.following
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -98,7 +98,7 @@ internal val FEED_PICKER_FLAGS = listOf(REMEMBERED_FEED_FLAG, FOR_YOU_PICKER_FLA
  * starts on is the user's pick, and For you stays one tap away at the top of Home.
  */
 @Suppress("unused")
-val startOnFollowingPatch = bytecodePatch(
+val startOnFollowingPatch = patch(
     name = "Start Home on Following",
     description = "Opens Home on posts from accounts you follow instead of For you. A second switch removes For " +
         "you from Home, and a third keeps Instagram's logo at the top of Home in place of the feed's name. A " +
@@ -138,6 +138,8 @@ val startOnFollowingPatch = bytecodePatch(
         if (favoritesOrWarn(switches)) enableStatus("favoritesFeed")
         // Home's page for Following, which none of the above touches, shows Favorites for Start Home on Favorites.
         favoritesStartOrWarn()
+        // Home's header setup, whose flag reads are answered above, names Favorites when Home's picker starts there.
+        favoritesHeaderOrWarn(title)
         // Last, so nothing above moves the indexes it finds; a build without Home's paging as it
         // knows it keeps every other switch.
         if (mixInFollowingOrWarn()) enableStatus("followingMix")
@@ -158,7 +160,7 @@ internal class SavedFeedReturn(
  * return of the name it read, cast to a String. Fails when any of them isn't exactly one, since
  * that's an update the patch hasn't seen.
  */
-internal fun BytecodePatchContext.findSavedFeedReturn(): SavedFeedReturn {
+internal fun findSavedFeedReturn(): SavedFeedReturn {
     val holders = mutableListOf<Pair<String, List<Method>>>()
     classesHolding(SAVED_FEED_KEY).forEach { classDef ->
         if (classDef.methods.any { it.name == "<init>" && SAVED_FEED_KEY in it.strings() }) {
@@ -188,7 +190,7 @@ internal fun BytecodePatchContext.findSavedFeedReturn(): SavedFeedReturn {
 }
 
 /** Passes the saved feed's name through [SAVED_FEED] on its way out of the getter. */
-internal fun BytecodePatchContext.defaultSavedFeed(saved: SavedFeedReturn) {
+internal fun defaultSavedFeed(saved: SavedFeedReturn) {
     val method = mutableClassDefBy(saved.type).methods.single {
         it.name == saved.name && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
     }
@@ -231,7 +233,7 @@ internal class HomeSourceSite(
  * only the builder beside it, which sends what it answers, loads [SOURCE_PARAM]. Fails when it isn't
  * there once or [homeSourceSite] can't read it, since that's an update the patch hasn't seen.
  */
-internal fun BytecodePatchContext.findHomeSourceCheck(): HomeSourceCheck {
+internal fun findHomeSourceCheck(): HomeSourceCheck {
     val builders = mutableListOf<Pair<String, Method>>()
     classesLoadingString(SOURCE_PARAM).forEach { classDef ->
         val senders = classDef.methods.filter { SOURCE_PARAM in it.strings() }
@@ -354,7 +356,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * test, it goes to the null test instead, which lets no source through the same way, so the
  * extension hears about each request for the top of Home.
  */
-internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
+internal fun keepSavedFeedSource(check: HomeSourceCheck) {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.parameterTypes.map(CharSequence::toString) == check.parameters
     }
@@ -377,7 +379,7 @@ internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
     // On 460 the null test comes after the read, so each index is looked up as it's needed.
     val readAt = site.readAt
     method.replaceInstruction(readAt, "move-object v$source, v$saved")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         readAt,
         """
             iget-object v$saved, v$saved, ${field.definingClass}->${field.name}:${field.type}
@@ -385,15 +387,15 @@ internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
         """,
         exit,
     )
-    method.addInstructionsWithLabels(now(none), "if-eqz v$saved, :exit", exit)
+    method.addInstructions(now(none), "if-eqz v$saved, :exit", exit)
     // The label lands on the null test here and moves to the hook with the test's others below.
-    if (site.droppedAt != null) method.addInstructionsWithLabels(site.droppedAt + 1, "goto :test", ExternalLabel("test", test))
+    if (site.droppedAt != null) method.addInstructions(site.droppedAt + 1, "goto :test", ExternalLabel("test", test))
     // What jumps to the null test has to reach the hook first, and the copied tests skip to the null
     // test itself. Moving the test's labels onto a placeholder keeps the test where "stock" finds it,
     // and dropping the placeholder hands its labels to the hook's first line.
     val testAt = now(test)
     method.addInstructionsAtControlFlowLabel(testAt, "nop")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         testAt + 1,
         (
             kinds + listOf(
@@ -422,7 +424,7 @@ internal class PickerFreeze(val type: String, val name: String, val parameters: 
  * patch filters. Fails when any of these isn't there exactly once, since that's an update the
  * patch hasn't seen.
  */
-internal fun BytecodePatchContext.findPickerFreeze(saved: SavedFeedReturn): PickerFreeze {
+internal fun findPickerFreeze(saved: SavedFeedReturn): PickerFreeze {
     val getter = "${saved.type}->${saved.name}()Ljava/lang/String;"
     val pickers = mutableListOf<Pair<String, Method>>()
     classesHolding(FEED_PICKER).forEach { classDef ->
@@ -450,7 +452,7 @@ internal fun BytecodePatchContext.findPickerFreeze(saved: SavedFeedReturn): Pick
  * Just before the picker freezes its list, hands the list to [LIMIT_PICKER]. Every branch that
  * landed on the freeze lands on the call first.
  */
-internal fun BytecodePatchContext.limitPicker(freeze: PickerFreeze) {
+internal fun limitPicker(freeze: PickerFreeze) {
     val method = mutableClassDefBy(freeze.type).methods.single {
         it.name == freeze.name && it.parameterTypes.map(CharSequence::toString) == freeze.parameters
     }
@@ -480,7 +482,7 @@ internal class TitleLabel(
  * either isn't there exactly once, when the name method has no free local register to hold the
  * hook's answer, when its registers pass v15 or when something jumps to its start.
  */
-internal fun BytecodePatchContext.findTitleLabel(): TitleLabel {
+internal fun findTitleLabel(): TitleLabel {
     val switcher = classDefByOrNull(TITLE_SWITCHER) ?: refuse("this Instagram build has no $TITLE_SWITCHER")
     if (switcher.superclass != VIEW_ANIMATOR) refuse("$TITLE_SWITCHER extends ${switcher.superclass}, not a ViewAnimator")
     val labels = switcher.methods.filter { method ->
@@ -507,12 +509,12 @@ internal fun BytecodePatchContext.findTitleLabel(): TitleLabel {
  * showing it again, since that restarts its fade on every scroll step. Only called once
  * [findTitleLabel] found it.
  */
-internal fun BytecodePatchContext.keepLogoInTitle(title: TitleLabel) {
+internal fun keepLogoInTitle(title: TitleLabel) {
     val method = mutableClassDefBy(title.type).methods.single {
         it.name == title.name && it.parameterTypes.map(CharSequence::toString) == title.parameters
     }
     val free = "v${title.free}"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p2 }, $KEEP_LOGO
@@ -540,7 +542,7 @@ internal class FeedSwitch(val type: String, val name: String, val feedType: Stri
  * Following and opens any other feed as a page of its own, named by the feed type. Fails when
  * there's no feed type enum or no such method, since that's an update the patch hasn't seen.
  */
-internal fun BytecodePatchContext.findFeedSwitches(reads: List<FlagRead>): List<FeedSwitch> {
+internal fun findFeedSwitches(reads: List<FlagRead>): List<FeedSwitch> {
     val feedTypes = classesLoadingString(FOR_YOU_FEED).filter { it.superclass == ENUM }.mapTo(HashSet()) { it.type }
     if (feedTypes.isEmpty()) refuse("no enum loads $FOR_YOU_FEED")
     val switches = reads.filter { read ->
@@ -560,7 +562,7 @@ internal fun BytecodePatchContext.findFeedSwitches(reads: List<FlagRead>): List<
  * opened it as a page whose feed has no name and closed on it. The extension answers a feed the
  * picker switches to in place.
  */
-internal fun BytecodePatchContext.keepFeedLinksInPlace(switches: List<FeedSwitch>) {
+internal fun keepFeedLinksInPlace(switches: List<FeedSwitch>) {
     switches.forEach { switch ->
         val method = mutableClassDefBy(switch.type).methods.single {
             it.name == switch.name && it.returnType == "V" &&

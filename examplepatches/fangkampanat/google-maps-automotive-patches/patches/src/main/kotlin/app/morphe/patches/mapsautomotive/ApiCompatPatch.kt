@@ -34,29 +34,26 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import java.util.logging.Logger
 
-// R8 compiled 120003.E for minSdk 30. It dropped the SDK_INT >= 30 checks and moved most API 30
-// calls into static "API model outline" methods. Each outline below is matched by the framework
-// member it wraps, never by its obfuscated name, and its one call or field read is redirected to
-// ApiCompat, which uses the member on API 30+ and an Android 10 fallback below. Members with
-// API 30-only types are fixed at their call sites (end of this file), as are android.car's
-// Car.createCar calls (DiLink 3 is not Android Automotive OS) and Maps' exit as the system user
-// on Android Automotive builds that run apps as user 0 (DiLink 5).
+// Maps is compiled for minSdk 32 (Android 12L). R8 dropped the SDK_INT checks up to 32, so Maps' own code uses
+// members of API 30 to 32 in place. Each use of a member below is redirected where it stands to ApiCompat or, for
+// API 31 and 32, to Android12Compat, which use the member where it exists and an Android 10 fallback below.
+// A use is matched by the framework member, never by an obfuscated name. Members with types that do not exist on
+// API 29 are fixed at their call sites (end of this file), as are android.car's Car.createCar calls (DiLink 3 is
+// not Android Automotive OS) and Maps' exit as the system user on Android Automotive builds that run apps as
+// user 0 (DiLink 5).
 
 private const val API_COMPAT_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/ApiCompat;"
+private const val ANDROID12_COMPAT_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/Android12Compat;"
 private const val OUTLINE_CLASS_MARKER = "\$\$ExternalSyntheticApiModelOutline"
 private const val EXTENSION_PACKAGE = "Lapp/morphe/extension/"
 private val apiCompatLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.ApiCompatPatch")
 
 // member: "Lowner;->name(params)return" or "Lowner;->name:type".
-// required: proven by an API 29 crash on the BYD head unit; the patch fails without it.
-private class ApiShim(val member: String, val compatName: String, val required: Boolean = false)
+private class ApiShim(val member: String, val compatName: String)
 
-// Only members whose parameter and return types exist on API 29. Outlines that take or return
-// an API 30-only type (WindowMetrics, MediaRouter2, ApplicationExitInfo, ICU NumberFormatter,
-// WindowInsetsAnimation, CloseGuard, InstallSourceInfo, GnssCapabilities) need caller changes.
+// Members of API 30, in ApiCompat.
 private val apiShims = listOf(
-    // Crashed the GoogleApi constructor during Application.onCreate.
-    ApiShim("Landroid/content/Context;->getAttributionTag()Ljava/lang/String;", "getAttributionTag", required = true),
+    ApiShim("Landroid/content/Context;->getAttributionTag()Ljava/lang/String;", "getAttributionTag"),
     ApiShim("Landroid/content/Context;->getDisplay()Landroid/view/Display;", "getDisplay"),
     ApiShim(
         "Landroid/content/Context;->bindServiceAsUser(Landroid/content/Intent;Landroid/content/ServiceConnection;" +
@@ -130,19 +127,85 @@ private val apiShims = listOf(
     ),
 )
 
+// Members of API 31 and 32, in Android12Compat.
+private val android12Shims = listOf(
+    ApiShim("Landroid/app/Notification\$Action\$Builder;->setAuthenticationRequired(Z)Landroid/app/Notification\$Action\$Builder;", "setAuthenticationRequired"),
+    ApiShim(
+        "Landroid/app/Notification\$BigPictureStyle;->bigPicture(Landroid/graphics/drawable/Icon;)" +
+            "Landroid/app/Notification\$BigPictureStyle;",
+        "bigPicture",
+    ),
+    ApiShim(
+        "Landroid/app/Notification\$BigPictureStyle;->setContentDescription(Ljava/lang/CharSequence;)" +
+            "Landroid/app/Notification\$BigPictureStyle;",
+        "setContentDescription",
+    ),
+    ApiShim(
+        "Landroid/app/Notification\$BigPictureStyle;->showBigPictureWhenCollapsed(Z)Landroid/app/Notification\$BigPictureStyle;",
+        "showBigPictureWhenCollapsed",
+    ),
+    ApiShim("Landroid/app/job/JobInfo\$Builder;->setExpedited(Z)Landroid/app/job/JobInfo\$Builder;", "setExpedited"),
+    ApiShim("Landroid/app/job/JobParameters;->getStopReason()I", "getStopReason"),
+    ApiShim("Landroid/content/Context;->getAttributionSource()Landroid/content/AttributionSource;", "getAttributionSource"),
+    ApiShim("Landroid/content/res/Configuration;->fontWeightAdjustment:I", "getFontWeightAdjustment"),
+    ApiShim("Landroid/graphics/Bitmap;->asShared()Landroid/graphics/Bitmap;", "asShared"),
+    ApiShim(
+        "Landroid/graphics/RenderEffect;->createBlurEffect(FFLandroid/graphics/Shader\$TileMode;)Landroid/graphics/RenderEffect;",
+        "createBlurEffect",
+    ),
+    ApiShim("Landroid/graphics/RenderEffect;->createOffsetEffect(FF)Landroid/graphics/RenderEffect;", "createOffsetEffect"),
+    ApiShim("Landroid/graphics/RenderNode;->setRenderEffect(Landroid/graphics/RenderEffect;)Z", "setRenderEffect"),
+    ApiShim("Landroid/location/Location;->isMock()Z", "isMock"),
+    ApiShim("Landroid/location/Location;->setMock(Z)V", "setMock"),
+    ApiShim("Landroid/net/NetworkRequest;->getCapabilities()[I", "getCapabilities"),
+    ApiShim("Landroid/net/NetworkRequest;->getTransportTypes()[I", "getTransportTypes"),
+    // An old member that Maps calls with a capability of API 31.
+    ApiShim(
+        "Landroid/net/NetworkRequest\$Builder;->removeCapability(I)Landroid/net/NetworkRequest\$Builder;",
+        "removeCapability",
+    ),
+    ApiShim(
+        "Landroid/os/StrictMode\$VmPolicy\$Builder;->permitUnsafeIntentLaunch()Landroid/os/StrictMode\$VmPolicy\$Builder;",
+        "permitUnsafeIntentLaunch",
+    ),
+    ApiShim("Landroid/os/UserManager;->isUserForeground()Z", "isUserForeground"),
+    ApiShim("Landroid/view/Display;->getRoundedCorner(I)Landroid/view/RoundedCorner;", "getRoundedCorner"),
+    ApiShim("Landroid/view/DisplayCutout;->getCutoutPath()Landroid/graphics/Path;", "getCutoutPath"),
+    ApiShim("Landroid/view/SoundEffectConstants;->getConstantForFocusDirection(IZ)I", "getConstantForFocusDirection"),
+    ApiShim("Landroid/view/View;->clearViewTranslationCallback()V", "clearViewTranslationCallback"),
+    ApiShim("Landroid/view/WindowInsets;->getPrivacyIndicatorBounds()Landroid/graphics/Rect;", "getPrivacyIndicatorBounds"),
+    ApiShim("Landroid/view/WindowInsets;->getRoundedCorner(I)Landroid/view/RoundedCorner;", "getRoundedCorner"),
+    ApiShim(
+        "Landroid/view/accessibility/AccessibilityNodeInfo\$AccessibilityAction;->ACTION_DRAG_START:" +
+            "Landroid/view/accessibility/AccessibilityNodeInfo\$AccessibilityAction;",
+        "getActionDragStart",
+    ),
+    ApiShim(
+        "Landroid/view/accessibility/AccessibilityNodeInfo\$AccessibilityAction;->ACTION_DRAG_DROP:" +
+            "Landroid/view/accessibility/AccessibilityNodeInfo\$AccessibilityAction;",
+        "getActionDragDrop",
+    ),
+    ApiShim(
+        "Landroid/view/accessibility/AccessibilityNodeInfo\$AccessibilityAction;->ACTION_DRAG_CANCEL:" +
+            "Landroid/view/accessibility/AccessibilityNodeInfo\$AccessibilityAction;",
+        "getActionDragCancel",
+    ),
+    ApiShim("Landroid/widget/EdgeEffect;->getDistance()F", "getDistance"),
+    ApiShim("Landroid/widget/EdgeEffect;->onPullDistance(FF)F", "onPullDistance"),
+)
+
 private val invokeOpcodes = setOf(
     Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_STATIC,
     Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_STATIC_RANGE,
 )
 private val staticInvokeOpcodes = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
-private val moveResultOpcodes = mapOf(
-    Opcode.MOVE_RESULT to Opcode.RETURN,
-    Opcode.MOVE_RESULT_WIDE to Opcode.RETURN_WIDE,
-    Opcode.MOVE_RESULT_OBJECT to Opcode.RETURN_OBJECT,
+private val staticReadOpcodes = mapOf(
+    Opcode.SGET to Opcode.MOVE_RESULT,
+    Opcode.SGET_OBJECT to Opcode.MOVE_RESULT_OBJECT,
 )
-private val fieldReadOpcodes = mapOf(
-    Opcode.SGET to (Opcode.MOVE_RESULT to Opcode.RETURN),
-    Opcode.SGET_OBJECT to (Opcode.MOVE_RESULT_OBJECT to Opcode.RETURN_OBJECT),
+private val instanceReadOpcodes = mapOf(
+    Opcode.IGET to Opcode.MOVE_RESULT,
+    Opcode.IGET_OBJECT to Opcode.MOVE_RESULT_OBJECT,
 )
 
 private fun MethodReference.key() =
@@ -155,9 +218,8 @@ internal fun memberKey(instruction: Instruction): String? =
         else -> null
     }
 
+// R8 moved calls of APIs above 32 into outline classes, whose callers still check SDK_INT.
 private fun isMapsCode(type: String) = OUTLINE_CLASS_MARKER !in type && !type.startsWith(EXTENSION_PACKAGE)
-
-private fun isMapsOutline(type: String) = OUTLINE_CLASS_MARKER in type && !type.startsWith(EXTENSION_PACKAGE)
 
 internal fun BytecodePatchContext.mutableMethodOf(method: Method) =
     mutableClassDefBy(method.definingClass).methods.single {
@@ -165,16 +227,16 @@ internal fun BytecodePatchContext.mutableMethodOf(method: Method) =
     }
 
 private fun BytecodePatchContext.requireApiCompatMethods(references: Collection<MethodReference>) {
-    val compatClass = classDefByOrNull(API_COMPAT_CLASS)
-        ?: throw PatchException("Missing extension class $API_COMPAT_CLASS")
     val missing = references.distinct().filter { reference ->
+        val compatClass = classDefByOrNull(reference.definingClass)
+            ?: throw PatchException("Missing extension class ${reference.definingClass}")
         compatClass.methods.none {
             it.name == reference.name && it.returnType == reference.returnType &&
                 it.parameterTypes.map { type -> type.toString() } == reference.parameterTypes.map { type -> type.toString() } &&
                 AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
         }
     }
-    if (missing.isNotEmpty()) throw PatchException("ApiCompat lacks ${missing.joinToString()}")
+    if (missing.isNotEmpty()) throw PatchException("The extension lacks ${missing.joinToString()}")
 }
 
 // [reference] invoked statically with the registers of [call].
@@ -189,107 +251,87 @@ private fun staticCall(call: Instruction, reference: MethodReference): BuilderIn
     else -> throw PatchException("Unexpected call instruction ${call.opcode}")
 }
 
-// Planned rewrite of one outline method, collected before any class is made mutable.
-private class OutlineRedirect(val outline: Method, val shim: ApiShim, val compatReference: MethodReference)
+// Planned rewrite of one use in Maps' own code.
+private class MemberRedirect(val method: Method, val index: Int, val member: String, val compatReference: MethodReference)
 
-internal fun BytecodePatchContext.redirectApiModelOutlines() {
-    val shimsByMember = apiShims.associateBy { it.member }
-    val redirects = mutableListOf<OutlineRedirect>()
+// Only one Maps build is accepted: each member must be in use, and only by calls and field reads.
+internal fun BytecodePatchContext.redirectNewApiMembers() {
+    val compatNames = apiShims.associate { it.member to (API_COMPAT_CLASS to it.compatName) } +
+        android12Shims.associate { it.member to (ANDROID12_COMPAT_CLASS to it.compatName) }
+    val owners = compatNames.keys.mapTo(HashSet()) { it.substringBefore("->") }
+    val redirects = mutableListOf<MemberRedirect>()
 
     classDefForEach { classDef ->
-        if (!isMapsOutline(classDef.type)) return@classDefForEach
+        if (!isMapsCode(classDef.type)) return@classDefForEach
         classDef.methods.forEach { method ->
-            val instructions = method.implementation?.instructions?.toList() ?: return@forEach
-            val shim = instructions.firstNotNullOfOrNull { memberKey(it)?.let(shimsByMember::get) }
-                ?: return@forEach
-            redirects += OutlineRedirect(method, shim, compatReferenceFor(method, instructions, shim))
+            method.implementation?.instructions?.forEachIndexed { index, instruction ->
+                if (instruction.memberOwner() !in owners) return@forEachIndexed
+                val member = memberKey(instruction)!!
+                val (compatClass, compatName) = compatNames[member] ?: return@forEachIndexed
+                val compatReference = inPlaceReferenceFor(instruction, compatClass, compatName)
+                    ?: throw PatchException("Unexpected use of $member in $method at $index: ${instruction.opcode.name}")
+                redirects += MemberRedirect(method, index, member, compatReference)
+            }
         }
     }
+    val unused = compatNames.keys - redirects.mapTo(HashSet()) { it.member }
+    if (unused.isNotEmpty()) throw PatchException("Maps' code does not use ${unused.joinToString()}")
     requireApiCompatMethods(redirects.map { it.compatReference })
 
-    redirects.forEach { redirect ->
-        val method = mutableMethodOf(redirect.outline)
-        when (val first = method.implementation!!.instructions.first()) {
-            is FiveRegisterInstruction, is RegisterRangeInstruction ->
-                method.replaceInstruction(0, staticCall(first, redirect.compatReference))
-            // Static field read: call the getter, then move its result into the read's register.
-            is OneRegisterInstruction -> {
-                val (moveResult, _) = fieldReadOpcodes.getValue(first.opcode)
-                method.replaceInstruction(
-                    0, BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, redirect.compatReference),
-                )
-                method.addInstruction(1, BuilderInstruction11x(moveResult, first.registerA))
-            }
-            else -> throw PatchException("Unexpected outline instruction in ${redirect.outline}")
-        }
+    redirects.groupBy { it.method }.forEach { (original, uses) ->
+        val method = mutableMethodOf(original)
+        uses.sortedByDescending { it.index }.forEach { method.redirectInPlace(it.index, it.compatReference) }
     }
-
-    val counts = redirects.groupingBy { it.shim }.eachCount()
-    apiShims.forEach { shim ->
-        val count = counts[shim] ?: 0
-        if (count == 0 && shim.required) {
-            throw PatchException("No API outline found for required member ${shim.member}")
-        }
-        apiCompatLogger.info("API outline ${shim.member}: $count redirected")
+    redirects.groupBy { it.member }.toSortedMap().forEach { (member, uses) ->
+        apiCompatLogger.info("Redirected $member in ${uses.joinToString { "${it.method.definingClass}->${it.method.name}" }}")
     }
-    apiCompatLogger.info("Redirected ${redirects.size} API outline methods to ApiCompat")
+    apiCompatLogger.info("Redirected ${redirects.size} uses of ${compatNames.size} API 30 to 32 members")
 }
 
-// Accept only R8's outline layouts: the member call followed by its return, or a static field
-// read followed by its return. The redirected call reuses the outline's registers, so ApiCompat
-// receives exactly the values the framework member would have received.
-private fun compatReferenceFor(method: Method, instructions: List<Instruction>, shim: ApiShim): MethodReference {
-    fun unexpected(): Nothing = throw PatchException(
-        "Unexpected API outline layout for ${shim.member}: $method " +
-            instructions.joinToString(prefix = "[", postfix = "]") { it.opcode.name },
-    )
+private fun Instruction.memberOwner(): String? = when (val reference = (this as? ReferenceInstruction)?.reference) {
+    is MethodReference -> reference.definingClass
+    is FieldReference -> reference.definingClass
+    else -> null
+}
 
-    if (!AccessFlags.STATIC.isSet(method.accessFlags) || memberKey(instructions.first()) != shim.member) unexpected()
-    val first = instructions.first()
-    val rest = instructions.drop(1)
-
-    fun returnsResult(moveResult: Opcode, returnOpcode: Opcode) =
-        rest.size == 2 && rest[0].opcode == moveResult && rest[1].opcode == returnOpcode &&
-            (rest[0] as OneRegisterInstruction).registerA == (rest[1] as OneRegisterInstruction).registerA
-
-    return when (val reference = (first as ReferenceInstruction).reference) {
+// The compat method for one use: the receiver first, unless the member is static. Null: not a call or a field read.
+private fun inPlaceReferenceFor(instruction: Instruction, compatClass: String, compatName: String): MethodReference? =
+    when (val reference = (instruction as ReferenceInstruction).reference) {
         is MethodReference -> {
-            if (first.opcode !in invokeOpcodes) unexpected()
-            val returnType = reference.returnType
-            val returnsCorrectly = if (returnType == "V") {
-                rest.size == 1 && rest[0].opcode == Opcode.RETURN_VOID
-            } else {
-                val moveResult = rest.firstOrNull()?.opcode
-                moveResult in moveResultOpcodes && returnsResult(moveResult!!, moveResultOpcodes.getValue(moveResult))
-            }
-            if (!returnsCorrectly || method.returnType != returnType) unexpected()
-
-            val receiver = if (first.opcode in staticInvokeOpcodes) emptyList() else listOf(reference.definingClass)
+            val receiver = if (instruction.opcode in staticInvokeOpcodes) emptyList() else listOf(reference.definingClass)
             ImmutableMethodReference(
-                API_COMPAT_CLASS,
-                shim.compatName,
-                receiver + reference.parameterTypes.map { it.toString() },
-                returnType,
-            )
+                compatClass, compatName, receiver + reference.parameterTypes.map { it.toString() }, reference.returnType,
+            ).takeIf { instruction.opcode in invokeOpcodes }
         }
 
         is FieldReference -> {
-            val (_, returnOpcode) = fieldReadOpcodes[first.opcode] ?: unexpected()
-            val register = (first as OneRegisterInstruction).registerA
-            if (rest.size != 1 || rest[0].opcode != returnOpcode ||
-                (rest[0] as OneRegisterInstruction).registerA != register ||
-                method.returnType != reference.type || method.parameterTypes.isNotEmpty()
-            ) {
-                unexpected()
-            }
-            ImmutableMethodReference(API_COMPAT_CLASS, shim.compatName, emptyList(), reference.type)
+            val receiver = if (instruction.opcode in staticReadOpcodes) emptyList() else listOf(reference.definingClass)
+            ImmutableMethodReference(compatClass, compatName, receiver, reference.type)
+                .takeIf { instruction.opcode in staticReadOpcodes || instruction.opcode in instanceReadOpcodes }
         }
 
-        else -> unexpected()
+        else -> null
     }
+
+// A call keeps its registers and the move-result after it. A field read becomes the getter's call and a
+// move-result into the register it wrote.
+private fun MutableMethod.redirectInPlace(index: Int, compatReference: MethodReference) {
+    val use = implementation!!.instructions[index]
+    if (use.opcode in invokeOpcodes) {
+        replaceInstruction(index, staticCall(use, compatReference))
+        return
+    }
+    val value = (use as OneRegisterInstruction).registerA
+    val receiver = (use as? TwoRegisterInstruction)?.registerB
+    val moveResult = instanceReadOpcodes[use.opcode] ?: staticReadOpcodes.getValue(use.opcode)
+    replaceInstruction(
+        index,
+        BuilderInstruction35c(Opcode.INVOKE_STATIC, if (receiver == null) 0 else 1, receiver ?: 0, 0, 0, 0, 0, compatReference),
+    )
+    addInstruction(index + 1, BuilderInstruction11x(moveResult, value))
 }
 
-// Call sites of members whose types do not exist on API 29. Their outlines cannot be redirected,
+// Call sites of members whose types do not exist on API 29. They cannot be redirected one by one,
 // because an ApiCompat method could neither return nor receive such a type.
 
 private const val WINDOW_METRICS_MEMBER =
@@ -334,48 +376,8 @@ private val formatPercentReference = ImmutableMethodReference(
 private val canCreateCarReference = ImmutableMethodReference(API_COMPAT_CLASS, "canCreateCar", emptyList(), "Z")
 private val doubleConversionOpcodes = setOf(Opcode.INT_TO_DOUBLE, Opcode.LONG_TO_DOUBLE, Opcode.FLOAT_TO_DOUBLE)
 
-// Maps outline methods that wrap one of [members], keyed by member. They must have the same
-// layout as a redirected outline; anything else around such a member fails the patch.
-private fun BytecodePatchContext.outlinesWrapping(vararg members: String): Map<String, Set<String>> {
-    val outlines = members.associateWith { mutableSetOf<String>() }
-    classDefForEach { classDef ->
-        if (!isMapsOutline(classDef.type)) return@classDefForEach
-        classDef.methods.forEach { method ->
-            val instructions = method.implementation?.instructions?.toList() ?: return@forEach
-            val member = instructions.firstNotNullOfOrNull { memberKey(it)?.takeIf(outlines::containsKey) }
-                ?: return@forEach
-            compatReferenceFor(method, instructions, ApiShim(member, "layoutCheck"))
-            outlines.getValue(member) += method.key()
-        }
-    }
-    return outlines
-}
-
-private fun Instruction.calledOutline(outlines: Set<String>) =
-    opcode in staticInvokeOpcodes && ((this as ReferenceInstruction).reference as MethodReference).key() in outlines
-
-// R8 also outlines casts to API 30 types: check-cast to the type, then return-object.
-private fun BytecodePatchContext.castOutlinesTo(type: String): Set<String> {
-    val outlines = mutableSetOf<String>()
-    classDefForEach { classDef ->
-        if (!isMapsOutline(classDef.type)) return@classDefForEach
-        classDef.methods.forEach { method ->
-            val instructions = method.implementation?.instructions?.toList() ?: return@forEach
-            val cast = instructions.firstOrNull() ?: return@forEach
-            if (cast.opcode != Opcode.CHECK_CAST || (cast as ReferenceInstruction).reference.toString() != type) {
-                return@forEach
-            }
-            if (instructions.size != 2 || instructions[1].opcode != Opcode.RETURN_OBJECT ||
-                (instructions[1] as OneRegisterInstruction).registerA != (cast as OneRegisterInstruction).registerA ||
-                method.returnType != type || method.parameterTypes.size != 1
-            ) {
-                throw PatchException("Unexpected cast outline layout for $type: $method")
-            }
-            outlines += method.key()
-        }
-    }
-    return outlines
-}
+private fun Instruction.uses(member: String) =
+    (opcode in invokeOpcodes || opcode in staticReadOpcodes) && memberKey(this) == member
 
 private fun Instruction.registers(): List<Int> = when (this) {
     is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
@@ -421,16 +423,8 @@ private fun String.memberName() = substringAfter("->").substringBefore('(')
 // first(...) -> x, followed at once by second(x) -> x: the second result overwrites x, so nothing else
 // can read the API 30-only object. Each such pair becomes one ApiCompat call with the registers of the
 // first call. Other calls of the first member stay and are logged.
-private fun BytecodePatchContext.replaceOutlinePairs(
-    firstMember: String,
-    secondMember: String,
-    compatReference: MethodReference,
-    required: Boolean,
-) {
+private fun BytecodePatchContext.replaceCallPairs(firstMember: String, secondMember: String, compatReference: MethodReference) {
     val (firstName, secondName) = firstMember.memberName() to secondMember.memberName()
-    val outlines = outlinesWrapping(firstMember, secondMember)
-    val firstOutlines = outlines.getValue(firstMember)
-    val secondOutlines = outlines.getValue(secondMember)
     requireApiCompatMethods(listOf(compatReference))
 
     val sites = mutableListOf<Pair<Method, Int>>()
@@ -439,8 +433,8 @@ private fun BytecodePatchContext.replaceOutlinePairs(
         classDef.methods.forEach { method ->
             val instructions = method.implementation?.instructions?.toList() ?: return@forEach
             instructions.forEachIndexed { index, instruction ->
-                if (!instruction.calledOutline(firstOutlines)) return@forEachIndexed
-                if (isOutlinePair(instructions, index, secondOutlines)) {
+                if (!instruction.uses(firstMember)) return@forEachIndexed
+                if (isCallPair(instructions, index, secondMember)) {
                     sites += method to index
                 } else {
                     apiCompatLogger.info("Left $firstName without $secondName unchanged: $method at $index")
@@ -448,11 +442,7 @@ private fun BytecodePatchContext.replaceOutlinePairs(
             }
         }
     }
-    if (sites.isEmpty()) {
-        if (required) throw PatchException("Failed to find $firstName().$secondName() call sites")
-        apiCompatLogger.info("No $firstName().$secondName() call sites")
-        return
-    }
+    if (sites.isEmpty()) throw PatchException("Failed to find $firstName().$secondName() call sites")
 
     sites.groupBy({ it.first }, { it.second }).forEach { (original, indices) ->
         val method = mutableMethodOf(original)
@@ -468,36 +458,33 @@ private fun BytecodePatchContext.replaceOutlinePairs(
     }
 }
 
-private fun isOutlinePair(instructions: List<Instruction>, index: Int, secondOutlines: Set<String>): Boolean {
+private fun isCallPair(instructions: List<Instruction>, index: Int, secondMember: String): Boolean {
     val firstResult = instructions.getOrNull(index + 1) ?: return false
-    val secondCall = instructions.getOrNull(index + 2) ?: return false
+    val secondCall = instructions.getOrNull(index + 2) as? FiveRegisterInstruction ?: return false
     val secondResult = instructions.getOrNull(index + 3) ?: return false
     if (firstResult.opcode != Opcode.MOVE_RESULT_OBJECT || secondResult.opcode != Opcode.MOVE_RESULT_OBJECT) {
         return false
     }
     val intermediate = (firstResult as OneRegisterInstruction).registerA
-    return secondCall.opcode == Opcode.INVOKE_STATIC && secondCall.calledOutline(secondOutlines) &&
-        (secondCall as FiveRegisterInstruction).registerCount == 1 && secondCall.registerC == intermediate &&
+    return secondCall.uses(secondMember) &&
+        secondCall.registerCount == 1 && secondCall.registerC == intermediate &&
         (secondResult as OneRegisterInstruction).registerA == intermediate
 }
 
 // androidx.window reads the current window bounds as getCurrentWindowMetrics() followed at once by
 // getBounds() on its result (crashed MapsActivity.onCreate on androidx.window's API 30 path).
 internal fun BytecodePatchContext.replaceWindowBoundsCalls() =
-    replaceOutlinePairs(WINDOW_METRICS_MEMBER, WINDOW_BOUNDS_MEMBER, currentWindowBoundsReference, required = true)
+    replaceCallPairs(WINDOW_METRICS_MEMBER, WINDOW_BOUNDS_MEMBER, currentWindowBoundsReference)
 
 // Maps reads its own installer through InstallSourceInfo, without an SDK_INT check left.
 internal fun BytecodePatchContext.replaceInstallSourceCalls() =
-    replaceOutlinePairs(INSTALL_SOURCE_MEMBER, INSTALLING_PACKAGE_MEMBER, installingPackageReference, required = false)
+    replaceCallPairs(INSTALL_SOURCE_MEMBER, INSTALLING_PACKAGE_MEMBER, installingPackageReference)
 
 // WindowInsetsAnimationCompat.setCallback: R8 kept only its API 30 path, which instantiates a
 // subclass of WindowInsetsAnimation.Callback (an API 30 class, so it cannot load on API 29) and
 // passes it to the framework setter. Compose's insets listener calls it when a view attaches.
-// Below API 30 the setter returns at once. Optional: skipped with a log if this layout is absent.
+// Below API 30 the setter returns at once.
 internal fun BytecodePatchContext.guardInsetsAnimationCallbackSetter() {
-    val setterOutlines = outlinesWrapping(INSETS_ANIMATION_SETTER_MEMBER).getValue(INSETS_ANIMATION_SETTER_MEMBER)
-    requireApiCompatMethods(listOf(hasInsetsAnimationsReference))
-
     val callbackClasses = mutableSetOf<String>()
     classDefForEach { classDef ->
         if (isMapsCode(classDef.type) && classDef.superclass == INSETS_ANIMATION_CALLBACK) callbackClasses += classDef.type
@@ -507,7 +494,7 @@ internal fun BytecodePatchContext.guardInsetsAnimationCallbackSetter() {
         if (!isMapsCode(classDef.type)) return@classDefForEach
         classDef.methods.forEach { method ->
             val instructions = method.implementation?.instructions ?: return@forEach
-            if (instructions.any { it.calledOutline(setterOutlines) } &&
+            if (instructions.any { it.uses(INSETS_ANIMATION_SETTER_MEMBER) } &&
                 instructions.any {
                     it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() in callbackClasses
                 }
@@ -516,32 +503,35 @@ internal fun BytecodePatchContext.guardInsetsAnimationCallbackSetter() {
             }
         }
     }
-    if (candidates.isEmpty()) {
-        apiCompatLogger.info("Optional WindowInsetsAnimation callback setter not found; skipping this hook")
-        return
-    }
-    val original = candidates.singleOrNull()
-        ?: throw PatchException("Ambiguous WindowInsetsAnimation callback setter: ${candidates.joinToString()}")
+    val original = candidates.onlyOne("WindowInsetsAnimation callback setter")
+    if (original.returnType != "V") throw PatchException("Unexpected WindowInsetsAnimation callback setter: $original")
+    returnAtOnceUnless(hasInsetsAnimationsReference, original)
+    apiCompatLogger.info("Resolved WindowInsetsAnimation callback setter: $original (callbacks ${callbackClasses.joinToString()})")
+}
+
+// The static method [original] does nothing, and returns null if it returns an object, unless the compat
+// method [check] answers true.
+private fun BytecodePatchContext.returnAtOnceUnless(check: MethodReference, original: Method) {
+    requireApiCompatMethods(listOf(check))
     val parameterRegisters = original.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2L else 1L }
-    if (!AccessFlags.STATIC.isSet(original.accessFlags) || original.returnType != "V" ||
+    val returnNothing = when {
+        original.returnType == "V" -> "return-void"
+        original.returnType.startsWith("L") -> "const/4 v0, 0x0\nreturn-object v0"
+        else -> null
+    }
+    if (!AccessFlags.STATIC.isSet(original.accessFlags) || returnNothing == null ||
         original.implementation!!.registerCount <= parameterRegisters
     ) {
-        throw PatchException("Unexpected WindowInsetsAnimation callback setter: $original")
+        throw PatchException("Unexpected method to leave at once: $original")
     }
 
     // v0 is a local register, unset on entry.
     val method = mutableMethodOf(original)
     method.addInstructionsWithLabels(
         0,
-        """
-            invoke-static {}, $API_COMPAT_CLASS->hasWindowInsetsAnimations()Z
-            move-result v0
-            if-nez v0, :api30
-            return-void
-        """.trimIndent(),
-        ExternalLabel("api30", method.getInstruction(0)),
+        "invoke-static {}, ${check.key()}\nmove-result v0\nif-nez v0, :available\n$returnNothing",
+        ExternalLabel("available", method.getInstruction(0)),
     )
-    apiCompatLogger.info("Resolved WindowInsetsAnimation callback setter: $original (callbacks ${callbackClasses.joinToString()})")
 }
 
 private fun BytecodePatchContext.mapsMethodsWhere(predicate: (Instruction) -> Boolean): List<Method> {
@@ -561,24 +551,15 @@ private fun BytecodePatchContext.mapsMethodsWhere(predicate: (Instruction) -> Bo
 // models) runs on OkHttp. Both places become ApiCompat calls on that Object. Any other CloseGuard use
 // in Maps code fails the patch.
 internal fun BytecodePatchContext.replaceCloseGuardCalls() {
-    val outlines = outlinesWrapping(CLOSE_GUARD_OPEN, CLOSE_GUARD_WARN)
-    val openOutlines = outlines.getValue(CLOSE_GUARD_OPEN)
-    val warnOutlines = outlines.getValue(CLOSE_GUARD_WARN)
-    val castOutlines = castOutlinesTo(CLOSE_GUARD)
-    val closeGuardOutlines = openOutlines + warnOutlines + castOutlines
-
     fun Instruction.usesCloseGuard() = when (val reference = (this as? ReferenceInstruction)?.reference) {
-        is MethodReference -> reference.definingClass == CLOSE_GUARD || reference.key() in closeGuardOutlines
+        is MethodReference -> reference.definingClass == CLOSE_GUARD
         is FieldReference -> reference.definingClass == CLOSE_GUARD
         null -> false
         else -> reference.toString() == CLOSE_GUARD
     }
 
     val users = mapsMethodsWhere { it.usesCloseGuard() }
-    if (users.isEmpty()) {
-        apiCompatLogger.info("No CloseGuard use in Maps code")
-        return
-    }
+    if (users.isEmpty()) throw PatchException("No CloseGuard use in Maps code")
     requireApiCompatMethods(listOf(openCloseGuardReference, warnIfOpenReference))
 
     users.forEach { original ->
@@ -591,11 +572,11 @@ internal fun BytecodePatchContext.replaceCloseGuardCalls() {
             if (index < 0) break
             when {
                 instructions[index].opcode == Opcode.NEW_INSTANCE -> {
-                    method.replaceCloseGuardOpen(index, openOutlines)
+                    method.replaceCloseGuardOpen(index)
                     opened++
                 }
-                instructions[index].calledOutline(castOutlines) -> {
-                    method.replaceCloseGuardWarning(index, warnOutlines)
+                instructions[index].opcode == Opcode.CHECK_CAST -> {
+                    method.replaceCloseGuardWarning(index)
                     warned++
                 }
                 else -> throw PatchException("Unexpected CloseGuard use in $original at $index")
@@ -605,9 +586,9 @@ internal fun BytecodePatchContext.replaceCloseGuardCalls() {
     }
 }
 
-// new-instance g, CloseGuard; <init>(g); ...; open outline (g, closer); ...; put g into an Object field, then
+// new-instance g, CloseGuard; <init>(g); ...; open(g, closer); ...; put g into an Object field, then
 // g is not read again. Becomes: ...; g = ApiCompat.openCloseGuard(closer); ...; the same put.
-private fun MutableMethod.replaceCloseGuardOpen(index: Int, openOutlines: Set<String>) {
+private fun MutableMethod.replaceCloseGuardOpen(index: Int) {
     val instructions = implementation!!.instructions
     fun unexpected(): Nothing = throw PatchException("Unexpected CloseGuard creation in $this at $index")
 
@@ -618,7 +599,7 @@ private fun MutableMethod.replaceCloseGuardOpen(index: Int, openOutlines: Set<St
     }
     val open = (index + 2 until instructions.size).firstOrNull { guard in instructions[it].registers() } ?: unexpected()
     val openCall = instructions[open] as? FiveRegisterInstruction ?: unexpected()
-    if (!openCall.calledOutline(openOutlines) || openCall.registerCount != 2 || openCall.registerC != guard) unexpected()
+    if (!openCall.uses(CLOSE_GUARD_OPEN) || openCall.registerCount != 2 || openCall.registerC != guard) unexpected()
     val store = (open + 1 until instructions.size).firstOrNull { guard in instructions[it].registers() } ?: unexpected()
     val field = (instructions[store] as? ReferenceInstruction)?.reference as? FieldReference
     if (instructions[store].opcode !in setOf(Opcode.IPUT_OBJECT, Opcode.SPUT_OBJECT) ||
@@ -634,61 +615,54 @@ private fun MutableMethod.replaceCloseGuardOpen(index: Int, openOutlines: Set<St
     removeInstructions(index, 2)
 }
 
-// cast outline (o) -> g, then the warnIfOpen outline (g), with g not read again. Becomes ApiCompat.warnIfOpen(o).
-private fun MutableMethod.replaceCloseGuardWarning(index: Int, warnOutlines: Set<String>) {
+// check-cast g, then warnIfOpen(g), with g not read again. Becomes ApiCompat.warnIfOpen(g).
+private fun MutableMethod.replaceCloseGuardWarning(index: Int) {
     val instructions = implementation!!.instructions
     fun unexpected(): Nothing = throw PatchException("Unexpected CloseGuard warning in $this at $index")
 
-    val cast = instructions[index] as? FiveRegisterInstruction ?: unexpected()
-    val result = instructions.getOrNull(index + 1) ?: unexpected()
-    val warning = instructions.getOrNull(index + 2) ?: unexpected()
-    if (cast.registerCount != 1 || result.opcode != Opcode.MOVE_RESULT_OBJECT) unexpected()
-    val guard = (result as OneRegisterInstruction).registerA
-    if (!warning.calledOutline(warnOutlines) || warning.registers() != listOf(guard) ||
-        instructions.hasLabelIn(index + 1..index + 2) || !instructions.overwrittenBeforeRead(index + 3, guard)
+    val guard = (instructions[index] as OneRegisterInstruction).registerA
+    val warning = instructions.getOrNull(index + 1) ?: unexpected()
+    if (!warning.uses(CLOSE_GUARD_WARN) || warning.registers() != listOf(guard) ||
+        instructions.hasLabelIn(index + 1..index + 1) || !instructions.overwrittenBeforeRead(index + 2, guard)
     ) {
         unexpected()
     }
 
-    replaceInstruction(index, BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, cast.registerC, 0, 0, 0, 0, warnIfOpenReference))
-    removeInstructions(index + 1, 2)
+    replaceInstruction(index, BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, guard, 0, 0, 0, 0, warnIfOpenReference))
+    removeInstructions(index + 1, 1)
 }
 
 // Maps' low-battery prompt ("%1$s remaining.") formats the battery percentage with NumberFormatter (API 30):
 // withLocale(locale) -> unit(PERCENT) -> cast -> format(double) -> toString(), with the double conversion
 // before format(). The chain becomes ApiCompat.formatPercent(locale, double). Any other use of these
-// outlines fails the patch.
+// members fails the patch.
 internal fun BytecodePatchContext.replacePercentFormatChains() {
-    val outlines = outlinesWrapping(ICU_WITH_LOCALE, ICU_PERCENT, ICU_UNIT, ICU_FORMAT, ICU_TO_STRING)
-    val castOutlines = castOutlinesTo(ICU_FORMATTER)
-    val chainOutlines = outlines.values.flatten().toSet() + castOutlines
+    val chainMembers = setOf(ICU_WITH_LOCALE, ICU_PERCENT, ICU_UNIT, ICU_FORMAT, ICU_TO_STRING)
+    fun Instruction.inChain() = chainMembers.any { uses(it) }
 
-    val users = mapsMethodsWhere { it.calledOutline(chainOutlines) }
-    if (users.isEmpty()) {
-        apiCompatLogger.info("No NumberFormatter percent chain in Maps code")
-        return
-    }
+    val users = mapsMethodsWhere { it.inChain() }
+    if (users.isEmpty()) throw PatchException("No NumberFormatter percent chain in Maps code")
     requireApiCompatMethods(listOf(formatPercentReference))
 
     users.forEach { original ->
         val method = mutableMethodOf(original)
         var chains = 0
         while (true) {
-            val index = method.implementation!!.instructions.indexOfFirst { it.calledOutline(chainOutlines) }
+            val index = method.implementation!!.instructions.indexOfFirst { it.inChain() }
             if (index < 0) break
-            method.replacePercentChain(index, outlines, castOutlines)
+            method.replacePercentChain(index)
             chains++
         }
         apiCompatLogger.info("Replaced NumberFormatter percent chain in $original: $chains")
     }
 }
 
-private fun MutableMethod.replacePercentChain(start: Int, outlines: Map<String, Set<String>>, castOutlines: Set<String>) {
+private fun MutableMethod.replacePercentChain(start: Int) {
     val instructions = implementation!!.instructions
     fun unexpected(): Nothing = throw PatchException("Unexpected NumberFormatter chain in $this at $start")
-    fun call(index: Int, targets: Set<String>, registers: Int): FiveRegisterInstruction {
+    fun call(index: Int, member: String, registers: Int): FiveRegisterInstruction {
         val instruction = instructions.getOrNull(index) as? FiveRegisterInstruction ?: unexpected()
-        if (!instruction.calledOutline(targets) || instruction.registerCount != registers) unexpected()
+        if (!instruction.uses(member) || instruction.registerCount != registers) unexpected()
         return instruction
     }
     fun result(index: Int): Int {
@@ -697,36 +671,42 @@ private fun MutableMethod.replacePercentChain(start: Int, outlines: Map<String, 
         return (instruction as OneRegisterInstruction).registerA
     }
 
-    val locale = call(start, outlines.getValue(ICU_WITH_LOCALE), 1).registerC
+    val locale = call(start, ICU_WITH_LOCALE, 1).registerC
     val formatter = result(start + 1)
-    call(start + 2, outlines.getValue(ICU_PERCENT), 0)
-    val unit = result(start + 3)
-    val withUnit = call(start + 4, outlines.getValue(ICU_UNIT), 2)
+    val percent = instructions.getOrNull(start + 2) ?: unexpected()
+    if (percent.opcode != Opcode.SGET_OBJECT || !percent.uses(ICU_PERCENT)) unexpected()
+    val unit = (percent as OneRegisterInstruction).registerA
+    val withUnit = call(start + 3, ICU_UNIT, 2)
     if (withUnit.registerC != formatter || withUnit.registerD != unit) unexpected()
-    val settings = result(start + 5)
-    if (call(start + 6, castOutlines, 1).registerC != settings) unexpected()
-    val localized = result(start + 7)
-    val chainValues = setOf(formatter, unit, settings, localized)
+    val localized = result(start + 4)
+    val cast = instructions.getOrNull(start + 5) ?: unexpected()
+    if (cast.opcode != Opcode.CHECK_CAST || (cast as ReferenceInstruction).reference.toString() != ICU_FORMATTER ||
+        (cast as OneRegisterInstruction).registerA != localized
+    ) {
+        unexpected()
+    }
+    val chainValues = setOf(formatter, unit, localized)
 
     // At most two conversions of the value to double, which leave the locale and the chain alone.
-    var format = start + 8
-    while (instructions.getOrNull(format)?.calledOutline(outlines.getValue(ICU_FORMAT)) == false) {
+    val firstConversion = start + 6
+    var format = firstConversion
+    while (instructions.getOrNull(format)?.uses(ICU_FORMAT) == false) {
         val conversion = instructions[format]
-        if (conversion.opcode !in doubleConversionOpcodes || format >= start + 10 || conversion.writes(locale) ||
+        if (conversion.opcode !in doubleConversionOpcodes || format >= firstConversion + 2 || conversion.writes(locale) ||
             chainValues.any { conversion.reads(it) }
         ) {
             unexpected()
         }
         format++
     }
-    val formatCall = call(format, outlines.getValue(ICU_FORMAT), 3)
+    val formatCall = call(format, ICU_FORMAT, 3)
     if (formatCall.registerC != localized || formatCall.registerE != formatCall.registerD + 1) unexpected()
     val number = result(format + 1)
-    if (call(format + 2, outlines.getValue(ICU_TO_STRING), 1).registerC != number) unexpected()
+    if (call(format + 2, ICU_TO_STRING, 1).registerC != number) unexpected()
     val text = result(format + 3)
     if (instructions.hasLabelIn(start + 1..format + 3)) unexpected()
     // The removed API 30 objects must not be read after the chain, unless a kept conversion replaced them.
-    val converted = (start + 8 until format).flatMap {
+    val converted = (firstConversion until format).flatMap {
         val target = (instructions[it] as OneRegisterInstruction).registerA
         listOf(target, target + 1)
     }
@@ -740,7 +720,131 @@ private fun MutableMethod.replacePercentChain(start: Int, outlines: Map<String, 
         format,
         BuilderInstruction35c(Opcode.INVOKE_STATIC, 3, locale, formatCall.registerD, formatCall.registerE, 0, 0, formatPercentReference),
     )
-    removeInstructions(start, 8)
+    removeInstructions(start, firstConversion - start)
+}
+
+private const val VIEW_TRANSLATION_SETTER_MEMBER =
+    "Landroid/view/View;->setViewTranslationCallback(Landroid/view/translation/ViewTranslationCallback;)V"
+private const val RESOURCES_LOADER = "Landroid/content/res/loader/ResourcesLoader;"
+private const val TEXT_RUN_SHAPER = "Landroid/graphics/text/TextRunShaper;"
+private const val GLYPH_SOURCE_METHOD = "Lcom/google/ar/imp/core/glyph/GlyphSource\$Method;"
+private const val ACCESSIBILITY_EVENT = "Landroid/view/accessibility/AccessibilityEvent;"
+private const val ACCESSIBILITY_EVENT_INIT = "$ACCESSIBILITY_EVENT-><init>(I)V"
+private val hasResourcesLoaderReference =
+    ImmutableMethodReference(API_COMPAT_CLASS, "hasResourcesLoader", emptyList(), "Z")
+private val hasViewTranslationReference =
+    ImmutableMethodReference(ANDROID12_COMPAT_CLASS, "hasViewTranslation", emptyList(), "Z")
+private val hasTextRunShaperReference =
+    ImmutableMethodReference(ANDROID12_COMPAT_CLASS, "hasTextRunShaper", emptyList(), "Z")
+private val obtainAccessibilityEventReference =
+    ImmutableMethodReference(ACCESSIBILITY_EVENT, "obtain", listOf("I"), ACCESSIBILITY_EVENT)
+
+private fun Method.parameters() = parameterTypes.map { it.toString() }
+
+private fun Method.usesShaper() =
+    implementation?.instructions?.any { it.memberOwner() == TEXT_RUN_SHAPER } == true
+
+private fun List<Method>.onlyOne(what: String): Method =
+    singleOrNull() ?: throw PatchException("Expected one $what, found ${joinToString()}")
+
+// Compose registers a callback for the system's screen translation (API 31), a class that cannot load on older
+// Android, when its view attaches.
+internal fun BytecodePatchContext.guardViewTranslationSetter() {
+    val setter = mapsMethodsWhere { memberKey(it) == VIEW_TRANSLATION_SETTER_MEMBER }.onlyOne("view translation callback setter")
+    if (setter.returnType != "V") throw PatchException("Unexpected view translation callback setter: $setter")
+    returnAtOnceUnless(hasViewTranslationReference, setter)
+    apiCompatLogger.info("Resolved view translation callback setter: $setter")
+}
+
+// androidx.core asks TextRunShaper (API 31) for the font file behind a Typeface, and takes null as "not known".
+internal fun BytecodePatchContext.guardTypefaceFontLookup() {
+    val lookup = mapsMethodsWhere { it.memberOwner() == TEXT_RUN_SHAPER }.filter {
+        it.returnType == "Landroid/graphics/fonts/Font;" && it.parameters() == listOf("Landroid/graphics/Typeface;")
+    }.onlyOne("typeface font lookup")
+    returnAtOnceUnless(hasTextRunShaperReference, lookup)
+    apiCompatLogger.info("Resolved typeface font lookup: $lookup")
+}
+
+// The account menu's theme can come from the car maker through a ResourcesLoader (API 30), if Google's server
+// setting or a system property turns that on.
+internal fun BytecodePatchContext.guardResourcesLoaderTheme() {
+    val apply = mapsMethodsWhere {
+        it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == RESOURCES_LOADER
+    }.filter {
+        it.returnType == "V" && it.parameters() == listOf("Landroid/content/Context;", "Ljava/util/Map;")
+    }.onlyOne("theme from a ResourcesLoader")
+    returnAtOnceUnless(hasResourcesLoaderReference, apply)
+    apiCompatLogger.info("Resolved theme from a ResourcesLoader: $apply")
+}
+
+// Google's 3D renderer (vehicle icons) draws text with TextRunShaper (API 31), or by the glyphs' outlines, which
+// works on Android 10. Its factory picks one by a setting; without TextRunShaper it always makes the second.
+internal fun BytecodePatchContext.useGlyphOutlinesWithoutTextShaper() {
+    val factories = mutableListOf<Method>()
+    classDefForEach { classDef ->
+        if (!isMapsCode(classDef.type)) return@classDefForEach
+        classDef.methods.filterTo(factories) {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.parameters() == listOf(GLYPH_SOURCE_METHOD, "I")
+        }
+    }
+    val original = factories.onlyOne("glyph source factory")
+    val sources = original.implementation!!.instructions
+        .filter { it.opcode == Opcode.NEW_INSTANCE }
+        .map { (it as ReferenceInstruction).reference.toString() }.distinct()
+        .mapNotNull { classDefByOrNull(it) }
+        .filter { original.returnType in it.interfaces }
+    val (shaped, outlined) = sources.partition { source -> source.methods.any { it.usesShaper() } }
+    val replacement = outlined.singleOrNull()
+    if (shaped.size != 1 || replacement == null || original.implementation!!.registerCount != 3 ||
+        replacement.methods.none { it.name == "<init>" && it.parameters() == listOf("I") }
+    ) {
+        throw PatchException("Unexpected glyph source factory $original: ${sources.joinToString { it.type }}")
+    }
+    requireApiCompatMethods(listOf(hasTextRunShaperReference))
+
+    // v0 is a local register, unset on entry.
+    val method = mutableMethodOf(original)
+    method.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static {}, ${hasTextRunShaperReference.key()}
+            move-result v0
+            if-nez v0, :available
+            new-instance v0, ${replacement.type}
+            invoke-direct { v0, p1 }, ${replacement.type}-><init>(I)V
+            return-object v0
+        """.trimIndent(),
+        ExternalLabel("available", method.getInstruction(0)),
+    )
+    apiCompatLogger.info("Resolved glyph source factory: $original, ${replacement.type} without TextRunShaper")
+}
+
+// new AccessibilityEvent(type) is API 30; AccessibilityEvent.obtain(type) returns the same event on all versions.
+internal fun BytecodePatchContext.replaceAccessibilityEventConstructors() {
+    val users = mapsMethodsWhere { memberKey(it) == ACCESSIBILITY_EVENT_INIT }
+    if (users.isEmpty()) throw PatchException("Failed to find new AccessibilityEvent(type)")
+    users.forEach { original ->
+        val method = mutableMethodOf(original)
+        while (true) {
+            val instructions = method.implementation!!.instructions
+            val init = instructions.indexOfFirst { memberKey(it) == ACCESSIBILITY_EVENT_INIT }
+            if (init < 0) break
+            val (event, type) = (instructions[init] as? FiveRegisterInstruction)?.registers()
+                ?: throw PatchException("Unexpected AccessibilityEvent creation in $original at $init")
+            val create = (init - 1 downTo 0).firstOrNull { event in instructions[it].registers() }
+            if (create == null || instructions[create].opcode != Opcode.NEW_INSTANCE ||
+                instructions.hasLabelIn(create + 1..init) || (create..init).any { instructions[it].isBranch() }
+            ) {
+                throw PatchException("Unexpected AccessibilityEvent creation in $original at $init")
+            }
+            method.replaceInstruction(
+                init, BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, type, 0, 0, 0, 0, obtainAccessibilityEventReference),
+            )
+            method.addInstruction(init + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, event))
+            method.removeInstructions(create, 1)
+        }
+        apiCompatLogger.info("Replaced new AccessibilityEvent(type) in $original")
+    }
 }
 
 // android.car exists on Android Automotive OS only; DiLink 3 is Android 10 without it. Maps creates its
@@ -765,10 +869,7 @@ internal fun BytecodePatchContext.guardCarCreation() {
             }
         }
     }
-    if (sites.isEmpty()) {
-        apiCompatLogger.info("No Car.createCar calls in Maps code")
-        return
-    }
+    if (sites.isEmpty()) throw PatchException("No Car.createCar calls in Maps code")
     requireApiCompatMethods(listOf(canCreateCarReference))
 
     val compatClass = mutableClassDefBy(API_COMPAT_CLASS)

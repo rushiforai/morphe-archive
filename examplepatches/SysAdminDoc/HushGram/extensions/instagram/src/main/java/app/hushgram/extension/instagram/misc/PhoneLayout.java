@@ -26,7 +26,9 @@ import java.util.function.BooleanSupplier;
  * to {@link #foldable}, so while the switch is on every window sorts as compact and the phone as no
  * foldable, and Instagram keeps its phone layout across the whole screen. Most builds have two copies
  * of the sorting, the width class factory and the big screen helper's own "isn't this compact" check,
- * and {@link #width} is first thing in both: the main activity and the rail ask the second (#515).
+ * and {@link #width} is first thing in both: the main activity and the rail ask the second (#515). 460 adds a
+ * third copy in its sorting of a whole window's size, which marks the screen as big for the reel item
+ * layout, and {@link #widthPixels} is first thing there (#1266).
  *
  * <p>Instagram also picks each screen's orientation from that sorting: a phone stays in portrait and a
  * big screen turns with the device. With every window sorted as compact a tablet stayed in portrait
@@ -55,6 +57,9 @@ public final class PhoneLayout {
     /** Whether the phone has {@link #HINGE_FEATURE}, once read. */
     private static volatile Boolean hinge;
 
+    /** Whether a window wider than {@link #PHONE_WIDTH} has been sorted as compact this run. */
+    private static volatile boolean narrowedOnce;
+
     private static volatile boolean loggedWidth;
     private static volatile boolean loggedFoldable;
 
@@ -74,6 +79,7 @@ public final class PhoneLayout {
         try {
             HookStatus.invoked(FamilyNames.PHONE_LAYOUT);
             if (dp <= PHONE_WIDTH || !on.getAsBoolean()) return dp;
+            narrowedOnce = true;
             if (!loggedWidth) {
                 loggedWidth = true;
                 Logger.printDebug(() -> "Phone layout: a " + dp + " dp window sorted as compact");
@@ -82,6 +88,34 @@ public final class PhoneLayout {
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.PHONE_LAYOUT, SWITCH, t);
             return dp;
+        }
+    }
+
+    /**
+     * Asked first thing in Instagram's sorting of a whole window's size, with the screen's density and the
+     * window's width in pixels (#1266). On 460 that sorting compares the width itself rather than asking the
+     * sorting {@link #width} sits in, and its yes marks the screen as big: the reel item layout then keeps
+     * every reel in a 9:16 column, with black bars at the sides on a foldable's inner screen. So the width
+     * goes through {@link #width} too, and a window it sorts as compact comes back as the widest pixel width
+     * Instagram's own rounding up still sorts as {@link #PHONE_WIDTH}. The width itself while the switch is
+     * off, HushGram is paused, the settings aren't ready or there's no density. Never throws.
+     */
+    public static int widthPixels(float density, int px) {
+        return widthPixels(density, px, PhoneLayout::switchedOn);
+    }
+
+    static int widthPixels(float density, int px, BooleanSupplier on) {
+        try {
+            if (!(density > 0f) || Float.isInfinite(density)) return px;
+            int dp = (int) Math.ceil(px / density);
+            int sorted = width(dp, on);
+            if (sorted == dp) return px;
+            // A whole number of pixels no wider than the sorted width: Instagram divides it by the density and
+            // rounds up, and that can't come out past the sorted width, which a float holds exactly.
+            return (int) Math.floor(sorted * (double) density);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.PHONE_LAYOUT, SWITCH, t);
+            return px;
         }
     }
 
@@ -158,10 +192,18 @@ public final class PhoneLayout {
      * it's unfolded for and the stretched phone layout looked broken there (#695). The switch still keeps the
      * phone layout on a foldable too.
      */
-    private static boolean switchedOn() {
+    static boolean switchedOn() {
         if (!Utils.settingsReady()) return false;
         if (Settings.PHONE_LAYOUT.get()) return true;
         return Settings.GLASS_TAB_BAR.get() && !hinged();
+    }
+
+    /**
+     * Whether a window wider than a phone has been sorted as compact this run, so Instagram shows its phone layout
+     * on a big screen ({@link PhoneColumn} narrows only that).
+     */
+    static boolean narrowed() {
+        return narrowedOnce;
     }
 
     /** Whether the phone has a hinge sensor, the way Instagram itself tells a foldable. Read once. */
@@ -173,6 +215,11 @@ public final class PhoneLayout {
         boolean read = context.getPackageManager().hasSystemFeature(HINGE_FEATURE);
         hinge = read;
         return read;
+    }
+
+    /** Lets a test start again from a run with no window sorted as compact yet. */
+    static void forgetNarrowedForTests() {
+        narrowedOnce = false;
     }
 
     /** Lets a test give the phone a hinge, or take it away, after the first read. */

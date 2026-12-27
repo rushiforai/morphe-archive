@@ -19,6 +19,12 @@ final class ThreadSearchOptions {
         android.content.Context c=Haiagaru.applicationContextForExtension();
         return c!=null&&c.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getBoolean(key,false);
     }
+    static int mask(){
+        android.content.Context c=Haiagaru.applicationContextForExtension();
+        if(c==null)return 0;
+        SharedPreferences p=c.getSharedPreferences(WacchoiSearchOptions.PREFS,0);
+        return (p.getBoolean(NAME,false)?1:0)|(p.getBoolean(WACCHOI,false)?2:0)|(p.getBoolean(ID,false)?4:0);
+    }
     static void add(LinearLayout box,Activity activity){
         TextView title=new TextView(activity);title.setText("テスト中のスレッド内検索UIの対象（本文は常に対象）");box.addView(title);
         SharedPreferences prefs=activity.getSharedPreferences(WacchoiSearchOptions.PREFS,0);

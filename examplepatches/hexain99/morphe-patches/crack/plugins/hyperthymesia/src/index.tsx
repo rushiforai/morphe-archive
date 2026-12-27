@@ -119,12 +119,12 @@ palace.plugin({
           case 'leaving':
             return;
           case 'refused':
-            return app.delivery.refused(chatId);
+            return app.composer.refused(chatId);
           case 'stored':
-            return app.delivery.stored(chatId);
+            return app.composer.delivered(chatId);
           case 'reroll':
             if (event.by === 'reroll') {
-              app.continuity?.rerolled(chatId);
+              app.continuity?.close(chatId);
             }
             return app.delivery.reroll(chatId);
           case 'rerolled':

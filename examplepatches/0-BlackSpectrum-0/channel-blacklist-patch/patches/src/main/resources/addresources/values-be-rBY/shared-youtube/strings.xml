@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Назва праграмы</string>
   <string name="morphe_custom_branding_name_ai_hint">Назва, якая паказваецца пад іконкай праграмы ў лаунчары</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Фон цёмнай тэмы</string>
+  <string name="morphe_theme_colors_title">Колеры тэмы</string>
+  <string name="morphe_theme_colors_summary">Колеры фона, тэксту і акцэнтаў праграмы</string>
+  <string name="morphe_theme_colors_dark">Цёмная тэма</string>
+  <string name="morphe_theme_colors_light">Святлая тэма</string>
+  <string name="morphe_theme_colors_background">Фон</string>
+  <string name="morphe_theme_colors_foreground">Тэкст і іконкі</string>
+  <string name="morphe_theme_colors_accent">Акцэнт</string>
+  <string name="morphe_theme_colors_system">Сістэмны колер</string>
   <string name="morphe_theme_color_dark_entry_2">Чыста чорны</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (чыста чорны)</string>
   <string name="morphe_theme_color_dark_entry_9">Класічны YouTube</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Цёмна-жоўты</string>
   <string name="morphe_theme_color_dark_entry_14">Цёмна-аранжавы</string>
   <string name="morphe_theme_color_dark_entry_15">Цёмна-чырвоны</string>
-  <string name="morphe_theme_color_dark_custom_title">Уласны цёмны фон</string>
   <string name="morphe_theme_color_entry_1">Па змаўчанні ў праграме</string>
   <string name="morphe_theme_color_entry_4">Material You (нейтральны)</string>
   <string name="morphe_theme_color_entry_5">Material You (асноўны)</string>
@@ -118,6 +124,8 @@ Second \"item\" text"</string>
   <string name="morphe_spoof_video_streams_summary">"Выпраўляе праблемы з прайграваннем для большасці карыстальнікаў праз запыт сумяшчальнага відэапатоку
 
 Калі вы карыстальнік YouTube Premium, гэтая настройка можа быць не патрэбнай"</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Каб скарыстацца гэтай функцыяй, выключыце \"Спуфінг стрымаў Morphe MicroG\"</string>
   <string name="morphe_spoof_video_streams_ai_hint">Выпраўляе відэа, якія не прайграваюцца, пастаянна загружаюцца або буферызуюцца, альбо паказваюць памылку прайгравання або \"контэнт недаступны\"</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Не ўдалося атрымаць кліенцкія патокі</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,23 +188,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Скрыптлеты старонкі сайта не спрацавалі: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google заблакавала старонку веб-кліента з-за нязвычайнага трафіку (google.com/sorry). Гэта не праверка YouTube на бота. Выкарыстанне іншага кліента</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Уваход праз \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Для \'Android VR\' патрабуецца асобны ўваход. Націсніце тут, каб працягнуць</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">У дадзены момант вы ўвайшли ў \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Каб скарыстацца гэтай функцыяй, змяніце \"Кліент па змаўчанні\" на \"Android VR\"</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Кіруецца MicroG-RE
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Кіруецца MicroG
 
-Каб скарыстацца старым спосабам ўваходу, адключайце \"Увайсці ў праграмы Google\""</string>
+Каб выкарыстаць стары спосаб ўваходу, адключайце \"Увайсці ў праграмы Google\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Увайсці ў \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Уваход у \"Android VR\" можа выправіць праблемы з прайграваннем для некаторых карыстальнікаў
 
 Каб увайсці, націсніце «Працягнуць» ніжэй"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Выйсці</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Інструкцыі</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Код актывацыі: %s
 
 1. Націсніце «Адкрыць вебсайт» ніжэй, каб адкрыць вебсайт «Падключыць прыладу»
@@ -249,9 +258,12 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_hide_notification_media_prev_next_summary">Хавае кнопкі \"Папярэдняя\" і \"Наступная\" ў паведамленні аб медыя, на экране блакіроўкі і ў кіраванні навушнікамі</string>
   <string name="morphe_disable_notification_media_seekbar_title">Адключаць палосу пракруткі</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Забараняе перацягванне палосы пракруткі на экране блакіроўкі і ў панэлі паведамленняў</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Пераматыванне кнопкамі \"Назад\" і \"Далей\"</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Зрабіце так, каб кнопкі ў паведамленнях і на экране блакіроўкі пераматывалі ўперёд і назад замест змены трэкаў</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Змяняе элементы кіравання для паведамленняў пра медыя, экрана блакіроўкі і навушнікаў, каб выконваць перамотку замест змены відэа</string>
+  <string name="morphe_notification_media_prev_next_title">Кнопкі «Папярэдні» &amp; «Наступны»</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Зрабіць так, каб кнопкі ў апавяшчэнні і на экране блакіроўкі перамотвалі назад і ўперад, а не пераключалі трэкі</string>
+  <string name="morphe_notification_media_prev_next_summary">Для апавяшчэння мультымедыя, экрана блакіроўкі і кіравання з навушнікаў</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Змяніць відэа</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Перамотка назад і ўперад</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Схаваць</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Даўжыня пераматывання назад</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Колькасць секунд для пераматывання назад кнопкай \"Назад\"</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Даўжыня пераматывання ўперад</string>
@@ -361,27 +373,18 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Выдаліць дыялогавае акно папярэджання для глядачоў</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Гэта не абыходзіць абмежаванне па ўзросце. Гэта проста прымае яго аўтаматычна</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">Постаўшчык PoToken</string>
-  <string name="morphe_potoken_provider_screen_summary">Наладзьце пастаўшчыка PoToken, каб пазбегнуць праблем з прайграваннем</string>
-  <string name="morphe_external_potoken_provider_title">Знешні пастаўшчык PoToken</string>
-  <string name="morphe_external_potoken_provider_summary">"Выпраўляе праблемы з прайграваннем з дапамогай знешняга мінтара PoToken (эксперыментальна)
-
-Калі вы карыстальнік YouTube Premium, гэтая налада можа быць не патрэбнай"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Каб скарыстацца гэтай функцыяй, выключыце \"Імітацыя відэапатокаў\""</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Калі гэта не працуе, паспрабуйце прымусова закрыць MicroG</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Адкрыць налады PotHelper</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Гэтая функцыя цяпер знаходзіцца ў распрацоўцы і можа не працаваць
-
-Націсніце тут, каб спампаваць PotHelper"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper больш не працуе</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Спуфінг стрымаў Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Адключана</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Локальны спфуфінг Morphe MicroG (рэкамендуецца)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Спуфінг API Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">Абнавіце MicroG. Усталяваная версія не падтрымлівае спэфінг патокаў</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Спэфінг патокаў Morphe MicroG не працуе</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"Токен, убудаваны ў гэтую версію PotHelper, больш не працуе
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG не змог атрымаць неабходныя даныя для прайгравання відэа
 
-Уключыце \"Імітацыя відэапатокаў\", каб выправіць прайграванне"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Уключыць</string>
+Уключыце \"Падаробіць відэапатокі\", каб выправіць прайграванне"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Уключыць</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Імітацыя версіі праграмы</string>
   <string name="morphe_spoof_app_version_ai_hint">Вярніце стары выгляд і размястоўку праграмы</string>
@@ -502,6 +505,10 @@ ID відэа, якое вы глядзіце, адпраўляецца ў API R
   <string name="morphe_glass_category_title">Шкло</string>
   <string name="morphe_cancel">Адмяніць</string>
   <string name="morphe_comments_screen_summary">Выберыце, якія кампаненты будуць адлюстроўвацца ў раздзеле каментараў</string>
+  <string name="morphe_comment_translate_title">Перакладаць каментарыі</string>
+  <string name="morphe_comment_translate_summary">Перакладае каментарыі пасля іх з\'яўлення на экране</string>
+  <string name="morphe_comment_translate_style_title">Стыль перакладу</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Арыгінал (пераклад)</string>
   <string name="morphe_copy_code">Капіяваць код</string>
   <string name="morphe_corner_radius_title">Радыус скруглення</string>
   <string name="morphe_do_not_show_again">Больш не паказваць</string>
@@ -542,7 +549,9 @@ ID відэа, якое вы глядзіце, адпраўляецца ў API R
   <string name="morphe_private_user_id_title">Ваш прыватны ідэнтыфікатар карыстальніка</string>
   <string name="morphe_rename">Пераімаваць</string>
   <string name="morphe_show_settings_button_title">Паказваць кнопку \"Налады\"</string>
-  <string name="morphe_show_settings_button_type_title">Дзеянне кнопкі \"Налады\"</string>
+  <string name="morphe_settings_button_entry_off">Выкл.</string>
+  <string name="morphe_settings_button_entry_morphe">Націсканне адкрывае налады Morphe, доўгае націсканне — налады праграмы</string>
+  <string name="morphe_settings_button_entry_app">Націсканне адкрывае налады праграмы, доўгае націсканне — налады Morphe</string>
   <string name="morphe_show_video_effect_menu_title">Паказваць меню эфектаў відэа</string>
   <string name="morphe_submit">Адправіць</string>
   <string name="morphe_time_adjustment_step_title">Крок карзіроўкі часу</string>

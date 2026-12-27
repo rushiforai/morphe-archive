@@ -2,7 +2,7 @@
 
 [← Back to README](README.md)
 
-> **[v3.0.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v3.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**64 patches** across **10 apps**
+> **[v3.1.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v3.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**68 patches** across **11 apps**
 
 These tables describe the stable release linked above. For the exact compatibility of any selected bundle, including development previews, open its tag's source tree from [Releases](https://github.com/XBadFellaX/BadFella-Patches/releases) and use that tag's `patches-list.json`. Check the app version and, where declared, the version code for your ABI.
 
@@ -105,6 +105,23 @@ These tables describe the stable release linked above. For the exact compatibili
 | **Disable remote page swipes** | Disables swiping between the D-pad or touchpad and number pad. Keeps the switch button and setup page swipes. Requires Remote ATV ad-free. Supports version 6.1.0, build 45. |  |
 | **Increase D-pad hold tolerance** | Keeps a held D-pad arrow pressed while your finger moves. Requires Disable remote page swipes and Remote ATV ad-free. |  |
 | **Remote ATV ad-free** | Disables advertising, restores startup and replaces premium activation with a local ad-free status. Removes the home banner and its spacing. Does not create a server subscription. |  |
+
+## Tickbase (`app.tickbase.mobile`)
+
+**Play Store:** [`app.tickbase.mobile`](https://play.google.com/store/apps/details?id=app.tickbase.mobile)
+
+**Supported versions:**
+
+| 1.6.3 |
+| :---: |
+| Version 1.6.3, build 69. |
+
+| Patch | Description | Options |
+|---|---|---|
+| **Restore notifications** | Restores Firebase installation certificate metadata and PackageManager signature spoofing on re-signed Tickbase builds so push notifications keep working. |  |
+| **Tickbase GmsCore support** | Routes push notifications through Morphe MicroG (or legacy microG RE) instead of Google Play services. Requires MicroG installed. Google sign-in opens in the browser and works without this patch. Includes Restore notifications. | • GmsCore vendor namespace |
+| **Tickbase Premium** | Enables client-side Premium features and limits, bypasses PairIP license checks, and disables Expo OTA updates. Server-side attachments, shared list creation, and email-to-task remain unchanged. |  |
+| **Unlock all achievements** | Shows every badge as earned and adds one billion XP, which reaches the top level (99). On this device only. Includes Tickbase Premium. |  |
 
 ## TickTick (`com.ticktick.task`)
 

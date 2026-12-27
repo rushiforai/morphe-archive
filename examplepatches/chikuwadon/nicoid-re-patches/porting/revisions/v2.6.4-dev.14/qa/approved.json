@@ -1,0 +1,173 @@
+{
+  "apk_scope": {
+    "added": [
+      "Le/e/a/LoadingMotion314;",
+      "Le/e/a/UploaderResolve314;"
+    ],
+    "changed": [
+      "Lcom/sauzask/nicoid/ModernLoginActivity;",
+      "Lcom/sauzask/nicoid/NicoidCacheManagerActivity;",
+      "Lcom/sauzask/nicoid/NicoidChromecastReceiverSelect;",
+      "Lcom/sauzask/nicoid/NicoidFavUserActivity;",
+      "Lcom/sauzask/nicoid/NicoidMylistGroupActivity;",
+      "Lcom/sauzask/nicoid/NicoidNicorepoActivity;",
+      "Lcom/sauzask/nicoid/NicoidPopupViewService;",
+      "Lcom/sauzask/nicoid/NicoidUserVideoListFragment;",
+      "Lcom/sauzask/nicoid/NicoidVideoFragment;",
+      "Lcom/sauzask/nicoid/NicoidVideoInfoActivity;",
+      "Lcom/sauzask/nicoid/NicoidVideoListFragment;",
+      "Le/e/a/AccountPage;",
+      "Le/e/a/ChannelPage$Listing;",
+      "Le/e/a/ChannelPage;",
+      "Le/e/a/CommentSettings194$Editor;",
+      "Le/e/a/CreatorPage;",
+      "Le/e/a/FeedFollowChooser271;",
+      "Le/e/a/InfoActions262;",
+      "Le/e/a/InfoPending312;",
+      "Le/e/a/LoginSupport;",
+      "Le/e/a/MyPageFollowers300$Page;",
+      "Le/e/a/MyPageSite299;",
+      "Le/e/a/MylistFollow190;",
+      "Le/e/a/NativeTransferTrack295;",
+      "Le/e/a/NgCommentSettings$ListDialog;",
+      "Le/e/a/NicoRepoProgress285;",
+      "Le/e/a/NicoliveActivity;",
+      "Le/e/a/PatchVersion237;",
+      "Le/e/a/PlaybackRequest217;",
+      "Le/e/a/PlayerActions281$OpenPicker;",
+      "Le/e/a/RefreshMotion264;",
+      "Le/e/a/SessionCookie;",
+      "Le/e/a/SessionCookies194;",
+      "Le/e/a/UiControls194;",
+      "Le/e/a/UploaderMenu277$Deliver;",
+      "Le/e/a/UploaderMenu277;",
+      "Le/e/a/VideoDetails$TreePage;",
+      "Le/e/a/VideoDetails;",
+      "Le/e/a/VideoTabInlineController248$4$1;",
+      "Le/e/a/VideoTabInlineController248$4;",
+      "Le/e/a/VideoTabInlineController248;",
+      "Le/e/a/VideoTags224$Editor;",
+      "Le/e/a/a3;",
+      "Le/e/a/d0;",
+      "Le/e/a/v0;"
+    ]
+  },
+  "encoding": {},
+  "outer": [
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "app/nicoid/patches/MaterialPilotExtension.class",
+    "classes.dex",
+    "nicoid/cast-sdk.zip",
+    "nicoid/helpers.mpe",
+    "nicoid/material-slider.mpe",
+    "nicoid/method-delta.dex"
+  ],
+  "payloads": {
+    "classes.dex": {
+      "added": [],
+      "changed": [
+        "Lapp/nicoid/patches/LegacyOkHttpPrune262;",
+        "Lapp/nicoid/patches/MaterialPilotExtension;"
+      ]
+    },
+    "nicoid/cast-sdk.zip!entrypoints.dex": {
+      "added": [],
+      "changed": [
+        "Lcom/sauzask/nicoid/NicoidChromecastReceiverSelect;"
+      ]
+    },
+    "nicoid/cast-sdk.zip!sdk-3.dex": {
+      "added": [],
+      "changed": [
+        "Le/e/a/PlayerActions281$OpenPicker;"
+      ]
+    },
+    "nicoid/helpers.mpe": {
+      "added": [
+        "Le/e/a/LoadingMotion314;",
+        "Le/e/a/UploaderResolve314;"
+      ],
+      "changed": [
+        "Lcom/sauzask/nicoid/ModernLoginActivity;",
+        "Le/e/a/AccountPage;",
+        "Le/e/a/ChannelPage$Listing;",
+        "Le/e/a/ChannelPage;",
+        "Le/e/a/CommentSettings194$Editor;",
+        "Le/e/a/CreatorPage;",
+        "Le/e/a/InfoActions262;",
+        "Le/e/a/InfoPending312;",
+        "Le/e/a/LoginSupport;",
+        "Le/e/a/MylistFollow190;",
+        "Le/e/a/NgCommentSettings$ListDialog;",
+        "Le/e/a/NicoliveActivity;",
+        "Le/e/a/PatchVersion237;",
+        "Le/e/a/PlaybackRequest217;",
+        "Le/e/a/RefreshMotion264;",
+        "Le/e/a/SessionCookie;",
+        "Le/e/a/SessionCookies194;",
+        "Le/e/a/UiControls194;",
+        "Le/e/a/UploaderMenu277$Deliver;",
+        "Le/e/a/UploaderMenu277;",
+        "Le/e/a/VideoDetails$TreePage;",
+        "Le/e/a/VideoDetails;",
+        "Le/e/a/VideoTabInlineController248$4$1;",
+        "Le/e/a/VideoTabInlineController248$4;",
+        "Le/e/a/VideoTabInlineController248;",
+        "Le/e/a/VideoTags224$Editor;"
+      ]
+    },
+    "nicoid/material-slider.mpe": {
+      "added": [],
+      "changed": [
+        "Le/e/a/FeedFollowChooser271;",
+        "Le/e/a/MyPageFollowers300$Page;",
+        "Le/e/a/MyPageSite299;",
+        "Le/e/a/NativeTransferTrack295;",
+        "Le/e/a/NicoRepoProgress285;"
+      ]
+    },
+    "nicoid/method-delta.dex": {
+      "added": [],
+      "changed": [
+        "Lcom/sauzask/nicoid/NicoidCacheManagerActivity;",
+        "Lcom/sauzask/nicoid/NicoidFavUserActivity;",
+        "Lcom/sauzask/nicoid/NicoidMylistGroupActivity;",
+        "Lcom/sauzask/nicoid/NicoidNicorepoActivity;",
+        "Lcom/sauzask/nicoid/NicoidPopupViewService;",
+        "Lcom/sauzask/nicoid/NicoidUserVideoListFragment;",
+        "Lcom/sauzask/nicoid/NicoidVideoFragment;",
+        "Lcom/sauzask/nicoid/NicoidVideoInfoActivity;",
+        "Lcom/sauzask/nicoid/NicoidVideoListFragment;",
+        "Le/e/a/a3;",
+        "Le/e/a/d0;",
+        "Le/e/a/v0;"
+      ]
+    }
+  },
+  "root_fingerprints": [
+    {
+      "kind": "standalone",
+      "method": "Le/e/a/PlaybackRequest217;->request(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+      "new": "127edf767e42e88457b25c557255b762edf6658b5ab12c20f3ab7daeda993496",
+      "old": "0b4f5166c06b98fa91a13ca43e47386ccde36620e06f1cab2b6ebc5de715c0b9"
+    },
+    {
+      "kind": "method-prefixed",
+      "method": "Lcom/sauzask/nicoid/NicoidVideoFragment;->a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "new": "a26add74d8f8829b4f4195f698671c64a251ad04de837ed98232f3d28c675076",
+      "old": "7dae0a82f618d79610c0af6f46c13ebec31534e07bf6637d0743cda898731453"
+    },
+    {
+      "kind": "method-prefixed",
+      "method": "Lcom/sauzask/nicoid/NicoidVideoInfoActivity;->onCreate(Landroid/os/Bundle;)V",
+      "new": "bdc8ebdd963fe425e88d52fa24e0ff4277aba3916d4b216965315249cdb9fffc",
+      "old": "ba4de9edd126231b00c1ba39c43f91df00b60434358b310282ef8dad3aa5a7fe"
+    },
+    {
+      "kind": "method-prefixed",
+      "method": "Le/e/a/a3;->a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "new": "e709b9638f7e088e2a9fc142ef446c29ad0ec432bbf4704b5f61c99971bafbe4",
+      "old": "84d9946b6017caa0709ff694f9fcb3281edd9b072a861d419c15b51bc3ae797c"
+    }
+  ]
+}

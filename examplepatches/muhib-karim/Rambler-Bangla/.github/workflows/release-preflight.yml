@@ -1,0 +1,87 @@
+name: Preview exact distribution assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Exact published stable tag (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        description: Exact published stable tag (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'muhib-karim/Rambler-Bangla'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify existing GitHub release without making store writes
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s inherit_errexit
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo 'Expected an exact stable tag: vMAJOR.MINOR.PATCH.' >&2
+            exit 1
+          }
+          name="patches-${TAG#v}.mpp"
+          checksum="SHA256SUMS.txt"
+          output=$(mktemp -d)
+          trap 'rm -rf -- "$output"' EXIT
+          gh api --method GET "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$output/release.json"
+          jq -e --arg tag "$TAG" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" \
+            '.tag_name == $tag and .html_url == $url and .draft == false and .prerelease == false' \
+            "$output/release.json" > "$output/valid-release"
+
+          verify_download() {
+            local file=$1 expected actual size url
+            url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file"
+            read -r expected size < <(jq -er --arg file "$file" --arg url "$url" '
+              [.assets[] | select(.name == $file)]
+              | select(length == 1)
+              | .[0]
+              | select(.browser_download_url == $url and .state == "uploaded" and .size > 0 and (.digest | type == "string" and test("^sha256:[a-f0-9]{64}$")))
+              | [(.digest | sub("^sha256:"; "")), (.size | tostring)] | @tsv
+            ' "$output/release.json") || { echo "Missing or invalid release metadata for $file" >&2; return 1; }
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$output" --pattern "$file" >&2 || return 1
+            [[ $(stat -c '%s' "$output/$file") == "$size" ]] || { echo "Release asset size mismatch: $file" >&2; return 1; }
+            actual=$(sha256sum "$output/$file") || return 1
+            [[ "${actual%% *}" == "$expected" ]] || { echo "Release digest mismatch: $file" >&2; return 1; }
+            printf '%s\n' "$expected"
+          }
+          digest=$(verify_download "$name")
+          if [[ -n "$checksum" ]]; then
+            verify_download "$checksum" > "$output/checksum-file.digest"
+            python3 - "$output/$checksum" "$name" "$digest" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+          checksum, name, digest = sys.argv[1:]
+          entries = []
+          for line in Path(checksum).read_text(encoding='utf-8').splitlines():
+              match = re.fullmatch(r'([a-fA-F0-9]{64})\s+\*?([^\r\n]+)', line.strip())
+              if not match:
+                  raise SystemExit('Invalid checksum line')
+              if match[2] == name:
+                  entries.append(match[1].lower())
+          if entries != [digest]:
+              raise SystemExit('Release checksum does not uniquely match verified payload')
+          PY
+          fi
+
+          {
+            printf '### Read-only release preview\n\n'
+            printf -- '- Stable tag: `%s`\n- Asset: `%s`\n- SHA-256: `%s`\n' "$TAG" "$name" "$digest"
+            printf -- '- Status: verified archive bytes; no vendor submission, publication, or listing check.\n'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

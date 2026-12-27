@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Overlay current sources on the reviewed development MPP."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 from hashlib import file_digest
 from io import BytesIO
@@ -165,11 +166,15 @@ def build(base, inputs, output):
         injected = api.disassemble((dex / "classes.dex").read_bytes(), work / "new-helpers", cp)
         api.require(set(injected) == {PACKAGE + p.stem + ";" for p in REVISION.glob("*.java")},
                     "Unexpected compiled classes")
-        directory = work / "helpers"
-        helpers = api.disassemble(original.read(HELPERS), directory, cp)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            sdk = pool.submit(patch_sdk, original.read(SDK), work, cp, injected)
+            directory = work / "helpers"
+            helpers = api.disassemble(original.read(HELPERS), directory, cp)
+            helper_result = assemble(helpers, directory, cp, patch_helpers(helpers))
+            sdk_result = sdk.result()
         updates = {
-            HELPERS: assemble(helpers, directory, cp, patch_helpers(helpers)),
-            SDK: patch_sdk(original.read(SDK), work, cp, injected),
+            HELPERS: helper_result,
+            SDK: sdk_result,
             MANIFEST: replace(original.read(MANIFEST), f"Version: {PREVIOUS}\r\n".encode(),
                              f"Version: {VERSION}\r\n".encode()),
         }

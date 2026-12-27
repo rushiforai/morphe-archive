@@ -1,0 +1,44 @@
+{
+  "apk": "93dde267745349551d14ebfcead18e30589ddd51f2f73cead0832b3a20cf99a7",
+  "apk_scope": {
+    "added": {},
+    "changed": {
+      "Lapp/nicoid/castmigration/NicoidCastSession;": "25d010f938d53d7c984c39a043ecbfbf314c67c63ffe8af6f358ca33c3700306",
+      "Lcom/sauzask/nicoid/NicoidVideoInfoFragment$k;": "4806c223c258ea3bd798e02fb16f4b019e9582fa0c2d81f343eb4569fd7e954a",
+      "Lcom/sauzask/nicoid/NicoidVideoInfoFragment;": "1a674bf6a46ee80ae3cb55d365b840cb48f69f85d0f956cf1fd5d24a5a3e7661",
+      "Le/e/a/PatchVersion237;": "1ab33953a4c1e16d609af27364903baa0de1ebab6a9040f0cc388e1323fe33b2",
+      "Le/e/a/SharedThumbnail319;": "6d68ee5501705aa8ef9da1d2b87c43448218cbddfd5cd101778f426699926734"
+    }
+  },
+  "changed_entries": {
+    "nicoid/cast-sdk.zip": "f83736da6cfce85a436d834e9aee22f9368362b2b51a99f99f82073d1f959620",
+    "nicoid/cast-sdk.zip!sdk-1.dex": "e7e03e25730466da29dd873432709accc72226a924cc199bd09097e8a7a8c329",
+    "nicoid/helpers.mpe": "08c1f3a943d01fa806baa62e998d4bdc19fad36d2a66f66caa0a6da921422f3f",
+    "nicoid/method-delta.dex": "09fca2f699e9506ae11d2175ffb0342826fd59f0794940a59a7fd62e2e780250",
+    "nicoid/resources.zip": "3b4d0b821f8a92e11cc6fefbc70d74e73006e351f8a1e7b850ceab6d7beac14d"
+  },
+  "encoding": {},
+  "mpp": "b7c7514c408e79ccd9916838dcf347ec03eb3afc76dc08930e0bbbafd8e3f461",
+  "payloads": {
+    "nicoid/cast-sdk.zip!sdk-1.dex": {
+      "added": {},
+      "changed": {
+        "Lapp/nicoid/castmigration/NicoidCastSession;": "25d010f938d53d7c984c39a043ecbfbf314c67c63ffe8af6f358ca33c3700306"
+      }
+    },
+    "nicoid/helpers.mpe": {
+      "added": {},
+      "changed": {
+        "Le/e/a/PatchVersion237;": "1ab33953a4c1e16d609af27364903baa0de1ebab6a9040f0cc388e1323fe33b2",
+        "Le/e/a/SharedThumbnail319;": "6d68ee5501705aa8ef9da1d2b87c43448218cbddfd5cd101778f426699926734"
+      }
+    },
+    "nicoid/method-delta.dex": {
+      "added": {},
+      "changed": {
+        "Lcom/sauzask/nicoid/NicoidVideoInfoFragment$k;": "4806c223c258ea3bd798e02fb16f4b019e9582fa0c2d81f343eb4569fd7e954a",
+        "Lcom/sauzask/nicoid/NicoidVideoInfoFragment;": "02c0a410ad6060cde55e2562c68c74c9f69b7584d09199ebc66aacbc70474512"
+      }
+    }
+  }
+}

@@ -17,7 +17,7 @@ import android.widget.Toast;
  */
 @SuppressWarnings("unused")
 public final class GmsCoreCheck {
-    private static final String GMS_CORE_PACKAGE = "app.revanced.android.gms";
+    private static final String GMS_CORE_PACKAGE = "app.morphe.android.gms";
     private static final String GMS_CORE_RELEASES = "https://github.com/MorpheApp/MicroG-RE/releases";
 
     /** Whether the GmsCore support patch is in this app; only then Patch settings shows the notifications row. */
@@ -40,7 +40,7 @@ public final class GmsCoreCheck {
             if (prefs.getBoolean("missingHint", false)) return;
             prefs.edit().putBoolean("missingHint", true).apply();
             new Handler(Looper.getMainLooper()).postDelayed(() -> Toast.makeText(app,
-                    Texts.t("Install MicroG-RE to sign in with Google and get notifications."),
+                    Texts.t("Install MicroG-RE 8.0 or newer to sign in with Google and get notifications."),
                     Toast.LENGTH_LONG).show(), 3000);
         } catch (Throwable ignored) {
             // Never break the app start.
@@ -69,7 +69,7 @@ public final class GmsCoreCheck {
         try {
             context.getPackageManager().getPackageInfo(GMS_CORE_PACKAGE, 0);
         } catch (Throwable e) {
-            return new Status("Install MicroG-RE to sign in with Google and get notifications.",
+            return new Status("Install MicroG-RE 8.0 or newer to sign in with Google and get notifications.",
                     new Intent(Intent.ACTION_VIEW, Uri.parse(GMS_CORE_RELEASES)));
         }
         try {

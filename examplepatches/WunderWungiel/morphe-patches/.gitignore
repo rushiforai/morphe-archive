@@ -25,6 +25,10 @@ gradle.local.properties
 .idea/
 *.iml
 .work/
-.agents/
+# Only the skills are shared; .claude/skills links to them.
+.agents/*
+!.agents/skills/
+.claude/*
+!.claude/skills/
 .codex/
 .aws/

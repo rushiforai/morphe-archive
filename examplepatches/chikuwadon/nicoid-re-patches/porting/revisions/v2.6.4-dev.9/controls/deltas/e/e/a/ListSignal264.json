@@ -1,0 +1,28 @@
+[
+  [
+    127,
+    127,
+    [
+      ".method static firstContent(Le/e/a/Refresh192$Session;Ljava/util/ArrayList;Z)V\n",
+      "    .registers 5\n",
+      "\n",
+      "    if-eqz p2, :done\n",
+      "    iget-object v0, p0, Le/e/a/Refresh192$Session;->old:Ljava/util/ArrayList;\n",
+      "    if-eqz v0, :done\n",
+      "    invoke-virtual {v0}, Ljava/util/ArrayList;->isEmpty()Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :done\n",
+      "    if-eqz p1, :done\n",
+      "    invoke-virtual {p1}, Ljava/util/ArrayList;->isEmpty()Z\n",
+      "    move-result v0\n",
+      "    if-nez v0, :done\n",
+      "    iget-object v0, p0, Le/e/a/Refresh192$Session;->list:Landroid/widget/ListView;\n",
+      "    if-eqz v0, :done\n",
+      "    const v1, 0x3f6b851f    # .92f\n",
+      "    invoke-static {v0, v1}, Le/e/a/ListSignal264;->reveal(Landroid/view/View;F)V\n",
+      "    :done\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ]
+]

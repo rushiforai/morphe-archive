@@ -24,11 +24,18 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/setup-morphe
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
+      # Every ref may save its cache: main never runs this workflow, so a dev,
+      # feature or pull request run can only reuse what its own ref saved.
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
       - uses: actions/setup-node@v7
         with:
           node-version: 'lts/*'
@@ -39,6 +46,8 @@ jobs:
         run: npm test
       - name: Check source metadata and update tooling
         run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Check dev does not repeat a stable release
+        run: python3 tools/stable_changelog.py check
       - name: Build preview bundle
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

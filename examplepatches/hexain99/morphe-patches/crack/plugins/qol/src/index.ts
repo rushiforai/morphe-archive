@@ -12,6 +12,7 @@ import { installScrolledPress } from './scrolled-press.ts';
 import { installSeasonalIcons } from './seasonal-icons.ts';
 import { openSettings, storedSwitch } from './settings.ts';
 import { installSvgParams } from './svg-params.tsx';
+import { installSwipeTabs } from './swipe-tabs.tsx';
 import { installThumbnailPreview } from './thumbnail-preview.tsx';
 import { addSetting, installSettingsUi } from './ui.tsx';
 import { installUnsafetyBadge } from './unsafety-badge.tsx';
@@ -31,6 +32,7 @@ palace.plugin({
     api.expose({ addSetting, storedSwitch } satisfies Qol);
     installUnsafetyBadge(api);
     installThumbnailPreview(api);
+    installSwipeTabs(api);
     installOldStoryPage(api);
     installNewWorksTab(api);
     installCrackerShop(api);

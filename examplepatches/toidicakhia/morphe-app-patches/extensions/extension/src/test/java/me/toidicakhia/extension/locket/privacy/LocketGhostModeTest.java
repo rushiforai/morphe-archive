@@ -314,7 +314,10 @@ class LocketGhostModeTest {
 
     @Test
     void viewedAndReadCachesRemainBounded() {
+        // The caches hold ViewModels weakly; keep the fakes strongly reachable for the whole test.
+        List<Object> retainedViewModels = new ArrayList<>();
         FakeHistoryVm fakeLje = new FakeHistoryVm();
+        retainedViewModels.add(fakeLje);
         LocketGhostMode.captureHistoryViewModel(fakeLje);
         for (int i = 0; i < LocketGhostMode.MAX_VIEWED_MOMENTS + 50; i++) {
             assertTrue(LocketGhostMode.markMomentAsViewedNow("m_" + i));
@@ -323,10 +326,13 @@ class LocketGhostModeTest {
 
         LocketGhostMode.setTestHooks(fakeNowMs::get, 5_000L, null, (vm, ts) -> {});
         for (int i = 0; i < LocketGhostMode.MAX_READ_CHATS + 25; i++) {
-            LocketGhostMode.captureActiveChat(new FakeChatVm("conv_" + i), 1000L + i);
+            FakeChatVm chatVm = new FakeChatVm("conv_" + i);
+            retainedViewModels.add(chatVm);
+            LocketGhostMode.captureActiveChat(chatVm, 1000L + i);
             assertTrue(LocketGhostMode.markActiveChatAsReadNow());
         }
         assertEquals(LocketGhostMode.MAX_READ_CHATS, LocketGhostMode.readChatCacheSize());
+        assertEquals(LocketGhostMode.MAX_READ_CHATS + 26, retainedViewModels.size());
     }
 
     @Test

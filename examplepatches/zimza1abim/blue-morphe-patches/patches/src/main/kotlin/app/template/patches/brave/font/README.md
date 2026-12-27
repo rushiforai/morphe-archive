@@ -20,9 +20,11 @@ inside Brave's private storage; no separate Fontism app is required.
 
 ## Implementation
 
-Patch definitions and structural Java fingerprints live in this directory.
-Java runtime components live in
-`extensions/extension/src/main/java/app/fontism/extension/brave`.
+The patch and its structural Java fingerprints are shared by Brave, Bare and
+Titanium: `../../shared/chromium`. This directory only holds Brave's names and
+settings entry. The Java runtime is also shared:
+`extensions/extension/src/main/java/app/fontism/extension/chromium`, where
+`FontPort` lists what differs per browser and the patch writes the browser's key.
 The independently built native engine is in `native/brave/font`.
 The Titanium engine payload and its source paths are not replaced.
 
@@ -38,6 +40,12 @@ page's font. `build-arm64.sh titanium` rebuilds the Titanium engine with the
 2.3.3 prologue locator and the Chromium 159 stage-dispatch recognizer in
 `titanium_locator.h`. That rebuild is no longer byte-identical to the
 historical 2.3.3 engine.
+
+The icon-font check reads Blink objects whose layout it discovers at run time.
+Once two objects agree on where a member is, later checks try that place first
+and scan the whole object only if validation fails there. Results are cached per
+font by address and by a hash of its tables, because a freed font's address is
+reused.
 
 `fallback_locator.h` recognizes the iterator and hint arguments and the stage
 field load. Chromium 158 and earlier then need three consecutive stage

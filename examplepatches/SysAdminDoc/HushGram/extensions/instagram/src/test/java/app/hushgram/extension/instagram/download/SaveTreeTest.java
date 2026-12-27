@@ -22,6 +22,7 @@ import android.database.MatrixCursor;
 import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.CancellationSignal;
+import android.os.Environment;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
@@ -96,6 +97,10 @@ public class SaveTreeTest {
     @After
     public void tearDown() {
         SaveTree.forget(context);
+        SaveTree.forget(context, Settings.COMMENT_SAVE_TREE);
+        SaveTree.forget(context, Settings.CHAT_PHOTO_SAVE_TREE);
+        SaveTree.forget(context, Settings.CHAT_VIDEO_SAVE_TREE);
+        SaveTree.forget(context, Settings.CHAT_VOICE_SAVE_TREE);
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
         Settings.COMMENT_SAVE_FOLDER.resetToDefault();
@@ -246,6 +251,101 @@ public class SaveTreeTest {
     }
 
     /**
+     * Comment media in a folder of its own (#959), the other saves where they were. One folder can be
+     * both, and letting one go keeps the grant the other needs. Out of reach, comment media goes with
+     * the other saves and the person is told.
+     */
+    @Test
+    public void commentMediaCanHaveAFolderPickedForIt() throws IOException {
+        Uri other = DocumentsContract.buildTreeDocumentUri(Tree.AUTHORITY, Tree.OTHER);
+        assertTrue(SaveTree.keep(context, treeUri));
+        assertTrue(SaveTree.keep(context, other, Settings.COMMENT_SAVE_TREE));
+        Settings.COMMENT_SAVE_FOLDER.save("Comments");
+        PostDetails comment = PostDetails.of(null, "some.one", null).fromComment();
+
+        MediaStoreWriter photo = new MediaStoreWriter(context, false, comment);
+        write(photo.open("image/jpeg"), bytes(100, 'p'));
+        photo.commit();
+        assertEquals("Download/Other", photo.savedLocation());
+        assertEquals(Tree.OTHER, tree.doc(photo.publishedItem()).parent);
+        MediaStoreWriter post = new MediaStoreWriter(context, false, PostDetails.of("1_2"));
+        write(post.open("image/jpeg"), bytes(100, 'p'));
+        post.commit();
+        assertEquals(Tree.ROOT, tree.doc(post.publishedItem()).parent);
+
+        assertTrue(SaveTree.keep(context, treeUri, Settings.COMMENT_SAVE_TREE));
+        assertFalse("the folder left behind kept its grant", persisted(other));
+        SaveTree.forget(context, Settings.COMMENT_SAVE_TREE);
+        assertTrue("the grant every other save uses went too", persisted(treeUri));
+
+        Settings.COMMENT_SAVE_TREE.save(other.toString());
+        photo = new MediaStoreWriter(context, false, comment);
+        write(photo.open("image/jpeg"), bytes(100, 'p'));
+        photo.commit();
+        assertEquals("Download/.Insta/Comments", photo.savedLocation());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("HushGram can't reach " + L10n.isolate("Download/Other") + " anymore, so comment media goes with "
+                + "your other saves. Pick the folder again.", ShadowToast.getTextOfLatestToast());
+    }
+
+    /**
+     * #1264: chat photos, chat videos and voice messages each go to the folder picked for their kind,
+     * with the poster's folder inside for Folder per account, and to where they went before when none
+     * is picked. A save not from a chat stays where it was, comment media's own folder comes first,
+     * and a chat folder out of reach sends chat saves to the other saves with the person told.
+     */
+    @Test
+    public void eachKindOfChatSaveCanHaveAFolderPickedForIt() throws IOException {
+        Uri other = DocumentsContract.buildTreeDocumentUri(Tree.AUTHORITY, Tree.OTHER);
+        assertTrue(SaveTree.keep(context, treeUri));
+        assertTrue(SaveTree.keep(context, other, Settings.CHAT_PHOTO_SAVE_TREE));
+        assertTrue(SaveTree.keep(context, other, Settings.CHAT_VOICE_SAVE_TREE));
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(true);
+        PostDetails chat = PostDetails.of(null, "some.one", null).fromChat();
+        assertTrue(chat.fromChat().chat);
+        assertTrue("a chat save forgot it's from a chat", chat.withPostId(null).withFrom(null).snapshot().chat);
+
+        MediaStoreWriter photo = new MediaStoreWriter(context, false, chat);
+        write(photo.open("image/jpeg"), bytes(100, 'p'));
+        assertEquals("Download/Other/some.one", photo.savedLocation());
+        photo.commit();
+        assertEquals(Tree.OTHER + "/some.one", tree.doc(photo.publishedItem()).parent);
+        MediaStoreWriter video = new MediaStoreWriter(context, true, chat);
+        write(video.open("video/mp4"), bytes(100, 'v'));
+        video.commit();
+        assertEquals("a chat video went to the chat photos folder", Tree.ROOT + "/some.one",
+                tree.doc(video.publishedItem()).parent);
+        MediaStoreWriter voice = MediaStoreWriter.forAudio(context, PostDetails.NONE.fromChat());
+        write(voice.open(MediaStoreWriter.AUDIO_MP4), bytes(100, 'a'));
+        voice.commit();
+        assertEquals(Tree.OTHER, tree.doc(voice.publishedItem()).parent);
+        MediaStoreWriter post = new MediaStoreWriter(context, false, PostDetails.of("1_2", "some.one", null));
+        write(post.open("image/jpeg"), bytes(100, 'p'));
+        post.commit();
+        assertEquals("a post's save went to the chat photos folder", Tree.ROOT + "/some.one",
+                tree.doc(post.publishedItem()).parent);
+        assertTrue(SaveTree.keep(context, other, Settings.COMMENT_SAVE_TREE));
+        Settings.CHAT_PHOTO_SAVE_TREE.save(treeUri.toString());
+        MediaStoreWriter both = new MediaStoreWriter(context, false, chat.fromComment());
+        write(both.open("image/jpeg"), bytes(100, 'p'));
+        both.commit();
+        assertEquals("comment media left its own folder", Tree.OTHER + "/some.one", tree.doc(both.publishedItem()).parent);
+
+        SaveTree.forget(context, Settings.CHAT_PHOTO_SAVE_TREE);
+        assertTrue("letting a chat folder go took the grant other saves use", persisted(treeUri));
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(false);
+        Uri gone = DocumentsContract.buildTreeDocumentUri(Tree.AUTHORITY, "primary:Download/Gone");
+        Settings.CHAT_VIDEO_SAVE_TREE.save(gone.toString());
+        video = new MediaStoreWriter(context, true, chat);
+        write(video.open("video/mp4"), bytes(100, 'v'));
+        video.commit();
+        assertEquals("Download/.Insta", video.savedLocation());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("HushGram can't reach " + L10n.isolate("Download/Gone") + " anymore, so chat saves go with "
+                + "your other saves. Pick the folder again.", ShadowToast.getTextOfLatestToast());
+    }
+
+    /**
      * One video saved twice at once. The template names it by its id alone, so both saves get one
      * name whatever second each opens in: "clip" would put the time on the end, and two opens
      * either side of a second's turn got different names and nothing to number.
@@ -334,6 +434,43 @@ public class SaveTreeTest {
         assertEquals("the refusing folder was told twice", 1, ShadowToast.shownToastCount());
         video.abandon();
         again.abandon();
+    }
+
+    /**
+     * #1093: a picked folder deleted since keeps its grant, and every save went to Movies with only a
+     * log line. It's made again, and one that can't be is told once.
+     */
+    @Test
+    public void aDeletedFolderIsMadeAgainOrToldOnce() throws IOException {
+        SaveProgressTest.Gallery gallery = gallery();
+        writable(gallery.videoUri(1));
+        writable(gallery.videoUri(2));
+        assertTrue(SaveTree.keep(context, treeUri));
+        tree.deleteFolder();
+        MediaStoreWriter made = new MediaStoreWriter(context, true);
+        made.open("video/mp4").close();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Download/.Insta", made.savedLocation());
+        assertTrue(Tree.onDisk().isDirectory());
+        assertEquals(0, ShadowToast.shownToastCount());
+        made.abandon();
+
+        // Something else stands at its path, so it can't be made.
+        assertTrue(Tree.onDisk().delete());
+        assertTrue(Tree.onDisk().createNewFile());
+        tree.deleteFolder();
+        MediaStoreWriter first = new MediaStoreWriter(context, true);
+        MediaStoreWriter second = new MediaStoreWriter(context, true);
+        first.open("video/mp4").close();
+        second.open("video/mp4").close();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Movies/Instagram", first.savedLocation());
+        assertEquals(L10n.f("HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.",
+                L10n.isolate("Download/.Insta")), ShadowToast.getTextOfLatestToast());
+        assertEquals("the missing folder was told twice", 1, ShadowToast.shownToastCount());
+        first.abandon();
+        second.abandon();
+        assertTrue(Tree.onDisk().delete());
     }
 
     @Test
@@ -657,9 +794,17 @@ public class SaveTreeTest {
 
         private Doc found(String id) throws FileNotFoundException {
             if (locked) throw new SecurityException("the grant is gone");
+            // A folder made at the picked one's path is the picked one, as it is to that app.
+            if (ROOT.equals(id) && !docs.containsKey(ROOT) && onDisk().isDirectory()) {
+                docs.put(ROOT, new Doc(null, ".Insta", Document.MIME_TYPE_DIR, null));
+            }
             Doc doc = docs.get(id);
             if (doc == null) throw new FileNotFoundException(id);
             return doc;
+        }
+
+        static File onDisk() {
+            return new File(Environment.getExternalStorageDirectory(), "Download/.Insta");
         }
 
         @Override

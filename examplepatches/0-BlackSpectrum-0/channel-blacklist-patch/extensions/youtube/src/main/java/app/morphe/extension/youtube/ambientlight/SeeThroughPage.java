@@ -37,7 +37,9 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.ui.TranslucentDrawable;
+import app.morphe.extension.shared.ui.ViewParents;
 
 /**
  * Makes the watch page transparent, so the light surface underneath the window shows through.
@@ -63,7 +65,7 @@ final class SeeThroughPage {
      * Holds the content of the page below the player. While it fades in, as it does when the
      * player leaves fullscreen, YouTube draws black under it.
      */
-    private static final int PAGE_CONTENT_ID = ResourceUtils.getIdentifier(ResourceType.ID, "video_metadata_layout");
+    static final int PAGE_CONTENT_ID = ResourceUtils.getIdentifier(ResourceType.ID, "video_metadata_layout");
     /**
      * Holds what is below the player in the first column of a tablet, where the content of the
      * page is the second column only. YouTube draws black under it in the same way.
@@ -93,6 +95,8 @@ final class SeeThroughPage {
             ResourceUtils.getIdentifier(ResourceType.ID, "fullscreen_engagement_panel_holder");
     /** The bar at the bottom of the page that opens the playlist. It lies over the list of the page. */
     private static final int PLAYLIST_BAR_ID = ResourceUtils.getIdentifier(ResourceType.ID, "playlist_entry_point_bar");
+    /** A row of the playlist panel. */
+    private static final int PLAYLIST_ROW_ID = ResourceUtils.getIdentifier(ResourceType.ID, "playlist_panel_video_item");
     /**
      * The poll of a live chat. It lies over the list of the chat, and over the message that is
      * pinned below the list.
@@ -479,6 +483,9 @@ final class SeeThroughPage {
 
         Drawable fill = background instanceof LayerDrawable layers && layers.getNumberOfLayers() > 0
                 ? layers.getDrawable(0) : background;
+        // The row of the video that plays has a color of the video over nearly all of the light.
+        // Only as much of it stays as on the other things that show as their own over the light.
+        int rowColor = 0;
         if (!panelRowFills.containsKey(fill)) {
             final int color;
             if (fill instanceof ColorDrawable colorDrawable) {
@@ -488,14 +495,20 @@ final class SeeThroughPage {
             } else {
                 return false;
             }
-            if (!isOpaquePageColor(color)) return false;
+            if (!isOpaquePageColor(color)) {
+                if (fill != background || PLAYLIST_ROW_ID == 0 || view.getId() != PLAYLIST_ROW_ID
+                        || Color.alpha(color) <= ROUND_LIGHT_ALPHA) {
+                    return false;
+                }
+                rowColor = Utils.withAlpha(color, ROUND_LIGHT_ALPHA);
+            }
         }
         ViewGroup wrapper = panelWrapperRef.get();
         ViewGroup playerPanelHolder = playerPanelHolderRef.get();
         View panel = view;
         for (int depth = 0; panel != null && panel.getParent() != wrapper && panel.getParent() != playerPanelHolder;
              depth++) {
-            panel = depth < MAX_DEPTH && panel.getParent() instanceof View parent ? parent : null;
+            panel = depth < MAX_DEPTH ? ViewParents.parentOf(panel) : null;
         }
         if (panel == null || !(panel.getBackground() instanceof PanelLight) || view.getWidth() < panel.getWidth() / 3) {
             return false;
@@ -509,6 +522,7 @@ final class SeeThroughPage {
         canvas.save();
         canvas.clipRect(background.getBounds());
         light.draw(canvas);
+        if (rowColor != 0) canvas.drawColor(rowColor);
         canvas.restore();
         if (fill != background) {
             // The ripple is drawn without its color.
@@ -746,7 +760,7 @@ final class SeeThroughPage {
                 return false;
             }
             expectedAlpha = 1f;
-            current = current.getParent() instanceof View parent ? parent : null;
+            current = ViewParents.parentOf(current);
         }
         return true;
     }

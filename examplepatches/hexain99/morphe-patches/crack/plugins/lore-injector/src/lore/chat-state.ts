@@ -15,7 +15,6 @@ const MAX_REF_LOGS = 50;
 export interface ChatState {
   turn(chatKey: string): number;
   incrementTurn(chatKey: string): number;
-  setTurn(chatKey: string, turn: number): void;
   /** Records that the entry was injected at the chat's current turn. */
   recordMention(chatKey: string, entryId: number): void;
   /** Per entry ID, the turn the entry was last injected at. */
@@ -103,7 +102,6 @@ export function createChatState(store: Store): ChatState {
       return migrated;
     }
     adoptLegacy(config().urlPacks, chatKey);
-    adoptLegacy(config().urlDisabledEntries, chatKey);
     const fromSettings = packList(config().urlPacks[chatKey]);
     if (fromSettings.length) {
       writeActivePacks(chatKey, fromSettings);
@@ -165,9 +163,6 @@ export function createChatState(store: Store): ChatState {
       const next = turn(chatKey) + 1;
       values.set(TURN_COUNTERS, { ...turnMap(), [chatKey]: next });
       return next;
-    },
-    setTurn(chatKey, value) {
-      values.set(TURN_COUNTERS, { ...turnMap(), [chatKey]: value });
     },
 
     recordMention(chatKey, entryId) {

@@ -1,0 +1,33 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.1",
+  "patches": [
+    {
+      "name": "Data Explorer agent",
+      "description": "Lets Data Explorer and ZArchiver on the same phone show and change the app's private files.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "allowChanges",
+          "title": "Support changes",
+          "description": "Lets Data Explorer and ZArchiver change the app's files. Each stays read-only until you allow it for the app in Data Explorer.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "explorerCertificate",
+          "title": "Data Explorer certificate",
+          "description": "SHA-256 of the certificate that signed your Data Explorer. Only that build can open files while the app is closed, and show them in ZArchiver. Leave empty to connect only while the app is open.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "b5ec3677fc87a543cea495edc58b35e45d8f42b4558ab1629f0b8c6c5bf29b7c",
+          "values": null
+        }
+      ]
+    }
+  ]
+}

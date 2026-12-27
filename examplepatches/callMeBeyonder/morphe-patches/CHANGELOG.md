@@ -1,3 +1,9 @@
+## [1.47.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.46.0...v1.47.0) (2026-12-26)
+
+### ✨ New Features
+
+* **themovementathlete:** add premium unlock for 1.70.64 ([7d5bb01](https://github.com/callMeBeyonder/morphe-patches/commit/7d5bb01df841eaefbe5bfe49220429c0f934fdce))
+
 ## [1.46.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.45.0...v1.46.0) (2026-12-24)
 
 ### ✨ New Features

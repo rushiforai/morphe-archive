@@ -7,6 +7,7 @@ import android.graphics.*;
 import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
+import dev.jason.gboardpatches.extension.clipboard.GboardClipboardInlineSearch;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity;
 import java.lang.ref.WeakReference;
@@ -186,11 +187,7 @@ public final class GboardClipboardHeaderActions {
 
         void launchSearch() {
             try {
-                Context ctx = header.getContext();
-                Intent intent = new Intent().setClassName(ctx.getPackageName(), GboardPatchesSettingsActivity.class.getName());
-                intent.putExtra(GboardPatchesSettingsActivity.EXTRA_CLIPBOARD_SEARCH, true);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                ctx.startActivity(intent);
+                if (!GboardClipboardInlineSearch.show(header, recycler, textColors())) failSafely(new IllegalStateException("Inline clipboard search unavailable"));
             } catch (Throwable failure) { failSafely(failure); }
         }
 

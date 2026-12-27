@@ -1,0 +1,24 @@
+name: Translation / i18n fix
+description: Report a mistranslated, awkward, or missing string in one of Bettercord's 29 non-English locales.
+title: "[i18n]: "
+labels: ["i18n"]
+body:
+  - type: input
+    id: locale
+    attributes:
+      label: Language / locale
+      placeholder: "e.g. pt-BR, es, de, ru, ja"
+    validations:
+      required: true
+  - type: textarea
+    id: current_text
+    attributes:
+      label: Current text & where it appears
+      description: Copy the wrong string or describe the Bettercord screen/setting where you saw it.
+    validations:
+      required: true
+  - type: textarea
+    id: suggested_text
+    attributes:
+      label: Suggested translation (optional)
+      description: Paste your improved wording or PR reference if you have one.

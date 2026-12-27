@@ -1,0 +1,23 @@
+[
+  [
+    74,
+    74,
+    [
+      "\n",
+      "    invoke-static {p0}, Le/e/a/TabPreview309;->destroy(Le/e/a/MultiTabs227$Host;)V\n"
+    ]
+  ],
+  [
+    259,
+    281,
+    [
+      "    .registers 1\n",
+      "    # Captured from actual outgoing view by TabPreview309; never enqueue hidden screenshots.\n"
+    ]
+  ],
+  [
+    282,
+    370,
+    []
+  ]
+]

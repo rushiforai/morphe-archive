@@ -12,7 +12,6 @@
     "probe/*.js",
     "*/scripts/**/*.mjs",
   ],
-  "project": ["**/*.{ts,tsx,js,mjs}"],
   // A type may be exported to name part of another export, even when only its own file uses it.
   "ignoreExportsUsedInFile": { "interface": true, "type": true },
   "ignoreDependencies": [

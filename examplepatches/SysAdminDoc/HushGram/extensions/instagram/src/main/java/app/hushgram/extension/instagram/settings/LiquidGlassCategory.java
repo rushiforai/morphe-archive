@@ -11,6 +11,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassHeightRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassLiftRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassOpacityRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassPillSideRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassRefractRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassSaturationRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassSideMarginRow;
@@ -31,7 +32,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.misc.GlassPreview;
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.SliderRow;
+import app.hushgram.extension.instagram.misc.SurfaceBlur;
+import app.hushgram.extension.instagram.settings.SettingsListCore.SliderRow;
 import app.hushgram.extension.shared.L10n;
 
 /**
@@ -84,8 +86,8 @@ final class LiquidGlassCategory {
         if (build.contains(PatchFamily.HOME_TOP_BAR)) {
             glass.addPreference(toggle(context, Settings.SEE_THROUGH_HOME_TOP_BAR, L10n.t("See-through top bar"),
                     build.contains(PatchFamily.GLASS_TAB_BAR)
-                            ? L10n.t("Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore "
-                                    + "and profiles blur softly just under their top bars too.")
+                            ? L10n.t("Shows your feed blurred under Home's top bar, like frosted glass. Messages and "
+                                    + "profiles blur softly just under their top bars too.")
                             : L10n.t("Shows your feed blurred under Home's top bar, like frosted glass.")));
         }
         if (build.contains(PatchFamily.HOME_TOP_BAR) || build.contains(PatchFamily.GLASS_CHAT)) {
@@ -128,6 +130,10 @@ final class LiquidGlassCategory {
                 L10n.t("Takes the thin rim off the glass pill and its highlight, so the glass has no edge line."));
         preview.redrawOn(outline);
         glass.addPreference(outline);
+        Preference bubble = toggle(context, Settings.GLASS_TAB_BAR_DARK_BUBBLE, L10n.t("Dark grey highlight"),
+                L10n.t("Draws the highlight round the tab you're on in dark grey in place of light glass."));
+        preview.redrawOn(bubble);
+        glass.addPreference(bubble);
         // The sample shows Search in its own circle as each of these two changes.
         Preference liquid = toggle(context, Settings.GLASS_TAB_BAR_LIQUID, L10n.t("Liquid glass look"),
                 slowsOlderPhones(L10n.t("Rounds the pill and its highlight and puts Search in a glass circle of its own. Scrolling "
@@ -157,9 +163,10 @@ final class LiquidGlassCategory {
         preview.redrawOn(searchInPill);
         glass.addPreference(searchInPill);
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL, L10n.t("Shrink the pill as you scroll"),
-                L10n.t("With Liquid glass look off, scrolling a list down makes the pill smaller, and scrolling up "
-                        + "or changing tab brings it back to full size. Hide the tab bar as you scroll takes over "
-                        + "when it's on. Restart Instagram after changing it.")));
+                L10n.t("Scrolling a list down makes the whole pill smaller with every tab kept, and scrolling up "
+                        + "or changing tab brings it back to full size. With Liquid glass look on, it's used in place "
+                        + "of the shrink to the tab you're on. Hide the tab bar as you scroll takes over when it's on. "
+                        + "Restart Instagram after changing it.")));
         Preference material = toggle(context, Settings.GLASS_TAB_BAR_MATERIAL, L10n.t("Material look"),
                 L10n.t("With Liquid glass look off, the pill looks like Android's own Material 3 bars. It's solid, "
                         + "with no blur, in your phone's colors on Android 12 and newer, and a round marker sits on "
@@ -167,12 +174,22 @@ final class LiquidGlassCategory {
         preview.redrawOn(material);
         glass.addPreference(material);
         glass.addPreference(glassSideMarginRow(context));
+        glass.addPreference(glassPillSideRow(context));
         glass.addPreference(glassHeightRow(context));
         glass.addPreference(glassCornersRow(context));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_FLOAT, L10n.t("Show content behind the tab bar"),
                 L10n.t("Home, Reels and the other tabs run down behind the pill, so the glass has real content "
                         + "to blur.")));
         glass.addPreference(glassLiftRow(context));
+        // From Android 17 the pill blurs a reel's own video view (SurfaceBlur, #1209), so it keeps its blur over Reels.
+        glass.addPreference(toggle(context, Settings.GLASS_KEEP_REEL_HDR, L10n.t("Keep HDR on reels under glass"),
+                SurfaceBlur.available()
+                        ? L10n.t("Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness "
+                                + "boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open "
+                                + "Reels again after changing it.")
+                        : L10n.t("Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes "
+                                + "a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, "
+                                + "Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.")));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REELS_BEHIND, L10n.t("Run Reels behind the tab bar"),
                 L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill. "
                         + "With Glass tab bar off, it works with Instagram's own floating bar.")));
@@ -187,7 +204,7 @@ final class LiquidGlassCategory {
                 L10n.t("Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.")));
         glass.addPreference(toggle(context, Settings.GLASS_SCREEN_EDGES, L10n.t("Frosted edges on Home and Search"),
                 slowsOlderPhones(L10n.t("Home, Search and Explore blur softly at the top and bottom of the screen, and "
-                        + "Search's box turns to glass. Needs Android 12 or newer for the blur."))));
+                        + "the search boxes in Search and Messages turn to glass. Needs Android 12 or newer for the blur."))));
         glass.addPreference(toggle(context, Settings.GLASS_REEL_EDGES, L10n.t("Frosted edges on reels"),
                 slowsOlderPhones(L10n.t("A reel blurs softly along its top and bottom without being zoomed or cut, "
                         + "and the comment box under it turns to glass. Reels opened from your feed or a profile "
@@ -235,6 +252,7 @@ final class LiquidGlassCategory {
                         + "bright photo.")));
         glass.addPreference(toggle(context, Settings.GLASS_STORY_REPLY_BOX, L10n.t("Glass reply box on stories"),
                 L10n.t("Gives the Send message box on other people's stories frosted glass, so it's easy to read "
-                        + "over any story. Needs Android 12 or newer for the blur.")));
+                        + "over any story. Needs Android 12 or newer for the blur. Turn on Stories fill the screen "
+                        + "too, so the story runs on behind the box.")));
     }
 }

@@ -1,4 +1,4 @@
-rootProject.name = "gphotos-ultimate"
+rootProject.name = "google-photonest"
 
 pluginManagement {
     repositories {

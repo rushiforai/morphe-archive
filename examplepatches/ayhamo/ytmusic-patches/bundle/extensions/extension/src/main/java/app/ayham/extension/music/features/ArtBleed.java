@@ -1,6 +1,6 @@
 package app.ayham.extension.music.features;
 
-/** How far Metrolist's fullscreen artwork (FullscreenArtworkBleed.kt) zooms the cover. */
+/** How far the full-screen art zooms the cover (adapted from Metrolist's FullscreenArtworkBleed.kt). */
 final class ArtBleed {
     /** The cover reaches this share of the player's height, cropping its sides, within MAX_COVER_ZOOM. */
     static final float COVER_HEIGHT_FRACTION = 0.6f, MAX_COVER_ZOOM = 1.6f;

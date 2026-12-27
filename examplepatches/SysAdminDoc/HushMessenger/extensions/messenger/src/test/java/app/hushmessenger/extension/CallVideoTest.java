@@ -491,6 +491,28 @@ public class CallVideoTest {
         finished();
     }
 
+    @Test public void androidIsAskedForTheWholeScreenNotOneApp() throws Exception {
+        on(true);
+        open();
+        callStarts();
+        record();
+        consent = Robolectric.buildActivity(CallVideoConsent.class, asked()).setup();
+        ShadowActivity.IntentForResult question = shadowOf(consent.get()).getNextStartedActivityForResult();
+        assertNotNull("The question screen asked Android", question);
+        // One app's recording is black while its window is behind the call screen's (#426).
+        android.os.Bundle extras = question.intent.getExtras();
+        Object config = null;
+        if (extras != null)
+            for (String key : extras.keySet())
+                if (extras.get(key) instanceof android.media.projection.MediaProjectionConfig) config = extras.get(key);
+        assertEquals("Android's question offers only the whole screen",
+            android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay(), config);
+        shadowOf(consent.get()).receiveResult(question.intent, Activity.RESULT_CANCELED, null);
+        idle();
+        callEnds();
+        finished();
+    }
+
     @Test public void aVideoIsNamedLikeTheSoundFileAndSavedWithItsOwnType() {
         java.util.Date when = new java.util.Date(1793455533000L);
         String sound = CallRecording.name(when, "Alex Kim");

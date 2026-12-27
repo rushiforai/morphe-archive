@@ -42,10 +42,10 @@ import app.morphe.extension.shared.Utils;
  * shows the time in a traffic color (not green), at least (+1 min) shows, so a colored time never stands without an
  * explanation; with the time green, only a delay of a full minute or more shows. The (+N) takes the time's color.
  * <p>
- * Google's own numbers (Maps 26.10.120003.E names in brackets): the route holds two remaining-time tables over the
- * distance along the route, the live one with traffic (nbm.ag, from Google's live updates) and the one built from the
- * steps' normal durations (nbm.af; they add up to the route's normal time, the one Google's time color is measured
- * against). For the navigation state the box shows (the guidance's current state, wvn.d(), so the alternative route's
+ * Google's own numbers (Maps 26.11.300005.E names in brackets): the route holds two remaining-time tables over the
+ * distance along the route, the live one with traffic (mqf.ag, from Google's live updates) and the one built from the
+ * steps' normal durations (mqf.af; they add up to the route's normal time, the one Google's time color is measured
+ * against). For the navigation state the box shows (the guidance's current state, wln.d(), so the alternative route's
  * state never leaks in), at its metersFromStart: delay = live remaining - normal remaining. Without a live table (no
  * traffic data) nothing is shown. Computed at every guidance update, so it grows and shrinks with the traffic ahead.
  * <p>
@@ -121,6 +121,14 @@ public final class TrafficDelay {
 
     /** Replaced by the patch: the route's normal (step) remaining-time table field. */
     public static String normalTableField() {
+        return "";
+    }
+
+    /**
+     * Replaced by the patch: Maps' names for a table's points, separated by spaces: 0 the table's list of points; in a
+     * point 1 the meters from the route's start and 2 the time remaining there, in nanoseconds.
+     */
+    public static String tablePointNames() {
         return "";
     }
 
@@ -336,7 +344,7 @@ public final class TrafficDelay {
             m = null;
             for (Method x : guidance.getClass().getDeclaredMethods()) {
                 if (x.getParameterTypes().length == 0 && !x.getReturnType().isArray() && !x.getReturnType().isPrimitive()
-                        && hasField(x.getReturnType(), metersFromStartField())) {
+                        && hasMeters(x.getReturnType())) {
                     m = x;
                     break;
                 }
@@ -346,6 +354,15 @@ public final class TrafficDelay {
             currentState = m;
         }
         return m.invoke(guidance);
+    }
+
+    /** Another of its methods returns an enum with a field of the same name; the meters are a double. */
+    private static boolean hasMeters(Class<?> c) {
+        try {
+            return c.getDeclaredField(metersFromStartField()).getType() == double.class;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static boolean hasField(Class<?> c, String name) {
@@ -409,7 +426,7 @@ public final class TrafficDelay {
         routeNormal = normal;
     }
 
-    /** The route's step table; Maps builds it lazily, so build the same table from the steps if missing. */
+    /** The route's step table; if Maps has not built it, the same table from the steps. */
     private static Object normalTable(Object route) throws Exception {
         Object normal = routeNormal.get(route);
         if (normal != null) return normal;
@@ -545,7 +562,7 @@ public final class TrafficDelay {
 
     /**
      * The color Google gives the time, null without one. Maps wraps the ForegroundColorSpan in another character
-     * style (CharacterStyle.wrap; xhu compares getUnderlying(), 26.10.120003.E), which getSpans for
+     * style (CharacterStyle.wrap; wyf compares getUnderlying(), 26.11.300005.E), which getSpans for
      * ForegroundColorSpan does not find, so every character style is unwrapped.
      */
     static Integer timeColor(CharSequence time) {

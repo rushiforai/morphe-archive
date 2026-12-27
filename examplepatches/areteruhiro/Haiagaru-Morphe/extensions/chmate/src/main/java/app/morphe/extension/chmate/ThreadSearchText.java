@@ -7,10 +7,13 @@ public final class ThreadSearchText {
     private static final Pattern PLAIN_TERMS=Pattern.compile("[\\p{L}\\p{N}_:./+ -]+");
     private static final java.util.Map<Object,Projection> PROJECTIONS=java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final java.util.Map<Pattern,String[]> WORDS=java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final String[] F191={"c","n","q"}, F226={"d","m","t"}, F242={"h","n","p"};
     private static final class Projection {
         final String body,name,header,id,text;final int mask;
+        volatile String lower;
         Projection(String body,String name,String header,String id,int mask,String text){this.body=body;this.name=name;this.header=header;this.id=id;this.mask=mask;this.text=text;}
         boolean matches(String b,String n,String h,String i,int m){return mask==m&&body.equals(b)&&name.equals(n)&&header.equals(h)&&id.equals(i);}
+        String lower(){String value=lower;if(value==null)lower=value=text.toLowerCase(java.util.Locale.ROOT);return value;}
     }
     private static final java.util.Map<Matcher,Pattern> SOURCES=java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final java.util.Map<Matcher,CharSequence> HIGHLIGHTS=java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
@@ -38,16 +41,14 @@ public final class ThreadSearchText {
     public static String text(Object response){
         String[] fields;
         switch(response.getClass().getName()){
-            case "o.processAdDisplayErrorPostbackForUserError":fields=new String[]{"c","n","q"};break;
-            case "o.BouncyCastleSocketAdapterCompanion":fields=new String[]{"d","m","t"};break;
-            case "o.KeJ11":fields=new String[]{"h","n","p"};break;
+            case "o.processAdDisplayErrorPostbackForUserError":fields=F191;break;
+            case "o.BouncyCastleSocketAdapterCompanion":fields=F226;break;
+            case "o.KeJ11":fields=F242;break;
             default:return "";
         }
         String body=read(response,fields[0]),name=read(response,fields[1]),header=read(response,fields[2]);
         String idValue=read(response,fields[0].equals("c")?"h":fields[0].equals("d")?"j":"g");
-        int mask=(ThreadSearchOptions.enabled(ThreadSearchOptions.NAME)?1:0)
-                |(ThreadSearchOptions.enabled(ThreadSearchOptions.WACCHOI)?2:0)
-                |(ThreadSearchOptions.enabled(ThreadSearchOptions.ID)?4:0);
+        int mask=ThreadSearchOptions.mask();
         Projection cached=PROJECTIONS.get(response);
         if(cached!=null&&cached.matches(body,name,header,idValue,mask))return cached.text;
         StringBuilder result=new StringBuilder(body).append('\n');
@@ -89,7 +90,8 @@ public final class ThreadSearchText {
             String[] terms=WORDS.get(source);
             if(terms==null){terms=query.trim().toLowerCase(java.util.Locale.ROOT).split("(?i)\\s+(?:AND\\s+)?");WORDS.put(source,terms);}
             boolean match=true;
-            String value=body.toLowerCase(java.util.Locale.ROOT);
+            Projection projection=PROJECTIONS.get(response);
+            String value=projection!=null&&projection.text==body?projection.lower():body.toLowerCase(java.util.Locale.ROOT);
             for(String term:terms)if(!value.contains(term)){match=false;break;}
             Matcher result=(match?ALWAYS:NEVER).matcher(body);SOURCES.put(result,source);return result;
         }

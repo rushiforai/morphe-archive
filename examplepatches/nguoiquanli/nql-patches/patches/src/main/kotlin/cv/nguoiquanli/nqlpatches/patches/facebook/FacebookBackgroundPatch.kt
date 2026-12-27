@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import cv.nguoiquanli.fbbg.Resolver
-import cv.nguoiquanli.fbbg.ViewerIcons
 import java.io.File
 import java.util.Properties
 import java.util.zip.ZipEntry
@@ -20,6 +19,20 @@ private const val ACTIVITY = "Lcom/facebook/base/activity/FbFragmentActivity;"
 private const val SERVICE = "Lcom/facebook/video/bgplayback/notification/service/PlaybackNotificationService;"
 private lateinit var plan: Properties
 private lateinit var asset: File
+
+// Use a compiled resource patch: SystemUI resolves PlaybackState IDs in Facebook.
+private val seekDrawables = resourcePatch {
+    execute {
+        for (direction in listOf("backward", "forward")) for (seconds in listOf(5, 10)) {
+            val name = "nql_seek_${direction}_$seconds.png"
+            val target = get("res/drawable-xxhdpi/$name", false)
+            target.parentFile.mkdirs()
+            requireNotNull(Resolver::class.java.getResourceAsStream("/$name")).use { input ->
+                target.outputStream().use { input.copyTo(it) }
+            }
+        }
+    }
+}
 
 private val analyze = rawResourcePatch {
     execute {
@@ -36,7 +49,6 @@ private val analyze = rawResourcePatch {
                 }
             }
             plan = Resolver.resolve(archive.absolutePath)
-            ViewerIcons.apply(archive.absolutePath, plan)
             require(plan.getProperty("controls.status") == "resolved") { "Unsupported Facebook playback controls" }
         } finally {
             archive.delete()
@@ -131,7 +143,7 @@ val facebookBackgroundPlaybackPatch = bytecodePatch(
     category("Playback & Features")
     compatibleWith(Compatibility(name = "Facebook", packageName = "com.facebook.katana",
         apkFileType = ApkFileType.APKM, appIconColor = 0x1877F2))
-    dependsOn(analyze)
+    dependsOn(analyze, seekDrawables)
     extendWith("extensions/extension.mpe")
     // Keep public methods and their literal fingerprints visible to every
     // execute block. Wrap the final bodies, preserving earlier edits.
@@ -156,7 +168,7 @@ val facebookBackgroundPlaybackPatch = bytecodePatch(
         inherited("touchActivity", ACTIVITY, "dispatchTouchEvent", "(Landroid/view/MotionEvent;)Z")
         inherited("serviceStart", SERVICE, "onStartCommand", "(Landroid/content/Intent;II)I")
         inherited("serviceDestroy", SERVICE, "onDestroy", "()V")
-        val roles = listOf("bind", "play", "pause", "release", "params", "playing", "originSetter",
+        val roles = listOf("seekLayout", "seekBuilder", "bind", "play", "pause", "release", "params", "playing", "originSetter",
             "metaTitle", "metaOwner", "metaDescription", "metaStoryMedia", "reelsSurfacePause",
             "qualitySetter", "evaluatorGetter", "qualityPrepare", "qualityFormat", "qualityMessage",
             "evaluate", "saverGetter", "saverChanged", "saverEvaluatorGetter", "leaveActivity",

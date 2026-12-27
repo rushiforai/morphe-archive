@@ -172,13 +172,13 @@ class CustomLauncherIconPatchTest {
         assertEquals("res/drawable-nodpi/$LAUNCHER_PICTURE.jpg", jpeg.path)
         assertEquals(300 to 300, jpegSize(jpeg.bytes))
         dir.resolve("words.png").writeText("not a picture")
-        dir.resolve("huge.png").writeBytes(ByteArray(LAUNCHER_PICTURE_LIMIT.toInt() + 1))
+        dir.resolve("huge.png").writeBytes(ByteArray(LAUNCHER_PICTURE_MOST.toInt() + 1))
         for ((path, reason) in listOf(
             picture("wide.png", 300, 200).path to "Crop it to a square first",
             picture("tiny.jpg", 64, 64, "jpg").path to "smaller than 108 by 108",
             picture("mine.gif", 200, 200, "gif").path to "isn't a .png or .jpg file",
             dir.resolve("words.png").path to "doesn't read as a .png picture",
-            dir.resolve("huge.png").path to "over the 1,048,576-byte (1 MB) limit",
+            dir.resolve("huge.png").path to "over the 10,485,760-byte (10 MB) limit",
             dir.resolve("missing.png").path to "doesn't exist",
         )) {
             val failure = assertFailsWith<PatchException>(path) { readLauncherPicture(path) }
@@ -193,6 +193,41 @@ class CustomLauncherIconPatchTest {
         assertPictured(icon)
         val bare = xml("""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><monochrome android:drawable="@mipmap/m"/></adaptive-icon>""")
         assertFailsWith<PatchException> { pictureLauncherIcon(bare) }
+    }
+
+    /** A square of random pixels, which no format squeezes much, so it weighs what its size says. */
+    private fun noisy(name: String, side: Int, format: String): File = dir.resolve(name).also { file ->
+        val random = java.util.Random(side.toLong())
+        val image = BufferedImage(side, side, BufferedImage.TYPE_INT_RGB)
+        for (y in 0 until side) for (x in 0 until side) image.setRGB(x, y, random.nextInt(0x1000000))
+        ImageIO.write(image, format, file)
+    }
+
+    @Test fun aPictureOver1MbGoesInShrunkTo512AsAPng() {
+        for (file in listOf(noisy("photo.png", 1100, "png"), noisy("photo.jpg", 2400, "jpg"))) {
+            assertTrue(file.length() in (LAUNCHER_PICTURE_LIMIT + 1)..LAUNCHER_PICTURE_MOST, "${file.name} is ${file.length()} bytes")
+            val shrunk = readLauncherPicture(file.path)
+            assertEquals("res/drawable-nodpi/$LAUNCHER_PICTURE.png", shrunk.path, file.name)
+            assertEquals(LAUNCHER_PICTURE_SHRUNK to LAUNCHER_PICTURE_SHRUNK, pngSize(shrunk.bytes), file.name)
+            assertNotNull(ImageIO.read(shrunk.bytes.inputStream()), "${file.name} reads back as a picture")
+        }
+        // One at 1 MB or less goes in as it is, never redrawn.
+        val small = picture("small.png", 600, 600)
+        assertContentEquals(small.readBytes(), readLauncherPicture(small.path) { _, _ -> fail("a small picture was shrunk") }.bytes)
+    }
+
+    @Test fun aHeavyPictureNothingCouldShrinkIsRefusedAndOnlyAPngOfTheRightSizeGoesIn() {
+        val heavy = noisy("heavy.png", 1100, "png").path
+        for (shrink in listOf<(ByteArray, Int) -> ByteArray?>(
+            { _, _ -> null },
+            { _, _ -> throw NoClassDefFoundError("javax/imageio/ImageIO") },
+            { bytes, _ -> bytes },
+            { _, _ -> java.io.ByteArrayOutputStream().also { ImageIO.write(BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray() },
+        )) {
+            val failure = assertFailsWith<PatchException> { readLauncherPicture(heavy, shrink) }
+            assertContains(failure.message.orEmpty(), "couldn't be shrunk here. Resize it to 512 by 512 pixels first")
+            assertContains(failure.message.orEmpty(), "Nothing was changed.")
+        }
     }
 
     @Test fun startsUnselectedWithTwoStylesAndWhiteOnBlackFirst() {

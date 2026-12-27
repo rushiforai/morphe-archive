@@ -1294,7 +1294,6 @@ public final class MobileSpeedCameras {
         routeSwitchCandIdx = -1;
         routeSwitchStreak = 0;
         invalidateMemoizedLists();
-        GpsSpoofer.onCandidateRoutesUpdated();
         MAIN.post(DIRECTIONS_UPDATED_RUNNABLE);
     }
 
@@ -1910,7 +1909,6 @@ public final class MobileSpeedCameras {
     }
 
     static void refresh(Context c) {
-        GpsSpoofer.ensureLoaded(c);
         ON = enabled(c);
         MAP = ON && onMap(c);
         MAP_BUTTON = ON && mapButton(c);
@@ -3664,14 +3662,6 @@ public final class MobileSpeedCameras {
         if (soundCooldownOk) {
             Chime.mobileCamera();
             MobileCameraOverlay.triggerRedFlash();
-            if (GpsSpoofer.isSpoofEnabled() && AA_ALERTS) {
-                Context app = Shapes.appContext();
-                if (app != null) {
-                    try {
-                        MobileWatcherService.postAaAlert(app, bestCam, bestAlertDistM, bestReason);
-                    } catch (Throwable ignored) {}
-                }
-            }
         }
         MobileCameraOverlay.showOrUpdateNavAlert(bestCam, bestAlertDistM, bestOnRoute, false);
     }

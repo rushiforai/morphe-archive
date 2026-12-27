@@ -17,7 +17,7 @@
 //
 // The "Disable telemetry" patch also turns off what native code sends before JavaScript starts.
 import type { Mixpanel } from 'mixpanel-react-native';
-import { defines } from '../../lib/modules.ts';
+import { defines, hookFunction } from '../../lib/modules.ts';
 import { isFunction, isRecord } from '../../lib/util.ts';
 
 /** Crack's own analytics, which hands each event to its adapters. */
@@ -101,17 +101,13 @@ palace.plugin({
       ),
     );
 
-    onCleanup(
-      getModules(
-        defines<{ clickTrackingLink: (link: string, open: () => void) => void }>({
-          clickTrackingLink: isFunction,
-        }),
-        (exports, id) => {
-          onCleanup(instead(exports, 'clickTrackingLink', ([, open]) => open()));
-          logger.log(`Disabled clickTrackingLink in module ${id}`);
-        },
-        { max: 1 },
-      ),
+    hookFunction<{ clickTrackingLink: (link: string, open: () => void) => void }>(
+      { onCleanup },
+      'clickTrackingLink',
+      (exports, id) => {
+        logger.log(`Disabled clickTrackingLink in module ${id}`);
+        return instead(exports, 'clickTrackingLink', ([, open]) => open());
+      },
     );
   },
 });

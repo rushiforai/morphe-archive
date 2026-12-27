@@ -6,12 +6,12 @@ package app.morphe.patches.instagram.reels.tablayout
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -21,6 +21,8 @@ import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.glass.APPLY_TAB_BAR_STYLE
+import app.morphe.patches.instagram.misc.glass.enumFieldNames
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -43,6 +45,10 @@ internal const val TAB_BAR_LAYOUT = "$EXTENSION_PACKAGE/reels/TabBarLayout;"
 internal const val NEW_TAB_BAR = "$TAB_BAR_LAYOUT->newTabBar(I)Z"
 internal const val QUICK_SEARCH_PAGES = "$TAB_BAR_LAYOUT->quickSearchPages(I)I"
 internal const val RELOAD_EMPTY_TAB = "$TAB_BAR_LAYOUT->reloadEmptyTab()Z"
+internal const val FLOATING_TAB_BAR = "$TAB_BAR_LAYOUT->floatingTabBar(I)Z"
+
+/** The activity holding Instagram's tabs, which picks its tab bar's style as it starts. */
+private const val MAIN_ACTIVITY = "Lcom/instagram/mainactivity/InstagramMainActivity;"
 
 /** What Instagram's tab wrapper (IgTabHostFragment) traces while it builds its tab's page. */
 internal const val TAB_LOAD_MARK = "IgTabHostFragment.loadFragment"
@@ -83,9 +89,12 @@ internal const val NEW_TAB_BAR_FLAG = 0x2081077d001028ccL
  *
  * A picked bar also gets its tabs back after Android ends the app in the background (#535). See
  * [hookEmptyTabReload].
+ *
+ * Docked tab bar keeps Instagram's own bar docked along the bottom on an account Instagram gives the
+ * floating one (#1134). See [hookFloatingGate].
  */
 @Suppress("unused")
-val tabBarLayoutPatch = bytecodePatch(
+val tabBarLayoutPatch = patch(
     name = "Tab bar layout",
     description = "Lets you keep the newer tab bar, where you swipe between every tab, or the classic one, " +
         "instead of the one Instagram picks for your account. Starts on Instagram's choice. Pick one in " +
@@ -99,6 +108,7 @@ val tabBarLayoutPatch = bytecodePatch(
     execute {
         requireStatusMethod("tabBarLayout")
         hookTabBarGate()
+        hookFloatingGate()
         hookQuickSearchWait()
         hookEmptyTabReload()
         enableStatus("tabBarLayout")
@@ -108,7 +118,7 @@ val tabBarLayoutPatch = bytecodePatch(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /** Puts [NEW_TAB_BAR] before every return of the gate [findTabBarGate] finds. */
-internal fun BytecodePatchContext.hookTabBarGate() {
+internal fun hookTabBarGate() {
     val gate = findTabBarGate()
     val method = mutableClassDefBy(gate.definingClass).methods.single {
         it.name == gate.name && it.parameterTypes.map(CharSequence::toString) == listOf(SESSION) && it.returnType == "Z"
@@ -136,7 +146,7 @@ internal fun BytecodePatchContext.hookTabBarGate() {
  * through [CONFIGS]. Fails before anything changes when there isn't exactly one, or it doesn't
  * return a register, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findTabBarGate(): Method {
+internal fun findTabBarGate(): Method {
     val flag = NEW_TAB_BAR_FLAG.toString(16)
     val gates = classesLoading(NEW_TAB_BAR_FLAG).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
@@ -153,6 +163,64 @@ internal fun BytecodePatchContext.findTabBarGate(): Method {
     return gate
 }
 
+/**
+ * Puts [FLOATING_TAB_BAR] before every return of the method [findFloatingGate] finds, so Docked tab bar can
+ * answer Instagram's floating tab bar docked (#1134). That one answer sets the bar's style and the screens'
+ * bottom margin, so they agree. Nothing is written to Instagram's config.
+ */
+internal fun hookFloatingGate() {
+    val (owner, name) = findFloatingGate()
+    val method = mutableClassDefBy(owner).methods.singleOrNull {
+        it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(SESSION)
+    } ?: refuse("$owner->$name isn't a static (UserSession)Z method")
+    val returns = method.implementation?.instructions?.withIndex()
+        ?.filter { it.value.opcode == Opcode.RETURN }
+        ?.map { it.index to (it.value as OneRegisterInstruction).registerA }
+        ?: emptyList()
+    if (returns.isEmpty()) refuse("$owner->$name returns no register")
+    returns.asReversed().forEach { (index, register) ->
+        method.addInstructionsAtControlFlowLabel(
+            index,
+            """
+                invoke-static/range { v$register .. v$register }, $FLOATING_TAB_BAR
+                move-result v$register
+            """,
+        )
+    }
+}
+
+/**
+ * The static `(UserSession)Z` method whose answer the main activity reads right before it picks the FLOATING
+ * style of the switch between the tab bar's styles (the one method loading [APPLY_TAB_BAR_STYLE], its last
+ * parameter the style enum): a yes reads FLOATING, a no goes on to FIXED. Fails before anything changes when
+ * there isn't exactly one.
+ */
+internal fun findFloatingGate(): Pair<String, String> {
+    val switches = classesLoadingString(APPLY_TAB_BAR_STYLE).flatMap { owner -> owner.methods.filter { loadsString(it, APPLY_TAB_BAR_STYLE) } }
+    val switch = switches.singleOrNull() ?: refuse("expected one method loading \"$APPLY_TAB_BAR_STYLE\", found ${switches.size}")
+    val style = switch.parameterTypes.lastOrNull()?.toString() ?: refuse("${switch.definingClass}->${switch.name} takes no style")
+    val floating = classDefByOrNull(style)?.enumFieldNames()?.get("FLOATING") ?: refuse("$style names no FLOATING style")
+    val main = classDefByOrNull(MAIN_ACTIVITY) ?: refuse("$MAIN_ACTIVITY isn't in the app")
+    val gates = main.methods.flatMap { method ->
+        val code = method.implementation?.instructions?.toList() ?: return@flatMap emptyList()
+        code.indices.mapNotNull { at ->
+            val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+            val result = code.getOrNull(at + 1) as? OneRegisterInstruction
+            val test = code.getOrNull(at + 2) as? OneRegisterInstruction
+            val read = ((code.getOrNull(at + 3) as? ReferenceInstruction)?.reference as? FieldReference)
+            if (call == null || read == null || result == null || test == null) return@mapNotNull null
+            val asks = code[at].opcode == Opcode.INVOKE_STATIC && call.returnType == "Z" &&
+                call.parameterTypes.map(CharSequence::toString) == listOf(SESSION)
+            val picks = code[at + 1].opcode == Opcode.MOVE_RESULT && code[at + 2].opcode == Opcode.IF_EQZ &&
+                result.registerA == test.registerA && code[at + 3].opcode == Opcode.SGET_OBJECT &&
+                read.definingClass == style && read.name == floating
+            if (asks && picks) call.definingClass to call.name else null
+        }
+    }.distinct()
+    return gates.singleOrNull() ?: refuse("expected one (UserSession)Z method picking $style's FLOATING style in $MAIN_ACTIVITY, found ${gates.size}")
+}
+
 /** Where the long press on Search reads how many swipe pages to wait for: the size call's move-result and its register. */
 internal class QuickSearchWait(val method: Method, val index: Int, val register: Int)
 
@@ -163,7 +231,7 @@ internal class QuickSearchWait(val method: Method, val index: Int, val register:
  * with no pager off the tab host's tab list, which no page ever reaches on the classic bar, so the
  * press stops at Explore. The extension answers 0 there, and the wait ends at once.
  */
-internal fun BytecodePatchContext.hookQuickSearchWait() {
+internal fun hookQuickSearchWait() {
     val site = findQuickSearchWait()
     val parameters = site.method.parameterTypes.map(CharSequence::toString)
     val method = mutableClassDefBy(site.method.definingClass).methods.single {
@@ -185,7 +253,7 @@ internal fun BytecodePatchContext.hookQuickSearchWait() {
  * (getItemCount), and reads the size of the same host's tab list into a register. Fails before
  * anything changes when there isn't exactly one such read.
  */
-internal fun BytecodePatchContext.findQuickSearchWait(): QuickSearchWait {
+internal fun findQuickSearchWait(): QuickSearchWait {
     val readers = Fingerprint(
         filters = listOf(fieldAccess(definingClass = VIEW_PAGER, type = RECYCLER_VIEW, opcode = Opcode.IGET_OBJECT)),
     ).matchAllOrNull().orEmpty().map { it.originalMethod }.filterNot { it.definingClass.startsWith(EXTENSION_ROOT) }
@@ -238,7 +306,7 @@ internal class TabLoader(
  * finder finds nothing asks the extension and, on yes, runs its own loader, which marks it loaded
  * and builds the page.
  */
-internal fun BytecodePatchContext.hookEmptyTabReload() {
+internal fun hookEmptyTabReload() {
     val tab = findTabLoader()
     val owner = tab.loader.definingClass
     val resume = mutableClassDefBy(owner).methods.filter {
@@ -252,7 +320,7 @@ internal fun BytecodePatchContext.hookEmptyTabReload() {
     }
     val call = if (AccessFlags.PRIVATE.isSet(tab.loader.accessFlags)) "invoke-direct" else "invoke-virtual"
     val pageCall = if (tab.pageCall == Opcode.INVOKE_DIRECT) "invoke-direct" else "invoke-virtual"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             iget-object v0, p0, ${tab.state}
@@ -280,7 +348,7 @@ internal fun BytecodePatchContext.hookEmptyTabReload() {
  * wrapper's onAttachFragment writes into the same field is the attached one. Fails before
  * anything changes when there isn't exactly one loader or any part is missing.
  */
-internal fun BytecodePatchContext.findTabLoader(): TabLoader {
+internal fun findTabLoader(): TabLoader {
     val wrappers = classesLoadingString(TAB_LOAD_MARK)
     val loaders = wrappers.flatMap { it.methods }.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "V" && loadsString(it, TAB_LOAD_MARK)

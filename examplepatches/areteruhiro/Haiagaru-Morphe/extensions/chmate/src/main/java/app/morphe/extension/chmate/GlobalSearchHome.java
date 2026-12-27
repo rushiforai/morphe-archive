@@ -27,6 +27,8 @@ public final class GlobalSearchHome {
     private static final Map<Object,Action> ACTIONS=Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Activity,String> DISPLAYED=new WeakHashMap<>();
     private static final List<WeakReference<Object>> HOMES=new ArrayList<>();
+    private static final Map<View,WeakReference<View>> SEARCH_TOOLBARS=new WeakHashMap<>();
+    private static final Map<Class<?>,Method> SEARCH_ACCESSORS=new HashMap<>();
     private static final class Action{final String query,id;Action(String query,String id){this.query=query;this.id=id;}}
     private static volatile Type cachedType;
     private static final String MODERN_SEARCH_ROW =
@@ -103,6 +105,60 @@ public final class GlobalSearchHome {
         } catch (Exception unavailable) {
             return true;
         }
+    }
+
+    /** Read the query belonging to this HOME, including on split screen. UI thread only. */
+    static String visibleQuery(Object fragment) {
+        if (fragment == null || Looper.myLooper() != Looper.getMainLooper()) return null;
+        Activity activity = Haiagaru.toolbarActivity(fragment);
+        if (activity == null) return null;
+        String query = filterText(homeToolbar(fragment, activity));
+        return query == null || query.trim().isEmpty() ? null : query;
+    }
+
+    /** Search action rows carry the native query even when HOME has other rows. */
+    static boolean hasQueryRows(List<?> rows, String query) {
+        Context context = Haiagaru.applicationContextForExtension();
+        if (rows == null || context == null) return false;
+        try {
+            Type t = type(context);
+            for (Object row : rows) {
+                if (!t.row.isInstance(row)) continue;
+                Object value = t.queryField.get(row);
+                if (!(value instanceof String) || ((String)value).trim().isEmpty()
+                        || query != null && !query.equals(value)) continue;
+                String kind = ((Enum<?>) t.enumField.get(row)).name();
+                if ("LOCAL".equals(kind) || "FF2CH".equals(kind)) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    static String queryInRows(List<?> rows) {
+        Context context=Haiagaru.applicationContextForExtension();
+        if(rows==null||context==null)return null;
+        try {
+            Type t=type(context);
+            for(Object row:rows)if(t.row.isInstance(row)){
+                String kind=((Enum<?>)t.enumField.get(row)).name();
+                Object query=t.queryField.get(row);
+                if(("LOCAL".equals(kind)||"FF2CH".equals(kind)) && query instanceof String
+                        && !((String)query).trim().isEmpty())return (String)query;
+            }
+        }catch(Exception ignored){}
+        return null;
+    }
+
+    static boolean isVisibleQuery(String query) {
+        if(query==null||Looper.myLooper()!=Looper.getMainLooper())return false;
+        for(WeakReference<Object> ref:new ArrayList<>(HOMES)){
+            Object home=ref.get();
+            try {
+                if(home!=null && Boolean.TRUE.equals(home.getClass().getMethod("isResumed").invoke(home))
+                        && query.equals(visibleQuery(home)))return true;
+            }catch(ReflectiveOperationException ignored){}
+        }
+        return false;
     }
     public static List<?> rows(List<?> input){
         Context c=Haiagaru.applicationContextForExtension();
@@ -500,22 +556,57 @@ public final class GlobalSearchHome {
     }
 
     private static String filterText(View root) {
+        if(root==null)return null;
+        View cached;
+        synchronized(SEARCH_TOOLBARS){
+            WeakReference<View> ref=SEARCH_TOOLBARS.get(root);
+            cached=ref==null?null:ref.get();
+        }
+        if(cached!=null && (cached==root || belongsTo(cached,root)))return toolbarText(cached);
         if (searchToolbar(root)) {
-            try {
-                Object value = root.getClass().getMethod("haiagaruGlobalSearchQuery").invoke(root);
-                return value instanceof String ? (String) value : null;
-            } catch (ReflectiveOperationException ignored) {
-                // Leave native input alone if the accessor is unavailable.
-            }
+            return toolbarText(root);
         }
         if (root instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) root;
             for (int i = 0; i < group.getChildCount(); i++) {
-                String found = filterText(group.getChildAt(i));
-                if (found != null) return found;
+                View child=group.getChildAt(i);
+                String found = filterText(child);
+                if (found != null) {
+                    synchronized(SEARCH_TOOLBARS){
+                        WeakReference<View> nested=SEARCH_TOOLBARS.get(child);
+                        View toolbar=nested==null?null:nested.get();
+                        if(toolbar==null && searchToolbar(child))toolbar=child;
+                        if(toolbar!=null)SEARCH_TOOLBARS.put(root,new WeakReference<>(toolbar));
+                    }
+                    return found;
+                }
             }
         }
         return null;
+    }
+
+    private static boolean belongsTo(View child,View root){
+        for(View current=child;current!=null;){
+            if(current==root)return true;
+            ViewParent parent=current.getParent();
+            current=parent instanceof View?(View)parent:null;
+        }
+        return false;
+    }
+
+    private static String toolbarText(View toolbar){
+        try{
+            Method accessor;
+            synchronized(SEARCH_ACCESSORS){
+                accessor=SEARCH_ACCESSORS.get(toolbar.getClass());
+                if(accessor==null){
+                    accessor=toolbar.getClass().getMethod("haiagaruGlobalSearchQuery");
+                    SEARCH_ACCESSORS.put(toolbar.getClass(),accessor);
+                }
+            }
+            Object value=accessor.invoke(toolbar);
+            return value instanceof String?(String)value:null;
+        }catch(ReflectiveOperationException ignored){return null;}
     }
 
     private static View homeToolbar(Object fragment, Activity activity) {

@@ -1,3 +1,41 @@
+## [1.18.0](https://github.com/JoFSlash/morphe-patches/compare/v1.17.1...v1.18.0) (2026-12-26)
+
+### New features
+
+* **1DM:** Hide the 1DM+ banner and block Clearcut logs ([#169](https://github.com/JoFSlash/morphe-patches/issues/169)) ([52aada6](https://github.com/JoFSlash/morphe-patches/commit/52aada648c294d3b8be5795b32ae05be5fa6df54))
+
+### Bug fixes
+
+* **Booking.com:** Patch 71.8.2, which moved the search results and payment screenshot code ([#185](https://github.com/JoFSlash/morphe-patches/issues/185)) ([f473d5e](https://github.com/JoFSlash/morphe-patches/commit/f473d5e6f9ac098a7d0d58a0b8e26eadb7798b52))
+* **Listonic:** Find the onboarding step method in 9.27.1 ([#187](https://github.com/JoFSlash/morphe-patches/issues/187)) ([3d385fc](https://github.com/JoFSlash/morphe-patches/commit/3d385fc2e0a0892ad093c86018a1613560fe0121))
+* **Listonic:** Hide Food facts on 9.27.1, at the emit after the tab mapping loop ([#192](https://github.com/JoFSlash/morphe-patches/issues/192)) ([8426618](https://github.com/JoFSlash/morphe-patches/commit/84266185cb505838f10b3290afeff7df382a19cf))
+* Remove Yalla Shoot ([#198](https://github.com/JoFSlash/morphe-patches/issues/198)) ([3e91515](https://github.com/JoFSlash/morphe-patches/commit/3e91515ba019105088c4f06f531721d20d456337))
+* Sign in through MicroG-RE 8.0 ([#181](https://github.com/JoFSlash/morphe-patches/issues/181)) ([66cdda5](https://github.com/JoFSlash/morphe-patches/commit/66cdda5791781a900b83df8e0199577a5fcc7e6d))
+* **Speedtest:** Find the tracking SDK managers by their shape, renamed in 7.1.6 ([#186](https://github.com/JoFSlash/morphe-patches/issues/186)) ([73af669](https://github.com/JoFSlash/morphe-patches/commit/73af669566a34cb85e8e29d38cd53bfa9105ef02))
+
+### Updated app support
+
+* Support Babbel 22.27.1 ([#195](https://github.com/JoFSlash/morphe-patches/issues/195)) ([c3ee2aa](https://github.com/JoFSlash/morphe-patches/commit/c3ee2aaee3431c43e4ef1f1467bda561c43e4ee2))
+* Support Booking.com 71.7 ([#148](https://github.com/JoFSlash/morphe-patches/issues/148)) ([8676eca](https://github.com/JoFSlash/morphe-patches/commit/8676eca1a1932b74fd234e211eb880d6e62728d7))
+* Support Booking.com 71.8.2 ([#189](https://github.com/JoFSlash/morphe-patches/issues/189)) ([b71a88c](https://github.com/JoFSlash/morphe-patches/commit/b71a88cd6a4241c37dcdcc3b1b6315501445d4ad))
+* Support Getcontact 9.0.0 ([#174](https://github.com/JoFSlash/morphe-patches/issues/174)) ([9e40e10](https://github.com/JoFSlash/morphe-patches/commit/9e40e10c9d311267aed968cad1184c14e284a4af))
+* Support Google Health 5.14.1.health-mobile-1104154608-1038138226 ([#145](https://github.com/JoFSlash/morphe-patches/issues/145)) ([a76c02e](https://github.com/JoFSlash/morphe-patches/commit/a76c02efd69841dce0811761e2f450699a41973c))
+* Support IMDb 9.3.8.109380300 ([#144](https://github.com/JoFSlash/morphe-patches/issues/144)) ([7faa67c](https://github.com/JoFSlash/morphe-patches/commit/7faa67cc1a8a1304577e273c937600c591158c98))
+* Support Kalorické Tabulky 3.14.73 ([#152](https://github.com/JoFSlash/morphe-patches/issues/152)) ([be0d2e8](https://github.com/JoFSlash/morphe-patches/commit/be0d2e893930174cb9bd4cb6ffafd479d4216e8c))
+* Support Listonic 9.27.1 ([#197](https://github.com/JoFSlash/morphe-patches/issues/197)) ([ddea547](https://github.com/JoFSlash/morphe-patches/commit/ddea547ef36c5e0da8ffbbee54f6fc01d50d5287))
+* Support Obsidian 1.16.2 ([#188](https://github.com/JoFSlash/morphe-patches/issues/188)) ([6c0cdc7](https://github.com/JoFSlash/morphe-patches/commit/6c0cdc70f5d4d9eefa50ea95f60f3986c9a9458b))
+* Support Photoroom 2026.52.03 ([#175](https://github.com/JoFSlash/morphe-patches/issues/175)) ([ffbd640](https://github.com/JoFSlash/morphe-patches/commit/ffbd640373f90e230b88f6e7d322e4e3b985f8e1))
+* Support Speedtest 7.1.6 ([#193](https://github.com/JoFSlash/morphe-patches/issues/193)) ([bfd0c63](https://github.com/JoFSlash/morphe-patches/commit/bfd0c63893d13e31ae21b0e014e6a26258471282))
+* Support stats.fm 2.19.0 ([#182](https://github.com/JoFSlash/morphe-patches/issues/182)) ([92836cc](https://github.com/JoFSlash/morphe-patches/commit/92836cc0a5c7e59ed60a7c894f160b530d7a39a0))
+* Support The Crypto App 4.2.0 ([#146](https://github.com/JoFSlash/morphe-patches/issues/146)) ([ff5028f](https://github.com/JoFSlash/morphe-patches/commit/ff5028f1dbb59a03e2c806c02803cab1681b6bd1))
+* Support The Crypto App 4.2.1 ([#176](https://github.com/JoFSlash/morphe-patches/issues/176)) ([c452508](https://github.com/JoFSlash/morphe-patches/commit/c45250812c38e199baec692f7b59aae880b0a5d9))
+* Support Wikipedia 50626-r-2026-12-16 ([#160](https://github.com/JoFSlash/morphe-patches/issues/160)) ([c8a9f53](https://github.com/JoFSlash/morphe-patches/commit/c8a9f534cbdabd3acec1fcc607678dc9795eac72))
+* Support YouTube Kids 11.50.541 ([#191](https://github.com/JoFSlash/morphe-patches/issues/191)) ([9f5ec43](https://github.com/JoFSlash/morphe-patches/commit/9f5ec430d056c7371691bf671c6825accb4535f2))
+
+### Documentation
+
+* **Files by Google:** Say a preinstalled app blocks the install, and to allow All files access ([#183](https://github.com/JoFSlash/morphe-patches/issues/183)) ([4133ac8](https://github.com/JoFSlash/morphe-patches/commit/4133ac80f584d70f34c369a30a68d73d7296955c))
+
 ## [1.17.1](https://github.com/JoFSlash/morphe-patches/compare/v1.17.0...v1.17.1) (2026-12-22)
 
 ### Bug fixes

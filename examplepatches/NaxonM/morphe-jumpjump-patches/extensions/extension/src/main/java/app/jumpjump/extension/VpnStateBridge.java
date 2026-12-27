@@ -36,8 +36,9 @@ public final class VpnStateBridge {
     }
 
     /**
-     * Marks the VPN tunnel unmetered (Android 10+) and excludes RFC1918 private LAN subnets
-     * (Android 13+) so routers, printers, smart TVs, and local servers stay reachable.
+     * Marks the VPN tunnel unmetered (Android 10+) and excludes private/local IPv4 subnets
+     * (Android 13+) so routers, printers, smart TVs, mDNS/Cast, CGNAT/Tailscale, and LAN
+     * services stay reachable while connected.
      */
     public static void configureTunnelBuilder(VpnService.Builder builder) {
         if (builder == null) {
@@ -51,11 +52,7 @@ public final class VpnStateBridge {
             }
         }
         if (Build.VERSION.SDK_INT >= 33) {
-            try {
-                Api33VpnHelper.excludePrivateLanRoutes(builder);
-            } catch (Throwable t) {
-                Log.w(TAG, "LAN excludeRoute skipped: " + t.getClass().getSimpleName());
-            }
+            Api33VpnHelper.excludePrivateLanRoutes(builder);
         }
     }
 
@@ -69,13 +66,26 @@ public final class VpnStateBridge {
     }
 
     private static final class Api33VpnHelper {
+        private static final String[][] EXCLUDED_PREFIXES = {
+                {"10.0.0.0", "8"},       // RFC1918
+                {"172.16.0.0", "12"},    // RFC1918
+                {"192.168.0.0", "16"},   // RFC1918
+                {"100.64.0.0", "10"},    // RFC6598 CGNAT / Tailscale
+                {"169.254.0.0", "16"},   // RFC3927 link-local
+                {"224.0.0.0", "4"},      // Multicast / mDNS / Cast
+        };
+
         private Api33VpnHelper() {
         }
 
-        static void excludePrivateLanRoutes(VpnService.Builder builder) throws Exception {
-            builder.excludeRoute(new IpPrefix(InetAddress.getByName("10.0.0.0"), 8));
-            builder.excludeRoute(new IpPrefix(InetAddress.getByName("172.16.0.0"), 12));
-            builder.excludeRoute(new IpPrefix(InetAddress.getByName("192.168.0.0"), 16));
+        static void excludePrivateLanRoutes(VpnService.Builder builder) {
+            for (String[] entry : EXCLUDED_PREFIXES) {
+                try {
+                    builder.excludeRoute(new IpPrefix(InetAddress.getByName(entry[0]), Integer.parseInt(entry[1])));
+                } catch (Throwable t) {
+                    Log.w(TAG, "excludeRoute " + entry[0] + "/" + entry[1] + " skipped: " + t.getClass().getSimpleName());
+                }
+            }
         }
     }
 }

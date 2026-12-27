@@ -23,11 +23,15 @@ final class ArchiveAudit {
     static final String PROFILE_METADATA = "assets/dexopt/baseline.profm";
     static final String ART_PROFILE = "assets/art-profile/baseline.prof";
     /**
-     * The changed payload: exactly six resource entries (ruling resources-4 adds res/5M.xml; res/D5.xml, res/jO.xml
+     * The changed payload: exactly seven resource entries (ruling resources-4 adds res/5M.xml, the login layout is res/_B.xml; res/D5.xml, res/jO.xml
      * and every other res/** entry stay byte-identical) plus the two changed dexopt profiles.
      */
     static final Set<String> CHANGED = Set.of("AndroidManifest.xml", "resources.arsc", "res/fx.xml", "res/-3.xml",
             "res/H_.xml", "res/5M.xml", PROFILE, PROFILE_METADATA);
+    /** The same without the companion. */
+    static final Set<String> ALONE = Set.of("AndroidManifest.xml", "resources.arsc", PROFILE, PROFILE_METADATA);
+    /** The sign-in layout, which only the sign-in theme changes. The reviewed list tells whether it should. */
+    static final String THEMED = "res/_B.xml";
     static final List<String> LIBRARIES = List.of("libc++_shared.so", "libconscrypt_gmscore_jni.so",
             "libcronet.102.0.5005.125.so", "libimage_processing_util_jni.so", "libmapbox-gl.so", "libopencv_java4.so");
     static final int INPUT_DEX = 6;
@@ -44,7 +48,7 @@ final class ArchiveAudit {
         return n == 1 ? "classes.dex" : "classes" + n + ".dex";
     }
 
-    static DexLayout check(ZipArchive in, ZipArchive out, Mode mode, String pin, Consumer<String> report) {
+    static DexLayout check(ZipArchive in, ZipArchive out, Mode mode, PatchProfile profile, String pin, Consumer<String> report) {
         String c = "archive";
         // The input is the standard file's layout.
         for (String v1 : V1_INPUT) AuditFailure.require(in.entries.containsKey(v1), c + "/input", "input lacks " + v1);
@@ -110,7 +114,9 @@ final class ArchiveAudit {
                 changed.add(name);
             }
         }
-        AuditFailure.require(changed.equals(CHANGED), c + "/changed", "changed " + changed + ", expected exactly " + new TreeSet<>(CHANGED));
+        changed.remove(THEMED);
+        Set<String> expected = profile == PatchProfile.ALONE ? ALONE : CHANGED;
+        AuditFailure.require(changed.equals(expected), c + "/changed", "changed " + changed + ", expected exactly " + new TreeSet<>(expected));
 
         ZipArchive.Entry table = out.entries.get(ResourceAudit.TABLE);
         AuditFailure.require(table.method() == ZipArchive.STORED, c + "/stored", "resources.arsc is compressed");

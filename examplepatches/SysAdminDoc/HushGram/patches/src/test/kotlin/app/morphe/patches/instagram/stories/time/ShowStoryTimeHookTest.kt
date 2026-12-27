@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.stories.time
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -137,8 +137,8 @@ class ShowStoryTimeHookTest {
         }
         val context = PatchContexts.of(holders)
 
-        val sites = context.findStoryTime()
-        context.showStoryTime(sites)
+        val sites = findStoryTime()
+        showStoryTime(sites)
 
         assertLabelAsks(label, context.mutableClassDefBy(STORY_ITEM).methods.single { it.name == sites.name && it.returnType == STRING }, sites.seconds)
         val builder = context.mutableClassDefBy(sites.header.type).methods.single {
@@ -307,7 +307,7 @@ class ShowStoryTimeHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

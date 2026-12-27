@@ -6,7 +6,7 @@ import java.util.*;
 
 /** Resolves bytecode semantics on the installed APK. No version-name or obfuscated-name table. */
 public final class Resolver {
-  public static final String REV = "fbbg-rate-v3";
+  public static final String REV = "fbbg-seek-step-v6";
   static final String VPP = "com.facebook.video.engine.api.VideoPlayerParams";
   static final String MEDIA = "com.facebook.graphql.model.GraphQLMedia";
   static final String BASE = "com.facebook.graphql.modelutil.BaseModelWithTree";
@@ -55,14 +55,13 @@ public final class Resolver {
     p.setProperty(k, key(f));
   }
 
-  private static final String RECYCLER = "androidx.recyclerview.widget.RecyclerView";
-
   static Set<String> initial() {
     return new HashSet<>(
-        Arrays.asList(VPP, MEDIA, BASE, SERVICE, RECYCLER, "com.facebook.graphql.model.GraphQLStory"));
+        Arrays.asList(VPP, MEDIA, BASE, SERVICE, "com.facebook.graphql.model.GraphQLStory"));
   }
 
   static final String[] ANCHORS = {
+    "FbShortsVideoControlComponent",
     "FbGrootPlayer.pause",
     "FbGrootPlayer.play",
     "FbGrootPlayer.attachPlayerViewInternal",
@@ -187,36 +186,13 @@ public final class Resolver {
     put(p, "videoId", semanticField(d, VPP, "videoId", "Ljava/lang/String;"));
     put(p, "durationField", semanticField(d, VPP, "videoDurationMs", "I"));
     optional(p, "controls", () -> controls(d, p, pause));
+    optional(p, "seekStep", () -> seekStep(d, p));
     optional(p, "origin", () -> origin(d, p, pause));
     optional(p, "metadata", () -> metadata(d, p));
     optional(p, "quality", () -> quality(d, p));
     optional(p, "saver", () -> saver(d, p));
     optional(p, "reelsSurface", () -> reelsSurface(d, p));
-    optional(p, "pagerState", () -> pagerState(d, p));
     return p;
-  }
-
-  // Resolve the state transition used by touch scrolling. Other (I)V methods
-  // jump to adapter positions or offset children and must never be invoked here.
-  static void pagerState(DexIndex d, Properties p) {
-    DexIndex.Method touch = d.defined(RECYCLER, "onTouchEvent", "(Landroid/view/MotionEvent;)Z");
-    if (touch == null) throw new IllegalStateException("RecyclerView touch handler unavailable");
-    List<DexIndex.Method> matches = new ArrayList<>();
-    for (DexIndex.Method m : local(d, RECYCLER)) {
-      if (!inst(m) || !m.descriptor.equals("(I)V") || !d.code(touch).calls.contains(m)) continue;
-      DexIndex.Code code = d.code(m);
-      if (code.fieldWrites.size() != 1) continue;
-      DexIndex.Field state = code.fieldWrites.get(0);
-      if (!state.owner.equals(RECYCLER) || !state.type.equals("I")
-          || !code.fieldReads.contains(state)) continue;
-      if (code.calls.stream().anyMatch(c -> c.name.equals("onScrollStateChanged")
-          && c.descriptor.equals("(I)V"))
-          && code.calls.stream().anyMatch(c -> c.descriptor.equals("(" + desc(RECYCLER) + "I)V")))
-        matches.add(m);
-    }
-    DexIndex.Method setter = only(matches, "RecyclerView scroll state");
-    put(p, "pagerStateSetter", setter);
-    put(p, "pagerStateField", d.code(setter).fieldWrites.get(0));
   }
 
   /** Match the same paused surface flag and its inverse renderer, not obfuscated class names. */
@@ -442,6 +418,37 @@ public final class Resolver {
           candidates.add(m);
       if (candidates.size() == 1) put(p, "speedSetter", candidates.get(0));
     }
+  }
+
+  static void seekStep(DexIndex d, Properties p) {
+    List<DexIndex.Method> builders = new ArrayList<>();
+    for (DexIndex.Method m : d.findString("FbShortsVideoControlComponent"))
+      if ((m.access & 8) != 0 && m.params.size() == 8
+          && m.descriptor.startsWith("(Landroid/graphics/drawable/Drawable;")
+          && m.descriptor.contains(";IZZZ)")
+          && d.code(m).integers.containsAll(Arrays.asList(5000, 30000))) builders.add(m);
+    DexIndex.Method builder = only(builders, "seek controls");
+    List<DexIndex.Method> layouts = new ArrayList<>();
+    for (DexIndex.Method m : local(d, builder.owner))
+      if (inst(m) && m.params.size() == 1 && m.returns.equals(builder.returns)
+          && d.code(m).calls.contains(builder)
+          && d.code(m).integers.containsAll(Arrays.asList(5000, 10000, 30000))) layouts.add(m);
+    DexIndex.Method layout = only(layouts, "seek layout");
+    Set<DexIndex.MethodRef> getters = new HashSet<>();
+    for (DexIndex.Op op : d.code(layout).ops) {
+      DexIndex.MethodRef m = op.method;
+      if ((op.opcode == 0x71 || op.opcode == 0x77) && m != null
+          && m.returns.equals("Ljava/lang/Integer;") && m.params.size() == 1
+          && m.params.get(0).startsWith("LX/")) getters.add(m);
+    }
+    DexIndex.MethodRef getter = only(new ArrayList<>(getters), "seek duration");
+    Set<DexIndex.Field> models = new HashSet<>();
+    for (DexIndex.Field f : d.code(layout).fieldReads)
+      if (f.owner.equals(layout.owner) && f.type.equals(getter.params.get(0))) models.add(f);
+    put(p, "seekModel", only(new ArrayList<>(models), "seek model"));
+    put(p, "seekDuration", getter);
+    put(p, "seekLayout", layout);
+    put(p, "seekBuilder", builder);
   }
 
   static void metadata(DexIndex d, Properties p) {

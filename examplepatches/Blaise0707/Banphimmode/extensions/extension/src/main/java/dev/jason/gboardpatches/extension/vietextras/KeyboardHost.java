@@ -527,7 +527,8 @@ final class KeyboardHost {
                     MAIN.removeCallbacks(SAMPLE);
                     MAIN.postDelayed(SAMPLE, SAMPLE_MS);
                 }
-                EmojiBar.onFrame();
+                EmojiBar.onFrame(view != null && !typing
+                        && has(view.getContext(), ExtrasSettings.FEATURE_STICKERS) ? view : null);
                 if (view != null) StickerPanel.follow(view);
                 boolean stale = anchor != view || view != null && shownFor != editorInfo(view);
                 if (stale && !updateQueued) {
@@ -662,6 +663,12 @@ final class KeyboardHost {
     /** The keyboard comes up for a field, rather than the app restarting the same one. */
     static void inputStarted(InputMethodService service, boolean restarting) {
         watch(service);
+        attempt("memory", () -> {
+            if (Looper.myLooper() == Looper.getMainLooper() && has(service,
+                    ExtrasSettings.FEATURE_SHORTCUTS)) {
+                TypingMemory.started(service, restarting);
+            }
+        });
         if (restarting || Looper.myLooper() != Looper.getMainLooper()
                 || sameField(shownFor, service.getCurrentInputEditorInfo())) {
             return;
@@ -673,6 +680,7 @@ final class KeyboardHost {
     /** Gboard's window is gone: no panel, and no sensor that drains the battery. */
     static void windowHidden() {
         hidden();
+        TypingMemory.stop();
         MAIN.removeCallbacks(SAMPLE);
         TelexSwipe.forget();
     }
@@ -682,6 +690,7 @@ final class KeyboardHost {
         StickerPanel.onKeyboardHidden();
         ShakeToUndo.onKeyboardHidden();
         hideChips();
+        TypingHints.stop();
         shownFor = null;
         anchorRef = new WeakReference<>(null);
     }
@@ -780,6 +789,7 @@ final class KeyboardHost {
     static void showChips(View anchor, List<String> labels, List<String> icons, long durationMs,
             IntConsumer onPick) {
         hideChips();
+        TypingHints.hide();
         Frame frame = frame();
         if (frame == null) return;
         Context context = anchor.getContext();
@@ -830,6 +840,10 @@ final class KeyboardHost {
         MAIN.postDelayed(HIDE_CHIPS, durationMs);
     }
 
+    static boolean hasChips() {
+        return chips != null;
+    }
+
     static void hideChips() {
         MAIN.removeCallbacks(HIDE_CHIPS);
         dismiss(chips);
@@ -867,7 +881,8 @@ final class KeyboardHost {
     }
 
     static void toast(Context context, String message) {
-        Toast.makeText(context.getApplicationContext(), message, Toast.LENGTH_SHORT).show();
+        Toast.makeText(context.getApplicationContext(), message,
+                message.length() > 40 ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
     }
 
     static int dp(View view, int value) {

@@ -1,13 +1,14 @@
 package io.github.wunderwungiel.patches.niagara
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 /** Shared by the patches that use Shizuku; it runs once however many of them are selected. */
-internal val shizukuClient = resourcePatch {
-    dependsOn(originalDexCheck)
+internal val shizukuClient = patch {
+    dependsOn(analyzedBuildCheck)
     execute { document("AndroidManifest.xml").use { ShizukuClient.declare(it) } }
 }
 

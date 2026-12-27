@@ -586,13 +586,50 @@ final class WebEditorDialog extends Dialog {
             });
         }
 
-        /** After the page's change was saved, or refused: the page hears what Morphe kept. */
+        /**
+         * All values of such a change, {key: value}, saved with one write of Morphe's settings file ({@link
+         * SettingsBridge#saveAll}). One piece of work on the main thread, like every call that leaves or restarts
+         * (close, restart, savePending, resetPending): one of those sent after this runs after it.
+         */
+        @JavascriptInterface
+        public void setBulkAll(String json) throws org.json.JSONException {
+            JSONObject all = new JSONObject(json);
+            Utils.runOnMainThread(() -> {
+                java.util.Map<Setting<?>, String> values = new java.util.LinkedHashMap<>();
+                java.util.List<Setting<?>> unusable = new java.util.ArrayList<>();
+                for (java.util.Iterator<String> it = all.keys(); it.hasNext(); ) {
+                    String key = it.next();
+                    Setting<?> s = editable.contains(key) ? Setting.getSettingFromPath(key) : null;
+                    if (s == null) continue;
+                    String value = fromJson(s, all.opt(key));
+                    if (value == null) unusable.add(s);
+                    else values.put(s, value);
+                }
+                SettingsBridge.saveAll(values);
+                sendBack(unusable);
+                saved(values);
+            });
+        }
+
         private void saved(Setting<?> s, String value) {
-            // (a change made here is no change of a Morphe row: afterAction counted one put back as pending again)
-            if (beforeAction != null) beforeAction.put(s.key, String.valueOf(s.get()));
-            if (!value.equals(String.valueOf(asJsonValue(s)))) sendBack(s);
-            if (CAPTION_EDITOR_KEY.matcher(s.key).matches()) captionsChanged();
-            if (s.key.startsWith("morphe_liquid_glass")) liquidGlassChanged();
+            saved(java.util.Collections.singletonMap(s, value));
+        }
+
+        /** After the page's change was saved, or refused: the page hears what Morphe kept. */
+        private void saved(java.util.Map<Setting<?>, String> values) {
+            java.util.List<Setting<?>> other = new java.util.ArrayList<>();
+            boolean captions = false, liquidGlass = false;
+            for (java.util.Map.Entry<Setting<?>, String> e : values.entrySet()) {
+                Setting<?> s = e.getKey();
+                // (a change made here is no change of a Morphe row: afterAction counted one put back as pending again)
+                if (beforeAction != null) beforeAction.put(s.key, String.valueOf(s.get()));
+                if (!e.getValue().equals(String.valueOf(asJsonValue(s)))) other.add(s);
+                captions |= CAPTION_EDITOR_KEY.matcher(s.key).matches();
+                liquidGlass |= s.key.startsWith("morphe_liquid_glass");
+            }
+            sendBack(other);
+            if (captions) captionsChanged();
+            if (liquidGlass) liquidGlassChanged();
             pushAvailability();
         }
 
@@ -846,18 +883,15 @@ final class WebEditorDialog extends Dialog {
 
         /**
          * "Reset": puts the changes waiting for a restart back to the values YouTube runs with. The
-         * page gets each value back (morpheSetValue) and fresh availability.
+         * page gets the values back (morpheSetValues) and fresh availability.
          */
         @JavascriptInterface
         public void resetPending() {
             Utils.runOnMainThread(() -> {
-                for (String key : PendingChanges.reset()) {
-                    Setting<?> s = Setting.getSettingFromPath(key);
-                    if (s == null) continue;
-                    // (as saved(): afterAction would count the value put back as a new pending change)
-                    if (beforeAction != null) beforeAction.put(s.key, String.valueOf(s.get()));
-                    sendBack(s);
-                }
+                Iterable<Setting<?>> back = PendingChanges.reset();
+                // (as saved(): afterAction would count the value put back as a new pending change)
+                if (beforeAction != null) for (Setting<?> s : back) beforeAction.put(s.key, String.valueOf(s.get()));
+                sendBack(back);
                 pushAvailability();
             });
         }
@@ -926,7 +960,15 @@ final class WebEditorDialog extends Dialog {
     @Nullable
     private static String fromJson(Setting<?> s, String json) {
         try {
-            Object v = new JSONTokener(json).nextValue();
+            return fromJson(s, new JSONTokener(json).nextValue());
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static String fromJson(Setting<?> s, @Nullable Object v) {
+        try {
             if (v == null || v == JSONObject.NULL) return null;
             if (s instanceof BooleanSetting) return String.valueOf(Boolean.parseBoolean(String.valueOf(v)));
             if (s instanceof IntegerSetting || s instanceof LongSetting) {
@@ -963,10 +1005,19 @@ final class WebEditorDialog extends Dialog {
 
     /** Tells the page which value Morphe kept (a confirmation was declined or a value refused). */
     private void sendBack(Setting<?> s) {
+        sendBack(java.util.Collections.singletonList(s));
+    }
+
+    /** {@link #sendBack(Setting)} for settings changed together: the page draws once. */
+    private void sendBack(Iterable<Setting<?>> settings) {
         try {
-            Object v = asJsonValue(s);
-            String json = (v instanceof Boolean || v instanceof Number) ? String.valueOf(v) : JSONObject.quote(String.valueOf(v));
-            web.evaluateJavascript("window.morpheSetValue && morpheSetValue(" + JSONObject.quote(s.key) + "," + JSONObject.quote(json) + ")", null);
+            JSONObject kept = new JSONObject();
+            for (Setting<?> s : settings) {
+                Object v = asJsonValue(s);
+                kept.put(s.key, (v instanceof Boolean || v instanceof Number) ? String.valueOf(v) : JSONObject.quote(String.valueOf(v)));
+            }
+            if (kept.length() == 0) return;
+            web.evaluateJavascript("window.morpheSetValues && morpheSetValues(" + kept + ")", null);
         } catch (Exception ex) {
             Logger.printException(() -> "Visual editor: sendBack failed", ex);
         }
@@ -1131,14 +1182,14 @@ final class WebEditorDialog extends Dialog {
                 VisualEditorSettings.ENABLED.save(true);
                 VisualEditorEntry.syncRows();
             }
+            java.util.Map<Setting<?>, String> changed = new java.util.LinkedHashMap<>();
             for (Setting<?> s : Setting.allLoadedSettings()) {
                 String was = before.get(s.key);
                 if (was == null || was.equals(String.valueOf(s.get()))) continue;
                 if (importRan && keepsInternalState(s, was)) continue;
-                if (!s.rebootApp) continue;
-                PendingChanges.beforeSave(s, was);
-                PendingChanges.afterSave(s);
+                changed.put(s, was);
             }
+            PendingChanges.saved(changed);
             clearMorpheRestart();
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: could not take over after a Morphe row", ex);

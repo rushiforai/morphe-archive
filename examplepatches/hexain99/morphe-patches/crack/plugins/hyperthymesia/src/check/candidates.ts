@@ -16,7 +16,7 @@
 // near decides as little as sharing words does.
 import { fold } from '../store/search.ts';
 import type { Entry, RoomView } from '../store/view.ts';
-import { statement } from '../compose/recall.ts';
+import { claim, unsureOf, WORDS_NEEDED } from '../compose/recall.ts';
 
 /** A sentence of a reply with an entry it may contradict. */
 export interface Pair {
@@ -27,8 +27,6 @@ export interface Pair {
   entry: Entry;
 }
 
-/** How many of a sentence's words an entry must hold. */
-const WORDS_NEEDED = 2;
 /** The most pairs one reply is checked for. */
 const PAIRS = 3;
 /** How many sentences before a sentence go with it, and how many after. */
@@ -60,19 +58,9 @@ export function candidates(
   near?: ReadonlyMap<number, ReadonlyArray<{ revision: number; score: number }>>,
 ): Array<Pair> {
   const said = fold(reply);
-  const unsure = new Set(
-    tail.flatMap((text) =>
-      view
-        .matches(text)
-        .flatMap((match) =>
-          match.entry.mutable && match.terms.length >= WORDS_NEEDED ? [match.entry.revision] : [],
-        ),
-    ),
-  );
+  const unsure = unsureOf(view, tail);
   const checkable = (entry: Entry) =>
-    RANK[entry.kind] !== undefined &&
-    !unsure.has(entry.revision) &&
-    !said.includes(fold(statement(entry)).replace(/[.!?。…]+$/, ''));
+    RANK[entry.kind] !== undefined && !unsure.has(entry.revision) && !said.includes(claim(entry));
   const all = sentences(reply);
   const best = new Map<Entry, { index: number; score: number }>();
   const offer = (entry: Entry, index: number, score: number) => {
@@ -85,7 +73,7 @@ export function candidates(
   const withLinked = (entry: Entry, index: number, score: number) => {
     offer(entry, index, score);
     for (const linked of view.linked(entry)) {
-      if (linked.mutable) {
+      if (linked.mutable && linked.kind !== 'entity') {
         offer(linked, index, 0);
       }
     }

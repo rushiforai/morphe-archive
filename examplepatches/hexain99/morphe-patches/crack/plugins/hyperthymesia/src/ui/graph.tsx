@@ -568,31 +568,27 @@ function Canvas(props: CanvasProps & { screen: Size }) {
       </GestureDetector>
       <Divider />
       <View row items="center" justify="end" gap={8} ph={16} height={BAR}>
-        {IconButton && ThemedIcon ? (
-          <Fragment>
-            <IconButton
-              Icon={<ThemedIcon icon={PlusIcon} />}
-              accessibilityLabel="확대"
-              variant="outline"
-              size="medium"
-              onPress={() => zoomBy(ZOOM_STEP)}
-            />
-            <IconButton
-              Icon={<ThemedIcon icon={MinusIcon} />}
-              accessibilityLabel="축소"
-              variant="outline"
-              size="medium"
-              onPress={() => zoomBy(1 / ZOOM_STEP)}
-            />
-            <IconButton
-              Icon={<ThemedIcon icon={StartIcon} />}
-              accessibilityLabel="처음 위치로"
-              variant="outline"
-              size="medium"
-              onPress={restart}
-            />
-          </Fragment>
-        ) : null}
+        <IconButton
+          Icon={<ThemedIcon icon={PlusIcon} />}
+          accessibilityLabel="확대"
+          variant="outline"
+          size="medium"
+          onPress={() => zoomBy(ZOOM_STEP)}
+        />
+        <IconButton
+          Icon={<ThemedIcon icon={MinusIcon} />}
+          accessibilityLabel="축소"
+          variant="outline"
+          size="medium"
+          onPress={() => zoomBy(1 / ZOOM_STEP)}
+        />
+        <IconButton
+          Icon={<ThemedIcon icon={StartIcon} />}
+          accessibilityLabel="처음 위치로"
+          variant="outline"
+          size="medium"
+          onPress={restart}
+        />
       </View>
     </Fragment>
   );

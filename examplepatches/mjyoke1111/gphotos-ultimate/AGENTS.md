@@ -16,6 +16,16 @@ This file is the canonical starting point for any human or AI coding agent resum
 - **Upstream Lineage:** `RookieEnough/De-Vanced` → `Akash-Sriram/morphe-google-photos` (MGP) → `mjyoke1111/gphotos-ultimate`
 - **Supported Google Photos Matrix:** `8.0.0.1011730683` (stable anchor) through `8.4.0.1038368332`; `8.0.0` & `8.3.0.1032258758` binding- and E2E-verified.
 
+
+## 1.1 Standing Release Rule — Multi-Store Fan-Out (MANDATORY)
+
+A release is not complete when the GitHub Release exists. Every release MUST automatically fan out to
+every channel a Morphe patch source can reach: signed **Morphe Manager** source + **GitHub Releases**
+(`.mpp` + `SHA256SUMS` + provenance) + **Awesome Morphe** + **morphe-patches.software**; and when a
+release carries an APK asset, **Obtainium** + **Komi Store** (release-asset tracking, topics, Komi Prism
+refresh). This is enforced by `.github/workflows/publish-stores.yml` after the `Release` workflow
+(see [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md)). Never ship a release that is GitHub-only.
+
 ---
 
 ## 2. Current Shipped State (`v1.2.1`, 22 Patches, >52% SLOC Optimization)

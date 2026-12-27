@@ -17,10 +17,10 @@ import java.util.logging.Logger
 
 // Tunnel rhythm: without GPS, Maps publishes a dead-reckoned position about every second instead of every
 // 1300 ms plus the computing time. See TunnelRhythm.
-// - The timer task: the Runnable whose run() holds "LocationPipeline lackOfGps" (odw in 26.10.120003.E). Its
+// - The timer task: the Runnable whose run() holds "LocationPipeline lackOfGps" (nsz in 26.11.300005.E). Its
 //   start calls TunnelRhythm.taskStart().
-// - The restart: the one method of the pipeline class (the task's field type, oec) that creates the task
-//   (new-instance), reads a long field (the timeout, af) and schedules the task with
+// - The restart: the one method of the pipeline class (the task's field type, ntd) that creates the task
+//   (new-instance), reads a long field (the timeout, aj) and schedules the task with
 //   ScheduledExecutorService.schedule(Runnable, long, TimeUnit). The long passes through TunnelRhythm.delay(long).
 
 private const val TUNNEL_RHYTHM = "Lapp/morphe/extension/mapsautomotive/patches/TunnelRhythm;"

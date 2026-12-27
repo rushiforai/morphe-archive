@@ -1,4 +1,5 @@
 // The API cost log, kept under the userscript's storage keys so a backup carries it.
+import type { Usage } from '../../../ai/src/api.ts';
 import type { Values } from '../store/state.ts';
 
 interface Price {
@@ -112,8 +113,6 @@ export interface CostRecord {
   model: string;
   inTok: number;
   outTok: number;
-  cacheHitTok: number;
-  cacheMissTok: number;
   /** Null for a model without a known price, and for a call whose tokens the provider did not report. */
   usd: number | null;
   unknown: boolean;
@@ -225,6 +224,24 @@ export interface CostLog {
   clear(): void;
 }
 
+/** Logs one answer a provider billed. Null when that fails, which is not worth failing the call for. */
+export function recordUsage(
+  costs: CostLog,
+  { tokens, ...counts }: Usage,
+  context: CostContext,
+): CostRecord | null {
+  try {
+    return costs.record({
+      ...context,
+      ...counts,
+      estimated: tokens === 'estimated',
+      uncounted: tokens === 'unknown',
+    });
+  } catch {
+    return null;
+  }
+}
+
 export function createCostLog(values: Values, now: () => number = Date.now): CostLog {
   const events = () => values.get<Array<CostRecord>>(LOG_KEY, []);
 
@@ -253,8 +270,6 @@ export function createCostLog(values: Values, now: () => number = Date.now): Cos
         model: normalizeModel(event.model) || event.model,
         inTok: Math.max(0, event.inTok),
         outTok: Math.max(0, event.outTok),
-        cacheHitTok: Math.max(0, event.cacheHitTok || 0),
-        cacheMissTok: Math.max(0, event.cacheMissTok || 0),
         usd,
         unknown: usd == null,
         estimated: !!event.estimated,

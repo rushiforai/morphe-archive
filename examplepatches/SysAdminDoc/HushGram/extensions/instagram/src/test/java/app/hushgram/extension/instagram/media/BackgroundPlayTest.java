@@ -10,8 +10,10 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.LruCache;
 
 import org.junit.After;
 import org.junit.Before;
@@ -1543,15 +1545,84 @@ public class BackgroundPlayTest {
 
         controller.pause();
         assertEquals(BackgroundPlay.Phase.LEAVING, BackgroundPlay.phase());
+        assertEquals("started as the screen paused", 1, BackgroundPlay.serviceStartsForTests);
         assertTrue(BackgroundPlay.hold(player, "fragment_paused"));
         controller.stop();
         assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertEquals("before the screen stopped, and only then", 1, screen.startsBeforeStop);
         assertEquals(1, BackgroundPlay.serviceStartsForTests);
 
         BackgroundPlay.interactiveForTests = true;
         controller.start().resume();
         assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
         assertTrue(players.calls.isEmpty());
+    }
+
+    /**
+     * Android 17's audio hardening: an app that targets it, as Instagram 460 does, plays on from the
+     * background only with a media service it started while it could be seen. Leaving through the
+     * real callbacks starts the service as the screen pauses, before it stops, and once only.
+     */
+    @Test
+    public void leavingStartsTheServiceWhileTheScreenStillShows() {
+        BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+        playing(player, 1f);
+        BackgroundPlay.interactiveForTests = true;
+
+        BackgroundPlay.leaving(screen);
+        assertEquals("the leave hint comes before Instagram's own window may open", 0, BackgroundPlay.serviceStartsForTests);
+        controller.pause();
+        assertEquals(1, BackgroundPlay.serviceStartsForTests);
+        assertTrue("the notification shows while Instagram still leaves", BackgroundPlay.shown());
+        assertFalse(BackgroundPlay.active());
+
+        controller.stop();
+        assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertEquals("started before the screen stopped", 1, screen.startsBeforeStop);
+        assertEquals("and only then", 1, BackgroundPlay.serviceStartsForTests);
+        assertTrue(BackgroundPlay.shown());
+    }
+
+    /**
+     * Android 18 limits the memory of an app that plays media with no screen showing. The pictures
+     * HushGram keeps only for its own screens go as a session reaches the background, not while it
+     * still leaves, and a session that never got there keeps them.
+     */
+    @Test
+    public void theBackgroundEmptiesThePicturesOnlyScreensShow() {
+        LruCache<String, Bitmap> pictures = new LruCache<>(4);
+        BackgroundPlay.emptiedInTheBackground(pictures);
+        pictures.put("a", Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
+
+        leaveWith(player);
+        players.playing.remove(player);
+        BackgroundPlay.stopped(screen);
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals("a session that never reached the background keeps them", 1, pictures.size());
+
+        leaveWith(player);
+        assertEquals(1, pictures.size());
+        BackgroundPlay.stopped(screen);
+        assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertEquals(0, pictures.size());
+        assertTrue("it plays on: " + players.calls, players.calls.isEmpty());
+    }
+
+    /** A screen pausing into picture in picture starts no service: the window plays on by itself. */
+    @Test
+    public void aScreenPausingIntoTheWindowStartsNoService() {
+        BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+        playing(player, 1f);
+        BackgroundPlay.interactiveForTests = true;
+        BackgroundPlay.leaving(screen);
+        screen.pip = true;
+
+        controller.pause();
+        BackgroundPlay.watchdog(screen);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals(0, BackgroundPlay.serviceStartsForTests);
+        assertFalse(BackgroundPlay.shown());
     }
 
     /**
@@ -2206,10 +2277,18 @@ public class BackgroundPlayTest {
     /** A screen the test can put in picture in picture. */
     public static final class Screen extends Activity {
         boolean pip;
+        /** The service starts counted as the screen began to stop, while it still showed. */
+        int startsBeforeStop = -1;
 
         @Override
         public boolean isInPictureInPictureMode() {
             return pip;
+        }
+
+        @Override
+        protected void onStop() {
+            startsBeforeStop = BackgroundPlay.serviceStartsForTests;
+            super.onStop();
         }
     }
 

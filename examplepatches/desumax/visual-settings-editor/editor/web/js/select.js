@@ -15,7 +15,8 @@ import { inVersion, OFF_LIST, offListPick, entriesFor } from "./stories/version.
 import { playScenario, stopScenario } from "./stories/section-order.js";
 import { stopDemo, label } from "./demos/engine.js";
 import { DEMOS, startDemo } from "./demos/gestures.js";
-import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./stories/members.js";
+import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, underMain, sectionKeys,
+  sectionOf } from "./stories/members.js";
 import { growRelease, growPause, drawTab, setPickLeaving } from "./list.js";
 import { markTab, stageHold, setStageHold, renderCount, setStageStale, renderStage } from "./list-menu.js";
 import { hugWidth } from "./list-words.js";
@@ -44,7 +45,8 @@ import { setMode } from "./press.js";
 const fT = (fn, ms) => clock.after("focus", ms, fn);
 // step 1: unfold the parent of a sub-option, or show a locked one for a moment; true when it had to
 function openFor(k) {
-  const par = PARENT_OF[k], hidden = !!par && !kidVisible(k);
+  const par = underMain(k) ? null : PARENT_OF[k], hidden = !!par && !kidVisible(k);
+  if (underMain(k) && !kidVisible(k)) setPeekKid(k); // (on the list already, greyed: only remembered, for the way back to it, afterChange)
   if (!par || !(hidden || collapsed.has(par))) return false;
   collapsed.delete(par);
   if (hidden) { setPeekKid(k); renderList(); }
@@ -57,7 +59,7 @@ function openFor(k) {
 let selQuiet = false;
 function selectQuiet(k, from) { selQuiet = true; try { select(k, from); } finally { selQuiet = false; } }
 function focusSetting(k, { from, arrive = false } = {}) {
-  const par = PARENT_OF[k], hidden = !!par && !kidVisible(k);
+  const par = underMain(k) ? null : PARENT_OF[k], hidden = !!par && !kidVisible(k);
   const bring = from === "stage" || arrive, opened = bring && openFor(k);
   if (bring) unfoldFor(k);
   const blocked = hidden || !parentsOk(k);

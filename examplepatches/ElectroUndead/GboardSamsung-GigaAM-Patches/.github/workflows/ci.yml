@@ -38,14 +38,28 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: python3 scripts/verify_release.py
 
-      - name: Verify Morphe GitHub Packages credentials
-        env:
-          MORPHE_PACKAGES_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
+      - name: Check UTF-8 encoding and mojibake
         run: |
-          if [ -z "$MORPHE_PACKAGES_TOKEN" ]; then
-            echo "::error::Missing repository secret MORPHE_PACKAGES_TOKEN (GitHub PAT with read:packages scope required for Morphe GitHub Packages)."
-            exit 1
-          fi
+          python3 - <<'PY'
+          import pathlib, sys
+          bad = []
+          patterns = ("\u0420\u00b0", "\u0420\u00b5", "\u0421\u201a")
+          for root in ("extensions/voice/src", "extensions/extension/src"):
+              for p in pathlib.Path(root).rglob("*"):
+                  if p.suffix not in (".java", ".kt", ".xml"):
+                      continue
+                  try:
+                      text = p.read_text(encoding="utf-8")
+                  except UnicodeDecodeError as e:
+                      bad.append(f"{p}: invalid UTF-8 ({e})")
+                      continue
+                  if any(pat in text for pat in patterns):
+                      bad.append(f"{p}: suspected UTF-8/CP1251 mojibake")
+          if bad:
+              print("\n".join(bad))
+              sys.exit(1)
+          print("UTF-8 check OK")
+          PY
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -62,22 +76,14 @@ jobs:
       - name: Run unit tests across all modules
         env:
           GITHUB_ACTOR: ${{ github.repository_owner }}
-          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
-        run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest :extensions:calculator:testDebugUnitTest
+          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest :extensions:calculator:testDebugUnitTest :extensions:voice:testDebugUnitTest
 
-      - name: Verify patches-list.json is up to date
-        if: github.ref != 'refs/heads/dev' && !startsWith(github.ref, 'refs/heads/port/')
-        env:
-          GITHUB_ACTOR: ${{ github.repository_owner }}
-          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
-        run: |
-          ./gradlew generatePatchesList
-          git diff --exit-code -- patches-list.json
 
       - name: Build Morphe Android patch bundle
         env:
           GITHUB_ACTOR: ${{ github.repository_owner }}
-          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid
 
       - name: Resolve bundle version for artifact

@@ -1,0 +1,52 @@
+package tw.pamogug.manager
+
+import android.app.Application
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import rikka.shizuku.ShizukuProvider
+import tw.pamogug.manager.flow.PatchFlow
+import tw.pamogug.manager.flow.RunnerTools
+import tw.pamogug.manager.health.HealthProbe
+import tw.pamogug.manager.install.AndroidPhone
+import tw.pamogug.manager.install.Installer
+import tw.pamogug.manager.microg.MicrogFlow
+import tw.pamogug.manager.points.PointStore
+import tw.pamogug.manager.settings.AppearanceStore
+import tw.pamogug.manager.settings.SettingsStore
+import tw.pamogug.manager.shizuku.ShizukuShell
+import tw.pamogug.runner.AndroidPatchRunner
+import tw.pamogug.runner.KeyBackup
+
+/** Everything that outlives a screen. All lazy: the patch process creates this class too and needs none of it. */
+class Graph(context: Context) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val phone by lazy { AndroidPhone(context) }
+    val installer by lazy { Installer(context) }
+    val settings by lazy { SettingsStore(context) }
+    val points by lazy { PointStore(context) }
+    val appearance by lazy { AppearanceStore(context) }
+    val keys by lazy { KeyBackup(context) }
+    val health by lazy { HealthProbe(context, phone) }
+    val shizuku by lazy { ShizukuShell(context) }
+    val microg by lazy {
+        MicrogFlow(context.filesDir.resolve("microg"), context.getSharedPreferences("flow", Context.MODE_PRIVATE), phone, scope)
+    }
+    val flow by lazy {
+        val saved = context.getSharedPreferences("flow", Context.MODE_PRIVATE)
+        PatchFlow(context.filesDir.resolve("input"), saved, RunnerTools(AndroidPatchRunner(context)), phone, scope)
+    }
+}
+
+class ManagerApp : Application() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        // Its provider would look for a rooted phone's Sui at every start, before anyone asks for it.
+        ShizukuProvider.disableAutomaticSuiInitialization()
+    }
+
+    val graph by lazy { Graph(this) }
+}
+
+val Context.graph: Graph get() = (applicationContext as ManagerApp).graph

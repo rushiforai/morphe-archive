@@ -4,6 +4,7 @@
 // the blocks it sent itself, from its own record. Follows the userscript's fallback cleanup
 // (injecter-5.js).
 import type { CrackChat, RawChatMessage } from '../../../lib/crack-chat.ts';
+import { errorMessage } from '../../../lib/util.ts';
 import type { Store } from '../store/store.ts';
 import { chatKeyOf } from '../types.ts';
 import type { ChatRef } from '../types.ts';
@@ -16,7 +17,7 @@ const LORE_CONTEXT_TAG = /\s*<ooc_lore_context>[\s\S]*?<\/ooc_lore_context>\s*/g
 
 export interface Cleanup {
   /** Runs a cleanup pass for the chat after the delay. A later call replaces an earlier one. */
-  schedule(chat: ChatRef, delayMs?: number): void;
+  schedule(chat: ChatRef, delayMs: number): void;
   run(chat: ChatRef): Promise<void>;
   /** Takes every injected lore block out of the chat's user messages now, however recent. */
   clearAll(chat: ChatRef): Promise<{ cleaned: number; failed: number }>;
@@ -53,8 +54,7 @@ export function createCleanup(
   const lastRunAt = new Map<string, number>();
 
   const enabled = () => settings.config.injectionCleanupEnabled;
-  const cleanupTurns = () =>
-    Math.max(1, Number.parseInt(String(settings.config.injectionCleanupTurns || 8), 10) || 8);
+  const cleanupTurns = () => Math.max(1, settings.config.injectionCleanupTurns || 8);
   const logTime = () => new Date(now()).toLocaleTimeString();
 
   /** Cleans the lore tags of messages older than the cleanup turns. Returns how many are left for later. */
@@ -183,24 +183,19 @@ export function createCleanup(
     }
   }
 
-  function schedule(ref: ChatRef, delayMs = 2500): void {
+  function schedule(ref: ChatRef, delayMs: number): void {
     if (!enabled()) {
       return;
     }
     if (timer) {
       clearTimeout(timer);
     }
-    timer = setTimeout(
-      () => {
-        timer = null;
-        run(ref).catch((error: unknown) =>
-          onError(
-            `Injection cleanup failed: ${error instanceof Error ? error.message : String(error)}`,
-          ),
-        );
-      },
-      Math.max(250, delayMs),
-    );
+    timer = setTimeout(() => {
+      timer = null;
+      run(ref).catch((error: unknown) =>
+        onError(`Injection cleanup failed: ${errorMessage(error)}`),
+      );
+    }, delayMs);
   }
 
   return {

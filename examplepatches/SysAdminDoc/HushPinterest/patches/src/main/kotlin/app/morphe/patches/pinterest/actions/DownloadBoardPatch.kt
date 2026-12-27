@@ -76,6 +76,7 @@ internal const val PLAIN_TEXT = "generic_plain_text"
 private const val GROUP_TEXT = "OptionGroup(label="
 private const val ROW_TEXT = "OptionItem(titleRes="
 private const val ROW_SUBSTITUTION = ", titleResVariableSubstitution="
+private const val ROW_VARIANT = ", titleTextVariant="
 private const val LIST = "Ljava/util/List;"
 private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val STRING = "Ljava/lang/String;"
@@ -112,6 +113,8 @@ private val Instruction.type get() = ((this as? ReferenceInstruction)?.reference
  * @property insert where the hook goes: right after the menu is moved into [menu]
  * @property self the register holding `this` there
  * @property title the row constructor's parameter for its title resource; [index] and [text] likewise
+ * @property variant the row constructor's parameter for its title's text size, stored in [variantField];
+ *   null for a build whose row doesn't describe one, whose rows of ours then keep the default size
  */
 internal class BoardMenu(
     val presenter: String,
@@ -129,6 +132,8 @@ internal class BoardMenu(
     val title: Int,
     val index: Int,
     val text: Int,
+    val variant: Int?,
+    val variantField: FieldReference?,
     val titleResource: Field,
     val boardId: FieldReference,
     val events: Field,
@@ -213,15 +218,25 @@ val downloadBoardPatch = patch(
         val arguments = board.rowInit.parameterTypes.size
         val values = (0 until arguments).joinToString("\n") { at ->
             when (at) {
-                board.title -> "move/from16 v${at + 1}, p0"
-                board.index -> "move/from16 v${at + 1}, p1"
-                board.text -> "move-object/from16 v${at + 1}, p2"
+                board.title -> "move/from16 v${at + 1}, p1"
+                board.index -> "move/from16 v${at + 1}, p2"
+                board.text -> "move-object/from16 v${at + 1}, p3"
                 else -> "const/16 v${at + 1}, 0x0"
             }
         }
-        writeStub(BOARD_DOWNLOADS, "menuRow", arguments + 4, """
-            new-instance v0, ${board.row}
+        // A row of ours takes the title text size of the row of Pinterest's it's handed, so it isn't
+        // drawn bigger than a menu whose rows all set a smaller one.
+        val like = if (board.variant == null || board.variantField == null) "" else """
+            instance-of v0, p0, ${board.row}
+            if-eqz v0, :hush_plain_row
+            check-cast p0, ${board.row}
+            iget-object v${board.variant + 1}, p0, ${board.variantField.smali()}
+            :hush_plain_row
+        """
+        writeStub(BOARD_DOWNLOADS, "menuRow", arguments + 5, """
             $values
+            $like
+            new-instance v0, ${board.row}
             invoke-direct/range { v0 .. v$arguments }, ${board.rowInit.smali()}
             return-object v0
         """)
@@ -430,6 +445,17 @@ internal fun boardMenu(): BoardMenu {
         ?: throw PatchException("$PATCH: the board menu row doesn't describe its substitution")
     val text = parameterOf(textField, "substitution")
     if (setOf(title, index, text).size != 3) throw PatchException("$PATCH: the board menu row's title, index and text share a parameter")
+    // Its title's text size: the one enum field it describes after naming its text variant, before
+    // its next name. Optional: without it a row of ours keeps the default size.
+    val varied = described.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == ROW_VARIANT }
+    val variantField = if (varied < 0) null else described.drop(varied + 1)
+        .takeWhile { ((it as? ReferenceInstruction)?.reference as? StringReference) == null }
+        .filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.field }
+        .filter { it.definingClass == row && classDefByOrNull(it.type)?.superclass == "Ljava/lang/Enum;" }
+        .distinctBy { it.name }.singleOrNull()
+    val variant = variantField?.let { field ->
+        rowStores.filter { (_, fields) -> fields.any { it.name == field.name && it.type == field.type } }.keys.singleOrNull()
+    }?.takeIf { it !in setOf(title, index, text) }
 
     val titleResource = titles.one("$PATCH: Pinterest's $PLAIN_TEXT string")
 
@@ -454,7 +480,7 @@ internal fun boardMenu(): BoardMenu {
             .filter { it.definingClass == presenter.type && it.type == STRING }
     }.distinctBy { it.name }.one("$PATCH: board id field")
 
-    val publicFields = listOf(label, items, handler, boardId).map { it.definingClass to it.name } +
+    val publicFields = listOfNotNull(label, items, handler, boardId, variantField.takeIf { variant != null }).map { it.definingClass to it.name } +
         listOf(titleResource, events).map { it.definingClass to it.name }
     for ((owner, name) in publicFields) {
         val declared = classDefByOrNull(owner)
@@ -474,7 +500,8 @@ internal fun boardMenu(): BoardMenu {
 
     return BoardMenu(
         presenter.type, method, insert, menu, self, group, groupInit, label, items, handler,
-        row, rowInit, title, index, text, titleResource, boardId, events, dismiss, bus, pages,
+        row, rowInit, title, index, text, variant, variantField.takeIf { variant != null }, titleResource, boardId, events, dismiss, bus,
+        pages,
     )
 }
 

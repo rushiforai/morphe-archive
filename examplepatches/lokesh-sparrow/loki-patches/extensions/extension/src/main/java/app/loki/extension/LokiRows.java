@@ -219,6 +219,83 @@ public final class LokiRows {
         return row;
     }
 
+    private static final String IMO_KEY = "loki_me_row";
+    private static Object imoClick;
+
+    /**
+     * IMO's newer Me page (2026.11, given to some accounts) is drawn with Compose from lists of row objects: key, title,
+     * icon, arrow, tap, long tap. Called with each list before it is drawn; the one with IMO's own Settings row comes
+     * back with a "Loki Patches" row under it. Runs on every redraw, so it must not add a second one. Never throws.
+     */
+    public static java.util.List<?> imoMeRows(java.util.List<?> rows) {
+        try {
+            if (rows == null) return null;
+            int at = -1;
+            for (int i = 0; i < rows.size(); i++) {
+                Object row = rows.get(i);
+                if (row == null) continue;
+                String key = String.valueOf(row.getClass().getField("a").get(row));
+                if (IMO_KEY.equals(key)) return rows;
+                if ("Settings".equals(key)) at = i;
+            }
+            if (at < 0) return rows;
+            java.util.List<Object> out = new java.util.ArrayList<>(rows);
+            out.add(at + 1, imoMeRowLike(rows.get(at)));
+            return out;
+        } catch (Throwable error) {
+            LokiLog.note("menu row: could not add the row to IMO's new Me page: " + error);
+            return rows;
+        }
+    }
+
+    private static Object imoMeRowLike(Object settings) throws Exception {
+        for (java.lang.reflect.Constructor<?> constructor : settings.getClass().getConstructors()) {
+            Class<?>[] types = constructor.getParameterTypes();
+            if (types.length != 6) continue;
+            Object[] values = new Object[6];
+            for (int i = 0; i < 6; i++) {
+                values[i] = settings.getClass().getField(String.valueOf((char) ('a' + i))).get(settings);
+            }
+            values[0] = IMO_KEY;
+            values[1] = title();
+            values[2] = imoIcon(values[2]);
+            if (imoClick == null) {
+                imoClick = java.lang.reflect.Proxy.newProxyInstance(types[4].getClassLoader(), new Class<?>[] {types[4]},
+                    (proxy, method, args) -> {
+                        switch (method.getName()) {
+                            case "equals": return proxy == args[0];
+                            case "hashCode": return System.identityHashCode(proxy);
+                            case "toString": return IMO_KEY;
+                            default:
+                                open(null);
+                                return null;
+                        }
+                    });
+            }
+            values[4] = imoClick;
+            values[5] = null;
+            return constructor.newInstance(values);
+        }
+        throw new NoSuchMethodException("row constructor");
+    }
+
+    /** The puzzle in the colour of the Settings icon; that icon itself if IMO's icon object has changed. */
+    private static Object imoIcon(Object settingsIcon) {
+        try {
+            int glyph = drawable("loki_glyph");
+            if (glyph == 0) return settingsIcon;
+            for (java.lang.reflect.Field field : settingsIcon.getClass().getFields()) {
+                if (field.getType() == long.class) {
+                    return settingsIcon.getClass().getConstructor(int.class, long.class)
+                        .newInstance(glyph, field.getLong(settingsIcon));
+                }
+            }
+        } catch (Throwable ignored) {
+            // The gear is better than no row.
+        }
+        return settingsIcon;
+    }
+
     /** Teal glyph for the Photos account menu. */
     public static int photosIcon() {
         return drawable("loki_glyph");

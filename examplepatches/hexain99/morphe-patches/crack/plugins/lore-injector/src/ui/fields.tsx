@@ -2,7 +2,7 @@
 // rows as data (FieldSection), which says what each row reads and writes without any React, and
 // Fields renders them.
 import type { Config, NumberSetting, TextSetting, ToggleSetting } from '../defaults.ts';
-import type { Option, OptionGroup } from '../providers/models.ts';
+import type { Option } from '../../../lib/kit.tsx';
 import { crack } from '../../../lib/crack.ts';
 import { Fragment, h } from '../../../lib/react.ts';
 import type { Node } from '../../../lib/react.ts';
@@ -21,8 +21,7 @@ export type Field =
       kind: 'select';
       label: string;
       desc?: string;
-      options?: Array<Option>;
-      groups?: Array<OptionGroup>;
+      options: Array<Option>;
       get(config: Config): string;
       set(config: Config, value: string): void;
       /** Told to the user after a change. */
@@ -46,10 +45,7 @@ export type Field =
     }
   | {
       kind: 'text';
-      label?: string;
-      desc?: string;
-      placeholder?: string;
-      secret?: boolean;
+      label: string;
       disabled?: boolean;
       multiline?: boolean;
       get(config: Config): string;
@@ -95,7 +91,7 @@ export function select(
   key: TextSetting,
   fallback: string,
   options: Array<Option>,
-  extra: { desc?: string; notice?: string } = {},
+  extra: { notice?: string } = {},
 ): Field {
   return {
     kind: 'select',
@@ -123,7 +119,6 @@ function FieldRow(props: { ui: Ui; field: Field }) {
     case 'toggle':
       return (
         <Switch
-          accessibilityLabel={field.label}
           label={field.label}
           description={field.desc}
           value={field.get(config)}
@@ -136,7 +131,6 @@ function FieldRow(props: { ui: Ui; field: Field }) {
           label={field.label}
           desc={field.desc}
           options={field.options}
-          groups={field.groups}
           value={field.get(config)}
           onChange={(value) => {
             ui.change((target) => field.set(target, value));
@@ -169,9 +163,6 @@ function FieldRow(props: { ui: Ui; field: Field }) {
       return (
         <TextRow
           label={field.label}
-          desc={field.desc}
-          placeholder={field.placeholder}
-          secret={field.secret}
           disabled={field.disabled}
           multiline={field.multiline}
           value={field.get(config)}
@@ -192,7 +183,7 @@ export function Fields(props: { ui: Ui; sections: Array<FieldSection> }) {
         <Section key={section.title || sectionIndex} title={section.title}>
           {section.fields.map((field, index) => (
             <FieldRow
-              key={`${field.kind}:${field.kind === 'custom' ? field.key : 'label' in field && field.label ? field.label : index}`}
+              key={`${field.kind}:${field.kind === 'custom' ? field.key : 'label' in field ? field.label : index}`}
               ui={props.ui}
               field={field}
             />

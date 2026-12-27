@@ -61,3 +61,16 @@ internal fun BytecodePatchContext.blockAdjust() {
         it.returnType == "V" && it.name in setOf("onCreate", "initSdk", "trackEvent", "trackAdRevenue")
     }.forEach { it.returnEarly() }
 }
+
+/** Google's data transport backend ("cct") that sends Clearcut (Firelog) logs to Google. */
+private const val CCT_BACKEND = "backend:com.google.android.datatransport.cct.CctBackendFactory"
+
+/**
+ * Stops the Clearcut (Firelog) logs that Google's data transport sends, such as push delivery
+ * and crash events: without its "cct" backend the transport drops whatever is queued for it.
+ */
+internal fun Document.blockClearcut() {
+    val backends = elements("meta-data").filter { it.getAttribute("android:name") == CCT_BACKEND }
+    if (backends.isEmpty()) throw PatchException("Couldn't find $CCT_BACKEND in the manifest")
+    backends.forEach { it.parentNode.removeChild(it) }
+}

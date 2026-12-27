@@ -9,7 +9,7 @@ val projectUrl = providers.gradleProperty("projectUrl").get().trim()
 patches {
     about {
         name = "Maps Automotive Patches"
-        description = "Google Maps Automotive for MicroG-RE 7.3.0 on BYD DiLink 3 (Android 10), applied with Morphe Desktop"
+        description = "Google Maps Automotive for Morphe MicroG 8.0.0 on BYD DiLink 3 (Android 10), applied with Morphe Desktop"
         source = projectUrl
         author = "fangkampanat"
         contact = "$projectUrl/issues"

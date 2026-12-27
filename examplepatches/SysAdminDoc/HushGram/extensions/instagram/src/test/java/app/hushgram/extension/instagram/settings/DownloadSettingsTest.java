@@ -83,6 +83,7 @@ public class DownloadSettingsTest {
         Settings.FILENAME_TEMPLATE.resetToDefault();
         Settings.COMMENT_SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
+        Settings.SAVE_ONE_ALBUM.resetToDefault();
         Settings.SAVE_NAME_BY_POST.resetToDefault();
         Settings.SAVE_POST_DATE.resetToDefault();
         Settings.SEND_DOWNLOADS_TO_APP.resetToDefault();
@@ -695,7 +696,8 @@ public class DownloadSettingsTest {
             assertEquals("Convert to keep the full size", String.valueOf(convertRow.getTitle()));
             assertEquals("Saves videos other apps can open, at full size. A video Instagram only has as VP9 or AV1 "
                     + "is converted to H.264 on your phone instead of saved smaller. Slower, and videos over "
-                    + "3 minutes or in HDR stay smaller.", String.valueOf(convertRow.getSummary()));
+                    + "3 minutes stay smaller. So does HDR your phone can't convert.",
+                    String.valueOf(convertRow.getSummary()));
 
             int noAv1 = indexOfKey(rows, Settings.DOWNLOAD_NO_AV1.key);
             assertEquals("the AV1 switch isn't right under the convert one (#379)", convert + 1, noAv1);
@@ -717,8 +719,20 @@ public class DownloadSettingsTest {
                     + "has at full size only in HDR is saved at its largest standard size instead.",
                     String.valueOf(noHdrRow.getSummary()));
 
+            // Keep the original sound (PR #1058) changes what a save holds too, so it's with them.
+            int sound = indexOfKey(rows, Settings.DOWNLOAD_ORIGINAL_SOUND.key);
+            assertEquals("the original sound switch isn't right under the HDR one", noHdr + 1, sound);
+            Preference soundRow = rows.get(sound);
+            assertTrue(soundRow instanceof SwitchPreference);
+            assertFalse(((SwitchPreference) soundRow).isChecked());
+            assertFalse(Settings.DOWNLOAD_ORIGINAL_SOUND.get());
+            assertEquals("Keep the original sound", String.valueOf(soundRow.getTitle()));
+            assertEquals("Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some "
+                    + "players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.",
+                    String.valueOf(soundRow.getSummary()));
+
             int mkv = indexOfKey(rows, Settings.SAVE_VIDEOS_AS_MKV.key);
-            assertEquals("the MKV switch isn't right under the HDR one (#547)", noHdr + 1, mkv);
+            assertEquals("the MKV switch isn't right under the original sound one (#547)", sound + 1, mkv);
             assertEquals(indexOfKey(rows, Settings.DOWNLOAD_QUALITY.key) - 1, mkv);
             Preference mkvRow = rows.get(mkv);
             assertTrue(mkvRow instanceof SwitchPreference);
@@ -730,7 +744,8 @@ public class DownloadSettingsTest {
 
             // A settings backup carries all three, like the compatible and convert switches above them.
             for (Setting<?> kept : Arrays.<Setting<?>>asList(Settings.DOWNLOAD_COMPATIBLE, Settings.DOWNLOAD_CONVERT,
-                    Settings.DOWNLOAD_NO_AV1, Settings.DOWNLOAD_NO_HDR, Settings.SAVE_VIDEOS_AS_MKV)) {
+                    Settings.DOWNLOAD_NO_AV1, Settings.DOWNLOAD_NO_HDR, Settings.DOWNLOAD_ORIGINAL_SOUND,
+                    Settings.SAVE_VIDEOS_AS_MKV)) {
                 assertTrue(kept.key + " left out of a settings backup", ConfigurationBackup.eligible().containsKey(kept.key));
             }
         }
@@ -748,6 +763,8 @@ public class DownloadSettingsTest {
                     -1, indexOfKey(rows, Settings.DOWNLOAD_NO_HDR.key));
             assertEquals("an MKV row with no download in the build",
                     -1, indexOfKey(rows, Settings.SAVE_VIDEOS_AS_MKV.key));
+            assertEquals("an original sound row with no download in the build",
+                    -1, indexOfKey(rows, Settings.DOWNLOAD_ORIGINAL_SOUND.key));
         }
     }
 
@@ -801,8 +818,8 @@ public class DownloadSettingsTest {
 
             List<String> entries = new ArrayList<>();
             for (CharSequence entry : quality.getEntries()) entries.add(String.valueOf(entry));
-            assertEquals(Arrays.asList("Best", L10n.isolate("1080p"), L10n.isolate("720p"), L10n.isolate("480p"),
-                    L10n.isolate("360p"), "Smallest"), entries);
+            assertEquals(Arrays.asList("Best", "Best, even above 1080p", L10n.isolate("1080p"), L10n.isolate("720p"),
+                    L10n.isolate("480p"), L10n.isolate("360p"), "Smallest"), entries);
             List<String> values = new ArrayList<>();
             for (CharSequence value : quality.getEntryValues()) values.add(String.valueOf(value));
             List<String> names = new ArrayList<>();
@@ -810,7 +827,10 @@ public class DownloadSettingsTest {
             assertEquals(names, values);
 
             assertEquals("BEST", quality.getValue());
-            assertEquals("Each video saves at the best quality Instagram offers for it.", String.valueOf(quality.getSummary()));
+            // Each summary ends by saying a hold on a Download button picks the quality of one save (#1135).
+            String hold = " Hold a Download button to pick the quality for one save.";
+            assertEquals("Each video saves at the best quality Instagram offers for it." + hold,
+                    String.valueOf(quality.getSummary()));
 
             // A pick in the list, the way its dialog sends one.
             quality.setValue("P480");
@@ -819,20 +839,20 @@ public class DownloadSettingsTest {
             // A cap prefers anything at or under it, so the summary can't promise the nearest
             // quality: under 720p a video with 1080p and 240p saves at 240p.
             assertEquals("Each video saves at " + L10n.isolate("480p") + " or the closest quality below it. A video "
-                            + "with nothing that low saves at the closest quality above.",
+                            + "with nothing that low saves at the closest quality above." + hold,
                     String.valueOf(quality.getSummary()));
 
             quality.setValue("SMALLEST");
             ShadowLooper.idleMainLooper();
             assertEquals(DownloadQuality.SMALLEST, Settings.DOWNLOAD_QUALITY.savedValue());
-            assertEquals("Each video saves at its lowest quality, for the smallest file.",
+            assertEquals("Each video saves at its lowest quality, for the smallest file." + hold,
                     String.valueOf(quality.getSummary()));
 
             // A value saved behind the row shows on it once the page hears of it.
             Settings.DOWNLOAD_QUALITY.save(DownloadQuality.P720);
             ShadowLooper.idleMainLooper();
             assertEquals("P720", quality.getValue());
-            assertEquals(HushgramPreferenceFragment.qualitySummary(DownloadQuality.P720),
+            assertEquals(HushgramPreferenceFragment.qualitySummary(DownloadQuality.P720) + hold,
                     String.valueOf(quality.getSummary()));
         }
     }
@@ -957,6 +977,9 @@ public class DownloadSettingsTest {
             assertEquals(details + 2, indexOfKey(rows, Settings.POST_MENU_SPEED.key));
             assertEquals("Block in a post's menu", String.valueOf(rows.get(details + 1).getTitle()));
             assertEquals("Speed in a post's menu", String.valueOf(rows.get(details + 2).getTitle()));
+            assertEquals("#1119", details + 3, indexOfKey(rows, Settings.POST_MENU_COPY_TEXT.key));
+            assertFalse(((SwitchPreference) rows.get(details + 3)).isChecked());
+            assertTrue(PatchFamily.VIDEO_DOWNLOAD.switches.contains(Settings.POST_MENU_COPY_TEXT));
             assertFalse(((SwitchPreference) rows.get(details + 1)).isChecked());
             assertFalse(((SwitchPreference) rows.get(details + 2)).isChecked());
             assertTrue(PatchFamily.VIDEO_DOWNLOAD.switches.contains(Settings.POST_MENU_BLOCK));
@@ -1052,7 +1075,7 @@ public class DownloadSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             List<Preference> rows = rowsOf(pageIn(controller));
             int choose = indexOfKey(rows, Settings.DOWNLOAD_CHOOSE_PAGES.key);
-            assertEquals(indexOfKey(rows, Settings.POST_MENU_SPEED.key) + 1, choose);
+            assertEquals(indexOfKey(rows, Settings.POST_MENU_COPY_TEXT.key) + 1, choose);
             SwitchPreference row = (SwitchPreference) rows.get(choose);
             assertEquals("Choose carousel pages", String.valueOf(row.getTitle()));
             assertFalse("Choose carousel pages starts off", row.isChecked());
@@ -1207,6 +1230,40 @@ public class DownloadSettingsTest {
     }
 
     /**
+     * One album for photos and videos sits right under Save folder, starts off, goes in a settings
+     * file, and the folder's row says where videos go once it's flipped either way.
+     */
+    @Test
+    public void oneAlbumSitsUnderTheFolderAndTheFolderRowFollowsIt() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(pageIn(controller));
+            int at = indexOfKey(rows, Settings.SAVE_ONE_ALBUM.key);
+            assertEquals("the switch isn't under Save folder", indexOfKey(rows, Settings.SAVE_FOLDER.key) + 1, at);
+            Preference row = rows.get(at);
+            assertTrue(row instanceof SwitchPreference);
+            assertEquals("One album for photos and videos", String.valueOf(row.getTitle()));
+            assertEquals("Saves videos to Pictures with your photos, so your gallery shows one album for both. "
+                    + "Off, videos go to Movies.", String.valueOf(row.getSummary()));
+            assertFalse(((SwitchPreference) row).isChecked());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SAVE_ONE_ALBUM.key));
+            Preference folder = rows.get(indexOfKey(rows, Settings.SAVE_FOLDER.key));
+            String split = L10n.f("Videos go to %1$s and photos to %2$s.", L10n.isolate("Movies/Instagram"),
+                    L10n.isolate("Pictures/Instagram"));
+            assertEquals(split, String.valueOf(folder.getSummary()));
+
+            ((SwitchPreference) row).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(Settings.SAVE_ONE_ALBUM.get());
+            assertEquals(L10n.f("Photos and videos go to %1$s.", L10n.isolate("Pictures/Instagram")),
+                    String.valueOf(folder.getSummary()));
+            ((SwitchPreference) row).setChecked(false);
+            ShadowLooper.idleMainLooper();
+            assertEquals(split, String.valueOf(folder.getSummary()));
+        }
+    }
+
+    /**
      * Choose a folder and Use Movies and Pictures sit right under Save folder (#333). Choose opens
      * Android's folder picker, the folder picked becomes where saves go and the row says so, a
      * cancelled picker changes nothing, and Use Movies and Pictures, there only once a folder is
@@ -1351,7 +1408,7 @@ public class DownloadSettingsTest {
     /**
      * Skip what's already saved sits in the download naming rows, under Name saves by account and
      * post time, Date saves by when they were posted and the Add the source to saved photos and
-     * videos row that follow it, with Clear download history directly under Skip. The switch starts
+     * videos row that follow it, with Clear download history under Skip and Mark what you've saved. The switch starts
      * off and goes in a settings file, the list it keeps never does, and Clear forgets the list at
      * once and says so (#150).
      */
@@ -1368,6 +1425,7 @@ public class DownloadSettingsTest {
             int metadata = -1;
             int scrub = -1;
             int skip = -1;
+            int mark = -1;
             int clear = -1;
             for (int i = 0; i < downloads.getPreferenceCount(); i++) {
                 String key = downloads.getPreference(i).getKey();
@@ -1376,6 +1434,7 @@ public class DownloadSettingsTest {
                 if (Settings.SAVE_PHOTO_METADATA.key.equals(key)) metadata = i;
                 if (Settings.SAVE_PHOTO_SCRUB.key.equals(key)) scrub = i;
                 if (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key)) skip = i;
+                if (Settings.DOWNLOAD_SAVED_MARK.key.equals(key)) mark = i;
                 if (HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY.equals(key)) clear = i;
             }
             assertEquals(byPost + 1, date);
@@ -1392,7 +1451,10 @@ public class DownloadSettingsTest {
             assertFalse(Settings.SAVE_POST_DATE.get());
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SAVE_POST_DATE.key));
             assertEquals(scrub + 1, skip);
-            assertEquals(skip + 1, clear);
+            // Mark what you've saved needs Skip's list, so it sits between Skip and Clear, and a feed
+            // post's Download icon takes its dot, so a build with only Download any video has it (#792).
+            assertEquals(skip + 1, mark);
+            assertEquals(mark + 1, clear);
 
             // Remove hidden data from saved photos (#699) sits right under Add the source, off at first.
             Preference scrubRow = downloads.getPreference(scrub);
@@ -1436,7 +1498,7 @@ public class DownloadSettingsTest {
             assertNotNull(page.findPreference(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY));
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SKIP_SAVED.key));
 
-            // Mark what you've saved (#792) sits right under Skip, off at first, and only with reels' icon.
+            // Mark what you've saved (#792) sits right under Skip, off at first, wherever a Download icon can take the dot.
             PreferenceGroup downloads = section(page.getPreferenceScreen(), "Downloads");
             int skip = -1;
             int mark = -1;
@@ -1452,6 +1514,20 @@ public class DownloadSettingsTest {
             assertTrue(String.valueOf(markRow.getSummary()), String.valueOf(markRow.getSummary()).contains("green dot"));
             assertFalse(((SwitchPreference) markRow).isChecked());
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SAVED_MARK.key));
+        }
+
+        // A story's Download button takes the dot too, so stories alone offer it.
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STORY_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertNotNull(page.findPreference(Settings.DOWNLOAD_SAVED_MARK.key));
+        }
+
+        // And the Download icon under a feed post, so Download any video alone offers it (#792).
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.VIDEO_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertNotNull(page.findPreference(Settings.DOWNLOAD_SAVED_MARK.key));
         }
 
         // Voice messages and profile pictures are never remembered, so alone they don't offer it.
@@ -1581,7 +1657,15 @@ public class DownloadSettingsTest {
             List<Preference> rows = rowsOf(pageIn(controller));
             int at = indexOfKey(rows, Settings.COMMENT_SAVE_FOLDER.key);
             assertEquals("the row isn't under the file name", indexOfKey(rows, Settings.FILENAME_TEMPLATE.key) + 1, at);
-            assertEquals("Folder per account isn't under it", at + 1, indexOfKey(rows, Settings.SAVE_FOLDER_PER_ACCOUNT.key));
+            // A folder of its own anywhere on the phone (#959), and the way back.
+            Preference pick = rows.get(at + 1);
+            assertEquals(Settings.COMMENT_SAVE_TREE.key, pick.getKey());
+            assertEquals("Choose a comment media folder", String.valueOf(pick.getTitle()));
+            assertEquals("Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. "
+                    + "Your other saves stay where they are.", String.valueOf(pick.getSummary()));
+            assertEquals("Stop using that folder for comments", String.valueOf(rows.get(at + 2).getTitle()));
+            assertFalse("a way back from no folder", rows.get(at + 2).isEnabled());
+            assertEquals("Folder per account isn't under it", at + 3, indexOfKey(rows, Settings.SAVE_FOLDER_PER_ACCOUNT.key));
             HushgramPreferenceFragment.FolderRow folder = (HushgramPreferenceFragment.FolderRow) rows.get(at);
             assertEquals("Comment media folder", String.valueOf(folder.getTitle()));
             assertEquals("Folder name", String.valueOf(folder.getEditText().getHint()));
@@ -1600,7 +1684,7 @@ public class DownloadSettingsTest {
             assertFalse("a path was kept", ok.onPreferenceChange(folder, "Instagram/Comments"));
             ShadowLooper.idleMainLooper();
             assertEquals("From_comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
-            assertEquals("Use Choose a folder for a path or an SD card.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Use Choose a comment media folder for a path.", ShadowToast.getTextOfLatestToast());
 
             assertFalse("blank text was kept as typed", ok.onPreferenceChange(folder, "   "));
             ShadowLooper.idleMainLooper();
@@ -1614,8 +1698,21 @@ public class DownloadSettingsTest {
             assertEquals("Comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
         }
 
-        // With a folder picked, the comment media folder is a folder inside it.
+        // With a folder picked for comments, that's where they go, and the name isn't used.
         SaveTreeTest.install();
+        assertTrue(SaveTree.keep(context, SaveTreeTest.TREE, Settings.COMMENT_SAVE_TREE));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertEquals("Photos, GIFs and videos you save from comments go to " + L10n.isolate("Download/.Insta")
+                    + ". Tap to pick another folder.",
+                    String.valueOf(page.findPreference(Settings.COMMENT_SAVE_TREE.key).getSummary()));
+            assertEquals("Not used while you've picked a folder. Saves go there.",
+                    String.valueOf(page.findPreference(Settings.COMMENT_SAVE_FOLDER.key).getSummary()));
+        } finally {
+            SaveTree.forget(context, Settings.COMMENT_SAVE_TREE);
+        }
+
+        // With a folder picked for every save, the comment media folder is a folder inside it.
         assertTrue(SaveTree.keep(context, SaveTreeTest.TREE));
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Preference row = pageIn(controller).findPreference(Settings.COMMENT_SAVE_FOLDER.key);
@@ -1623,6 +1720,68 @@ public class DownloadSettingsTest {
                     L10n.isolate("Comments")), String.valueOf(row.getSummary()));
         } finally {
             SaveTree.forget(context);
+        }
+    }
+
+    /**
+     * #1264: a folder of its own for chat photos and one for chat videos with Save chat photos and
+     * videos in the build, and one for voice messages with Download voice messages, each with its
+     * way back, next to the comment media folder rows. Each starts unset, says where it saves once
+     * picked, lets go with a toast, and stays out of a settings file.
+     */
+    @Test
+    public void eachKindOfChatSaveGetsAFolderRowAndAWayBack() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertNull("a chat photos folder without Save chat photos and videos",
+                    page.findPreference(Settings.CHAT_PHOTO_SAVE_TREE.key));
+            assertNull("a voice messages folder without Download voice messages",
+                    page.findPreference(Settings.CHAT_VOICE_SAVE_TREE.key));
+        }
+        Context context = RuntimeEnvironment.getApplication();
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD, PatchFamily.COMMENT_PHOTO,
+                PatchFamily.DM_MEDIA, PatchFamily.VOICE_MESSAGE);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(pageIn(controller));
+            int at = indexOfKey(rows, HushgramPreferenceFragment.COMMENTS_WITH_SAVES) + 1;
+            String[] keys = {Settings.CHAT_PHOTO_SAVE_TREE.key, HushgramPreferenceFragment.CHAT_PHOTOS_BACK,
+                    Settings.CHAT_VIDEO_SAVE_TREE.key, HushgramPreferenceFragment.CHAT_VIDEOS_BACK,
+                    Settings.CHAT_VOICE_SAVE_TREE.key, HushgramPreferenceFragment.CHAT_VOICE_BACK};
+            String[] titles = {"Choose a chat photos folder", "Stop using that folder for chat photos",
+                    "Choose a chat videos folder", "Stop using that folder for chat videos",
+                    "Choose a voice messages folder", "Stop using that folder for voice messages"};
+            for (int i = 0; i < keys.length; i++) {
+                assertEquals(keys[i], rows.get(at + i).getKey());
+                assertEquals(titles[i], String.valueOf(rows.get(at + i).getTitle()));
+            }
+            assertEquals("Pick any folder on your phone or SD card for the photos you save from chats. "
+                    + "Your other saves stay where they are.", String.valueOf(rows.get(at).getSummary()));
+            assertEquals("Pick any folder on your phone or SD card for the voice messages you save. "
+                    + "Your other saves stay where they are.", String.valueOf(rows.get(at + 4).getSummary()));
+            assertFalse("a way back from no folder", rows.get(at + 3).isEnabled());
+            assertEquals("Folder per account isn't under them", at + 6,
+                    indexOfKey(rows, Settings.SAVE_FOLDER_PER_ACCOUNT.key));
+            for (String key : keys) assertFalse(key, ConfigurationBackup.eligible().containsKey(key));
+        }
+
+        SaveTreeTest.install();
+        assertTrue(SaveTree.keep(context, SaveTreeTest.TREE, Settings.CHAT_VIDEO_SAVE_TREE));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertEquals("Videos you save from chats go to " + L10n.isolate("Download/.Insta")
+                    + ". Tap to pick another folder.",
+                    String.valueOf(page.findPreference(Settings.CHAT_VIDEO_SAVE_TREE.key).getSummary()));
+            Preference back = page.findPreference(HushgramPreferenceFragment.CHAT_VIDEOS_BACK);
+            assertTrue(back.isEnabled());
+            assertFalse("the chat photos way back with only a videos folder",
+                    page.findPreference(HushgramPreferenceFragment.CHAT_PHOTOS_BACK).isEnabled());
+            assertTrue(back.getOnPreferenceClickListener().onPreferenceClick(back));
+            ShadowLooper.idleMainLooper();
+            assertEquals("Chat videos go where they used to.", ShadowToast.getTextOfLatestToast());
+            assertFalse(SaveTree.picked(Settings.CHAT_VIDEO_SAVE_TREE));
+        } finally {
+            SaveTree.forget(context, Settings.CHAT_VIDEO_SAVE_TREE);
         }
     }
 
@@ -1640,9 +1799,12 @@ public class DownloadSettingsTest {
             assertTrue("no file name row with a download in the build",
                     nameAt >= 0 && rows.get(nameAt) instanceof HushgramPreferenceFragment.FileNameRow);
             HushgramPreferenceFragment.FileNameRow name = (HushgramPreferenceFragment.FileNameRow) rows.get(nameAt);
-            assertEquals("the file name row isn't next to the folder", indexOfKey(rows, Settings.SAVE_FOLDER.key) + 1, nameAt);
+            // One album for photos and videos sits between them, under the folder it changes.
+            assertEquals("the file name row isn't next to the folder", indexOfKey(rows, Settings.SAVE_FOLDER.key) + 2, nameAt);
+            assertEquals(indexOfKey(rows, Settings.SAVE_ONE_ALBUM.key) + 1, nameAt);
             assertEquals("Download file name", String.valueOf(name.getTitle()));
             assertTrue(String.valueOf(name.getDialogMessage()).contains("{shortcode}"));
+            assertTrue(String.valueOf(name.getDialogMessage()).contains(L10n.isolate("{display_name}")));
             // The photo prefix is HushGram's own, so the summary doesn't call it Instagram's.
             assertEquals("Videos are named " + L10n.isolate("IG_VID_{date}") + ". Photos are named "
                     + L10n.isolate("IG_IMG_") + " followed by the date and time.", String.valueOf(name.getSummary()));
@@ -1743,6 +1905,12 @@ public class DownloadSettingsTest {
                 HushgramPreferenceFragment.FileNameRow.previewName("Example_{video_id}", new java.util.Date(0)));
         assertEquals("eJA.mp4",
                 HushgramPreferenceFragment.FileNameRow.previewName("{shortcode}", new java.util.Date(0)));
+        assertEquals("the example left the poster and the caption out (#1213)", "username_Post caption #hashtag.mp4",
+                HushgramPreferenceFragment.FileNameRow.previewName("{owner}_{caption}", new java.util.Date(0)));
+        assertEquals("the example names the poster by the profile's name (#1103)", "Full name_username.mp4",
+                HushgramPreferenceFragment.FileNameRow.previewName("{display_name}_{owner}", new java.util.Date(0)));
+        assertEquals("Videos and photos use " + L10n.isolate("{owner}_{date}") + ".",
+                HushgramPreferenceFragment.fileNameSummary("{owner}_{date}", false));
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushgramPreferenceFragment.FileNameRow name = (HushgramPreferenceFragment.FileNameRow)

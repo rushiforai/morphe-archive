@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  *   tools/audit actions APK
  *   tools/audit changes INPUT OUTPUT                      prints every difference, see {@link Changes}
  *   tools/audit types INPUT OUTPUT                        prints new type problems, see {@link Types}
- *   tools/audit verify INPUT OUTPUT CHANGES MODE [base|full|huawei]      MODE: jvm | manager | manager:&lt;abi&gt;
+ *   tools/audit verify INPUT OUTPUT CHANGES MODE [base|full|huawei|alone]      MODE: jvm | manager | manager:&lt;abi&gt;
  * </pre>
  *
  * {@code verify} requires exactly the reviewed differences in CHANGES, and checks the archive, the resource table,
@@ -61,7 +61,7 @@ public final class Main {
         if ((args.length == 5 || args.length == 6) && args[0].equals("verify")) {
             PatchProfile profile = PatchProfile.parse(args.length == 5 ? "full" : args[5]);
             if (profile == null) {
-                System.err.println("usage: patch profile is base, full or huawei");
+                System.err.println("usage: patch profile is base, full, huawei or alone");
                 return 2;
             }
             Mode mode = Mode.parse(args[4]);
@@ -91,7 +91,7 @@ public final class Main {
             Types.added(Path.of(args[1]).toFile(), Path.of(args[2]).toFile()).forEach(System.out::println);
             return 0;
         }
-        System.err.println("usage: tools/audit actions APK | changes INPUT OUTPUT | types INPUT OUTPUT | verify INPUT OUTPUT CHANGES MODE [base|full|huawei]");
+        System.err.println("usage: tools/audit actions APK | changes INPUT OUTPUT | types INPUT OUTPUT | verify INPUT OUTPUT CHANGES MODE [base|full|huawei|alone]");
         return 2;
     }
 
@@ -126,16 +126,16 @@ public final class Main {
     static void verify(byte[] inputBytes, byte[] outputBytes, List<String> reviewed, Mode mode, PatchProfile profile, String pin, Consumer<String> report) {
         ZipArchive in = ZipArchive.read(inputBytes, "input");
         ZipArchive out = ZipArchive.read(outputBytes, "output");
-        ArchiveAudit.DexLayout layout = ArchiveAudit.check(in, out, mode, pin, report);
+        ArchiveAudit.DexLayout layout = ArchiveAudit.check(in, out, mode, profile, pin, report);
         Sides sides = new Sides(in, out);
         List<String> expected = switch (profile) {
             case BASE -> Changes.withoutAccounts(reviewed);
-            case FULL -> reviewed;
+            case FULL, ALONE -> reviewed;
             case HUAWEI -> Changes.withHuawei(reviewed);
         };
         Changes.check(expected, sides.changes());
         report.accept("changes: exactly the " + expected.size() + " reviewed lines");
-        ResourceAudit.check(in, out, report);
+        ResourceAudit.check(in, out, profile, report);
         ProfileAudit.check(side(in, List.copyOf(sides.before.keySet())), side(out, layout.output()), sides.before, sides.after,
                 DexAudit.classes(sides.before), DexAudit.classes(sides.after), report);
     }

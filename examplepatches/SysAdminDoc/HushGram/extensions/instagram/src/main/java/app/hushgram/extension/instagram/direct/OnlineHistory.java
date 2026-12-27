@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -189,6 +190,16 @@ public final class OnlineHistory {
         }
     }
 
+    /**
+     * Instagram's active status for one person came in, for the signed-in [session], straight into
+     * its presence cache. Since Instagram 457 most updates come this way, one person at a time from
+     * the live presence stream, and never pass the store's merge {@link #received} hooks, so the
+     * list stopped filling (#1105). Noted the same way. Never throws.
+     */
+    public static void updated(Object session, Object state) {
+        if (state != null) received(session, Collections.singletonMap(null, state));
+    }
+
     /** What [state], the update for [key], says, or null when it can't be read. */
     @Nullable
     static Seen read(@Nullable Object session, @Nullable Object key, @Nullable Object state) {
@@ -328,6 +339,38 @@ public final class OnlineHistory {
                 HookStatus.threw(FAMILY, "online history clear", failure);
                 return false;
             }
+        }
+    }
+
+    /**
+     * {@link #clear}, keeping the file in memory so Undo can put the list back. Null when it
+     * couldn't be read or wasn't cleared, and then nothing changed or the clear is final.
+     */
+    @Nullable
+    public static ClearedFiles clearForUndo(Context context) {
+        if (context == null) return null;
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            ClearedFiles held;
+            try {
+                held = ClearedFiles.of(file(application));
+            } catch (IOException | RuntimeException failure) {
+                HookStatus.threw(FAMILY, "online history clear", failure);
+                return null;
+            }
+            return clear(application) ? held : null;
+        }
+    }
+
+    /** Undo after {@link #clearForUndo}: the list as it was at the clear. Answers whether it's all back. */
+    public static boolean putBack(Context context, ClearedFiles held) {
+        if (context == null) return false;
+        synchronized (LOCK) {
+            boolean back = held.putBack();
+            // Read again from what's on disk now.
+            PEOPLE.clear();
+            loadedFrom = null;
+            return back;
         }
     }
 

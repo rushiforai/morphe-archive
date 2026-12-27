@@ -42,13 +42,28 @@ final class XChatKeySecurityPage implements HarpyPage {
     private boolean destroyed;
     private boolean loading = true;
     private boolean recovering;
+    private boolean creatingPasscode;
+    private boolean resettingPasscode;
+    private boolean resetArmed;
+    private boolean deletingKeys;
+    private boolean keysArmed;
     private boolean recoveryModeText; // false = numeric PIN, true = recovery code text
     private MessagesModel.SecurityStatus status = new MessagesModel.SecurityStatus();
     private MessagesModel.KeyRecoveryResult lastRecovery;
+    private String createMessage;
+    private boolean createMessageOk;
+    private String resetMessage;
+    private boolean resetMessageOk;
+    private String keysMessage;
+    private boolean keysMessageOk;
 
     private LinearLayout rootView;
     private LinearLayout contentContainer;
     private EditText pinInput;
+    private EditText createPinInput;
+    private EditText createConfirmInput;
+    private EditText resetPinInput;
+    private EditText resetConfirmInput;
 
     XChatKeySecurityPage(Activity activity, Host host, HarpyTheme theme, int topInsetPx) {
         this.activity = activity;
@@ -108,6 +123,10 @@ final class XChatKeySecurityPage implements HarpyPage {
     public void onDestroy() {
         destroyed = true;
         if (pinInput != null) pinInput.setText("");
+        if (createPinInput != null) createPinInput.setText("");
+        if (createConfirmInput != null) createConfirmInput.setText("");
+        if (resetPinInput != null) resetPinInput.setText("");
+        if (resetConfirmInput != null) resetConfirmInput.setText("");
     }
 
     private View buildHeader() {
@@ -283,6 +302,10 @@ final class XChatKeySecurityPage implements HarpyPage {
 
         // 2. Juicebox PIN / Recovery code unlock card.
         pinInput = null;
+        createPinInput = null;
+        createConfirmInput = null;
+        resetPinInput = null;
+        resetConfirmInput = null;
         if (needsRecovery || backupRegistered) {
         LinearLayout recoverCard = createCard();
         TextView recTitle = new TextView(activity);
@@ -393,26 +416,26 @@ final class XChatKeySecurityPage implements HarpyPage {
             recoverCard.addView(resTv, resLp);
         }
         contentContainer.addView(recoverCard, cardParams(dp(12)));
-        } else if (notSetUp) {
-            LinearLayout infoCard = createCard();
-            TextView infoTitle = new TextView(activity);
-            infoTitle.setText(HarpyI18n.t("xchat.not_set_up_title",
-                    "XChat key backup not set up"));
-            infoTitle.setTextSize(14.5f + theme.fontDelta);
-            infoTitle.setTypeface(Fonts.comfortaa(activity, true));
-            infoTitle.setTextColor(theme.text);
-            infoCard.addView(infoTitle);
-            TextView infoDesc = new TextView(activity);
-            infoDesc.setText(HarpyI18n.t("xchat.not_set_up_desc",
-                    "this account has no XChat key backup or encrypted chats yet. Nothing to unlock."));
-            infoDesc.setTextSize(12.5f + theme.fontDelta);
-            infoDesc.setTypeface(Fonts.openSans(activity, false));
-            infoDesc.setTextColor(theme.subtext);
-            infoDesc.setLineSpacing(0f, 1.22f);
-            LinearLayout.LayoutParams idl = new LinearLayout.LayoutParams(-1, -2);
-            idl.topMargin = dp(6);
-            infoCard.addView(infoDesc, idl);
-            contentContainer.addView(infoCard, cardParams(dp(12)));
+        }
+
+        // 2b. Create passcode card: shown until a Juicebox backup is registered.
+        boolean backupNotRegistered = "NOT_REGISTERED".equals(status.hostBackupState);
+        boolean showCreate = backupNotRegistered || notSetUp
+                || (hasAnyLocalKey && !backupRegistered);
+        if (showCreate && !backupRegistered) {
+            contentContainer.addView(buildCreatePasscodeCard(), cardParams(dp(12)));
+        }
+
+        // 2c. Forgot-passcode reset card: invalidates the server backup, then
+        // re-registers this device's keys under a new passcode (stock forgot flow).
+        if (backupRegistered || needsRecovery) {
+            contentContainer.addView(buildResetPasscodeCard(), cardParams(dp(12)));
+        }
+
+        // 2d. Delete local keys: only while a server backup is registered, so the
+        // locked state stays recoverable via PIN unlock above.
+        if (backupRegistered) {
+            contentContainer.addView(buildDeleteKeysCard(), cardParams(dp(12)));
         }
 
         // 3. Direct 1:1 Safety Number shortcuts.
@@ -502,6 +525,380 @@ final class XChatKeySecurityPage implements HarpyPage {
                         fail.success = false;
                         fail.reason = MessagesModel.KeyRecoveryResult.TRANSIENT;
                         lastRecovery = fail;
+                        renderBody();
+                    }
+                });
+    }
+
+    private LinearLayout buildCreatePasscodeCard() {
+        LinearLayout card = createCard();
+        card.addView(sectionTitle(HarpyI18n.t("xchat.create_title",
+                "create passcode & back up keys"), theme.accent));
+        card.addView(sectionDesc(HarpyI18n.t("xchat.create_desc",
+                "set a numeric passcode. the host registers a juicebox backup of this device's XChat keys so locked chats can be restored elsewhere. harpy never stores or logs the passcode.")));
+
+        createPinInput = styledPinInput(HarpyI18n.t("xchat.new_pin_hint",
+                "new passcode (4+ digits)"));
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(-1, dp(46));
+        lp1.topMargin = dp(12);
+        card.addView(createPinInput, lp1);
+
+        createConfirmInput = styledPinInput(HarpyI18n.t("xchat.confirm_pin_hint",
+                "confirm passcode"));
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, dp(46));
+        lp2.topMargin = dp(8);
+        card.addView(createConfirmInput, lp2);
+
+        TextView btn = actionButton(creatingPasscode
+                ? HarpyI18n.t("common.loading", "loading...")
+                : HarpyI18n.t("xchat.create_action", "create passcode & back up keys"),
+                !creatingPasscode && !resettingPasscode,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        submitCreatePasscode();
+                    }
+                });
+        card.addView(btn, buttonParams());
+        addResultText(card, createMessage, createMessageOk);
+        return card;
+    }
+
+    private LinearLayout buildResetPasscodeCard() {
+        LinearLayout card = createCard();
+        card.addView(sectionTitle(HarpyI18n.t("xchat.reset_title",
+                "forgot passcode? reset key backup"), theme.error));
+        card.addView(sectionDesc(HarpyI18n.t("xchat.reset_desc",
+                "this invalidates the old passcode backup on the server, then registers this device's current keys under the new passcode. chats locked to missing keys may stay unavailable.")));
+
+        resetPinInput = styledPinInput(HarpyI18n.t("xchat.new_pin_hint",
+                "new passcode (4+ digits)"));
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(-1, dp(46));
+        lp1.topMargin = dp(12);
+        card.addView(resetPinInput, lp1);
+
+        resetConfirmInput = styledPinInput(HarpyI18n.t("xchat.confirm_pin_hint",
+                "confirm passcode"));
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, dp(46));
+        lp2.topMargin = dp(8);
+        card.addView(resetConfirmInput, lp2);
+
+        TextView btn = actionButton(resettingPasscode
+                ? HarpyI18n.t("common.loading", "loading...")
+                : resetArmed
+                        ? HarpyI18n.t("xchat.reset_confirm_action", "tap again to confirm reset")
+                        : HarpyI18n.t("xchat.reset_action", "reset backup & set new passcode"),
+                !creatingPasscode && !resettingPasscode,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        submitResetPasscode();
+                    }
+                });
+        card.addView(btn, buttonParams());
+        addResultText(card, resetMessage, resetMessageOk);
+        return card;
+    }
+
+    private TextView sectionTitle(String text, int color) {
+        TextView tv = new TextView(activity);
+        tv.setText(text);
+        tv.setTextSize(14.5f + theme.fontDelta);
+        tv.setTypeface(Fonts.comfortaa(activity, true));
+        tv.setTextColor(color);
+        return tv;
+    }
+
+    private TextView sectionDesc(String text) {
+        TextView tv = new TextView(activity);
+        tv.setText(text);
+        tv.setTextSize(12.5f + theme.fontDelta);
+        tv.setTypeface(Fonts.openSans(activity, false));
+        tv.setTextColor(theme.subtext);
+        tv.setLineSpacing(0f, 1.22f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(6);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    private EditText styledPinInput(String hint) {
+        EditText input = new EditText(activity);
+        input.setHint(hint);
+        input.setHintTextColor(HarpyTheme.withAlpha(theme.subtext, 0x88));
+        input.setTextColor(theme.text);
+        input.setTypeface(Typeface.MONOSPACE);
+        input.setTextSize(16);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        input.setPadding(dp(14), dp(10), dp(14), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(HarpyTheme.withAlpha(theme.secondary, 0x12));
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(Math.max(1, dp(1)), HarpyTheme.withAlpha(theme.divider, 0x44));
+        input.setBackground(bg);
+        return input;
+    }
+
+    private TextView actionButton(String label, boolean enabled, View.OnClickListener listener) {
+        TextView btn = new TextView(activity);
+        btn.setText(label);
+        btn.setTextSize(14);
+        btn.setTypeface(Fonts.comfortaa(activity, true));
+        btn.setGravity(Gravity.CENTER);
+        btn.setTextColor(theme.onPrimary);
+        btn.setBackground(HarpyButtons.rippleSurface(
+                activity, theme, theme.primary, 0, 0, 999,
+                HarpyTheme.withAlpha(theme.onPrimary, 0x3D)));
+        HarpyButtons.setEnabled(btn, enabled);
+        btn.setOnClickListener(listener);
+        return btn;
+    }
+
+    private LinearLayout.LayoutParams buttonParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(44));
+        lp.topMargin = dp(12);
+        return lp;
+    }
+
+    private void addResultText(LinearLayout card, String message, boolean ok) {
+        if (message == null || message.isEmpty()) return;
+        int color = ok ? 0xFF2ECC71 : theme.error;
+        TextView tv = new TextView(activity);
+        tv.setText(message);
+        tv.setTextSize(13);
+        tv.setTypeface(Fonts.openSans(activity, true));
+        tv.setTextColor(color);
+        tv.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(HarpyTheme.withAlpha(color, 0x1E));
+        bg.setCornerRadius(dp(10));
+        tv.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        card.addView(tv, lp);
+    }
+
+    private boolean validateNewPin(String pin, String confirm) {
+        if (pin == null || pin.length() < 4 || !pin.matches("[0-9]+")) return false;
+        return pin.equals(confirm);
+    }
+
+    private String pinValidationMessage(String pin, String confirm) {
+        if (pin == null || pin.length() < 4 || !pin.matches("[0-9]+")) {
+            return HarpyI18n.t("xchat.pin_invalid", "passcode must be at least 4 digits");
+        }
+        return HarpyI18n.t("xchat.pin_mismatch", "passcodes do not match");
+    }
+
+    private void submitCreatePasscode() {
+        if (creatingPasscode || resettingPasscode || createPinInput == null
+                || createConfirmInput == null || !HarpyBackend.isInstalled()) return;
+        final String pin = createPinInput.getText() != null
+                ? createPinInput.getText().toString().trim() : "";
+        String confirm = createConfirmInput.getText() != null
+                ? createConfirmInput.getText().toString().trim() : "";
+        createPinInput.setText("");
+        createConfirmInput.setText("");
+        if (!validateNewPin(pin, confirm)) {
+            createMessage = pinValidationMessage(pin, confirm);
+            createMessageOk = false;
+            renderBody();
+            return;
+        }
+        creatingPasscode = true;
+        createMessage = null;
+        renderBody();
+        HarpyBackend.get().dm().createPasscode(pin,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(Boolean result) {
+                        if (destroyed) return;
+                        creatingPasscode = false;
+                        if (result != null && result.booleanValue()) {
+                            createMessageOk = true;
+                            createMessage = HarpyI18n.t("xchat.create_ok",
+                                    "passcode created; key backup registered");
+                            HarpyToast.show(activity, theme, createMessage, false);
+                            loadStatus();
+                        } else {
+                            createMessageOk = false;
+                            createMessage = HarpyI18n.tf("xchat.create_failed",
+                                    "passcode creation failed: %s", "unknown");
+                            renderBody();
+                        }
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error error) {
+                        if (destroyed) return;
+                        creatingPasscode = false;
+                        createMessageOk = false;
+                        createMessage = HarpyI18n.tf("xchat.create_failed",
+                                "passcode creation failed: %s",
+                                error != null && error.message != null ? error.message : "unknown");
+                        renderBody();
+                    }
+                });
+    }
+
+    private void submitResetPasscode() {
+        if (creatingPasscode || resettingPasscode || resetPinInput == null
+                || resetConfirmInput == null || !HarpyBackend.isInstalled()) return;
+        final String pin = resetPinInput.getText() != null
+                ? resetPinInput.getText().toString().trim() : "";
+        String confirm = resetConfirmInput.getText() != null
+                ? resetConfirmInput.getText().toString().trim() : "";
+        resetPinInput.setText("");
+        resetConfirmInput.setText("");
+        if (!validateNewPin(pin, confirm)) {
+            resetArmed = false;
+            resetMessage = pinValidationMessage(pin, confirm);
+            resetMessageOk = false;
+            renderBody();
+            return;
+        }
+        if (!resetArmed) {
+            resetArmed = true;
+            resetMessage = HarpyI18n.t("xchat.reset_confirm_hint",
+                    "the old passcode will stop working on all devices. enter the new passcode again and tap confirm.");
+            resetMessageOk = false;
+            renderBody();
+            return;
+        }
+        resetArmed = false;
+        resettingPasscode = true;
+        resetMessage = null;
+        renderBody();
+        HarpyBackend.get().dm().resetPasscode(
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(Boolean result) {
+                        if (destroyed) return;
+                        if (result == null || !result.booleanValue()) {
+                            resettingPasscode = false;
+                            resetMessageOk = false;
+                            resetMessage = HarpyI18n.tf("xchat.reset_failed",
+                                    "server passcode reset failed: %s", "unknown");
+                            renderBody();
+                            return;
+                        }
+                        HarpyBackend.get().dm().createPasscode(pin,
+                                new BackendTypes.Callback<Boolean>() {
+                                    @Override
+                                    public void onSuccess(Boolean created) {
+                                        if (destroyed) return;
+                                        resettingPasscode = false;
+                                        if (created != null && created.booleanValue()) {
+                                            resetMessageOk = true;
+                                            resetMessage = HarpyI18n.t("xchat.reset_ok",
+                                                    "backup reset; new passcode registered");
+                                            HarpyToast.show(activity, theme, resetMessage, false);
+                                            loadStatus();
+                                        } else {
+                                            resetMessageOk = false;
+                                            resetMessage = HarpyI18n.tf("xchat.create_failed",
+                                                    "passcode creation failed: %s", "unknown");
+                                            renderBody();
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onError(BackendTypes.Error error) {
+                                        if (destroyed) return;
+                                        resettingPasscode = false;
+                                        resetMessageOk = false;
+                                        resetMessage = HarpyI18n.tf("xchat.create_failed",
+                                                "passcode creation failed: %s",
+                                                error != null && error.message != null
+                                                        ? error.message : "unknown");
+                                        renderBody();
+                                    }
+                                });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error error) {
+                        if (destroyed) return;
+                        resettingPasscode = false;
+                        resetMessageOk = false;
+                        resetMessage = HarpyI18n.tf("xchat.reset_failed",
+                                "server passcode reset failed: %s",
+                                error != null && error.message != null ? error.message : "unknown");
+                        renderBody();
+                    }
+                });
+    }
+
+    private LinearLayout buildDeleteKeysCard() {
+        LinearLayout card = createCard();
+        card.addView(sectionTitle(HarpyI18n.t("xchat.delete_keys_title",
+                "delete local keys on this device"), theme.error));
+        card.addView(sectionDesc(HarpyI18n.t("xchat.delete_keys_desc",
+                "removes this device's local XChat key material only. the server backup stays intact: new messages will be locked until you unlock with your passcode above. already-decrypted history remains visible. make sure you remember your passcode first.")));
+
+        boolean hasLocal = status.hasLocalKeypair || status.hasKeyMaterial;
+        TextView btn = actionButton(deletingKeys
+                ? HarpyI18n.t("common.loading", "loading...")
+                : keysArmed
+                        ? HarpyI18n.t("xchat.delete_keys_confirm_action",
+                                "tap again to delete local keys")
+                        : HarpyI18n.t("xchat.delete_keys_action", "delete local keys"),
+                !deletingKeys && !creatingPasscode && !resettingPasscode && hasLocal,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        submitDeleteKeys();
+                    }
+                });
+        card.addView(btn, buttonParams());
+        addResultText(card, keysMessage, keysMessageOk);
+        return card;
+    }
+
+    private void submitDeleteKeys() {
+        if (deletingKeys || creatingPasscode || resettingPasscode
+                || !HarpyBackend.isInstalled()) return;
+        if (!keysArmed) {
+            keysArmed = true;
+            keysMessageOk = false;
+            keysMessage = HarpyI18n.t("xchat.delete_keys_confirm_hint",
+                    "new encrypted messages will lock until you unlock with your passcode. tap the button again to confirm.");
+            renderBody();
+            return;
+        }
+        keysArmed = false;
+        deletingKeys = true;
+        keysMessage = null;
+        renderBody();
+        HarpyBackend.get().dm().deleteLocalKeys(
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(Boolean result) {
+                        if (destroyed) return;
+                        deletingKeys = false;
+                        if (result != null && result.booleanValue()) {
+                            keysMessageOk = true;
+                            keysMessage = HarpyI18n.t("xchat.delete_keys_ok",
+                                    "local keys deleted; unlock with your passcode to restore them");
+                            HarpyToast.show(activity, theme, keysMessage, false);
+                            loadStatus();
+                        } else {
+                            keysMessageOk = false;
+                            keysMessage = HarpyI18n.tf("xchat.delete_keys_failed",
+                                    "delete local keys failed: %s", "unknown");
+                            renderBody();
+                        }
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error error) {
+                        if (destroyed) return;
+                        deletingKeys = false;
+                        keysMessageOk = false;
+                        keysMessage = HarpyI18n.tf("xchat.delete_keys_failed",
+                                "delete local keys failed: %s",
+                                error != null && error.message != null ? error.message : "unknown");
                         renderBody();
                     }
                 });

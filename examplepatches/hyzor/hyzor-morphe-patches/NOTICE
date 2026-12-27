@@ -81,11 +81,12 @@ hxreborn/revanced-patches (https://gitlab.com/hxreborn/revanced-patches), GPL-3.
 nl-morphe-patches (https://gitlab.com/johninnld/nl-morphe-patches). Both are re-resolved for
 the supported target, with additional port work in this repository.
 
-The Solid Explorer patch (patches/src/main/kotlin/dev/hyzor/patches/solidexplorer) is derived
-from hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), GPLv3, with
-additional support in this repository. The `isPro()` license condition, the à-la-carte
-product hook and the "Disable telemetry" patch are adapted from BholeyKaBhakt/android-patches-xtra
-(https://github.com/BholeyKaBhakt/android-patches-xtra), GPLv3.
+The Solid Explorer patches (patches/src/main/kotlin/dev/hyzor/patches/solidexplorer):
+"Enable Pro" was originally ported from hoo-dles/morphe-patches
+(https://github.com/hoo-dles/morphe-patches), GPLv3, with the condition for which states to
+rewrite adapted from BholeyKaBhakt/android-patches-xtra
+(https://github.com/BholeyKaBhakt/android-patches-xtra), GPLv3. It has since been rewritten.
+"Disable telemetry" is derived from BholeyKaBhakt/android-patches-xtra.
 
 The nzb360 patch (patches/src/main/kotlin/dev/hyzor/patches/nzb360) is derived from
 rushiranpise/morphe-patches (https://github.com/rushiranpise/morphe-patches), GPLv3, with

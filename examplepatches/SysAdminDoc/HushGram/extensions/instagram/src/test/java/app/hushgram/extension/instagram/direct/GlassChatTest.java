@@ -34,6 +34,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
@@ -69,6 +70,7 @@ public class GlassChatTest {
     private static final int VIEWER_ID = 0x7f000006;
     private static final int PAGE_ID = 0x7f000007;
     private static final int STORY_BOX_ID = 0x7f000008;
+    private static final int FLOATING_ID = 0x7f000009;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
@@ -268,6 +270,34 @@ public class GlassChatTest {
         assertSame(fill, header.getBackground());
         assertTrue(hasDisc(back));
         assertTrue(GlassTopBar.boxShowing(pill));
+    }
+
+    /**
+     * Discussion #900: the lock's cover leaves a chat's top bar clear, so while the chat is locked the bar has
+     * Instagram's own fill and not glass showing the messages. Once it's unlocked, the glass comes back.
+     */
+    @Test
+    public void aLockedChatHasNoGlassInItsTopBar() {
+        try {
+            Settings.GLASS_CHAT.save(true);
+            Settings.GLASS_CHAT_TOP_BAR.save(true);
+            Settings.LOCK_MESSAGES.save(true);
+            MessagesLock.watch(RuntimeEnvironment.getApplication());
+            frame();
+            assertFalse("no glass the first time either", GlassTopBar.showing(header));
+
+            MessagesLock.openForTests();
+            frame();
+            assertTrue(GlassTopBar.showing(header));
+
+            MessagesLock.relock(true);
+            header.getViewTreeObserver().dispatchOnPreDraw();
+            assertFalse("gone before the locked chat's first frame", GlassTopBar.showing(header));
+            assertEquals(Color.BLACK, ((ColorDrawable) header.getBackground()).getColor());
+        } finally {
+            Settings.LOCK_MESSAGES.resetToDefault();
+            MessagesLock.resetForTests();
+        }
     }
 
     /**
@@ -856,6 +886,45 @@ public class GlassChatTest {
             assertEquals(0f, lineText.getShadowRadius(), 0f);
         } finally {
             Settings.GLASS_CHAT_NAME_SHADOW.resetToDefault();
+        }
+    }
+
+    /**
+     * #1249, #1205: some accounts get Instagram's floating header, drawn in Compose in a frame in the chat's header
+     * bar, with no back button or row of buttons of its own. The bar takes the glass, and the message bar its pill.
+     */
+    @Test
+    public void theFloatingHeadersBarTakesTheGlass() {
+        root.removeView(header);
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setId(FLOATING_ID);
+        bar.setBackgroundColor(Color.BLACK);
+        FrameLayout frame = new FrameLayout(activity);
+        frame.addView(new ComposeView(activity), new FrameLayout.LayoutParams(MATCH, HEADER));
+        frame.addView(new View(activity), new FrameLayout.LayoutParams(0, 0));
+        bar.addView(frame, new LinearLayout.LayoutParams(MATCH, HEADER));
+        root.addView(bar, new FrameLayout.LayoutParams(MATCH, HEADER));
+        GlassChat.idsForTests.put(FloatingHeader.HEADER, FLOATING_ID);
+        ImageView pill = messageBar();
+        Settings.GLASS_CHAT.save(true);
+        GlassChat.check(activity);
+        bar.getViewTreeObserver().dispatchOnPreDraw();
+
+        assertSame(bar, GlassChat.find(activity));
+        assertTrue("the header bar's glass", GlassTopBar.showing(bar));
+        assertTrue("the message bar's pill", GlassTopBar.boxShowing(pill));
+
+        Settings.GLASS_CHAT.save(false);
+        GlassChat.check(activity);
+        bar.getViewTreeObserver().dispatchOnPreDraw();
+        assertFalse(GlassTopBar.showing(bar));
+        assertFalse(GlassTopBar.boxShowing(pill));
+    }
+
+    /** Stands in for the view Instagram draws its floating header in, which the header is told by. */
+    static final class ComposeView extends View {
+        ComposeView(android.content.Context context) {
+            super(context);
         }
     }
 

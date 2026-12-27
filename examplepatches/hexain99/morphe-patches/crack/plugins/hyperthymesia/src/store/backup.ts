@@ -5,7 +5,7 @@
 // file instead (age.ts). Importing gives each room and collection in the file the file's chain, and
 // leaves the rest of the device's alone.
 import { getTableColumns } from 'drizzle-orm';
-import { inArray, sql } from 'drizzle-orm/sql';
+import { sql } from 'drizzle-orm/sql';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import * as v from 'valibot';
 import {
@@ -15,7 +15,6 @@ import {
   cue,
   CUE_KINDS,
   evidence,
-  extractionWork,
   node,
   NODE_KINDS,
   ORIGINS,
@@ -125,34 +124,23 @@ export interface MemoryFile {
 export type FileBinary = Pick<Binary, 'utf8Encode' | 'utf8Decode' | 'gzip' | 'gunzip'> & AgeBinary;
 
 export async function exportMemories(orm: Orm): Promise<MemoryFile> {
-  const rows = await Promise.all([
-    orm.select().from(checkpoint),
-    orm.select().from(node),
-    orm.select().from(collection),
-    orm.select().from(revision),
-    orm.select().from(role),
-    orm.select().from(span),
-    orm.select().from(evidence),
-    orm.select().from(cue),
-    orm.select().from(pin),
-    orm.select().from(room),
-  ]);
   return {
     format: MEMORY_FORMAT,
     version: MEMORY_VERSION,
     exportedAt: Date.now(),
-    tables: {
-      checkpoint: rows[0],
-      node: rows[1],
-      collection: rows[2],
-      revision: rows[3],
-      role: rows[4],
-      span: rows[5],
-      evidence: rows[6],
-      cue: rows[7],
-      pin: rows[8],
-      room: rows[9],
-    },
+    // One transaction, so that no write lands between two tables.
+    tables: await orm.transaction(async (tx) => ({
+      checkpoint: await tx.select().from(checkpoint),
+      node: await tx.select().from(node),
+      collection: await tx.select().from(collection),
+      revision: await tx.select().from(revision),
+      role: await tx.select().from(role),
+      span: await tx.select().from(span),
+      evidence: await tx.select().from(evidence),
+      cue: await tx.select().from(cue),
+      pin: await tx.select().from(pin),
+      room: await tx.select().from(room),
+    })),
   };
 }
 
@@ -425,13 +413,6 @@ export function importMemories(orm: Orm, file: MemoryFile): Promise<Array<string
     await tx.run(
       sql`INSERT INTO vector_ref (space, rev, digest) SELECT DISTINCT f.space, n.id, f.digest FROM revision n JOIN revision o ON o.title = n.title AND o.body = n.body AND o.id <= ${r} JOIN vector_ref f ON f.rev = o.id WHERE n.id > ${r} ON CONFLICT DO NOTHING`,
     );
-    const rooms = t.room.map((row) => row.chatId);
-    for (const chunk of chunks(rooms, 1)) {
-      await tx
-        .update(extractionWork)
-        .set({ ticket: null, batchKey: null })
-        .where(inArray(extractionWork.chatId, chunk));
-    }
-    return rooms;
+    return t.room.map((row) => row.chatId);
   });
 }

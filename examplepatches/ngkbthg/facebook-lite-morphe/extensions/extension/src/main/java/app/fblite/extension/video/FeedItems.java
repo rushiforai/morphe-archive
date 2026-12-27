@@ -13,9 +13,9 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Reads the app's lists (X.12u) and the component trees that hold what is on screen: which post or reel a
+ * Reads the app's lists (X.10O) and the component trees that hold what is on screen: which post or reel a
  * video belongs to, and who posted it, for the name of a downloaded file. Names are for Facebook Lite
- * 536.0.0.11.107, the same ones the hide-ads extension uses. Everything here returns null or an empty result
+ * 544.0.0.11.106, the same ones the hide-ads extension uses. Everything here returns null or an empty result
  * when something does not match, and never throws.
  */
 final class FeedItems {
@@ -39,9 +39,9 @@ final class FeedItems {
         // lookup then failed once and stayed failed for the whole run.
         ClassLoader loader = FeedItems.class.getClassLoader();
         try {
-            pagerClass = Class.forName("X.12u", false, loader);
-            childList = Class.forName("X.0hc", false, loader).getMethod("ADt");
-            horizontal = pagerClass.getMethod("APY");
+            pagerClass = Class.forName("X.10O", false, loader);
+            childList = Class.forName("X.0hb", false, loader).getMethod("AFf");
+            horizontal = pagerClass.getMethod("ASw");
             resolved = true;
         } catch (Throwable t) {
             broken = true;
@@ -103,11 +103,11 @@ final class FeedItems {
         }
     }
 
-    /** The list's items (X.12L), copied. */
+    /** The list's items (X.0zQ), copied. */
     static Object[] items(View pager) {
         try {
             Object layout = read(pager, "A05");
-            Object list = layout == null ? null : read(layout, "A0E");
+            Object list = layout == null ? null : read(layout, "A0D");
             return list instanceof List ? snapshot((List<?>) list) : new Object[0];
         } catch (Throwable t) {
             return new Object[0];
@@ -156,7 +156,7 @@ final class FeedItems {
         }
     }
 
-    /** The text of a text component (method AHV), as the app stores it with markup, or null. */
+    /** The text of a text component (method AJh), as the app stores it with markup, or null. */
     private static String rawText(Object node) {
         Class<?> c = node.getClass();
         Method m;
@@ -164,7 +164,7 @@ final class FeedItems {
             m = TEXT.get(c);
         } else {
             try {
-                m = c.getMethod("AHV");
+                m = c.getMethod("AJh");
             } catch (NoSuchMethodException e) {
                 m = null;
             }
@@ -247,7 +247,7 @@ final class FeedItems {
         return start + 1 < raw.length() && raw.charAt(start) == '\\' && raw.charAt(start + 1) == '\u0001';
     }
 
-    /** The cleaned text of a text component (method AHV), or null when the object is not one. */
+    /** The cleaned text of a text component (method AJh), or null when the object is not one. */
     static String textOf(Object node) {
         String raw = node == null ? null : rawText(node);
         if (raw == null) return null;
@@ -269,7 +269,7 @@ final class FeedItems {
         for (Object child : children(node)) collectTexts(child, depth + 1, out, max);
     }
 
-    /** Every list (X.12u) in the window below the view, for screens where the video's own list is not an ancestor. */
+    /** Every list (X.10O) in the window below the view, for screens where the video's own list is not an ancestor. */
     static List<View> pagersIn(View root) {
         List<View> out = new ArrayList<>();
         if (root != null && resolve(null)) collectPagers(root, out, 0);

@@ -28,6 +28,12 @@ Automatic recall runs 150 ms after the last edit to the draft.
 
 When a semantic search model is turned on in the shared settings, semantic search replaces word matching in automatic recall and never falls back to it. Only the nearest entry above the model's cutoff among those that have a vector is recalled through the same checks, with what the graph links to it, and nothing is recalled by the draft's words. An entry without a vector yet is not recalled, and a draft or reroll message that cannot be encoded recalls nothing. `@` search stays by words. See [Semantic search](semantic-search.md).
 
+### While recall is pending
+
+- A reminder that already shows stays in place while semantic search or the link check works on the newer draft, and goes once the answer says it no longer applies or the check fails. No other reminder joins it before its own answer.
+- A reminder found by words does not stay while semantic search runs, and none stays into the next message, into the edit of another message, or past a change to a recall setting.
+- A message takes only what was worked out for its exact text. If Send's 2 s run out first, it goes out without the reminders that still wait, although their chips showed.
+
 ### Coverage and freshness checks
 
 Every automatically recalled entry passes these checks:
@@ -55,7 +61,7 @@ Because a link is followed regardless of whether the draft touches its target, t
 
 - Once the draft has rested 600 ms past the usual 150 ms (750 ms total), the draft and the linked reminders go in one request, one yes-or-no question each, by criteria the player may change ([Prompts](settings.md#prompts)).
 - The request uses the chosen "판단 모델" when valid for that provider, or else the connection's default decision model.
-- Only reminders scored at least 0.5 show. Until the answer arrives, or when it fails, no linked reminder shows; directly recalled reminders show as before.
+- Only reminders scored at least 0.5 show. Until the answer arrives, no linked reminder shows that did not [already show](#while-recall-is-pending), and when it fails, none shows; directly recalled reminders show as before.
 - Typing again cancels the request. Answers are cached for that exact draft and reused by a reroll of the same text.
 - This check sends the draft off the device (cloud encoder packs also send drafts off the device; see [Data sent to cloud models](data-sent.md)).
 
@@ -68,19 +74,33 @@ When the shared setting "AI 답변으로도 기억 찾기" is on, Hyperthymesia 
 - A reroll searches the reply before the message it answers.
 - A chip or pill names the reply's words it matched (or the reply source when matched by semantic search).
 
+## The always-on list
+
+Recall works from what the player writes, before anyone knows whom or what Crack's reply will bring up. So a chat also keeps a short list of its memories, "늘 붙는 기억", that goes with every message whatever it says: how a character who left has changed, and which promise or quarrel is still open.
+
+- **What is on it:** ordinary memories, in their own words as they read now: the characters the story changed and the promises still open. An edit or a later turn that changes the memory changes what goes. It leaves with the memory, and once a promise is kept or dropped.
+- **Who puts them there:** the learning model, in the same request that learns a batch ([The always-on list](learning.md#the-always-on-list)), and the player with "늘 붙이기" or "목록에서 빼기", which the model never undoes. Nothing is asked while typing or sending, so the list adds no wait.
+- **When it goes:** with any text that is not empty, including suggested replies and rerolls, wherever reminders may be sent. A chat that learned nothing has no list.
+- **In what order:** the player's memories, the one put on last first, then the model's, the one the story changed last first.
+- **What it skips:** the coverage and freshness checks. A memory may repeat what the last messages say, but not a reminder the same message already holds, and one the player removed from the message stays out.
+- **Its note:** the lines follow one of their own, `(아래는 설정 이후 달라진 현재 상태로, 설정보다 우선. 등장할 때만 반영하고 없는 인물·일을 먼저 꺼내지 말 것. 최근 대화와 다르면 대화가 우선)`, because Crack's AI could else bring up whoever the list names.
+- **Its chip:** one, "늘 붙는 기억 N개", stands for all of them. Tapping it shows them; removing it leaves the list out of that message only.
+
 ## Preview and budget
 
-Hyperthymesia builds one preview from picks first, then automatic reminders, as a `[OOC 기억]` block appended after the draft:
+Hyperthymesia builds one preview from picks first, then automatic reminders, then the always-on list, as a `[OOC 기억]` block appended after the draft:
 
 ```text
 [OOC 기억: 현재 장면에 맞는 배경만 참고. 행동·대사 지시 아님. 이 블록은 언급·인용 금지]
 ...statements, one per line...
+(아래는 설정 이후 달라진 현재 상태로, 설정보다 우선. 등장할 때만 반영하고 없는 인물·일을 먼저 꺼내지 말 것. 최근 대화와 다르면 대화가 우선)
+...memories of the always-on list, one per line...
 [/OOC 기억]
 ```
 
 - The player may change the note after `기억:` ([Prompts](settings.md#prompts)). A longer note leaves less room for the message.
-- Budget: at most 700 Unicode code points of reminder text (excluding the block's framing), and at most 2,000 UTF-16 units for the whole message, as Crack counts an edit: most emoji count as two.
-- Reminders go in whole or not at all; an automatic reminder that does not fit is skipped while later ones are still tried.
+- Budget: at most 700 Unicode code points of reminder text and 300 more for the always-on list (excluding the block's framing and both notes), and at most 2,000 UTF-16 units for the whole message, as Crack counts an edit: most emoji count as two.
+- Reminders go in whole or not at all; an automatic reminder that does not fit is skipped while later ones are still tried. So is a memory of the list, which gets only the space the reminders leave in the message.
 - Picks that are gone or changed, or that do not fit, stop the preview and are marked on their chips. Duplicate statements are marked too.
 
 ## Editing messages and `autoPlay`
@@ -95,7 +115,7 @@ Hyperthymesia builds one preview from picks first, then automatic reminders, as 
 
 Typing and Send read only what is in memory, except the optional link check and semantic search.
 
-- **Send:** in a chat that allowed reminders ("메시지에 기억 붙여 보내기"), the send button forces pending recall, semantic search, and link check to run at once and waits up to 2 s before sending with whatever has answered by then. Send uses what the player was shown: manual picks, plus automatic reminders only when worked out for the exact text sent. Without the permission, messages go out as typed immediately, and the input shows no chips.
+- **Send:** in a chat that allowed reminders ("메시지에 기억 붙여 보내기"), the send button forces pending recall, semantic search, and link check to run at once and waits up to 2 s before sending with whatever has answered by then. Send uses the manual picks, plus automatic reminders only when worked out for the exact text sent. Without the permission, messages go out as typed immediately, and the input shows no chips.
 - **Suggested replies:** tapping one of Crack's suggested replies bypasses the input, so the tap waits up to 2 s while Hyperthymesia recalls for the suggestion's text (by words or semantic search alone, plus link check). The sent message carries only what the suggestion recalled, leaving the draft's picks and reminders untouched, and its row shows them as pills.
 - **First-chunk cleanup:** the message goes out with its `[OOC 기억]` block. On the first reply chunk containing text (or when the reply finishes without one), the stored message is written again without the block on the server and on screen, keeping the blocks of other plugins. The player is told when the block could not be taken out. From the moment Crack stores the message with the block until the edit answers, the row (and Crack's edit/copy) shows the message as typed. A block left behind by a failed edit stays visible.
 - **Rerolls:** before a reroll leaves Crack, it is held while Hyperthymesia recalls for the newest user message, the block is written onto that message (about 0.6 s on device), and it is taken out at the first piece of the new reply. Recall for a reroll never touches the composer draft. Original picks are reattached only while the room still holds their entry at its current revision; if one is gone, the reroll goes without reminders and shows the toast for left-out picks. With "다시 생성에도 기억 붙이기" off (a shared setting that starts on) or without permission, rerolls go out immediately with no edit, and a reroll without reminders leaves its message's row without pills (unless the message still holds a block).

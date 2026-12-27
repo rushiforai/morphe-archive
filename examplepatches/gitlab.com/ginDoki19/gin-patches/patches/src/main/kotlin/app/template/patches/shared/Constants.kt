@@ -457,4 +457,23 @@ object Constants {
         ),
         formFactor = FormFactor.MOBILE
     )
+
+
+    /** SHA-256 of the official Way2News 9.7 (415) signing certificate. */
+    private const val WAY2NEWS_SIGNER_SHA256 = "768cac508e58f01b8d369e76d37a4ffabfcb34ae2fc85525623c8e5acb622992"
+
+    val COMPATIBILITY_WAY2NEWS = Compatibility(
+        name = "Way2News",
+        packageName = "sun.way2sms.hyd.com",
+        apkFileType = ApkFileType.APK,
+        signatures = setOf(WAY2NEWS_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "9.7",
+                versionCode = 415,
+                minSdk = 21,
+                description = "Base APK, version 9.7 (415)",
+            )
+        )
+    )
 }

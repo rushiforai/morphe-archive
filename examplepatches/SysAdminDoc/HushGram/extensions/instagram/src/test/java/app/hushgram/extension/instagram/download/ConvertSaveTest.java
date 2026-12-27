@@ -127,6 +127,7 @@ public class ConvertSaveTest {
         Settings.DOWNLOAD_CONVERT.resetToDefault();
         Settings.DOWNLOAD_NO_AV1.resetToDefault();
         Settings.DOWNLOAD_NO_HDR.resetToDefault();
+        Settings.DOWNLOAD_ORIGINAL_SOUND.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         PauseForTests.resume();
         LogBufferManager.clearLogBuffer();
@@ -389,6 +390,54 @@ public class ConvertSaveTest {
         assertTrue(report, report.contains("saving the single file instead"));
     }
 
+    /** What a DASH save line adds when Keep the original sound took xHE-AAC. */
+    private static final String ORIGINAL = ", the sound is xHE-AAC as Keep the original sound is on, and some players "
+            + "can't play xHE-AAC";
+
+    /**
+     * Keep the original sound (PR #1058), off to start: with the two switches off, the #236 reel keeps
+     * its xHE-AAC over its AAC-LC, and beside a manifest with only xHE-AAC it keeps that rather than
+     * the single file's sound (#242). With saves other apps can open on, and with Convert to keep the
+     * full size, it changes nothing: AAC-LC, or the single file's sound under a converted picture.
+     */
+    @Test
+    public void keepTheOriginalSoundKeepsXheAacOnlyWithoutSavesForOtherApps() throws Exception {
+        assertFalse(Settings.DOWNLOAD_ORIGINAL_SOUND.get());
+        Settings.DOWNLOAD_ORIGINAL_SOUND.save(true);
+        String report = save(false, false, MANIFEST, HD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + AV1_TRACK
+                + " + audio/mp4 mp4a.40.42 0x0 84kbps, instead of mp4 (720p)" + ORIGINAL + "\n"));
+
+        String xheOnly = manifest(representation(AV1, 1080, 1920, 1_525_000, "1080p", "v1080"),
+                sound("mp4a.40.42", 84_000, "xhe"));
+        report = save(false, false, xheOnly, HD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + AV1_TRACK
+                + " + audio/mp4 mp4a.40.42 0x0 84kbps, instead of mp4 (720p)" + ORIGINAL + "\n"));
+        assertFalse(report, report.contains("the sound of mp4"));
+        MediaSave.DashChoice choice = MediaSave.DashChoice.of(DashManifest.parse(xheOnly),
+                SavesForTests.renditions(HD), DownloadQuality.BEST, false, true, null, true);
+        assertFalse(choice.soundFromFile);
+        assertEquals("mp4a.40.42", choice.taken.audio.codecs);
+
+        // Saves other apps can open keep AAC-LC, and a conversion still takes the file's sound.
+        report = save(true, false, MANIFEST, SD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + H264
+                + ", instead of mp4 (360p)" + KEPT));
+        assertFalse(report, report.contains(ORIGINAL));
+        assertFalse(report, report.contains("mp4a.40.42 0x0 84kbps, instead of"));
+        report = save(true, true, xheOnly, HD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + AV1_TRACK
+                + " + the sound of mp4 (720p), instead of mp4 (720p)" + CONVERTED
+                + ", the manifest's sound being only xHE-AAC\n"));
+        choice = MediaSave.DashChoice.of(DashManifest.parse(xheOnly), SavesForTests.renditions(HD),
+                DownloadQuality.BEST, true, true, track -> true, true);
+        assertTrue(choice.converts);
+        assertTrue(choice.soundFromFile);
+        assertNull("the xHE-AAC track isn't joined to a converted picture", choice.taken.audio);
+        assertFalse(MediaSave.originalSound(true));
+        assertTrue(MediaSave.originalSound(false));
+    }
+
     /**
      * #546: at the best quality a DASH picture smoother than 30 fps beats a single file of its
      * size, which saved a 60 fps story at 30. Without compatibility mode, a tie with an
@@ -513,6 +562,30 @@ public class ConvertSaveTest {
         assertFalse(report, report.contains("not converting"));
     }
 
+    /**
+     * #1093's story: its 1080p only as VP9 in HDR and its only DASH sound xHE-AAC, beside a 720p
+     * single file. It's saved at 1080p with the switches off, and converted at 1080p with Convert on.
+     * A standard range picture of the same size is the one converted.
+     */
+    @Test
+    public void anHdrStoryKeepsItsFullSize() throws Exception {
+        String hlg = "vp09.02.40.10.00.09.18.09.00";
+        String picture = representation(hlg, 1080, 1920, 4_294_000, "1080p", "v1080");
+        String story = manifest(picture, sound("mp4a.40.42", 84_000, "xhe"));
+        String line = "saving the video from its DASH manifest: video/mp4 " + hlg
+                + " 1080x1920 4294kbps 1080p HDR + the sound of mp4 (720p), instead of mp4 (720p)";
+        String report = save(false, false, story, HD);
+        assertTrue(report, report.contains(line));
+        assertFalse(report, report.contains(CONVERTED));
+        report = save(false, true, story, HD);
+        assertTrue(report, report.contains(line + CONVERTED));
+
+        String vp9 = "vp09.00.40.08.01.01.01.01.00";
+        report = save(false, true, manifest(picture + representation(vp9, 1080, 1920, 1_525_000, "1080p", "sdr"),
+                sound("mp4a.40.42", 84_000, "xhe")), HD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + vp9));
+    }
+
     /** A save that converts says in the report why it passed the largest VP9 or AV1 picture over (#236). */
     @Test
     public void theReportSaysWhyNothingWasConverted() throws Exception {
@@ -531,7 +604,7 @@ public class ConvertSaveTest {
 
         VideoConvert.convertibleForTests = track -> false;
         String url = "https://video-iad3-1.xx.fbcdn.net/o1/v/t2/f2/m69/v.mp4?oh=1&oe=2";
-        assertEquals("it's HDR", VideoConvert.whyNot(
+        assertEquals("it's HDR, which this phone can't convert", VideoConvert.whyNot(
                 new DashManifest.Track("video/mp4", "vp09.02.10.10.01.09.16.09.01", 1080, 1920, 1, url), true));
         assertEquals("its VP9 isn't in an MP4", VideoConvert.whyNot(
                 new DashManifest.Track("video/webm", "vp09.00.40.08", 1080, 1920, 1, url), true));

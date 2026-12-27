@@ -198,36 +198,36 @@ TARGETS = {
             ("V", True, "Disable tracking", "SDK collection switch; no-op keeps the manifest default off"),
     },
     # SnoreLab:
-    #   kub.<init>(ZZZZZZL…;L…;Z)V
+    #   igc.<init>(ZZZZZZL…;L…;Z)V
     #                     SnoreLabPremiumStatus, the merged premium status the UI reads (303
     #                     references, most of them field reads). 2.34.0 removed the
     #                     `remotePremiumActive` getter the 2.33.x patch hooked (R8 inlined the
     #                     delegated property) and the merged status object replaced the
     #                     repository merge, so the patch now forces the constructor's flags.
-    #                     The obfuscated name moves (`kub` here); STRINGS below pins the real
+    #                     The obfuscated name moves (`igc` here); STRINGS below pins the real
     #                     anchor, its `toString()` literal.
-    #   jnd.<init>/jnd.a()  UserDataSharedPreferences: the constructor now stores
+    #   wde.<init>/wde.a()  UserDataSharedPreferences: the constructor now stores
     #                     `remotePremiumActive=true` and the expiry getter returns a far-future
     #                     date, because the `()Z` active-flag getter no longer exists.
     #   AFa1tSDK.*        AppsFlyer's SDK implementation; every method is on the class that
     #                     extends AppsFlyerLib, so the renamed impl class only affects this
-    #                     exact-name pre-check. `ez2` is Customer.io's DataPipelinesModuleConfig.
+    #                     exact-name pre-check. `g53` is Customer.io's DataPipelinesModuleConfig.
     "SnoreLab": {
-        ("Lkub;", "<init>"):
+        ("Ligc;", "<init>"):
             ("V", True, "Enable Premium", "SnoreLabPremiumStatus constructor, premium flags"),
-        ("Ljnd;", "<init>"):
+        ("Lwde;", "<init>"):
             ("V", True, "Enable Premium", "UserDataSharedPreferences, stores remotePremiumActive"),
-        ("Ljnd;", "a"):
-            ("Lm87;", True, "Enable Premium", "remotePremiumExpirationDate getter, future date"),
+        ("Lwde;", "a"):
+            ("Lij7;", True, "Enable Premium", "remotePremiumExpirationDate getter, future date"),
         ("Lcom/appsflyer/internal/AFa1tSDK;", "init"):
             ("Lcom/appsflyer/AppsFlyerLib;", True, "Disable tracking", "AppsFlyer SDK start"),
         ("Lcom/appsflyer/internal/AFa1tSDK;", "start"):
             ("V", True, "Disable tracking", "AppsFlyer session start"),
         ("Lcom/appsflyer/internal/AFa1tSDK;", "logEvent"):
             ("V", True, "Disable tracking", "AppsFlyer event sink"),
-        ("Lez2;", "<init>"):
+        ("Lg53;", "<init>"):
             ("V", True, "Disable tracking", "Customer.io DataPipelines config toggles"),
-        ("Lund;", "<init>"):
+        ("Lgee;", "<init>"):
             ("V", True, "Disable tracking", "user-data model; Third Party Tracking forced off"),
     },
     # NYT Games:
@@ -273,19 +273,19 @@ TARGETS = {
             ("Ljava/lang/String;", True, "Disable tracking", "AppsFlyer device ID read by CrosswordApplication"),
     },
     # Nova Launcher:
-    #   ve0.l1.b()                   the static "is Prime or Prime APK" gate; the patch
+    #   ve0.m1.b()                   the static "is Prime or Prime APK" gate; the patch
     #                                replaces its body with return true
     #   jj0.g2.a(SharedPreferences)  derives Prime (jj0.g2.h) from the persisted "1" value;
     #                                the patch overwrites the getInt() result with 0x200
-    #   ag0.g1.w(Context)            subscription-on-record check, which also gates the
+    #   ag0.h1.A(Context)            subscription-on-record check, which also gates the
     #                                licence revocation path; the patch returns true. 9.0.1
     #                                split 8.9.7's xx.b0.w() in two and every later release
-    #                                keeps that split (9.0.8: w() is the subscription check,
-    #                                x() additionally requires the Plus tier).
-    #   le0.e.V(Context)             "consent NOT granted": 9.0.5 inverted the 9.0.2 consent
+    #                                keeps that split (9.0.9: A() is the subscription check,
+    #                                B() additionally requires the Plus tier).
+    #   vm.e0.R(Context)             "consent NOT granted": 9.0.5 inverted the 9.0.2 consent
     #                                predicate and 9.0.7 factored the positive form into
-    #                                le0.e.C() (optIn && !V), so Disable telemetry forces
-    #                                V to true and le0.e.E() applies the declined state
+    #                                vm.e0.D() (optIn && !R), so Disable telemetry forces
+    #                                R to true and vm.e0.F() applies the declined state
     #                                (GA4, Crashlytics, Amplitude, the reporting flag).
     #   wf0.b.c(Context, Z, Lwf0/a;, Z)
     #                                the Amplitude initialiser; forced to return early.
@@ -298,13 +298,13 @@ TARGETS = {
     # shapes (field access, literal sequence, string + opcode) or a unique string literal, so
     # re-resolve these anchors when bumping the supported version.
     "Nova Launcher": {
-        ("Lve0/l1;", "b"):
+        ("Lve0/m1;", "b"):
             ("Z", True, "Enable Prime", "static isPrime gate"),
         ("Ljj0/g2;", "a"):
             ("V", True, "Enable Prime", "prime state initialiser"),
-        ("Lag0/g1;", "w"):
+        ("Lag0/h1;", "A"):
             ("Z", True, "Enable Prime", "subscription-on-record check"),
-        ("Lle0/e;", "V"):
+        ("Lvm/e0;", "R"):
             ("Z", True, "Disable telemetry", "consent-not-granted predicate, forced true"),
         ("Lwf0/b;", "c"):
             ("V", True, "Disable telemetry", "Amplitude initialiser, early return"),
@@ -382,37 +382,13 @@ TARGETS = {
             ("V", True, "Unlock Premium", "licence re-check writer"),
     },
     # Solid Explorer:
-    #   ff4.<init>(LicenseState, String, Long, Long, String, int)V
-    #                          LicenseDetails R8-renamed into the default package (its
-    #                          toString still prints "LicenseDetails(...)"); the immutable
-    #                          licence record and the one place the state is written. The
-    #                          trailing int is the merged default-argument mask. The patch
-    #                          rewrites the state to PREMIUM_PRO when isPro() is false, and
-    #                          reads the state field's name from that iput.
-    #   ff4.b()Z             LicenseDetails.isPro(): ordinal() == 5 || ordinal() == 6
-    #                          ({SUBSCRIBER, PREMIUM_PRO}); the hook's condition and the same
-    #                          predicate FeatureGate uses. The fingerprint pins the ordinal
-    #                          call + literals, not the letter.
-    #   SEApp.q(Z)V          setAnalyticsEnabled renamed; public static, writes the static
-    #                          boolean analyticsEnabled field and starts/stops the tracker
-    #                          and crash service. The telemetry hook overwrites p0.
-    #   licensing.k.d(...)   LicensingManager.initialize(...); its sole sput-boolean writes
-    #                          isInitialized, the flag FeatureGate.isApplicable() returned
-    #                          before R8 inlined it. Enable Pro presets that flag in <clinit>
-    #                          so the Pro-gated features it hides when the manager never
-    #                          starts (upstream issue 83) stay listed.
-    #   licensing.k.<clinit> seeds the licence StateFlow; the preset is appended here.
+    #   3.7.x renames the licence classes and 3.6.x does not, so the patch finds them by the
+    #   literals in STRINGS. Only names that every build keeps are pinned here.
     "Solid Explorer": {
-        ("Lff4;", "<init>"):
-            ("V", True, "Enable Pro", "licence record; state field rewritten"),
-        ("Lff4;", "b"):
-            ("Z", True, "Enable Pro", "hook condition (subscriber/trial/unresolved states)"),
-        ("Lpl/solidexplorer/licensing/k;", "d"):
-            ("Ljava/lang/Object;", True, "Enable Pro", "licensing manager start; isInitialized write"),
-        ("Lpl/solidexplorer/licensing/k;", "<clinit>"):
-            ("V", True, "Enable Pro", "licensing manager <clinit>; isInitialized preset appended"),
-        ("Lpl/solidexplorer/SEApp;", "q"):
-            ("V", True, "Disable telemetry", "analytics/Crashlytics switch forced off"),
+        ("Lpl/solidexplorer/licensing/LicenseState;", "<clinit>"):
+            ("V", True, "Enable Pro", "declares the SUBSCRIBER and PREMIUM_PRO constants"),
+        ("Lpl/solidexplorer/SEApp;", "onCreate"):
+            ("V", True, "Disable telemetry", "class that owns the analytics switch"),
     },
     # nzb360:
     #   NZB360LicenseHelper    the singleton that owns both licence states: the All Access
@@ -460,31 +436,31 @@ TARGETS = {
     #                            User is decoded from JSON (cached sessions, list responses).
     #                            Since 3.28.0 it stores the fields itself instead of delegating to the
     #                            primary constructor, so both are patched.
-    #   rt3.u(Object)            the OAuth state-machine coroutine; `Fix sign-in` forces the
+    #   yu3.u(Object)            the OAuth state-machine coroutine; `Fix sign-in` forces the
     #                            Remote Config flag on and makes its inlined AuthTab
     #                            `IntentFilter.hasCategory` query answer false, so the flow uses
     #                            a regular Custom Tab and the app's
     #                            https://app.trakt.tv/callback/app/trakt filter receives the code.
     # 3.32.0 inserted `k: vipYears` (Integer) between `j` and `l` in the model, and 3.34.1
-    # appends `q: joinedAt` (String); both constructor argument lists carry those types.
+    # appended `q: joinedAt` (String); both constructor argument lists carry those types.
     # `User.h` (isVip) and the stores the patch rewrites did not move.
     # `User.h` (isVip) is obfuscated; REQUIRED_PARAMS pins both exact argument lists.
     #   FirebaseAnalytics.logEvent(String, Bundle)V
-    #                            R8 renames the SDK method too (`a` in 3.34.1). The patch
+    #                            R8 renames the SDK method too (`a` in 3.34.2). The patch
     #                            matches class + shape, not the letter, so a MISS on the name
     #                            below only means the letter moved; the argument list still has
     #                            to resolve.
-    #   i33.p()Z                 Crashlytics' isCollectionEnabled(). The app force-enables
+    #   m43.p()Z                 Crashlytics' isCollectionEnabled(). The app force-enables
     #                            collection in TraktApplication.onCreate, so the patch hooks the
     #                            SDK gate instead of the manifest flag alone.
     "Trakt": {
         ("Ltv/trakt/trakt/common/model/User;", "<init>"):
             ("V", True, "Unlock VIP", "public + serializer constructors; isVip store into User.h"),
-        ("Lrt3;", "u"):
+        ("Lyu3;", "u"):
             ("Ljava/lang/Object;", True, "Fix sign-in", "OAuth coroutine; HTTPS redirect flag + inlined AuthTab query"),
         ("Lcom/google/firebase/analytics/FirebaseAnalytics;", "a"):
             ("V", True, "Disable tracking", "logEvent(String, Bundle); one no-op covers every tracker"),
-        ("Li33;", "p"):
+        ("Lm43;", "p"):
             ("Z", True, "Disable tracking", "Crashlytics isCollectionEnabled; the app force-enables collection"),
     },
     # Sparkle TV:
@@ -545,6 +521,8 @@ TARGETS = {
              "account tier getter; every tier check reads it"),
         ("Lcom/chess/net/model/LoginData;", "getShow_ads"):
             ("Z", True, "No ads", "account show-ads flag"),
+        ("Lcom/chess/features/appsflyer/impl/AppsFlyerManager;", "initialize"):
+            ("V", True, "Disable tracking", "starts the AppsFlyer SDK"),
         ("Lcom/chess/entities/GameAnalysisPermissions;", "getCanCreate"):
             ("Z", True, "Unlimited Game Review", "can-review gate"),
         ("Lcom/chess/entities/GameAnalysisPermissions;", "getCanMoveFeedback"):
@@ -757,11 +735,11 @@ REQUIRED_PARAMS = {
     "SnoreLab": {
         # The premium-status constructor: six booleans, then the expiry date and order id
         # reference types, then freeTrialAvailable.
-        ("Lkub;", "<init>"):
+        ("Ligc;", "<init>"):
             [["Z", "Z", "Z", "Z", "Z", "Z", "L", "L", "Z"]],
-        ("Ljnd;", "<init>"):
+        ("Lwde;", "<init>"):
             [["Landroid/content/SharedPreferences;", "L"]],
-        ("Ljnd;", "a"):
+        ("Lwde;", "a"):
             [[]],
         # AppsFlyer: the listener typealias resolves to com.appsflyer.share in DEX.
         ("Lcom/appsflyer/internal/AFa1tSDK;", "init"):
@@ -782,12 +760,12 @@ REQUIRED_PARAMS = {
                     "Lcom/appsflyer/share/attribution/AppsFlyerRequestListener;",
                 ],
             ],
-        ("Lez2;", "<init>"):
+        ("Lg53;", "<init>"):
             [["L", "L", "I", "I", "Ljava/util/List;", "Z", "Z", "Z", "L"]],
         # The user-data model has the 18-argument constructor (also used by the generated
         # copy) and the 19-argument masked synthetic for default arguments; both default
         # permissionThirdPartyTracking to true and both are patched.
-        ("Lund;", "<init>"):
+        ("Lgee;", "<init>"):
             [
                 [
                     "L", "L", "L", "L", "L", "L", "Z",
@@ -843,10 +821,10 @@ REQUIRED_PARAMS = {
         ],
     },
     "Nova Launcher": {
-        ("Lve0/l1;", "b"): [[]],
+        ("Lve0/m1;", "b"): [[]],
         ("Ljj0/g2;", "a"): [["Landroid/content/SharedPreferences;"]],
-        ("Lag0/g1;", "w"): [["Landroid/content/Context;"]],
-        ("Lle0/e;", "V"): [["Landroid/content/Context;"]],
+        ("Lag0/h1;", "A"): [["Landroid/content/Context;"]],
+        ("Lvm/e0;", "R"): [["Landroid/content/Context;"]],
         ("Lwf0/b;", "c"): [["Landroid/content/Context;", "Z", "L", "Z"]],
         ("Lrj0/b;", "a"): [["J", "J", "[B", "L"]],
         ("Lbf0/d;", "a"): [[]],
@@ -902,21 +880,6 @@ REQUIRED_PARAMS = {
     "Projectivy Launcher": {
         ("Lcom/spocky/projengmenu/PTApplication;", "<init>"): [[]],
         ("Lcom/spocky/projengmenu/PTApplication;", "d"): [["Z"]],
-    },
-    "Solid Explorer": {
-        ("Lff4;", "<init>"): [
-            [
-                "Lpl/solidexplorer/licensing/LicenseState;",
-                "Ljava/lang/String;",
-                "Ljava/lang/Long;",
-                "Ljava/lang/Long;",
-                "Ljava/lang/String;",
-                "I",
-            ],
-        ],
-        ("Lff4;", "b"): [[]],
-        ("Lpl/solidexplorer/licensing/k;", "<clinit>"): [[]],
-        ("Lpl/solidexplorer/SEApp;", "q"): [["Z"]],
     },
     "nzb360": {
         ("Lcom/kevinforeman/nzb360/helpers/NZB360LicenseHelper;", "isAASubscriptionActive"): [[]],
@@ -1047,6 +1010,10 @@ REQUIRED_PARAMS = {
 # only anchor is a string literal: an obfuscated class or method name would not survive an update,
 # so the name tables above cannot check them.
 STRINGS = {
+    "Solid Explorer": {
+        "LicenseDetails(state=": "Enable Pro: toString of the licence record",
+        "initialize() done: state=": "Enable Pro: licensing manager start",
+    },
     # Symfonium: the license manager class and trial banner are found by literal, and the
     # shared signature patch finds the certificate header write by its header name.
     "Symfonium": {

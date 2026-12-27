@@ -1,0 +1,73 @@
+# Builds the TurboReady Morphe patches (morphe/) and publishes them for Morphe Manager.
+#
+# Morphe Manager reads patches-bundle.json from the root of the main branch. This workflow
+#   1. builds morphe/patches/build/libs/patches-<version>.mpp,
+#   2. creates the GitHub release patches-v<version> with that file,
+#   3. points patches-bundle.json at the new file and commits it to main.
+# Runs on every push to main that changes morphe/, or by hand (Actions > Patches > Run workflow).
+name: Patches
+
+on:
+  push:
+    branches: [main]
+    paths: ["morphe/**", ".github/workflows/patches.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: patches-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build patches
+        working-directory: morphe
+        run: ./gradlew --no-daemon :patches:buildAndroid -Pversion="$VERSION"
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=$(ls morphe/patches/build/libs/patches-*.mpp | head -1)
+          echo "Built $file"
+          gh release create "patches-v$VERSION" "$file" \
+            --title "TurboReady patches $VERSION" \
+            --notes "TurboReady engine status for YouTube Music (Morphe). Add https://github.com/${{ github.repository }} as a patch source in Morphe Manager." \
+            --target "${{ github.sha }}"
+          echo "MPP_NAME=$(basename "$file")" >> "$GITHUB_ENV"
+
+      - name: Update patches-bundle.json
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime
+          v = os.environ["VERSION"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          bundle = {
+              "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": f"TurboReady patches {v}: engine state in the YouTube Music artist line (Android Auto).",
+              "download_url": f"https://github.com/{repo}/releases/download/patches-v{v}/{os.environ['MPP_NAME']}",
+              "signature_download_url": "",
+              "version": v,
+          }
+          open("patches-bundle.json", "w").write(json.dumps(bundle, indent=2, ensure_ascii=False) + "\n")
+          PY
+          cat patches-bundle.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          git commit -m "chore: patches $VERSION [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

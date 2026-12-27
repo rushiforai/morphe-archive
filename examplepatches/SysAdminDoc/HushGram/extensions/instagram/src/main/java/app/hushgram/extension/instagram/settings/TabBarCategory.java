@@ -60,6 +60,11 @@ final class TabBarCategory {
             if (build.contains(PatchFamily.REELS_TAB)) glass.addPreference(page.tabOrderRow(context));
             // Those and the switches below come with Hide the Reels tab, so a build without it says where to get them (#971).
             else glass.addPreference(tabsHint(context));
+            if (build.contains(PatchFamily.TAB_BAR_LAYOUT)) {
+                glass.addPreference(toggle(context, Settings.DOCKED_TAB_BAR, L10n.t("Docked tab bar"),
+                        L10n.t("Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, "
+                                + "and screens stop above it. Restart Instagram after changing it.")));
+            }
             if (build.contains(PatchFamily.REELS_TAB)) {
                 glass.addPreference(toggle(context, Settings.HIDE_HOME_TAB, L10n.t("Hide the Home tab"),
                         L10n.t("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home "
@@ -71,6 +76,12 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.SHOW_REELS_TAB, L10n.t("Show the Reels tab"),
                         L10n.t("Puts Reels back on the tab bar if Instagram left it off yours. Hide the Reels tab wins if "
                                 + "both are on. Restart Instagram to see the change.")));
+                // The place Reels leaves for Favorites (#643), which needs Home's feed switch.
+                if (PatchFamily.favoritesFeedInBuild()) {
+                    glass.addPreference(toggle(context, Settings.FAVORITES_ON_REELS_TAB, L10n.t("Favorites on the Reels tab"),
+                            L10n.t("A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps "
+                                    + "its Reels icon. Hide the Reels tab takes the tab away, so leave it off.")));
+                }
                 glass.addPreference(toggle(context, Settings.HIDE_SEARCH_TAB, L10n.t("Hide the Search tab"),
                         L10n.t("Takes Search off the tab bar and closes up the gap. Restart Instagram to see the change.")));
                 glass.addPreference(toggle(context, Settings.HIDE_CREATE_TAB, L10n.t("Hide the Create tab"),
@@ -149,6 +160,9 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.FULL_SIZE_REELS_ICON, L10n.t("Full-size Reels icon"),
                         L10n.t("Draws the Reels icon on the tab bar a bit bigger, so it looks as big as the icons beside it. "
                                 + "Tab icon size still sizes every icon on top of that.")));
+                glass.addPreference(toggle(context, Settings.TAB_NAMES, L10n.t("Tab names"),
+                        L10n.t("Writes each tab's name under its icon, the way Instagram names it in your language. "
+                                + "The icons move up to make room. With Glass tab bar, Tall gives the names more room.")));
             }
             if (build.contains(PatchFamily.GLASS_TAB_BAR)) {
                 // The glass pill and how it looks are under Liquid glass (#912); what works on any bar stays here.
@@ -174,6 +188,9 @@ final class TabBarCategory {
                         L10n.t("HushGram's own short messages, like Saved, show just above the tab bar and look like it. "
                                 + "They're glass with Glass tab bar on and take the bar's colors with it off. Screens "
                                 + "with no tab bar and Instagram's own messages keep the usual spot.")));
+                glass.addPreference(toggle(context, Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR, L10n.t("Instagram's messages too"),
+                        L10n.t("Instagram's own short messages show above the tab bar too, in the same look. Screens "
+                                + "with no tab bar keep the usual spot.")));
             }
             // Last, on any bar: what a tab's long press opens (discussion #988). Instagram's bar has no room
             // for a tab of HushGram's own, so a tab's long press is the way in.

@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed.following
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -108,23 +108,23 @@ internal class MixTargets(val fetch: MixFetch, val reply: MixReply, val rewind: 
  * - The delivery, a method loading [HOME_NOTHING_NEW]: the request's String it reads, checks for
  *   null and writes back as the state's cursor, there or in a static helper of its class it calls.
  */
-internal fun BytecodePatchContext.findFollowingMix(): MixTargets {
+internal fun findFollowingMix(): MixTargets {
     val fetch = findMixFetch()
     val reply = findMixReply(fetch)
     val rewind = findMixRewind(fetch, reply)
     return MixTargets(fetch, reply, rewind)
 }
 
-/** [findFollowingMix] and [mixInFollowing], or a warning and no mix where a build doesn't have what it needs. */
-internal fun BytecodePatchContext.mixInFollowingOrWarn(): Boolean = try {
+/** [findFollowingMix] and [mixInFollowing], or a note and no mix where a build doesn't have what it needs. */
+internal fun mixInFollowingOrWarn(): Boolean = try {
     mixInFollowing(findFollowingMix())
     true
 } catch (refused: PatchException) {
-    patchLog.warning("${refused.message}. Mix in Following isn't in this build, the other switches are.")
+    patchLog.info("${refused.message}. Mix in Following isn't in this build, the other switches are.")
     false
 }
 
-internal fun BytecodePatchContext.findMixFetch(): MixFetch {
+internal fun findMixFetch(): MixFetch {
     val methods = classesLoadingString(HOME_FETCH).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, HOME_FETCH) }.map { classDef to it }
     }
@@ -330,7 +330,7 @@ private val MOVES = setOf(
     Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
 )
 
-internal fun BytecodePatchContext.findMixReply(fetch: MixFetch): MixReply {
+internal fun findMixReply(fetch: MixFetch): MixReply {
     val methods = classesLoadingString(HOME_REPLY).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, HOME_REPLY) }
     }
@@ -354,7 +354,7 @@ internal fun BytecodePatchContext.findMixReply(fetch: MixFetch): MixReply {
     )
 }
 
-internal fun BytecodePatchContext.findMixRewind(fetch: MixFetch, reply: MixReply): MixRewind {
+internal fun findMixRewind(fetch: MixFetch, reply: MixReply): MixRewind {
     val loading = classesLoadingString(HOME_NOTHING_NEW).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, HOME_NOTHING_NEW) && it.key() != reply.method.key() }.map { classDef to it }
     }
@@ -413,7 +413,7 @@ private fun outlinedHelpers(classDef: ClassDef, method: Method): List<Method> = 
  * before the delivery checks the cursor it goes back to. Later indexes first within each method,
  * so the earlier ones hold.
  */
-internal fun BytecodePatchContext.mixInFollowing(targets: MixTargets) {
+internal fun mixInFollowing(targets: MixTargets) {
     val fetch = targets.fetch
     val fetcher = mutable(fetch.method)
     // Found before anything goes in, since a refusal leaves the method as it was.
@@ -483,7 +483,7 @@ private fun Method.code(): List<Instruction> = readOnly().implementation?.instru
 
 private fun Method.key(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

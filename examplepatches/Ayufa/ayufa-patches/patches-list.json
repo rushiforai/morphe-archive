@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.2.1",
+  "version": "4.0.0",
   "patches": [
     {
       "name": "AIアシスタントのアイコンを非表示",
@@ -2238,6 +2238,35 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG で Google ログイン",
+      "description": "Google Play サービスの代わりに MicroG RE を使って、Google アカウントで Simeji にログインできるようにします。MicroG RE 8.0 以降がインストールされている必要があります。",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.adamrocker.android.input.simeji",
+          "name": "Simeji",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0033",
+          "signatures": [
+            "4e5a78c0450316e38afab3ecb6bac9932c095f2b34360c40129857b78657e24f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "23.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]

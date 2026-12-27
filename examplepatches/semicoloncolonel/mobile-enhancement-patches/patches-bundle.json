@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-26T01:30:25",
-  "description": "## [1.4.3](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.4.2...v1.4.3) (2026-12-26)\n\n### The Athletic\n\n- **Skip ads** now removes the ads in articles and live blogs, on 13.160.0 through 13.163.0.\n- **Skip ads** removes the ads in the feeds on 13.163.0 again, and no longer leaves empty boxes where the ads were.\n\n### The New York Times\n\n- **Skip ads** now removes the ads in the Home feed and in articles.\n- **Hide upsell pop-ups** now also removes the offer link next to the days left in a free trial.\n\nTo get these changes, patch the app again with 1.4.3.",
-  "download_url": "https://github.com/semicoloncolonel/mobile-enhancement-patches/releases/download/v1.4.3/patches-1.4.3.mpp",
+  "created_at": "2026-12-26T09:10:43",
+  "description": "## [1.4.4](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.4.3...v1.4.4) (2026-12-26)\n\n### MicroG 8 support\n\nMicroG 8 has a new package name, so apps patched with GmsCore support reported that it was not installed and closed. This release fixes that in every app with GmsCore support, including YouTube TV, Moviebase, and The Athletic.\n\n**Before you patch again:**\n\n- GmsCore support now uses MicroG 8 or newer. Install [MicroG 8](https://github.com/MorpheApp/MicroG-RE/releases/latest) first.\n- To keep using MicroG 7 or ReVanced GmsCore, change the **MicroG version** option of GmsCore support when you patch.\n- Patch each of your apps that uses GmsCore support again. Keep MicroG 7 installed until you have patched all of them.\n- Some apps may ask you to sign in again.",
+  "download_url": "https://github.com/semicoloncolonel/mobile-enhancement-patches/releases/download/v1.4.4/patches-1.4.4.mpp",
   "signature_download_url": "",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "public_key": "6sNE7CnUmEbvfVcaYklfOzJuN60m4+HH2LKlqlxhSN0="
 }

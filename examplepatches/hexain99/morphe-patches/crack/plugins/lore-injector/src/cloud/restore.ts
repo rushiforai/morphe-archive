@@ -32,12 +32,10 @@ async function embedTouchedPacks(
   if (missing) {
     return { skipped: true, reason: missing };
   }
-  const opts = buildEmbeddingOpts(
-    config,
-    app.ai.resolve,
-    { model: config.embeddingModel || 'gemini-embedding-001' },
-    { feature: 'serverRestoreEmbed', chatKey: 'global' },
-  );
+  const opts = buildEmbeddingOpts(config, app.ai.resolve, {
+    feature: 'serverRestoreEmbed',
+    chatKey: 'global',
+  });
   let count = 0;
   try {
     for (let i = 0; i < packs.length; i++) {

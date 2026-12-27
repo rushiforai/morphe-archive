@@ -29,7 +29,37 @@ public final class HeaderTabsPatch {
     private static final String TEXT_RAW_CLASS = "com.thescore.commonUtilities.ui.Text$Raw";
 
     /**
-     * Game tab title string resource name to the setting that hides it.
+     * Redesigned game screen: tab type enum constant name to the setting that hides it.
+     */
+    private static final Map<String, BooleanSetting> GAME_TAB_TYPE_SETTINGS = new HashMap<>();
+
+    static {
+        GAME_TAB_TYPE_SETTINGS.put("FEED", HIDE_GAME_TAB_FEED);
+        GAME_TAB_TYPE_SETTINGS.put("NEWS", HIDE_GAME_TAB_FEED); // Golf.
+        GAME_TAB_TYPE_SETTINGS.put("CHAT", HIDE_GAME_TAB_CHAT);
+        GAME_TAB_TYPE_SETTINGS.put("SCORECAST", HIDE_GAME_TAB_SCORECAST);
+        GAME_TAB_TYPE_SETTINGS.put("MATCHUP", HIDE_GAME_TAB_SCORECAST);
+        GAME_TAB_TYPE_SETTINGS.put("LINEUPS", HIDE_GAME_TAB_LINEUPS);
+        GAME_TAB_TYPE_SETTINGS.put("STATS", HIDE_GAME_TAB_STATS);
+        GAME_TAB_TYPE_SETTINGS.put("BETTING", HIDE_GAME_TAB_BETTING);
+        GAME_TAB_TYPE_SETTINGS.put("BETTING_INFO", HIDE_GAME_TAB_BETTING);
+        GAME_TAB_TYPE_SETTINGS.put("PLAYS", HIDE_GAME_TAB_PLAYS);
+        GAME_TAB_TYPE_SETTINGS.put("PITCH_BY_PITCH", HIDE_GAME_TAB_PLAYS);
+        GAME_TAB_TYPE_SETTINGS.put("DRIVES", HIDE_GAME_TAB_DRIVES);
+        GAME_TAB_TYPE_SETTINGS.put("MINUTE_BY_MINUTE", HIDE_GAME_TAB_MBM);
+        GAME_TAB_TYPE_SETTINGS.put("FIGHTS", HIDE_GAME_TAB_FIGHTS);
+        GAME_TAB_TYPE_SETTINGS.put("RESULTS", HIDE_GAME_TAB_RESULTS);
+        GAME_TAB_TYPE_SETTINGS.put("QUALIFYING", HIDE_GAME_TAB_QUALIFYING);
+        GAME_TAB_TYPE_SETTINGS.put("QUALIFIERS", HIDE_GAME_TAB_QUALIFYING);
+        GAME_TAB_TYPE_SETTINGS.put("FIELD", HIDE_GAME_TAB_LEADERBOARD);
+        GAME_TAB_TYPE_SETTINGS.put("LEADERS", HIDE_GAME_TAB_LEADERBOARD);
+        GAME_TAB_TYPE_SETTINGS.put("MATCHES", HIDE_GAME_TAB_LEADERBOARD);
+        GAME_TAB_TYPE_SETTINGS.put("COURSE", HIDE_GAME_TAB_COURSE);
+        GAME_TAB_TYPE_SETTINGS.put("INFO", HIDE_GAME_TAB_INFO);
+    }
+
+    /**
+     * Classic game screen: tab title string resource name to the setting that hides it.
      */
     private static final Map<String, BooleanSetting> GAME_TAB_SETTINGS = new HashMap<>();
 
@@ -68,22 +98,35 @@ public final class HeaderTabsPatch {
         return false;
     }
 
+    /** Finds the setting that hides a tab, or null if there is none. */
+    private interface SettingLookup {
+        BooleanSetting settingFor(Object tab) throws Exception;
+    }
+
     /**
-     * Injection point: every return of the game screen tab builders.
+     * Injection point: the redesigned game screen's list of tab types (enum constants).
+     */
+    public static Object filterGameTabTypes(Object result) {
+        return filter(result, type -> type instanceof Enum
+                ? GAME_TAB_TYPE_SETTINGS.get(((Enum<?>) type).name()) : null);
+    }
+
+    /**
+     * Injection point: every return of the classic game screen tab builders.
      * Non-list results (null, suspended coroutine marker) are passed through.
      */
     public static Object filterGameTabs(Object result) {
-        return filter(result, true);
+        return filter(result, HeaderTabsPatch::gameTabSetting);
     }
 
     /**
      * Injection point: the league screen tab list, just before it is emitted.
      */
     public static Object filterLeagueTabs(Object result) {
-        return filter(result, false);
+        return filter(result, HeaderTabsPatch::leagueTabSetting);
     }
 
-    private static Object filter(Object result, boolean gameScreen) {
+    private static Object filter(Object result, SettingLookup lookup) {
         if (!(result instanceof List)) return result;
         List<?> tabs = (List<?>) result;
         if (tabs.isEmpty()) return result;
@@ -91,7 +134,7 @@ public final class HeaderTabsPatch {
         try {
             ArrayList<Object> kept = new ArrayList<>(tabs.size());
             for (Object tab : tabs) {
-                BooleanSetting setting = gameScreen ? gameTabSetting(tab) : leagueTabSetting(tab);
+                BooleanSetting setting = lookup.settingFor(tab);
                 if (setting == null || !setting.get()) kept.add(tab);
             }
             if (kept.size() == tabs.size() || kept.isEmpty()) return result;

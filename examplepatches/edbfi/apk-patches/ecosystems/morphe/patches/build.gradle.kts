@@ -71,7 +71,8 @@ val catalogParity by tasks.registering(Exec::class) {
     dependsOn(tasks.test)
     workingDir(repository)
     // A task without outputs runs on every check. -B keeps bytecode out of scripts/catalog/.
-    commandLine("python3", "-B", "scripts/catalog/parity.py", "morphe", export.get().asFile.absolutePath)
+    commandLine("uv", "run", "--no-project", "python", "-B")
+    args("scripts/catalog/parity.py", "morphe", export.get().asFile.absolutePath)
 }
 
 tasks.check {

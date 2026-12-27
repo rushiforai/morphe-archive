@@ -21,8 +21,8 @@ import app.morphe.extension.shared.Utils;
  * car service, so Maps never gets one. While Maps' location pipeline runs, from the point where it subscribes its dead
  * reckoning to that event (the patch hands over the bus there) to the deletion of its inertial monitor, this posts the
  * car's display speed in m/s every 200 ms the same way, negative in R. The display speed reads a few percent over GPS,
- * inside the scale Maps learns. Above 0 the gear is read with each speed; a speed above 0 in an unknown gear counts as a
- * failed read, so no speed goes out with a sign that may be wrong.
+ * inside the scale Maps learns. Above 0 the gear is read with each speed; a speed above 0 in an unknown gear, or over
+ * 35 km/h in R, counts as a failed read, so no speed goes out with a sign that may be wrong.
  * <p>
  * Nothing is posted until a read succeeds. Three failed reads in a row after a speed above 0, or the pipeline's stop,
  * post 0 once so that "moving" cannot stay on; then nothing until a read succeeds again. After 5 s of failed reads the
@@ -44,6 +44,8 @@ public final class WheelSpeed {
     /** After this many failed reads in a row (5 s) the reads come every {@link #SLOW_PERIOD_MS}. */
     static final int MISSES_TO_SLOW = 25;
     static final long SLOW_PERIOD_MS = 2000;
+    /** Below -10 m/s Maps (300005.E) ignores the car's speed until it restarts, so more than this in R is a failed read. */
+    private static final double MAX_REVERSE_KMH = 35;
     private static final int FAILED_POSTS_TO_STOP = 5;
     static final int SOURCE_NONE = 0, SOURCE_BYD_SDK = 1, SOURCE_TS = 2;
     /** The TS speed is checked against GPS every this many ticks (1 s), with a fix at most 1.5 s old. */
@@ -149,6 +151,12 @@ public final class WheelSpeed {
         return bus != null;
     }
 
+    /** The speed (m/s, negative in R) that reached Maps within the last second, else NaN (StuckPosition). */
+    static float freshSpeed(long now) {
+        long at = postedAtMs;
+        return running() && at != 0 && now - at <= 1000 ? lastPosted : Float.NaN;
+    }
+
     /** Injection point: right before Maps' location pipeline deletes its inertial monitor (the pipeline's stop). */
     public static void stop() {
         try {
@@ -161,10 +169,6 @@ public final class WheelSpeed {
             }
             try {
                 MotionSensors.Drive.flush();
-            } catch (Throwable ignored) {
-            }
-            try {
-                MotionSensors.dropPending();
             } catch (Throwable ignored) {
             }
         }
@@ -247,6 +251,8 @@ public final class WheelSpeed {
             gearValue = readGear(fromTs);
             if (gearValue == BydGear.UNKNOWN) {
                 unknownGears++;
+                kmh = Double.NaN;
+            } else if (gearValue == BydGear.REVERSE && kmh > MAX_REVERSE_KMH) {
                 kmh = Double.NaN;
             }
         }

@@ -10,8 +10,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
- * Maps 26.44's global CarConnectionHandler.onCarConnected (`pxt.b()`) calls Android Auto's
- * private car service through the `Lbeop;` token (`ltf.x(5, ...)`). Android Auto only serves
+ * Maps 26.49's global CarConnectionHandler.onCarConnected (`qbd.b()`) calls Android Auto's
+ * private car service through the `Lbfho;` token (`loo.y(5, ...)`). Android Auto only serves
  * Google-signed callers, so a re-signed Maps gets
  * `SecurityException: Wrong signature - go/gearhead-retail-device`, uncaught on the main
  * thread, and the whole app dies while the native car adapter is starting
@@ -24,17 +24,17 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 @Suppress("unused")
 val skipPrivateCarConnection = bytecodePatch(
     name = "Skip private Android Auto car connection",
-    description = "26.44.06.1006895251 only. Stops a re-signed Maps from crashing when Android Auto " +
+    description = "26.49.01.1032234246 only. Stops a re-signed Maps from crashing when Android Auto " +
         "rejects its private car-service call (\"Wrong signature\"). Needed for native navigation on Android Auto.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
     execute {
-        val method = mutableClassDefBy("Lpxt;").methods.singleOrNull {
+        val method = mutableClassDefBy("Lqbd;").methods.singleOrNull {
             it.name == "b" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: throw PatchException("pxt.b() not found; Maps changed")
+        } ?: throw PatchException("qbd.b() not found; Maps changed")
         val instructions = method.implementation?.instructions?.toList()
-            ?: throw PatchException("pxt.b() has no body")
+            ?: throw PatchException("qbd.b() has no body")
 
         // Fingerprint: this must be CarConnectionHandler.onCarConnected calling the private service.
         val isHandler = instructions.any {
@@ -43,10 +43,10 @@ val skipPrivateCarConnection = bytecodePatch(
         }
         val callsPrivateService = instructions.any {
             val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass == "Lltf;" && ref.name == "x"
+            ref?.definingClass == "Lloo;" && ref.name == "y"
         }
         if (!isHandler || !callsPrivateService) {
-            throw PatchException("pxt.b() is no longer CarConnectionHandler.onCarConnected; Maps changed")
+            throw PatchException("qbd.b() is no longer CarConnectionHandler.onCarConnected; Maps changed")
         }
         if (instructions.first().opcode == Opcode.RETURN_VOID) throw PatchException("Already applied")
 

@@ -46,7 +46,7 @@ The same action under "채팅별 기억 관리" resets the chat the same way but
 
 ### Removing a chat Crack no longer has
 
-**"기억 삭제"** in a chat's ⋮ menu under "채팅별 기억 관리" shows for a chat Crack answers 404 for. It confirms once, then deletes the chat's entry with its learning under way, its delivery records, which hold the text of the memories its messages were sent with, and its kept name. Its chain goes at the next start unless a fork still reads it. Its switches stay: they hold no memory, and the chat may belong to another account.
+**"이 채팅의 기억 삭제"** under a chat in "채팅별 기억 관리" shows for a chat Crack answers 404 for. It confirms once, then deletes the chat's entry with its learning under way, its delivery records, which hold the text of the memories its messages were sent with, and its kept name. Its chain goes at the next start unless a fork still reads it. Its switches stay: they hold no memory, and the chat may belong to another account.
 
 ### Deleting a collection
 

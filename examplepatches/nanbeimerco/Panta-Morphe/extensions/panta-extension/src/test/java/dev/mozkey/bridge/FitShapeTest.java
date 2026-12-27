@@ -212,4 +212,59 @@ public class FitShapeTest {
             }
         }
     }
+
+    /** Gboard's grid; [cut]: without its three-state keyboard, ?123 and the emoji share a key. */
+    private static float[][] grid(boolean cut) {
+        List<float[]> r = new ArrayList<>();
+        for (int c = 0; c < 5; c++) {
+            for (int y = 0; y < 4; y++) {
+                float x = c * 80, t = y * 60;
+                if (cut && c == 0 && y == 2) {
+                    r.add(new float[] {x + 39, t, x + 76, t + 54});
+                    r.add(new float[] {x, t, x + 37, t + 54});
+                } else {
+                    r.add(new float[] {x, t, x + 76, t + 54});
+                }
+            }
+        }
+        return r.toArray(new float[0][]);
+    }
+
+    @Test
+    public void findsTheKeyThatIsTwo() {
+        int[] pair = FitShape.halves(grid(true));
+        assertNotNull(pair);
+        assertEquals("the left one first", 3, pair[0]);
+        assertEquals(2, pair[1]);
+        assertNull(FitShape.halves(grid(false)));
+        float[][] apart = grid(true);
+        apart[2][0] += 300;
+        apart[2][2] += 300;
+        assertNull(FitShape.halves(apart));
+    }
+
+    /** Cut in two, a key's halves fill its place; the others stay as they are. */
+    @Test
+    public void halvesFillTheKey() {
+        for (int i = 0; i < FitShape.SAMPLES.length; i++) {
+            for (float h : new float[] {180, 251}) {
+                FitShape.Key[] k = sample(i, h), two = FitShape.split(k, 14, h);
+                assertEquals(FitShape.KEYS + 1, two.length);
+                float[] round = java.util.Arrays.copyOf(round(), 21);
+                round[20] = 4.2f;
+                FitShape.Outline[] was = FitShape.outlines(k, h, round(), 999), is = FitShape.outlines(two, h, round, 999);
+                for (int q = 0; q < FitShape.KEYS; q++) {
+                    if (q != 14) assertEquals(i + " key " + q, area(was[q]), area(is[q]), area(was[q]) * .04f + 1);
+                }
+                assertTrue(i + ": " + area(is[14]) + " " + area(is[20]) + " of " + area(was[14]),
+                    area(is[14]) > area(was[14]) * .25f && area(is[20]) > area(was[14]) * .25f);
+                for (float y = 1; y < h; y += 3) {
+                    for (float x = 1; x < FitShape.W; x += 3) {
+                        int a = FitShape.hit(k, x, y), b = FitShape.hit(two, x, y);
+                        if (was[a].contains(x, y)) assertEquals(i + " at " + x + "," + y, a, b == 20 ? 14 : b);
+                    }
+                }
+            }
+        }
+    }
 }

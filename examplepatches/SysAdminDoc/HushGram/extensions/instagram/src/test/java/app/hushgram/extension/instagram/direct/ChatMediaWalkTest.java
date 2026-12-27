@@ -59,6 +59,12 @@ public class ChatMediaWalkTest {
         boolean broken;
         boolean empty;
         boolean noPlainPage;
+        /** A current shared post paged from its attachment: no media on its page, the post the attachment names instead. */
+        boolean paged;
+        String post;
+        int postType;
+        /** What a current shared album's attachment holds, one for each photo, or null where it holds none. */
+        List<Child> photos;
 
         Message(String id, String kind, long time) {
             this.id = id;
@@ -67,17 +73,44 @@ public class ChatMediaWalkTest {
         }
     }
 
+    /** One of the attachments a shared album's own holds: the photo's name for the asserts, the post it shows, its picture. */
+    private static final class Child {
+        final String name;
+        final String post;
+        final Object image = new Object();
+
+        Child(String name, String post) {
+            this.name = name;
+            this.post = post;
+        }
+    }
+
     private static final class Page {
+        /** The id the page's media says, null on a page made of an attachment. */
         final String id;
+        /** The message the page is of, for the asserts. */
+        final String name;
         final int type;
+        final Object image;
 
         Page(String id) {
             this(id, 1);
         }
 
         Page(String id, int type) {
+            this(id, id, type, new Object());
+        }
+
+        Page(String id, String name, int type, Object image) {
             this.id = id;
+            this.name = name;
             this.type = type;
+            this.image = image;
+        }
+
+        /** The copy Instagram's tap delegate hands its viewer, which keeps the page's image. */
+        Page copy() {
+            return new Page(id, name, type, image);
         }
     }
 
@@ -119,7 +152,8 @@ public class ChatMediaWalkTest {
 
         private static Object page(Message message) {
             if (message.broken) throw new IllegalStateException("broken");
-            return message.empty ? null : new Page(message.id, message.type);
+            if (message.empty) return null;
+            return message.paged ? new Page(null, message.id, 0, new Object()) : new Page(message.id, message.type);
         }
 
         @Override public String id(Object page) {
@@ -129,6 +163,31 @@ public class ChatMediaWalkTest {
         @Override public int type(Object page) {
             return ((Page) page).type;
         }
+
+        @Override public Object attachmentOf(Object message) {
+            return ((Message) message).paged ? message : null;
+        }
+
+        @Override public String sharedId(Object attachment) {
+            return attachment instanceof Child ? ((Child) attachment).post : ((Message) attachment).post;
+        }
+
+        @Override public int sharedType(Object attachment) {
+            return ((Message) attachment).postType;
+        }
+
+        @Override public Object image(Object page) {
+            return ((Page) page).image;
+        }
+
+        @Override public List<?> children(Object attachment) {
+            return ((Message) attachment).photos;
+        }
+
+        @Override public Object childPage(Object message, Object child) {
+            assertSame("a photo's page is made with its album's message", Message.class, message.getClass());
+            return new Page(null, ((Child) child).name, 0, ((Child) child).image);
+        }
     }
 
     /** A chat's tap delegate: finds a tap's message by its id and opens the viewer the way Instagram's would. */
@@ -137,8 +196,11 @@ public class ChatMediaWalkTest {
         boolean bails;
         boolean failsBeforeOpening;
         boolean failsAfterOpening;
+        /** Hands the viewer a copy of the page, as Instagram's delegate does. */
+        boolean copies;
         int shows;
         Object shown;
+        Object handed;
         List<?> opened;
 
         Delegate(Chat chat) {
@@ -167,7 +229,8 @@ public class ChatMediaWalkTest {
             shown = page;
             if (failsBeforeOpening) throw new IllegalStateException("no viewer");
             if (bails) return;
-            opened = ChatMediaWalk.open(VIEWER, KEY, Collections.singletonList(page), 0);
+            handed = copies ? ((Page) page).copy() : page;
+            opened = ChatMediaWalk.open(VIEWER, KEY, Collections.singletonList(handed), 0);
             if (failsAfterOpening) throw new IllegalStateException("the viewer failed after its opener");
         }
     }
@@ -194,8 +257,17 @@ public class ChatMediaWalkTest {
 
     private static List<String> ids(List<?> pages) {
         List<String> ids = new ArrayList<>();
-        for (Object page : pages) ids.add(((Page) page).id);
+        for (Object page : pages) ids.add(((Page) page).name);
         return ids;
+    }
+
+    /** A current shared post its build pages from the attachment, which names the post it shares. */
+    private static Message paged(String id, long time, String post, int postType) {
+        Message message = post(id, time);
+        message.paged = true;
+        message.post = post;
+        message.postType = postType;
+        return message;
     }
 
     private static List<Object> tap(String id) {
@@ -541,5 +613,95 @@ public class ChatMediaWalkTest {
         delegate.failsBeforeOpening = false;
         delegate.failsAfterOpening = true;
         assertEquals(1, tapPost("post"));
+    }
+
+    /**
+     * 460 pages a current shared post from its attachment, with no media to say which post it is. The tap
+     * finds it by the post its attachment shares, and the viewer's copy of the page by the page's image.
+     */
+    @Test public void aTapOnACurrentSharedPostWithNoMediaOpensTheWalkAtThatPost() {
+        Delegate delegate = delegate(plain("last", 30), paged("post", 20, "3412", 0), plain("first", 10));
+        delegate.copies = true;
+
+        assertEquals(1, tapPost("post"));
+
+        assertEquals(1, delegate.shows);
+        assertEquals(Arrays.asList("first", "post", "last"), ids(delegate.opened));
+        assertSame("the viewer gets the copy its delegate handed it", delegate.handed, delegate.opened.get(1));
+        assertEquals(1, ChatMediaWalk.startIndex());
+        assertEquals("the viewer's opener takes the pages the tap read", 1, delegate.chat.reads);
+    }
+
+    /** Each current shared post's page says its own post, so a tap opens at the post tapped and not the first. */
+    @Test public void aTapOnACurrentSharedPostFindsItsOwnPageAmongTheChats() {
+        Delegate delegate = delegate(paged("third", 30, "9012", 0), paged("second", 20, "5678", 0), paged("first", 10, "1234", 0));
+
+        assertEquals(1, tapPost("second"));
+        assertEquals(Arrays.asList("first", "second", "third"), ids(delegate.opened));
+        assertEquals(1, ChatMediaWalk.startIndex());
+    }
+
+    /** An album and a reel the attachment names stay Instagram's as one with media does, and one naming no post too. */
+    @Test public void aCurrentSharedAlbumReelOrPostWithNoIdStaysInstagrams() {
+        Delegate delegate = delegate(plain("first", 10), paged("album", 20, "1", ChatMediaWalk.ALBUM),
+                paged("reel", 30, "2", ChatMediaWalk.VIDEO), paged("unshown", 40, null, 0));
+
+        assertEquals(0, tapPost("album"));
+        assertEquals(0, tapPost("unshown"));
+        Settings.SWIPE_CHAT_REELS.save(true);
+        assertEquals(0, tapPost("reel"));
+        assertEquals(0, delegate.shows);
+
+        Settings.SWIPE_CHAT_REELS.save(false);
+        assertEquals(1, tapPost("reel"));
+        assertEquals(Arrays.asList("first", "album", "reel", "unshown"), ids(delegate.opened));
+        assertEquals(2, ChatMediaWalk.startIndex());
+    }
+
+    /**
+     * This viewer shows only an album's cover, so a current shared album gets a page for each attachment
+     * its own holds, in its order, and a tap on it opens on its first photo, which up goes on from (#350).
+     */
+    @Test public void aTapOnASharedAlbumOpensOnItsFirstPhotoAndWalksThroughEachPhoto() {
+        Message album = paged("album", 20, "7001", ChatMediaWalk.ALBUM);
+        album.photos = Arrays.asList(new Child("album 1", "7001"), new Child("album 2", "7002"), new Child("album 3", "7003"));
+        Delegate delegate = delegate(plain("last", 30), album, plain("first", 10));
+        delegate.copies = true;
+
+        assertEquals(1, tapPost("album"));
+
+        assertEquals("album 1", ((Page) delegate.shown).name);
+        assertEquals(Arrays.asList("first", "album 1", "album 2", "album 3", "last"), ids(delegate.opened));
+        assertEquals("it opens on the album's first photo", 1, ChatMediaWalk.startIndex());
+        assertSame("the viewer gets the copy its delegate handed it", delegate.handed, delegate.opened.get(1));
+        assertEquals("the viewer's opener takes the pages the tap read", 1, delegate.chat.reads);
+    }
+
+    /**
+     * A walk opened elsewhere shows an album's photos too, minus any that shows no post. An album with
+     * none to show keeps its cover, and a tap on it stays Instagram's.
+     */
+    @Test public void anAlbumShowingNoPhotosKeepsItsCoverAndItsTapStaysInstagrams() {
+        Message album = paged("album", 20, "7001", ChatMediaWalk.ALBUM);
+        album.photos = Arrays.asList(new Child("album 1", "7001"), new Child("unshown", null), null, new Child("album 2", "7002"));
+        Message bare = paged("bare", 25, "8001", ChatMediaWalk.ALBUM);
+        bare.photos = Collections.singletonList(new Child("nothing", null));
+        Message empty = paged("empty", 26, "9001", ChatMediaWalk.ALBUM);
+        empty.photos = Collections.emptyList();
+        Delegate delegate = delegate(plain("first", 10), album, bare, empty, plain("last", 30));
+
+        assertEquals(Arrays.asList("first", "album 1", "album 2", "bare", "empty", "last"),
+                ids(ChatMediaWalk.open(VIEWER, KEY, tap("first"), 0)));
+        assertEquals(0, tapPost("bare"));
+        assertEquals(0, tapPost("empty"));
+        assertEquals(0, delegate.shows);
+    }
+
+    /** What an attachment's product type tells a shared post's tap. */
+    @Test public void aReelAndAnAlbumAreToldByTheirProductType() {
+        assertEquals(ChatMediaWalk.VIDEO, ChatMediaWalk.mediaTypeOf("CLIPS"));
+        assertEquals(ChatMediaWalk.ALBUM, ChatMediaWalk.mediaTypeOf("FEED_CAROUSEL"));
+        assertEquals(0, ChatMediaWalk.mediaTypeOf("FEED"));
+        assertEquals(0, ChatMediaWalk.mediaTypeOf(null));
     }
 }

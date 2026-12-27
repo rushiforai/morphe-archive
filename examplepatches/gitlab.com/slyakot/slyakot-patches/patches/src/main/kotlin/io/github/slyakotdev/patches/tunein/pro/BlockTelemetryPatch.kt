@@ -11,9 +11,20 @@ private val DISABLED_TELEMETRY_PROVIDERS = setOf(
     "com.applovin.sdk.AppLovinInitProvider",
     "com.mobilefuse.sdk.MobileFuseSdkInitProvider",
     "com.facebook.ads.AudienceNetworkContentProvider",
+    "com.facebook.internal.FacebookInitProvider",
     "com.ironsource.lifecycle.IronsourceLifecycleProvider",
     "com.ironsource.lifecycle.LevelPlayActivityLifecycleProvider",
     "com.bugsnag.android.internal.BugsnagContentProvider",
+)
+
+private val DISABLED_TELEMETRY_SERVICES = setOf(
+    "com.google.android.gms.measurement.AppMeasurementService",
+    "com.google.android.gms.measurement.AppMeasurementJobService",
+    "com.google.firebase.sessions.SessionLifecycleService",
+)
+
+private val DISABLED_TELEMETRY_RECEIVERS = setOf(
+    "com.google.android.gms.measurement.AppMeasurementReceiver",
 )
 
 private val MANIFEST_OPT_OUT_METADATA = linkedMapOf(
@@ -24,6 +35,8 @@ private val MANIFEST_OPT_OUT_METADATA = linkedMapOf(
     "google_analytics_ssaid_collection_enabled" to "false",
     "google_analytics_default_allow_ad_personalization_signals" to "false",
     "google_analytics_default_allow_ad_user_data" to "false",
+    "com.facebook.sdk.AutoInitEnabled" to "false",
+    "com.facebook.sdk.AutoLogAppEventsEnabled" to "false",
     "com.facebook.sdk.AdvertiserIDCollectionEnabled" to "false",
 )
 
@@ -31,11 +44,12 @@ private val MANIFEST_OPT_OUT_METADATA = linkedMapOf(
 val blockTelemetryPatch = patch(
     name = "Block telemetry & tracking",
     description = "Disables TuneIn's event, metric, listening-time, stream-status, and " +
-        "attribution reporting; disables third-party analytics, crash, attribution, and " +
-        "ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics, Braze, Branch.io, " +
-        "Lotame, AdSwizz, Amazon APS, AppLovin MAX, Google Mobile Ads, Facebook Ad ID); " +
-        "and strips Advertising ID and ad-targeting parameters while keeping location " +
-        "(latlon) intact for Local Radio.",
+        "attribution reporting; disables third-party analytics, crash, consent, attribution, " +
+        "ad-verification, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics & " +
+        "Sessions, Braze, Branch.io, Lotame, OneTrust CMP, OM SDK, AdSwizz, Amazon APS, " +
+        "AppLovin MAX, Google Mobile Ads, Facebook SDK, AdServices Measurement); and strips " +
+        "Advertising ID and ad-targeting parameters while keeping location (latlon) intact " +
+        "for Local Radio.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TUNEIN)
@@ -151,6 +165,27 @@ val blockTelemetryPatch = patch(
         GamSdkStartFingerprint.returnUnit()
         GamSdkUpdateFingerprint.returnVoid()
 
+        // IAB Open Measurement (OM SDK) ad verification
+        OmSdkInitFingerprint.returnVoid()
+        OmSdkEnabledFingerprint.returnBoolean(false)
+
+        // OneTrust CMP startup init (cdn.cookielaw.org) & consent banner
+        OneTrustOverrideSubjectFingerprint.returnUnit()
+        OneTrustDownloadCmpFingerprint.returnUnit()
+        OneTrustShouldShowBannerFingerprint.returnBoolean(false)
+
+        // Privacy Sandbox AdServices measurement binding
+        AdServicesMeasurementObtainFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 t0, 0x0
+                return-object t0
+            """,
+        )
+
+        // Facebook App Events activation (called from TuneInBaseActivity -> FacebookAuthenticationHelper)
+        FacebookActivateAppFingerprint.returnVoid()
+
         // ── 3. Advertising IDs & ad-targeting params (latlon kept for Local Radio) ──
         AdsSettingsGetAdIdFingerprint.returnEmptyString()
         AdsSettingsLimitAdTrackingFingerprint.returnBoolean(true)
@@ -165,12 +200,24 @@ val blockTelemetryPatch = patch(
             """,
         )
 
-        // ── 4. Manifest hardening: disable ad/crash auto-init providers & opt out ──
+        // ── 4. Manifest hardening: disable ad/crash/measurement components & opt out ──
         resourceXml("AndroidManifest.xml").use { manifest ->
             manifest.elements("provider").forEach { provider ->
                 val name = provider.attribute("android:name")
                 if (name in DISABLED_TELEMETRY_PROVIDERS) {
                     provider.setAttribute("android:enabled", "false")
+                }
+            }
+            manifest.elements("service").forEach { service ->
+                val name = service.attribute("android:name")
+                if (name in DISABLED_TELEMETRY_SERVICES) {
+                    service.setAttribute("android:enabled", "false")
+                }
+            }
+            manifest.elements("receiver").forEach { receiver ->
+                val name = receiver.attribute("android:name")
+                if (name in DISABLED_TELEMETRY_RECEIVERS) {
+                    receiver.setAttribute("android:enabled", "false")
                 }
             }
 

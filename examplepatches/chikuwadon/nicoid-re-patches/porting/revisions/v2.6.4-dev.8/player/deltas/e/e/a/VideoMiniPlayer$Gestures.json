@@ -1,0 +1,106 @@
+[
+  [
+    333,
+    333,
+    [
+      "    invoke-static {p0}, Le/e/a/VideoMiniPlayer$Gestures;->clearReveal308(Landroid/view/View;)V\n"
+    ]
+  ],
+  [
+    489,
+    489,
+    [
+      "    invoke-static {}, Le/e/a/ExpressiveMotion264;->fastEffects()Landroid/view/animation/Interpolator;\n",
+      "    move-result-object v2\n",
+      "    invoke-virtual {v1, v2}, Landroid/animation/ValueAnimator;->setInterpolator(Landroid/animation/TimeInterpolator;)V\n",
+      "    iget-object v2, p0, Le/e/a/VideoMiniPlayer$Gestures;->panel:Landroid/widget/FrameLayout;\n",
+      "    invoke-static {v2}, Le/e/a/ExpressiveMotion264;->startEnabled(Landroid/view/View;)Z\n",
+      "    move-result v2\n",
+      "    const-wide/16 v4, 0x0\n",
+      "    if-eqz v2, :resize_duration308\n"
+    ]
+  ],
+  [
+    490,
+    490,
+    [
+      "    :resize_duration308\n"
+    ]
+  ],
+  [
+    1227,
+    1227,
+    [
+      "    invoke-virtual {v0}, Landroid/view/View;->getVisibility()I\n",
+      "    move-result v2\n"
+    ]
+  ],
+  [
+    1228,
+    1229,
+    []
+  ],
+  [
+    1230,
+    1230,
+    [
+      "    if-eqz v2, :already_shown308\n",
+      "    invoke-static {v0}, Le/e/a/VideoMiniPlayer$Gestures;->revealChrome308(Landroid/view/View;)V\n",
+      "    :already_shown308\n"
+    ]
+  ],
+  [
+    1249,
+    1249,
+    [
+      "\n",
+      "# Presentation only. No delayed work, changes to layout, hit testing, scrim or video surface.\n",
+      ".method static revealChrome308(Landroid/view/View;)V\n",
+      "    .locals 5\n",
+      "    invoke-virtual {p0}, Landroid/view/View;->getAnimation()Landroid/view/animation/Animation;\n",
+      "    move-result-object v0\n",
+      "    if-eqz v0, :can_start\n",
+      "    invoke-virtual {v0}, Landroid/view/animation/Animation;->hasEnded()Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :done\n",
+      "    :can_start\n",
+      "    const-wide/16 v0, 0xa0\n",
+      "    invoke-static {p0, v0, v1}, Le/e/a/ExpressiveMotion264;->duration(Landroid/view/View;J)J\n",
+      "    move-result-wide v0\n",
+      "    const-wide/16 v2, 0x0\n",
+      "    cmp-long v4, v0, v2\n",
+      "    if-lez v4, :done\n",
+      "    new-instance v4, Landroid/view/animation/AlphaAnimation;\n",
+      "    const v2, 0x3f570a3d    # 0.84f\n",
+      "    const/high16 v3, 0x3f800000    # 1.0f\n",
+      "    invoke-direct {v4, v2, v3}, Landroid/view/animation/AlphaAnimation;-><init>(FF)V\n",
+      "    invoke-virtual {v4, v0, v1}, Landroid/view/animation/Animation;->setDuration(J)V\n",
+      "    invoke-static {}, Le/e/a/ExpressiveMotion264;->fastEffects()Landroid/view/animation/Interpolator;\n",
+      "    move-result-object v0\n",
+      "    invoke-virtual {v4, v0}, Landroid/view/animation/Animation;->setInterpolator(Landroid/view/animation/Interpolator;)V\n",
+      "    const v0, 0x7e026488\n",
+      "    invoke-virtual {p0, v0, v4}, Landroid/view/View;->setTag(ILjava/lang/Object;)V\n",
+      "    invoke-virtual {p0, v4}, Landroid/view/View;->startAnimation(Landroid/view/animation/Animation;)V\n",
+      "    :done\n",
+      "    return-void\n",
+      ".end method\n",
+      "\n",
+      ".method static clearReveal308(Landroid/view/View;)V\n",
+      "    .locals 3\n",
+      "    const v0, 0x7e026488\n",
+      "    invoke-virtual {p0, v0}, Landroid/view/View;->getTag(I)Ljava/lang/Object;\n",
+      "    move-result-object v1\n",
+      "    if-eqz v1, :done\n",
+      "    invoke-virtual {p0}, Landroid/view/View;->getAnimation()Landroid/view/animation/Animation;\n",
+      "    move-result-object v2\n",
+      "    if-ne v1, v2, :forget\n",
+      "    invoke-virtual {p0}, Landroid/view/View;->clearAnimation()V\n",
+      "    :forget\n",
+      "    const/4 v1, 0x0\n",
+      "    invoke-virtual {p0, v0, v1}, Landroid/view/View;->setTag(ILjava/lang/Object;)V\n",
+      "    :done\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ]
+]

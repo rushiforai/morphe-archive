@@ -157,8 +157,8 @@ public final class GameReview {
         return name.equals("BOOK") || name.equals("MISS")
             || name.equals("INACCURACY") || name.equals("MISTAKE") || name.equals("BLUNDER")
             || (engine && (name.equals("BRILLIANT")
-                || name.equals("GREAT_FIND") || name.equals("GREAT") || name.equals("BEST")
-                || name.equals("EXCELLENT") || name.equals("GOOD")));
+                || name.equals("GREAT_FIND") || name.equals("GREAT") || name.equals("TRICKY")
+                || name.equals("BEST") || name.equals("EXCELLENT") || name.equals("GOOD")));
     }
 
     // Lichess's own marks in chess.com's review screen: its colors, its ?! ? ?? badges and words.
@@ -192,7 +192,8 @@ public final class GameReview {
         // Book, Brilliant, Great, Best and Miss keep chess.com's marks; so does Good, also the mark
         // of a game phase Lichess colors as good (85% or more), and Excellent where it shows.
         if (name.equals("BOOK") || name.equals("BRILLIANT") || name.equals("GREAT_FIND")
-            || name.equals("GREAT") || name.equals("BEST") || name.equals("GOOD")) return null;
+            || name.equals("GREAT") || name.equals("TRICKY") || name.equals("BEST")
+            || name.equals("GOOD")) return null;
         if (name.equals("EXCELLENT") && shows(classification)) return null;
         return shows(classification) ? name.toLowerCase(Locale.ROOT) : "";
     }
@@ -240,6 +241,8 @@ public final class GameReview {
     private static final String REVIEW_DEPTH_LAPTOP = "review_depth_laptop";
     /** Whether a review looks for chess.com's Great moves, which costs the engine a second line. */
     private static final String GREAT_MOVES = "review_great";
+    /** Whether a review also marks chess.com's Tricky (!?) moves (strict tactical trap probe). */
+    private static final String TRICKY_MOVES = "review_tricky";
 
     /**
      * Whether a review marks Great moves. It needs the engine's second-best line, so the review asks
@@ -256,6 +259,17 @@ public final class GameReview {
     public static void setGreatMoves(boolean great) {
         SharedPreferences preferences = Features.preferences();
         if (preferences != null) preferences.edit().putBoolean(GREAT_MOVES, great).apply();
+    }
+
+    public static boolean trickyMoves() {
+        if (!marksMoves()) return false;
+        SharedPreferences preferences = Features.preferences();
+        return preferences == null || preferences.getBoolean(TRICKY_MOVES, true);
+    }
+
+    public static void setTrickyMoves(boolean tricky) {
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) preferences.edit().putBoolean(TRICKY_MOVES, tricky).apply();
     }
 
     /** How hard Stockfish on this phone looks. */

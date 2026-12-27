@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.direct.reels
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -57,11 +57,11 @@ class ViewerChatPatchTest {
     @Test
     fun aViewersSourceAndChatAreReadOffItsConfig() {
         val context = context()
-        val found = context.findViewerChat()
+        val found = findViewerChat()
         assertEquals("$VIEWER_CONFIG->source:$VIEWER_SOURCE", found.source)
         assertEquals("$VIEWER_CONFIG->direct:$DIRECT_DATA", found.direct)
 
-        context.readViewerChats(found)
+        readViewerChats(found)
         val bridges = context.mutableClassDefBy(VIEWER_CHAT).methods.groupBy { it.name }
         for ((bridge, field) in listOf("viewerSource" to found.source, "chatData" to found.direct)) {
             val code = bridges.getValue(bridge).single().code()
@@ -77,7 +77,7 @@ class ViewerChatPatchTest {
             context(directs = 0) to "$VIEWER_CONFIG holds 0 $DIRECT_DATA fields, not one",
         )
         for ((context, expected) in cases) {
-            val refusal = assertThrows(PatchException::class.java) { context.findViewerChat() }
+            val refusal = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findViewerChat() } }
             assertTrue("${refusal.message} should name $expected", refusal.message!!.contains(expected))
             assertTrue(refusal.message!!.startsWith("Reels viewers from chats: "))
             val stubs = context.mutableClassDefBy(VIEWER_CHAT).methods.single { it.name == "chatData" }.code()
@@ -93,10 +93,10 @@ class ViewerChatPatchTest {
         val pooled = disappearingText.swap(flagLabel, "const/4 v1, 0x2\ninvoke-static {v1}, $POOL->A00(I)$text\nmove-result-object v1")
         for ((what, segment) in listOf("plain" to disappearingText, "copied" to copied, "pooled" to pooled)) {
             val context = context(disappearing = segment)
-            val found = context.findDisappearingChat()
+            val found = findDisappearingChat()
             assertEquals(what, "$VIEWER_CONFIG->direct:$DIRECT_DATA", found.direct)
             assertEquals(what, "$DIRECT_DATA->dm:Z", found.flag)
-            context.readDisappearingChats(found)
+            readDisappearingChats(found)
             val bridge = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "disappearingChat" }.code()
             assertEquals(what, listOf(VIEWER_CONFIG, found.direct, null, null, null, found.flag, null), bridge.take(7).map { it.text() })
             assertEquals(
@@ -128,7 +128,7 @@ class ViewerChatPatchTest {
         )
         val stub = ExtensionDex.classDef(CHAT_REELS).methods.single { it.name == "disappearingChat" }.implementation!!.instructions.count()
         for ((context, expected) in cases) {
-            val refusal = assertThrows(PatchException::class.java) { context.findDisappearingChat() }
+            val refusal = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findDisappearingChat() } }
             assertTrue("${refusal.message} should name $expected", refusal.message!!.contains(expected))
             assertTrue(refusal.message!!.startsWith("Swipe through a chat's reels: "))
             val bridge = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "disappearingChat" }.code()
@@ -201,7 +201,7 @@ class ViewerChatPatchTest {
                 ImmutableMethodImplementation(count, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 

@@ -29,8 +29,12 @@ final class GboardGlobeDragAdapter implements GboardGlobeDragPort {
         if (view == null) {
             return false;
         }
+        int id = view.getId();
+        if (id == View.NO_ID || id == 0) {
+            return false;
+        }
         try {
-            String name = view.getResources().getResourceEntryName(view.getId());
+            String name = view.getResources().getResourceEntryName(id);
             return GLOBE_VIEW_NAME.equals(name) || NEXT_LANGUAGE_VIEW_NAME.equals(name);
         } catch (Throwable ignored) {
             return false;
@@ -59,9 +63,13 @@ final class GboardGlobeDragAdapter implements GboardGlobeDragPort {
         if (GboardLongPressQuickActionsPolicy.isZhuyinKeyId(keyId)) {
             return;
         }
+        int id = view.getId();
+        if (id == View.NO_ID || id == 0) {
+            return;
+        }
         String viewEntryName;
         try {
-            viewEntryName = view.getResources().getResourceEntryName(view.getId());
+            viewEntryName = view.getResources().getResourceEntryName(id);
         } catch (Throwable ignored) {
             return;
         }
@@ -120,7 +128,14 @@ final class GboardGlobeDragAdapter implements GboardGlobeDragPort {
         }
         String viewEntryName = null;
         if (softKeyView instanceof View view) {
-            viewEntryName = view.getResources().getResourceEntryName(view.getId());
+            int id = view.getId();
+            if (id != View.NO_ID && id != 0) {
+                try {
+                    viewEntryName = view.getResources().getResourceEntryName(id);
+                } catch (Throwable ignored) {
+                    viewEntryName = null;
+                }
+            }
         }
         return inspectPointerTarget(viewEntryName, metadata);
     }

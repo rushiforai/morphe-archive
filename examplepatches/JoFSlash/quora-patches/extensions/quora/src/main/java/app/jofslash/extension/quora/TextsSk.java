@@ -128,8 +128,8 @@ final class TextsSk {
                 "Pripravené: MicroG-RE doručuje upozornenia do tejto aplikácie.");
         m.put("Battery saving blocks notifications. Fix it in Patch settings.",
                 "Úspora batérie blokuje upozornenia. Oprav to v Patch settings.");
-        m.put("Install MicroG-RE to sign in with Google and get notifications.",
-                "Na prihlásenie cez Google a notifikácie nainštaluj MicroG-RE.");
+        m.put("Install MicroG-RE 8.0 or newer to sign in with Google and get notifications.",
+                "Na prihlásenie cez Google a notifikácie nainštaluj MicroG-RE 8.0 alebo novší.");
         m.put("Quora changed its pages, so some patches may not work. Long-press Home for details.",
                 "Quora zmenila svoje stránky, niektoré patche nemusia fungovať. Podrobnosti uvidíš po dlhom podržaní karty Home.");
         m.put("Page check: the feed and answers look as the patches expect.",

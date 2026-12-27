@@ -1,0 +1,10 @@
+[
+  [
+    529,
+    529,
+    [
+      "\n",
+      "    invoke-static/range {v8 .. v8}, Le/e/a/LoadingMotion314;->circular(Landroid/widget/ProgressBar;)V\n"
+    ]
+  ]
+]

@@ -1,0 +1,89 @@
+name: 問題回報 / Problem report
+description: 修補、安裝、車機、導航或提示有問題 / Something is wrong with patching, installing, the car screen, navigation or alerts
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **這裡是公開的。請不要貼出：** 登入權杖、密碼、電子郵件、金鑰檔、你的位置、行車路線、車牌，以及整份系統紀錄（logcat）。MicroG 會把登入權杖寫進系統紀錄。截圖請先遮住這些內容。
+        **This page is public. Do not post:** sign-in tokens, passwords, e-mail addresses, key files, your location, routes you drove, number plates, or a full system log (logcat). MicroG writes sign-in tokens into the system log. Cover such things in screenshots first.
+
+        不要附上任何 APK 或 APKM。 / Do not attach any APK or APKM.
+  - type: dropdown
+    id: part
+    attributes:
+      label: 哪個部分？ / Which part?
+      options:
+        - 修補 / Patching
+        - 安裝或更新 / Installing or updating
+        - MicroG 或登入 / MicroG or signing in
+        - 車機看不到地圖或畫面不對 / Maps missing or wrong on the car screen
+        - 導航或路線 / Navigation or routes
+        - 測速、區間或科技執法的提示 / Alerts for cameras, zones or enforcement
+        - 地圖連結 / Maps links
+        - 其他 / Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事？ / What happened?
+      description: 你做了什麼、預期看到什麼、實際看到什麼。不要寫出你的位置或目的地。 / What you did, what you expected and what you saw. Do not give your location or destination.
+    validations:
+      required: true
+  - type: input
+    id: pamogug
+    attributes:
+      label: Pamogug 版本 / Pamogug version
+      description: 設定 → 關於 / Settings → About
+    validations:
+      required: true
+  - type: input
+    id: maps
+    attributes:
+      label: 修補版地圖的版本 / Version of the patched Maps
+      description: 首頁的「修補版 Google 地圖」下方。還沒安裝就寫「無」。 / On the home page. Write "none" if it is not installed.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: 手機型號與 Android 版本 / Phone model and Android version
+      description: 不要寫序號或 IMEI。 / Not the serial number or IMEI.
+      placeholder: Galaxy S25, Android 16
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: 車機型號、Android Auto 版本、有線或無線 / Car screen, Android Auto version, cable or wireless
+      description: 與車機無關就留空。 / Leave empty if the car screen has nothing to do with it.
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 導航模式 / Navigation mode
+      options:
+        - 汽車 / Car
+        - 普通重型機車 / Ordinary motorcycle
+        - 大型重型機車 / Large motorcycle
+        - 與導航無關 / Nothing to do with navigation
+  - type: textarea
+    id: checks
+    attributes:
+      label: 「檢查」頁有問題的項目 / Items on the Check page that need a look
+      description: 寫出項目名稱與狀態就好。 / Their names and states are enough.
+  - type: textarea
+    id: log
+    attributes:
+      label: Pamogug 的執行紀錄 / Log of Pamogug
+      description: 修補或安裝失敗時，用「執行紀錄」→「分享紀錄」。貼上前請自己看一遍，刪掉任何權杖、電子郵件或位置。 / If patching or installing failed, use Log → Share log. Read it yourself before pasting and remove any token, e-mail address or location.
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 送出前確認 / Before you send this
+      options:
+        - label: 我已經檢查過，內容沒有權杖、密碼、電子郵件、位置或路線。 / I checked that there are no tokens, passwords, e-mail addresses, locations or routes in this.
+          required: true
+        - label: 我看過「已知限制」。 / I have read the known limits.
+          required: true

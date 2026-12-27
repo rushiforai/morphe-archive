@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-23T06:58:00",
+  "description": "# Haiagaru v1.85.0-dev.12\n\n### 修正・改善\n- スレの長押しに「このスレを非表示」を表示し、対象一覧を選べるように修正しました。\n- 未読タブを再タップした際に並び順が変わる問題を修正しました。\n- オルグのスレタイ検索に公式の過去ログ検索を利用し、記者ID検索は取得済みの索引を再利用します。\n- 191／226／242版に対応します。\n\n書き込み履歴の非表示の実動作は引き続き確認が必要です。\n",
+  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.85.0-dev.12/patches-1.85.0-dev.12.mpp",
+  "signature_download_url": "",
+  "version": "1.85.0-dev.12"
+}

@@ -12,6 +12,9 @@ object Constants {
         appIconColor = 0xC7D4ED,
         targets = listOf(
             AppTarget(
+                version = "A.2026.12.15",
+            ),
+            AppTarget(
                 version = "A.2026.11.12",
             ),
             // Older XAPK split with the armeabi-v7a native library. Same patchable code paths.

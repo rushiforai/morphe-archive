@@ -1,0 +1,151 @@
+{
+  "apk": "e3ea898cb28da910900aea80d1f639e236f300d50ccdc49b932fbedcea27c1b0",
+  "apk_scope": {
+    "added": {
+      "Le/e/a/LoadingMotion314;": "03ccdf259b4953d143eafa2553ecb2b807e1fbf86d5a3944c7085ba9b9d76bd6",
+      "Le/e/a/UploaderResolve314;": "546a4a59330856f4e22e110bfdbab94de2ce9d7bf6b554cee687a0ebdc8b6261"
+    },
+    "changed": {
+      "Lcom/sauzask/nicoid/ModernLoginActivity;": "0d1cce8084a643ebf79418379f83558834573dcb53f40d6feb44f8664071c080",
+      "Lcom/sauzask/nicoid/NicoidCacheManagerActivity;": "169116f374a464ab1d957ba67fa13462523206dd4ea4794e7d6bd5bc5ceca5a8",
+      "Lcom/sauzask/nicoid/NicoidChromecastReceiverSelect;": "a925b94eb9a6b44f98f1661b05c93cef23860e549f7efd790b01c630f45d71ea",
+      "Lcom/sauzask/nicoid/NicoidFavUserActivity;": "da132dd0e4e47e99d4b172280efa44fdfcb001f5cc0f61287c38ee2d4cd3cc46",
+      "Lcom/sauzask/nicoid/NicoidMylistGroupActivity;": "ce60e4b48492caa69a76bf2a37857c278b56e6945c709c0bb406272f7b5cb50d",
+      "Lcom/sauzask/nicoid/NicoidNicorepoActivity;": "36cb1a8af96998d0dc5a372b30427d189fd68d3484897b65ecc0186a4f1502e4",
+      "Lcom/sauzask/nicoid/NicoidPopupViewService;": "b1bd249609efe3afd68a67f31cb5fb08d4fa1a1793f91e8088cd77053c3db390",
+      "Lcom/sauzask/nicoid/NicoidUserVideoListFragment;": "4e5f0c42da70fa3b8dc0587d38fd05c1f2a0747e0e9f8d889181e80cdf2f1bc6",
+      "Lcom/sauzask/nicoid/NicoidVideoFragment;": "e95cc3b9bc303eb8d19a27a69857fe016b92ec89cc110fd581e02821c7b7a109",
+      "Lcom/sauzask/nicoid/NicoidVideoInfoActivity;": "ab634478dd8d2236704535da0a2e6a314ef1d86571f147fd6d0921390cac607a",
+      "Lcom/sauzask/nicoid/NicoidVideoListFragment;": "44683a10465052786fb245973ee948ae97715983f9dc6feb2dd10139bbf8fdb6",
+      "Le/e/a/AccountPage;": "821c59b9e506cead2a2e7904cd8bfc0ee077e808e4229abc8474d1c144b8d545",
+      "Le/e/a/ChannelPage$Listing;": "93487f1bd641b21f63a2c6c569fb697cc9d48fc7ca715ec1879f753f74c44b08",
+      "Le/e/a/ChannelPage;": "2fd0622076eb596751196ebb6c8a370433a275197bb048eed7de0d47b317eb65",
+      "Le/e/a/CommentSettings194$Editor;": "562c2b0be65905d366a2206c489cce62ed020c241b9cb9040a9a4bb60a9c5bd7",
+      "Le/e/a/CreatorPage;": "ba22e889c97a977e8f859f92f4835338652885fa5592d77626984ccb219cd1f7",
+      "Le/e/a/FeedFollowChooser271;": "832efa5bee4b287301088f1df4c0eb89368e956d711a4816dba48f80de304dda",
+      "Le/e/a/InfoActions262;": "993920dcd76c1bd3ec17af9be4e7fac49d2983d19560f7f559f8de84ecd1e4db",
+      "Le/e/a/InfoPending312;": "ec4aa778486eb5c236b635aba5f56ec68318b7a847da132d23ca663116e80f75",
+      "Le/e/a/LoginSupport;": "5d2d64bb5d2d7d8f69eac36de6eb2abe73892dc80afc9d6ac7393cff9a818703",
+      "Le/e/a/MyPageFollowers300$Page;": "4977d4a7757feb746f47e7e73be9cbb36cc8cfac476d5d48a097100ce7af2451",
+      "Le/e/a/MyPageSite299;": "622afaa2f6e7c0fded7e70d6ed05c3d47bb1cc65b00bbc54fa9901034e3bce3b",
+      "Le/e/a/MylistFollow190;": "f1b386ca989258584b2753178b316972c5285ded31cbdac79ad3089c63c46335",
+      "Le/e/a/NativeTransferTrack295;": "6b2b57bc90a88233d0477f8f144c661218f94ec34a79cd24da06f998601658e9",
+      "Le/e/a/NgCommentSettings$ListDialog;": "1c83b658a4a28d822a58664b38154265fcd95ff96c3b5b26b7483abf75151ebb",
+      "Le/e/a/NicoRepoProgress285;": "d9f2021c8341b9b7be5bc6f9dec16d7697546d021e561a7dae67934f22a51ba3",
+      "Le/e/a/NicoliveActivity;": "5d748bd8367c5bf85c8ee73d0e5fc322fae6d2feb0cf06cdf6937afc8a9681cb",
+      "Le/e/a/PatchVersion237;": "3cde98cf78e4fc911b7c82a5432114408a51ef299cc8befa0cc74d1c27edf2aa",
+      "Le/e/a/PlaybackRequest217;": "8d46b3438cc1292f541a233672d211305d98de8f5cd47f7a9919553103be4b31",
+      "Le/e/a/PlayerActions281$OpenPicker;": "696ea2a9cf2b8280a51c51079d8cb5233a7de97d366c79ffb07b6db518d0dbfa",
+      "Le/e/a/RefreshMotion264;": "b6283c83799df3ede9c4f6a6eca3e0ad31ea5dd293e95bb41c8209ff19a7e3b2",
+      "Le/e/a/SessionCookie;": "2cb7800b9fca1fccc87d92682a618f4a196757d24c5415754a4fb886a0d21e2d",
+      "Le/e/a/SessionCookies194;": "1751d432ca214d728ab37f30248c174a94db7581732f7d88e9cd4e7256b939e0",
+      "Le/e/a/UiControls194;": "1c6834fd90ebe74fb24bcd9185d67ba491222166958c8ddc61233d730b56c22c",
+      "Le/e/a/UploaderMenu277$Deliver;": "9a71aadc3e74944979da79ea7a118cd80715f8129b7174bd9ee0bffb5301a313",
+      "Le/e/a/UploaderMenu277;": "b978b607255d488a9a6f6867a5e0ba2ba6b6f7bc29a4658ae355bfd9d0044f92",
+      "Le/e/a/VideoDetails$TreePage;": "84277075d08f4d05946f7b69d146f00c8e21677a0ff6ae2fa81c1b3cc98fb419",
+      "Le/e/a/VideoDetails;": "25e3f8976ff38e48572d8b0d8cc9c1b11ad0faad2a623dddda0f092a2735ee0c",
+      "Le/e/a/VideoTabInlineController248$4$1;": "63bb70ec1fc767d5ce3e9997c3ef65bfb2b47b1e804e15aa764a324d60778908",
+      "Le/e/a/VideoTabInlineController248$4;": "d3bffed9860664e2f48d3729a9ae1ee02aeb9165141ddfc63c039b259825891b",
+      "Le/e/a/VideoTabInlineController248;": "72d2d95ba7945596156b77798e7fa1a1105a33783a209021f840e0d472a37b60",
+      "Le/e/a/VideoTags224$Editor;": "35493e5a3538b25db1afb7484a33f075211d4ccc793d875138513a5d22c56f4b",
+      "Le/e/a/a3;": "801c6f4d76b7dab8d67521d74f3a2a6d13727b45b3deb6ff723aebe5d0633c5e",
+      "Le/e/a/d0;": "db543c07c9f4db6328084e9f9d180480cbead79380414af373fbb46c8da11da8",
+      "Le/e/a/v0;": "6136f184bd202e43aee7fb9ffef12fa9d745fb1b3595db6a70e6c95484bf08f0"
+    }
+  },
+  "changed_entries": {
+    "app/nicoid/patches/LegacyOkHttpPrune262.class": "32cf3af5584fd02be0d72099489e55db9f2489e3248a92fc5d90e429da4e07c8",
+    "app/nicoid/patches/MaterialPilotExtension.class": "307405f4882dae577ded90cc76578bbbc6b7adfe4b0e27d6650d613c4122c289",
+    "classes.dex": "68baf253e6703ee8b0757b064147f2286f25169f8d0ff1341c378ddeae649a79",
+    "nicoid/cast-sdk.zip": "007df7c00ba8b1351406010a9fd422753b59db190d861f18bcdc44cdac099db0",
+    "nicoid/cast-sdk.zip!entrypoints.dex": "7818cb2eb5908e923908263b6c114585a56deea57be5d14f3e2c146ce0dfcf9f",
+    "nicoid/cast-sdk.zip!sdk-3.dex": "567800b3b7f95c121d75a5cbeb14a9a86f6cfa35f2cb120413f74491aa85fe56",
+    "nicoid/helpers.mpe": "0beeeaf96d11755f3cab3724be46d44db9a408ba360bf5304265560cc740497f",
+    "nicoid/material-slider.mpe": "b5b5c174bcbeb61ef2c40421523515fe862cf5944fc91996da0cf77eefd4d93a",
+    "nicoid/method-delta.dex": "d9f3cae71eb8bf20058323b09c7970e6634f67041e4c9610c0b7b3e5db18cc94"
+  },
+  "encoding": {},
+  "mpp": "8e9213f5b40a15ec24f7309e529d6acbc5f021f86692cec5d0f283b7ba7363aa",
+  "payloads": {
+    "classes.dex": {
+      "added": {},
+      "changed": {
+        "Lapp/nicoid/patches/LegacyOkHttpPrune262;": "15c283764a5e7b6dd12a2348ab2a81050716cbbe43c9d494d4d6fadf27915029",
+        "Lapp/nicoid/patches/MaterialPilotExtension;": "a613c6fad00f51b2f6d9277ccd1f31a176a20e4fbc23f559c21a9e019955fdee"
+      }
+    },
+    "nicoid/cast-sdk.zip!entrypoints.dex": {
+      "added": {},
+      "changed": {
+        "Lcom/sauzask/nicoid/NicoidChromecastReceiverSelect;": "a925b94eb9a6b44f98f1661b05c93cef23860e549f7efd790b01c630f45d71ea"
+      }
+    },
+    "nicoid/cast-sdk.zip!sdk-3.dex": {
+      "added": {},
+      "changed": {
+        "Le/e/a/PlayerActions281$OpenPicker;": "696ea2a9cf2b8280a51c51079d8cb5233a7de97d366c79ffb07b6db518d0dbfa"
+      }
+    },
+    "nicoid/helpers.mpe": {
+      "added": {
+        "Le/e/a/LoadingMotion314;": "03ccdf259b4953d143eafa2553ecb2b807e1fbf86d5a3944c7085ba9b9d76bd6",
+        "Le/e/a/UploaderResolve314;": "546a4a59330856f4e22e110bfdbab94de2ce9d7bf6b554cee687a0ebdc8b6261"
+      },
+      "changed": {
+        "Lcom/sauzask/nicoid/ModernLoginActivity;": "fef42028670e8b67c8baf5b83f2a3b1178419255534d9ccd54239590b3082b79",
+        "Le/e/a/AccountPage;": "c14c430774b2039ef5405d842b638b448d42984269e78a695ef0f0e8d29439c9",
+        "Le/e/a/ChannelPage$Listing;": "0566a84423e548ef157641a7799d953f8ce5bdb7f63a27ccefd597cf876c5ccf",
+        "Le/e/a/ChannelPage;": "ac4252cbebce5c34619c5037f435d6f01c29da70a60cd955dcc6b006be242ab2",
+        "Le/e/a/CommentSettings194$Editor;": "06c5d9b593e472d63345bf534d58b8d91c0df0e487941dd2c46be061e9f8e078",
+        "Le/e/a/CreatorPage;": "4df1a9acfdb0fa82635987dac78126c0571c05ce426a89b6c72eb834c55db18e",
+        "Le/e/a/InfoActions262;": "c5d41ee8d859e8b0274a4b146a6e92ca4fd716daa0c3fe1c101f79ea8f637750",
+        "Le/e/a/InfoPending312;": "ec4aa778486eb5c236b635aba5f56ec68318b7a847da132d23ca663116e80f75",
+        "Le/e/a/LoginSupport;": "eed8cb470ec06f42ef3d2a091705dcdacb09d5290957fd55cb1865f1279d76c3",
+        "Le/e/a/MylistFollow190;": "d2c2541c68739c76972c6c9b4308c745df54533e26474dd77b336477a1a98b3e",
+        "Le/e/a/NgCommentSettings$ListDialog;": "98ea3e1ac64ee92758be25d5054199ccf70abe727b79e09bc92651b57aaa41e2",
+        "Le/e/a/NicoliveActivity;": "2aa46aa00abb56da51a2c69911d0edc8b1b941a102e542fa1598ca205135e41f",
+        "Le/e/a/PatchVersion237;": "3cde98cf78e4fc911b7c82a5432114408a51ef299cc8befa0cc74d1c27edf2aa",
+        "Le/e/a/PlaybackRequest217;": "8d46b3438cc1292f541a233672d211305d98de8f5cd47f7a9919553103be4b31",
+        "Le/e/a/RefreshMotion264;": "b6283c83799df3ede9c4f6a6eca3e0ad31ea5dd293e95bb41c8209ff19a7e3b2",
+        "Le/e/a/SessionCookie;": "2cb7800b9fca1fccc87d92682a618f4a196757d24c5415754a4fb886a0d21e2d",
+        "Le/e/a/SessionCookies194;": "1751d432ca214d728ab37f30248c174a94db7581732f7d88e9cd4e7256b939e0",
+        "Le/e/a/UiControls194;": "1c6834fd90ebe74fb24bcd9185d67ba491222166958c8ddc61233d730b56c22c",
+        "Le/e/a/UploaderMenu277$Deliver;": "9a71aadc3e74944979da79ea7a118cd80715f8129b7174bd9ee0bffb5301a313",
+        "Le/e/a/UploaderMenu277;": "08d014e7522818ea08716414affc62ef101468935030aa5c30660f5036bf5165",
+        "Le/e/a/VideoDetails$TreePage;": "e17dde95c578fef72aeea6650a95d2465a2dc03a57733a6c83e8762c02fc10fe",
+        "Le/e/a/VideoDetails;": "84e68ab303c28de54c48ec91aee874d84037691a552beabcefc737d282509c08",
+        "Le/e/a/VideoTabInlineController248$4$1;": "63bb70ec1fc767d5ce3e9997c3ef65bfb2b47b1e804e15aa764a324d60778908",
+        "Le/e/a/VideoTabInlineController248$4;": "d3bffed9860664e2f48d3729a9ae1ee02aeb9165141ddfc63c039b259825891b",
+        "Le/e/a/VideoTabInlineController248;": "a858bbae6a60d1b20d98bdbdbfdb6388bcfacb17676601e761feefeafc6d6986",
+        "Le/e/a/VideoTags224$Editor;": "eb3c7484d745bb83cde729d03e3bf78af17d135afddf564c45fb82d1b5c08c20"
+      }
+    },
+    "nicoid/material-slider.mpe": {
+      "added": {},
+      "changed": {
+        "Le/e/a/FeedFollowChooser271;": "4a27dd2c0e923b55baad8e2e2aec4f9db385bdbd046d103686ce44449914dca1",
+        "Le/e/a/MyPageFollowers300$Page;": "d77dcb30b706d0dbe850f8502f9b69a18eefbf5c8eb3e4a91fc23cb962e84a2e",
+        "Le/e/a/MyPageSite299;": "e58dfc85aeded3276fc6d33fbfd47154e1f9f1a1969dac1545ee09b7bbd83b88",
+        "Le/e/a/NativeTransferTrack295;": "6b2b57bc90a88233d0477f8f144c661218f94ec34a79cd24da06f998601658e9",
+        "Le/e/a/NicoRepoProgress285;": "d9f2021c8341b9b7be5bc6f9dec16d7697546d021e561a7dae67934f22a51ba3"
+      }
+    },
+    "nicoid/method-delta.dex": {
+      "added": {},
+      "changed": {
+        "Lcom/sauzask/nicoid/NicoidCacheManagerActivity;": "4fa5b78c14b52b5df1c49e721cc0d939a8bf7d25c04e0654f11831ad6fb64955",
+        "Lcom/sauzask/nicoid/NicoidFavUserActivity;": "9ae2674342c316f94a679d962b309f6cbb73f675a1de92f5b4752401e3c3db28",
+        "Lcom/sauzask/nicoid/NicoidMylistGroupActivity;": "1a180219489ab8fd9da932a39265bf275099bc7591c33a5622923662a182b92d",
+        "Lcom/sauzask/nicoid/NicoidNicorepoActivity;": "0a5f355750717947be50710d5e06037b403743a795c7f09958ea546245b26ec6",
+        "Lcom/sauzask/nicoid/NicoidPopupViewService;": "b36649a13e51ac70988a7e724bdf29ca045eb1b6d02dfd4d0777264416b9904b",
+        "Lcom/sauzask/nicoid/NicoidUserVideoListFragment;": "721919ca34c8099e457d02c23d84ffb5a8c896e2164965240d7f5caaafdd635c",
+        "Lcom/sauzask/nicoid/NicoidVideoFragment;": "020bb60f217d93c274dca66383f13a3e98de54eb72ab92f9293325a11ce6fcd2",
+        "Lcom/sauzask/nicoid/NicoidVideoInfoActivity;": "5903566d33a8ac079fa4d7fda6d56d4f652e28a7007ccdb22be0bb8a3a0324c9",
+        "Lcom/sauzask/nicoid/NicoidVideoListFragment;": "68f8cf11a96328334f72f916b8f410cc1c18f012978ce23e7faf5569efc20ad7",
+        "Le/e/a/a3;": "c34cc1ba6e05f8c2db76955309b4fa2d1033651f42f26ee56a7e2109b337f1bc",
+        "Le/e/a/d0;": "bfbd81028eae0fb3dbbd9b6961c3b41e31d5ce25e6fbc51df557b663597cfd32",
+        "Le/e/a/v0;": "034a3a9bffc4377e9d9cb17e4690274d601171c3029e118a72648115b81ea83b"
+      }
+    }
+  }
+}

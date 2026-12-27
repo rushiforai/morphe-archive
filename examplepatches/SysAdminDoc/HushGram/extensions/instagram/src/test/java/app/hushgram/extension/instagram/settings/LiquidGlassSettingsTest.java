@@ -8,6 +8,7 @@ import static app.hushgram.extension.instagram.settings.StoryTimeSettingsTest.se
 import static org.junit.Assert.*;
 
 import android.app.Activity;
+import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
@@ -52,7 +53,7 @@ public class LiquidGlassSettingsTest {
 
     /** Built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static List<BooleanSetting> newSwitches() {
-        return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
+        return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_DARK_BUBBLE,
                 Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES,
                 Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE,
                 Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM,
@@ -80,6 +81,7 @@ public class LiquidGlassSettingsTest {
         Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
         Settings.GLASS_TAB_BAR_SATURATION.resetToDefault();
         Settings.GLASS_TAB_BAR_SIDE_MARGIN.resetToDefault();
+        Settings.GLASS_TAB_BAR_PILL_SIDE.resetToDefault();
         Settings.CENTER_HOME_LOGO.resetToDefault();
         Settings.HOME_HEADER_BUTTONS_SIDE.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -183,17 +185,24 @@ public class LiquidGlassSettingsTest {
         assertEquals("Color saturation right after Blur strength", Settings.GLASS_TAB_BAR_SATURATION.key, keys.get(strength + 1));
         int custom = keys.indexOf(Settings.GLASS_TAB_BAR_TINT_CUSTOM.key);
         assertEquals("the outline right after the tint", Settings.GLASS_TAB_BAR_HIDE_OUTLINE.key, keys.get(custom + 1));
+        assertEquals("Dark grey highlight right after the outline (#1257)", Settings.GLASS_TAB_BAR_DARK_BUBBLE.key, keys.get(custom + 2));
         int liquid = keys.indexOf(Settings.GLASS_TAB_BAR_LIQUID.key);
         assertEquals("Stretch between tabs right after the liquid look", Settings.GLASS_TAB_BAR_STRETCH.key, keys.get(liquid + 1));
         int height = keys.indexOf(Settings.GLASS_TAB_BAR_HEIGHT.key);
-        assertEquals("Side margin right before Tab bar height", Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, keys.get(height - 1));
+        assertEquals("Side margin, then Pill position (#1133), right before Tab bar height",
+                Arrays.asList(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, Settings.GLASS_TAB_BAR_PILL_SIDE.key), keys.subList(height - 2, height));
+        ListPreference pillSide = (ListPreference) row(Settings.GLASS_TAB_BAR_PILL_SIDE.key);
+        assertEquals("Pill position", String.valueOf(pillSide.getTitle()));
+        assertEquals(Arrays.asList("Middle", "Left", "Right"), Arrays.asList(Arrays.stream(pillSide.getEntries()).map(String::valueOf).toArray()));
+        assertEquals("MIDDLE", pillSide.getValue());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_PILL_SIDE.key));
         int reels = keys.indexOf(Settings.GLASS_TAB_BAR_REELS_BEHIND.key);
         assertEquals(Arrays.asList(Settings.GLASS_HOME_BUTTONS.key, Settings.GLASS_SCREEN_EDGES.key, Settings.GLASS_REEL_EDGES.key,
                 Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key, Settings.GLASS_ACTIVITY_EDGES.key,
                 Settings.GLASS_MENUS.key), keys.subList(reels + 1, reels + 8));
 
-        for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH,
-                Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
+        for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_DARK_BUBBLE,
+                Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS)) {
             SwitchPreference toggle = (SwitchPreference) row(setting.key);
             assertNotNull(setting.key, toggle);

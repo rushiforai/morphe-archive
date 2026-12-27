@@ -28,6 +28,11 @@ Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-i
 Copy a short report to the clipboard.	간단한 진단 보고서를 클립보드에 복사합니다
 Copy quick report	빠른 보고서 복사
 Copy text in the story menu	스토리 메뉴에 텍스트 복사 추가
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	스토리 메뉴에 링크 추가
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	스토리에 링크 스티커가 있으면 스토리의 점 세 개를 누르면 열리는 메뉴에 링크를 추가합니다. 각 링크를 추적 태그를 뺀 채로 보여 줍니다. 링크를 누르면 열리고, 길게 누르면 복사됩니다.
+Links	링크
+Links in this story	이 스토리의 링크
 Copying to the gallery	갤러리에 복사하는 중
 Couldn't find this chat's messages.	채팅 메시지를 찾지 못했어요.
 Couldn't put back the diagnostic data. Try again.	진단 데이터를 복원할 수 없습니다. 다시 시도하세요
@@ -61,13 +66,15 @@ Loading older messages. %1$d messages so far.	이전 메시지를 불러오는 �
 Lock these settings	이 설정 잠그기
 Mark a chat seen when you reply	답장하면 채팅을 읽음으로 표시
 Mark a chat seen when you react	반응하면 채팅을 읽음으로 표시
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Instagram 자체 설정처럼 단순한 행, 스위치, 색상을 사용하며 Instagram에 맞춰 어둡거나 밝게 표시됩니다. 켜져 있는 동안 검은색 설정 페이지와 밝은 설정 페이지 대신 사용됩니다.
+Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black settings page and Light settings page while it's on.	Instagram 자체 설정처럼 단순한 행, 스위치, 색상을 사용하며 Instagram에 맞춰 어둡거나 밝게 표시됩니다. 켜져 있는 동안 검은색 설정 페이지와 밝은 설정 페이지 대신 사용됩니다.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	채팅에서 메시지에 반응하면 상대가 그 메시지까지 읽었다는 것을 볼 수 있습니다. 그 뒤에 보낸 메시지는 상대에게 읽지 않은 상태로 남습니다.
 No messages found to save.	저장할 메시지가 없어요.
 # context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
 Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	1~72시간 대기, 휴대폰 잠금, HushGram PIN 중에서 고르세요. 잠기면 이 설정의 잠금을 해제할 때까지 여기서 아무것도 바뀌지 않습니다.
 Ask to unlock	잠금 해제 요청
 Reels from chats are off	채팅의 릴스가 꺼져 있습니다
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	여는 중…
 Reels on Home below the name	홈의 릴스를 이름 아래에 표시
 Saved to %1$s in lower quality because storage is low	저장 공간이 부족해 %1$s에 낮은 화질로 저장했습니다
 Saved to the gallery in lower quality because storage is low	저장 공간이 부족해 낮은 화질로 갤러리에 저장했습니다
@@ -98,6 +105,12 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0 라이선스�
 Gray out stories you've watched	이미 본 스토리 회색으로 표시
 Hide ads	광고 숨기기
 How far a photo or video you're saving has got, with a button to cancel it	저장 중인 사진 또는 동영상의 진행 상황을 보여주며, 취소할 수 있는 버튼을 표시합니다
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	HushGram 저장 완료
+A photo or video you saved, to open with a tap	저장한 사진 또는 동영상을 탭하여 엽니다
+Video saved	동영상 저장됨
+Photo saved	사진 저장됨
+Voice message saved	음성 메시지 저장됨
 HushGram %1$s on Instagram %2$s	Instagram %2$s의 HushGram %1$s
 HushGram is on	HushGram 실행 중
 HushGram is paused	HushGram 일시 정지됨
@@ -131,6 +144,7 @@ Save canceled	저장이 취소됨
 Save full report	전체 보고서 저장
 Save the full report in %1$s.	전체 보고서를 %1$s에 저장합니다
 Saved to %1$s	%1$s에 저장됨
+Saved from @%1$s to %2$s	@%1$s의 미디어가 %2$s에 저장됨
 Saved to %1$s in lower quality than on Instagram	Instagram보다 낮은 화질로 %1$s에 저장됨
 Saved to the gallery	갤러리에 저장됨
 Saved to the gallery in lower quality than on Instagram	Instagram보다 낮은 화질로 갤러리에 저장됨
@@ -147,7 +161,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	Instagram Plus 안내 숨기기
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	채팅, 스토리, 메뉴에서 Plus를 사용해 보라는 Instagram의 제안을 없앱니다. Plus에 포함된 기능은 켜지지 않습니다.
 Stays in while paused	일시 정지 중에 유지되는 기능
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	복사하거나 공유하는 링크에서 추적 태그를 제거하고, 소개의 링크를 Instagram의 클릭 추적 없이 엽니다. 링크는 같은 게시물, 릴스, 프로필을 그대로 엽니다.
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	복사하거나 공유하는 링크에서 추적 태그를 제거하고, 소개의 링크를 Instagram의 클릭 추적 없이 엽니다. 링크는 같은 게시물, 릴스, 프로필을 그대로 엽니다. 스토리나 프로필의 /share/ 링크는 공유 ID가 남고, 두 게시물의 링크를 한꺼번에 복사할 때는 게시물 링크도 그렇습니다.
 Tap to turn it back on.	탭하여 이것을 다시 활성화하세요
 The report isn't saved yet. Try again in a moment.	아직 진단 보고서를 저장할 수 없습니다. 잠시 후 다시 시도하세요
 Couldn't save the diagnostic report. Try again.	진단 보고서를 저장할 수 없습니다. 다시 시도하세요
@@ -215,24 +229,36 @@ Never save AV1 video	AV1 동영상 저장 안 함
 # context: Downloads settings: a switch that passes HDR pictures over for apps that show HDR with a yellow or green cast (#352)
 Never save HDR video	HDR 동영상 저장 안 함
 For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.	Messenger처럼 HDR을 노랗거나 녹색으로 보여주는 앱을 위한 설정입니다. Instagram에 전체 크기가 HDR로만 있는 동영상은 가장 큰 일반 크기로 저장됩니다.
+# context: Downloads settings: a switch that keeps a save's highest-bitrate sound, often xHE-AAC, instead of AAC first (PR #1058)
+Keep the original sound	원본 사운드 유지
+Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.	저장할 때 AAC 대신 동영상에서 비트레이트가 가장 높은 사운드를 가져옵니다. 보통 xHE-AAC입니다. 일부 플레이어와 갤러리는 xHE-AAC를 재생할 수 없습니다. 다른 앱에서 열 수 있도록 동영상 저장은 계속 AAC를 사용합니다.
 # context: Downloads settings: a switch that saves joined videos as Matroska (.mkv) files instead of .mp4 (#547)
 Save videos as MKV	동영상을 MKV로 저장
 Saves videos as .mkv files instead of .mp4, for galleries that show no thumbnail for VP9 or AV1 videos. Nothing is re-encoded. A video Instagram sends as one file stays .mp4.	VP9 또는 AV1 동영상의 미리보기를 보여주지 않는 갤러리를 위해 동영상을 .mp4 대신 .mkv 파일로 저장합니다. 다시 인코딩하지 않습니다. Instagram이 하나의 파일로 보내는 동영상은 .mp4로 유지됩니다.
-Saves videos other apps can open, at full size. A video Instagram only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 3 minutes or in HDR stay smaller.	다른 앱에서 열 수 있는 동영상을 원본 크기로 저장합니다. Instagram에 VP9 또는 AV1로만 있는 동영상은 작게 저장하는 대신 휴대폰에서 H.264로 변환합니다. 더 느리며, 3분이 넘거나 HDR인 동영상은 작게 저장됩니다.
+Saves videos other apps can open, at full size. A video Instagram only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 3 minutes stay smaller. So does HDR your phone can't convert.	다른 앱에서 열 수 있는 동영상을 원본 크기로 저장합니다. Instagram에 VP9 또는 AV1로만 있는 동영상은 작게 저장하는 대신 휴대폰에서 H.264로 변환합니다. 더 느리며, 3분이 넘는 동영상과 휴대폰이 변환할 수 없는 HDR 동영상은 작게 저장됩니다.
 Converting to H.264	H.264로 변환하는 중
 Download quality	다운로드 화질
 Best	최상
+Best, even above 1080p	최고, 1080p 이상도 포함
 Smallest	가장 작은
 Each video saves at the best quality Instagram offers for it.	각 동영상은 Instagram이 제공하는 가장 좋은 화질로 저장됩니다.
+A public post or reel is also looked up on Instagram's website, which can have it sharper than the app does, in 1440p or more. Those saves start a moment later.	공개 게시물이나 릴스는 Instagram 웹사이트에서도 찾아봅니다. 웹사이트에는 앱보다 선명한 1440p 이상의 화질이 있을 수 있습니다. 이런 저장은 잠시 뒤에 시작됩니다.
 Each video saves at its lowest quality, for the smallest file.	각 동영상은 가장 작은 파일 크기를 위해 최저 품질로 저장됩니다
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	각 동영상은 %1$s 또는 그보다 낮은 화질 중 가장 가까운 화질로 저장됩니다. 그 정도로 낮은 품질이 없는 동영상은 그보다 높은 화질 중 가장 가까운 화질로 저장됩니다
+# context: Downloads > Download quality summary, the closing sentence after what the choice does; holding a Download button lists the qualities for one save (#1135)
+Hold a Download button to pick the quality for one save.	다운로드 버튼을 길게 누르면 이번 한 번 저장할 화질을 고를 수 있습니다.
 Save folder	폴더 저장
 Comment media folder	댓글 미디어 폴더
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	댓글에서 저장한 사진, GIF, 동영상은 Movies 및 Pictures 아래 또는 선택한 폴더 안의 이 폴더에 저장됩니다. 사용할 수 없는 문자는 밑줄로 변경됩니다. 비워 두면 다른 저장 항목과 함께 저장됩니다.
 Photos, GIFs and videos you save from comments go with your other saves.	댓글에서 저장한 사진, GIF, 동영상은 다른 저장 항목과 함께 저장됩니다.
+Comment media goes with your other saves again.	댓글 미디어가 다시 다른 저장 항목과 함께 저장됩니다.
+Stop using that folder for comments	댓글에 이 폴더를 더 이상 사용하지 않기
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	댓글에서 저장한 사진, GIF, 동영상이 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	댓글에서 저장한 사진, GIF, 동영상을 넣을 휴대폰이나 SD 카드의 폴더를 선택하세요. 다른 저장 항목은 그대로 있습니다.
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	댓글에서 저장한 사진, GIF, 동영상은 선택한 폴더 안의 %1$s에 저장됩니다.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Movies 및 Pictures 폴더 아래에 사용할 폴더 이름을 입력하세요. 사용할 수 없는 문자는 밑줄로 변경됩니다. 비워 두면 기본 폴더인 %1$s를 사용합니다. SD 카드나 다른 위치에는 ‘폴더 선택’을 사용하세요.
 Use Choose a folder for a path or an SD card.	경로나 SD 카드에는 ‘폴더 선택’을 사용하세요.
+Use Choose a comment media folder for a path.	경로에는 ‘댓글 미디어 폴더 선택’을 사용하세요.
 Save	저장
 Folder name	폴더 이름
 Folder set to %1$s.	폴더가 %1$s로 설정되었습니다
@@ -242,6 +268,8 @@ File name	파일 이름
 File name set to %1$s.	파일 이름이 %1$s로 설정되었습니다
 Videos go to %1$s and photos to %2$s.	동영상은 %1$s에, 사진은 %2$s에 저장됩니다
 Example file name	파일 이름 예시
+# context: Stands in for a post's caption in the example file name.
+Post caption	게시물 캡션
 Cancel saving this video	이 동영상 저장 취소
 Cancel saving this photo	이 사진 저장 취소
 Download on reels	릴스 다운로드 메뉴 추가
@@ -299,6 +327,9 @@ Videos and reels over two minutes pick up where you left off. Seek to start else
 # context: a switch under Resume long videos (#874). A feed video you scroll past and come back to keeps playing from where it was, only until Instagram closes. The Reels tab is Instagram's own tab.
 Keep your place in feed videos	피드 동영상 위치 기억
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	스크롤해서 지나친 피드 동영상으로 돌아오면 멈춘 시점부터 이어서 재생됩니다. Instagram을 닫을 때까지 유지됩니다. 릴스 탭의 릴스는 기존과 동일하게 처음부터 재생됩니다.
+# context: a switch under Resume long videos (#56), beside Keep your place in feed videos. A reel in the Reels tab you swipe past and come back to keeps playing from where it was, only until Instagram closes.
+Keep your place in reels	릴스 위치 기억
+A reel you swipe away from picks up where you left it when you swipe back, until you close Instagram.	넘겨서 지나친 릴스로 돌아오면 멈춘 시점부터 이어서 재생됩니다. Instagram을 닫을 때까지 유지됩니다.
 Default playback quality	기본 재생 화질
 # context: description of the Default playback quality switch on the Playback page, with the list of qualities below it
 Videos, reels and stories play at the quality below, starting with the next one you open.	동영상, 릴스 및 스토리는 다음에 여는 콘텐츠부터 아래 설정된 화질로 재생됩니다.
@@ -342,7 +373,7 @@ Instagram's seek bar stays under every reel, short ones too, with the time playe
 Keep auto scroll on	자동 스크롤 유지
 Once you turn on Instagram's auto scroll in Reels, it stays on after a restart or after you leave Reels, until you turn it off.	릴스에서 Instagram의 자동 스크롤을 활성화하면, Instagram을 다시 시작하거나 릴스를 나갔다가 다시 들어와도 직접 비활성화하기 전까지 계속 활성화된 상태로 유지됩니다
 Move on when a reel ends	릴스가 끝나면 다음으로 넘어가기
-When a reel ends, Reels moves on to the next one instead of playing it again. It uses Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. While it's on, Instagram's own Auto scroll switch can't turn it off. Restart Instagram to see the change.	릴스가 끝나면 다시 재생하지 않고 다음 릴스로 넘어갑니다. Instagram의 자동 스크롤을 사용하며, Instagram이 이 기능을 제공하지 않는 계정에서도 작동합니다. 켜져 있는 동안에는 Instagram의 자동 스크롤 스위치로 끌 수 없습니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+When a reel ends, Reels moves on to the next one instead of playing it again. It uses Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. Turning Instagram's own Auto scroll off turns this off too. Restart Instagram to see the change.	릴스가 끝나면 다시 재생하지 않고 다음 릴스로 넘어갑니다. Instagram의 자동 스크롤을 사용하며, Instagram이 이 기능을 제공하지 않는 계정에서도 작동합니다. Instagram의 자동 스크롤을 끄면 이 기능도 꺼집니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 Stop Reels scrolling	릴스 스크롤 정지
 # context: Reels page, the three switches under Stop Reels scrolling. They name that switch by its label, and each lets one kind of viewer keep scrolling.
 Still scroll reels from a profile	프로필에서 연 릴스는 계속 스크롤
@@ -444,7 +475,6 @@ The same Download on a photo post, and on a carousel showing a photo. Saves the 
 Save photos at full size	사진을 원본 크기로 저장
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	피드 사진 다운로드가 Instagram이 보여 주는 1080픽셀 사본 대신 게시된 원래 크기로 사진을 저장합니다. 그리드 사진도 더 크게 불러오므로 데이터를 더 씁니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 the start-up fix for x86 devices	x86 기기에 대한 시작 문제 수정
-# context: toasts when a long press of Home gave up waiting on Instagram's developer options to load
 Pure black dark mode	순수 검정 어두운 모드
 Instagram's dark mode uses pure black instead of its near-black gray, and so do the menus that slide up from the bottom. Buttons keep their own grays.	Instagram의 어두운 모드에서 기존의 짙은 회색 대신 순수 검정색을 사용합니다. 아래에서 올라오는 메뉴도 검정색이 됩니다. 버튼은 기존의 회색을 유지합니다.
 Pure black dark mode isn't in this build	이 빌드에는 순수 검정 어두운 모드가 없습니다
@@ -528,7 +558,7 @@ Still loading, try again	아직 로드 중입니다. 다시 시도하세요
 Going to that date	해당 날짜로 이동 중
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
 Sort reels on profiles	프로필의 릴스 정렬
-Puts the arrow next to Reels on every profile, so you can sort them by Latest or Most viewed where Instagram took the choice away.	모든 프로필의 릴스 옆에 화살표를 표시해, Instagram이 선택을 없앤 곳에서도 최신순 또는 조회수 많은 순으로 정렬할 수 있습니다.
+Puts the arrow next to Reels on every profile, so you can sort them by Latest or Most viewed where Instagram took the choice away. Most viewed shows the loaded reels with the most views first. Scroll down to load more.	모든 프로필의 릴스 옆에 화살표를 표시해, Instagram이 선택을 없앤 곳에서도 최신순 또는 조회수 많은 순으로 정렬할 수 있습니다. 조회수 많은 순은 불러온 릴스를 조회수가 많은 순으로 표시합니다. 더 불러오려면 아래로 스크롤하세요.
 The cards of people and creators to follow that Instagram puts between reels. Every reel still plays.	릴스 사이에 표시되는 팔로우할 사람 및 크리에이터 추천 카드를 숨깁니다. 릴스 자체는 모두 정상적으로 재생됩니다
 Hide stories in Reels	릴스에서 스토리 숨기기
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	Instagram이 릴스 사이에 넣는 친구 스토리 페이지를 숨깁니다. 홈 상단의 스토리는 그대로 남습니다.
@@ -587,6 +617,7 @@ Page %1$d of %2$d	%2$d 페이지 중 %1$d 페이지
 Not saved: a carousel can have at most %1$d pages	저장되지 않음: 캐러셀에는 최대 %1$d 개의 페이지까지 포함할 수 있습니다.
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	캐러셀 저장이 취소됨. %1$d 개 저장됨. %2$d 개 실패. %3$d 개 건너뜀
 Saved %1$d. Failed %2$d. Skipped %3$d.	%1$d 개 저장됨. %2$d개 실패. %3$d 개 건너뜀
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	@%2$s %1$d개 저장됨. %3$d개 실패. %4$d개 건너뜀
 %1$d saved in lower quality than on Instagram.	%1$d 개가 Instagram에서 제공되는 것보다 낮은 화질로 저장되었습니다
 Last carousel save	마지막 캐러셀 저장
 Comments	댓글
@@ -605,6 +636,11 @@ View profile	프로필 보기
 Translate	번역
 Couldn't open the profile	프로필을 열 수 없습니다
 Couldn't translate the comment	댓글을 번역할 수 없습니다
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	댓글을 채팅으로 보내기
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	선택한 댓글의 메뉴에 채팅으로 보내기를 추가합니다. 게시물의 공유 시트를 열고 메시지 입력란에 댓글 내용을 넣습니다. 보내기를 누르기 전에는 아무것도 보내지 않습니다.
+Send in a chat	채팅으로 보내기
+Couldn't open the share sheet	공유 시트를 열 수 없습니다
 Comment copied	댓글이 복사됨
 Couldn't copy comment	댓글을 복사할 수 없습니다
 Save comment photo	댓글 사진 저장
@@ -710,7 +746,7 @@ Set a phone screen lock so HushGram can lock Instagram.	HushGram이 Instagram을
 Set a phone screen lock so HushGram can lock messages.	HushGram이 메시지를 잠글 수 있도록 휴대폰에 화면 잠금을 설정하세요.
 Set a phone screen lock so HushGram can lock Saved.	HushGram이 저장됨을 잠글 수 있도록 휴대폰에 화면 잠금을 설정하세요.
 Hides the cards between posts that ask you to rate what you saw.	본 내용을 평가해 달라고 요청하는 게시물 사이의 카드를 숨깁니다.
-Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts with tagged products don't show the shopping bag.	Instagram이 게시물 사이에 넣는 쇼핑 상품 목록과 라이브 쇼핑, 그리고 탐색의 쇼핑 타일을 숨깁니다. 제품이 태그된 게시물에 쇼핑백이 표시되지 않습니다.
+Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts don't show the shopping bag, the product labels a tap brings up or the View shop bar, and profiles don't show the Shop button.	Instagram이 게시물 사이에 넣는 쇼핑 상품 목록과 라이브 쇼핑, 그리고 탐색의 쇼핑 타일을 숨깁니다. 게시물에 쇼핑백, 탭하면 나오는 제품 태그, 샵 보기 바가 표시되지 않고, 프로필에 샵 버튼이 표시되지 않습니다.
 Unlock	잠금 해제
 Unlock Instagram	Instagram 잠금 해제
 Unlock your messages	메시지 잠금 해제
@@ -721,6 +757,12 @@ Ghost mode partly changed. Check the switches below.	고스트 모드 스위치�
 Ghost mode partly changed. Check HushGram settings.	고스트 모드 스위치를 모두 바꾸지 못했습니다. HushGram 설정에서 확인하세요.
 Don't report screenshots	스크린샷 알리지 않기
 Ghost mode	고스트 모드
+# context: Home's Ghost mode button > its long press: a list titled Turn on Ghost mode for, with 1 hour, 8 hours and Until tomorrow, the toast once one is picked (%1$s is the clock time it ends) and the toast when that time is up; use this table's word for Ghost mode
+Turn on Ghost mode for	고스트 모드 켜는 시간
+8 hours	8시간
+Until tomorrow	내일까지
+Ghost mode is on until %1$s.	%1$s까지 고스트 모드가 켜져 있어요.
+Ghost mode's time is up, so it's off.	고스트 모드 시간이 끝나서 꺼졌어요.
 Ghost mode is off, and so is each of its switches.	고스트 모드가 꺼졌고 각 스위치도 모두 꺼졌습니다.
 Ghost mode is on, and so is each of its switches.	고스트 모드가 켜졌고 각 스위치도 모두 켜졌습니다.
 Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.	스크린샷을 찍어도 Instagram이 알아채지 못하므로 사라지는 사진이나 동영상을 보낸 사람에게 알림이 가지 않습니다. 스크린샷은 평소처럼 저장됩니다.
@@ -762,6 +804,10 @@ Download audio	오디오 다운로드
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	릴스, 피드 게시물, 스토리에서 다운로드를 누르면 링크와 함께 공유 시트가 열려 Seal 같은 다운로더 앱으로 보낼 수 있습니다. 모두 저장과 다른 저장 항목은 계속 여기에 저장합니다.
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	저장한 항목은 저장 폴더 안에서 게시한 계정 이름의 폴더로 들어갑니다. 게시자를 알 수 없는 항목은 저장 폴더에 그대로 있습니다.
 Folder per account	계정별 폴더
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	사진과 동영상을 한 앨범에
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	동영상을 사진과 함께 Pictures에 저장해 갤러리에 한 앨범으로 표시됩니다. 끄면 동영상은 Movies에 저장됩니다.
+Photos and videos go to %1$s.	사진과 동영상은 %1$s에 저장됩니다
 Freed %1$s.	%1$s 확보됨.
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	HDR 사진과 릴스가 더 이상 다른 화면보다 밝게 표시되지 않습니다. Instagram의 나머지 부분과 같은 밝기로 표시됩니다.
 Tells Instagram your phone is at %1$s.	Instagram에 내 휴대폰이 %1$s에 있다고 알립니다.
@@ -786,6 +832,13 @@ After %1$d minutes	%1$d분 후
 Off. It can cover the Home, Reels and Explore tabs for a break after you've spent a while on them.	꺼짐. 홈, 릴스, 탐색 탭에서 한동안 시간을 보내면 쉬는 시간 동안 그 탭들을 가릴 수 있습니다.
 After %1$d minutes on the Home, Reels and Explore tabs, a break screen covers them for %2$d minutes. Messages, your profile and the tab bar still work.	홈, 릴스, 탐색 탭에서 %1$d분을 보내면 쉬는 시간 화면이 %2$d분 동안 그 탭들을 가립니다. 메시지, 내 프로필, 탭 바는 계속 쓸 수 있습니다.
 Break length	쉬는 시간 길이
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	하루 제한
+No daily limit	하루 제한 없음
+%1$d minutes a day	하루 %1$d분
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	홈, 릴스, 탐색에서 하루에 쓸 수 있는 최대 시간입니다. 다 쓰면 내일까지 가려지며, 휴대폰 시계를 바꿔도 돌아오지 않습니다.
+That's it for today	오늘은 여기까지
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	오늘 홈, 릴스, 탐색에서 쓸 시간을 다 썼습니다. 내일 다시 열립니다. 메시지와 내 프로필은 계속 쓸 수 있습니다.
 %1$d minutes	%1$d분
 Time for a break	쉬는 시간입니다
 Home, Reels and Explore open again when the countdown ends. Messages and your profile still work.	카운트다운이 끝나면 홈, 릴스, 탐색이 다시 열립니다. 메시지와 내 프로필은 계속 쓸 수 있습니다.
@@ -802,6 +855,8 @@ Experimental. An Ultra HDR photo you post keeps its gain map on Android 14 and n
 Keep HDR on video uploads	동영상 업로드 시 HDR 유지
 Experimental. An HDR video you post is encoded in HDR on Android 13 and newer, where Instagram would make it SDR on some phones. Turn it off if a video you post looks wrong or won't upload.	실험적 기능입니다. Android 13 이상에서 게시하는 HDR 동영상이 HDR로 인코딩됩니다. 일부 휴대폰에서는 Instagram이 SDR로 바꿉니다. 게시한 동영상이 이상하게 보이거나 업로드되지 않으면 끄세요.
 What you open from search stays out of Recent, in the app and on Instagram's side. Searches already there stay until you clear them.	검색에서 연 항목은 앱에서도 Instagram 쪽에서도 최근 항목에 남지 않습니다. 이미 있는 검색은 지울 때까지 남아 있습니다.
+Search only when I tap search	검색을 탭할 때만 검색
+What you type isn't sent to Instagram letter by letter, so no suggestions come up while you type. Tap search on the keyboard for results.	입력하는 내용이 한 글자씩 Instagram에 전송되지 않으므로 입력 중에는 추천 검색어가 나타나지 않습니다. 결과를 보려면 키보드에서 검색을 탭하세요.
 Wi-Fi stays as it is. Turn this off to save data on every network.	Wi-Fi는 그대로입니다. 모든 네트워크에서 데이터를 아끼려면 이 스위치를 끄세요.
 Hide comments	댓글 숨기기
 Hide memories and recaps	추억 및 요약 숨기기
@@ -864,6 +919,9 @@ Searching...	검색 중...
 No more matches	더 이상 결과 없음
 Open comments without the keyboard	키보드 없이 댓글 열기
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	댓글이 키보드가 내려간 상태로 열립니다. 댓글 입력란이나 답글 달기를 탭하면 키보드가 그대로 나타납니다.
+# context: Comments: the switch under Open comments without the keyboard that swaps the keyboard's Send key for Return (Enter) in the comment box, so a comment can have line breaks (#1189). Post is Instagram's own button that sends the comment
+Line breaks in comments	댓글 줄바꿈
+The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.	댓글을 쓰는 동안 키보드에 보내기 대신 줄바꿈 키가 표시되어 새 줄을 시작할 수 있습니다. 게시는 그대로 댓글을 보냅니다.
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	뒤로 가기로 댓글 사진 닫기
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	댓글에서 연 사진에서 뒤로 가면 아래의 댓글을 닫지 않고 사진만 닫아 댓글이 열린 채로 남습니다.
@@ -909,6 +967,10 @@ Hide the Share button	공유 버튼 숨기기
 On comments	댓글에서
 Takes the Share button and its count off the posts in your feed and off reels.	피드 게시물과 릴스에서 공유 버튼과 공유 수를 없앱니다.
 Ask before a call	통화 전에 묻기
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	음성 메시지 보내기 전에 묻기
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	녹음을 마친 음성 메시지가 채팅으로 가기 전에 먼저 물어봐서 실수로 보내지지 않아요. 보내기를 누르면 보내고, 취소를 누르면 버려요.
+Send this voice message?	이 음성 메시지를 보낼까요?
 Call	통화
 Change the like animation	좋아요 애니메이션 바꾸기
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	Instagram이 다시 보여주려고 보관하는 저장된 사진을 크기와 상관없이 지금 삭제하고, 저장된 동영상은 다음 실행 때 삭제합니다.
@@ -929,6 +991,12 @@ Turn on Change the like animation to use this choice.	이 선택을 사용하려
 When Instagram's saved photos and videos pass the limit below, deletes the photos as you leave it and the videos the next time it starts. Your sign-in, drafts and settings stay.	Instagram에 저장된 사진과 동영상이 아래 한도를 넘으면, 앱에서 나갈 때 사진을, 다음 실행 때 동영상을 삭제합니다. 로그인 정보, 임시 저장 글, 설정은 그대로입니다.
 Ask before a like	좋아요 전에 묻기
 Ask before a refresh	새로고침 전에 묻기
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	스티커에 응답하기 전에 묻기
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	스토리나 릴스의 투표, 퀴즈, 슬라이더 스티커는 응답을 보내기 전에 먼저 물어봐서 실수로 탭해도 응답되지 않아요. 보내기를 누르면 보내고, 취소를 누르면 아무것도 보내지 않아요.
+Send this quiz answer?	이 퀴즈 답을 보낼까요?
+Send this slider vote?	이 슬라이더 투표를 보낼까요?
+Send this poll vote?	이 투표를 보낼까요?
 Continue	계속
 Like or unlike this post?	이 게시물에 좋아요를 누르거나 취소할까요?
 Like or unlike this comment?	이 댓글에 좋아요를 누르거나 취소할까요?
@@ -992,6 +1060,10 @@ Following each other	서로 팔로우 중
 Hide the comment bar on reposted reels	다시 게시한 릴스의 댓글 창 숨기기
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	대신 프로필의 게시물, 팔로워, 팔로잉 수 아래에 칩으로 표시하고, 나도 그 계정을 팔로우하면 서로 팔로우 중이라고 표시합니다. 칩을 탭하면 친한 친구, 음소거, 제한 등 Instagram이 두 사람에 대해 알려 준 나머지 정보를 모두 볼 수 있습니다.
 Saving a voice message	음성 메시지 저장 중
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	@%1$s의 동영상을 저장하는 중
+Saving a photo from @%1$s	@%1$s의 사진을 저장하는 중
+Saving a voice message from @%1$s	@%1$s의 음성 메시지 저장 중
 Show it as a chip	칩으로 표시
 Follow label	팔로우 표시
 Under the counts	숫자 아래
@@ -1063,6 +1135,24 @@ Text in the accent color	텍스트를 강조 색상으로
 Gray text in the accent color	회색 텍스트를 강조 색상으로
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	이름, 캡션 및 기타 주요 텍스트가 아이콘과 같은 색상으로 바뀝니다. 회색 텍스트는 회색으로 유지됩니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	시간이나 라벨 같은 회색 텍스트가 같은 색상의 더 부드러운 톤으로 바뀝니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	텍스트 색상
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	텍스트에 쓸 색상을 16진수 여섯 자리로 입력하세요. 예: #4A6B82. "텍스트를 강조 색상으로"가 아이콘 색상 대신 이 색을 씁니다. 그대로 두려면 비워 두세요. 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	없음. 텍스트가 아이콘 색상을 따릅니다.
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	링크 색상
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	링크에 쓸 색상을 16진수 여섯 자리로 입력하세요. 예: #4A6B82. 링크가 고른 색상 대신 이 색을 씁니다. 그대로 두려면 비워 두세요. 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	없음. 링크가 고른 색상을 따릅니다.
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	구분선 색상
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	줄과 섹션 사이 얇은 선에 쓸 색상을 16진수 여섯 자리로 입력하세요. 예: #4A6B82. Instagram의 회색을 그대로 두려면 비워 두세요. 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	없음. 구분선은 Instagram의 회색 그대로입니다.
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	필터를 강조 색상으로
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	저장됨 상단과 검색 아래의 필터가 선택한 색상으로 바뀌고, 현재 보고 있는 필터는 그 색상으로 채워집니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
@@ -1125,6 +1215,10 @@ Takes the Suggested people off the New message and new group screens. Search sti
 A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	하이라이트가 탭을 지날 때마다 가벼운 진동이 울려, 탭하거나 화면 사이를 넘길 때 막대를 따라갑니다.
 Blur behind the tab bar	탭 바 뒤 흐림 효과
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	Android 12 이상에서 알약 모양 뒤에 있는 화면을 흐리게 합니다. 끄면 알약은 불투명한 색조가 됩니다.
+# context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
+Keep HDR on reels under glass	유리 아래에서도 릴스 HDR 유지
+Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	릴스가 Instagram 자체 동영상 보기에서 재생되어 HDR 릴스가 밝게 유지됩니다. 릴스 위에서는 알약이 흐림 없이 반투명한 색조를 띱니다. HDR 밝기 부스트 끄기, 릴스 가장자리 반투명 효과, 릴스 주변 막대 흐리게, 주변광은 계속 우선합니다. 변경한 뒤에는 릴스를 다시 여세요.
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	릴스가 Instagram 자체 동영상 보기에서 재생되어 HDR 릴스가 밝게 유지됩니다. HDR 밝기 부스트 끄기, 릴스 가장자리 반투명 효과, 릴스 주변 막대 흐리게, 주변광은 계속 우선합니다. 변경한 뒤에는 릴스를 다시 여세요.
 Slide across the tabs	탭 사이 밀어서 이동
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	탭 바에 손가락을 대고 옆으로 미세요. 하이라이트가 손가락을 따라가고, 손을 떼면 그 아래의 탭이 열립니다. 탭을 누르거나 길게 누르는 동작은 그대로입니다. 유리 탭 바를 켜든 끄든 작동합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 Liquid glass look	리퀴드 글래스 스타일
@@ -1280,7 +1374,7 @@ Hide the reply box on stories	스토리에서 답장 상자 숨기기
 Takes the Send message box off the bottom of other people's stories. The like and share buttons next to it stay where they are.	다른 사람의 스토리 아래쪽에 있는 메시지 보내기 상자를 없앱니다. 옆의 좋아요와 공유 버튼은 그 자리에 그대로 있습니다.
 # context: Stories switch (#391); Send message is Instagram's reply field at the bottom of someone else's story. Use Instagram's own label for it.
 Glass reply box on stories	스토리 답장 상자 유리 효과
-Gives the Send message box on other people's stories frosted glass, so it's easy to read over any story. Needs Android 12 or newer for the blur.	다른 사람의 스토리에 있는 메시지 보내기 상자에 반투명 유리 효과를 주어 어떤 스토리 위에서도 잘 보이게 합니다. 흐림 효과는 Android 12 이상이 필요합니다.
+Gives the Send message box on other people's stories frosted glass, so it's easy to read over any story. Needs Android 12 or newer for the blur. Turn on Stories fill the screen too, so the story runs on behind the box.	다른 사람의 스토리에 있는 메시지 보내기 상자에 반투명 유리 효과를 주어 어떤 스토리 위에서도 잘 보이게 합니다. 흐림 효과는 Android 12 이상이 필요합니다. 스토리가 상자 뒤까지 이어지게 하려면 '스토리로 화면 채우기'도 켜세요.
 # context: Stories switches; Like (the heart), Comment (the speech bubble) and Share (the paper plane) are Instagram's buttons at the bottom of someone else's story, beside the Send message box. Use Instagram's own labels for them.
 Hide the Like button on stories	스토리에서 좋아요 버튼 숨기기
 Takes the heart off the bottom of other people's stories, so nothing gets liked by mistake. No empty space is left behind.	다른 사람의 스토리 아래쪽에서 하트를 없애서 실수로 좋아요를 누르지 않게 합니다. 빈 공간은 남지 않습니다.
@@ -1458,6 +1552,8 @@ Keeps the seek bar on a reel in clear mode, and you can still drag it, while the
 # context: Reels settings: a switch under Always show seek bar in clear mode (#744). A two-finger pinch on a reel turns Instagram's clear mode on and off; clear mode uses the same words as Keep clear mode on, and Pinch to zoom is the Reels switch of that name
 Pinch for clear mode	두 손가락으로 클리어 모드
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	릴스를 두 손가락으로 오므리면 클리어 모드가 켜지고, 다시 오므리면 나갑니다. 두 손가락으로 확대가 켜져 있으면 두 손가락으로 확대됩니다.
+# context: a line under the two pinch rows on Reels when this account's reels viewer never handed a touch to HushGram
+This account's reels player didn't pass any touch to HushGram, so pinching can't work here yet.	이 계정의 릴스 플레이어가 HushGram에 터치를 전달하지 않아 아직 여기서는 두 손가락 오므리기가 작동하지 않습니다.
 # context: Reels settings: a switch under Pinch for clear mode (#744). It hides the round exit button a reel shows in clear mode, the button that leaves clear mode; Pinch to zoom is the Reels switch of that name
 Hide the exit button in clear mode	클리어 모드에서 나가기 버튼 숨기기
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	클리어 모드의 릴스에 표시되는 둥근 버튼을 없애, 두 손가락으로 오므려서 나가게 합니다. 두 손가락으로 확대가 켜져 있으면 버튼이 남습니다.
@@ -1522,8 +1618,12 @@ Instagram kept crashing, so HushGram paused itself.	Instagram이 계속 멈춰�
 Turn it back on in HushGram settings.	HushGram 설정에서 다시 켜세요.
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	다운로드에 실패했습니다. 연결을 확인하고 다시 시도하세요.
-# context: a toast when a save arrived incomplete or couldn't be written to the phone
-Download didn't finish. Check your connection and free storage, then try again.	다운로드가 완료되지 않았습니다. 연결과 남은 저장 공간을 확인한 뒤 다시 시도하세요.
+You're offline. Connect and try again.	오프라인 상태입니다. 연결한 뒤 다시 시도하세요.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	%1$s에 연결할 수 없습니다. DNS, VPN 또는 광고 차단기를 확인하세요.
+Instagram's server took too long. Try again.	Instagram 서버의 응답이 너무 오래 걸렸습니다. 다시 시도하세요.
+The connection dropped. Try again.	연결이 끊겼습니다. 다시 시도하세요.
+Download failed. The server answered %1$d.	다운로드에 실패했습니다. 서버가 %1$d로 응답했습니다.
+The file couldn't be written. Check your free storage.	파일을 쓸 수 없습니다. 남은 저장 공간을 확인하세요.
 Tap to apply changes	탭하여 변경 사항 적용
 Still saving or exporting. Restart once it's done.	저장 또는 내보내기가 아직 진행 중입니다. 완료된 후 다시 시작하세요.
 Couldn't restart Instagram. Close it and open it again.	Instagram을 다시 시작할 수 없습니다. 닫았다가 다시 여세요.
@@ -1531,11 +1631,37 @@ Already saved. Download again within 30 seconds for a copy.	이미 저장되었�
 Already saved %1$d. Download again within 30 seconds for those.	%1$d개는 이미 저장되어 있습니다. 30초 안에 다시 다운로드하면 저장됩니다.
 Skip what's already saved	이미 저장한 항목 건너뛰기
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	켜져 있는 동안 저장한 항목을 기억하여 게시물, 캐러셀 페이지, 릴스, 스토리가 두 번 저장되지 않습니다. 모두 저장은 이미 있는 페이지를 건너뜁니다. 사본을 하나 더 저장하려면 30초 안에 다시 다운로드하세요. 삭제하거나 옮긴 파일은 다시 저장됩니다.
-# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel, and a story's Download button, when saved before (#792)
 Mark what you've saved	저장한 항목 표시
 # context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
-Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	이미 저장한 릴스 옆의 다운로드 아이콘에 작은 초록색 점을 표시합니다. 목록을 기억하는 이미 저장한 항목 건너뛰기가 켜져 있어야 합니다.
+Puts a small green dot on the Download icon beside a reel or under a post, on a story's Download button, and on a post in a profile's grid, when you saved it before. Needs Skip what's already saved, which keeps the list.	이미 저장한 릴스 옆이나 게시물 아래의 다운로드 아이콘, 스토리의 다운로드 버튼, 프로필 그리드의 게시물에 작은 초록색 점을 표시합니다. 목록을 기억하는 이미 저장한 항목 건너뛰기가 켜져 있어야 합니다.
 Clear download history	다운로드 기록 지우기
+# context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
+Download log	다운로드 로그
+# context: Downloads > Download log row summary (#1116)
+Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	최근 저장한 항목을 계정, 결과, 시간과 함께 보여 줍니다. 실패한 항목은 여기서 다시 시도할 수 있습니다.
+# context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
+Save quietly	조용히 저장
+# context: Downloads > Save quietly summary (#1259)
+No message when a save starts or when it's saved. One that fails, comes out in lower quality or was saved before still says so, and its notification still shows while it runs.	저장을 시작하거나 마칠 때 메시지를 띄우지 않습니다. 저장에 실패했거나 화질이 낮아졌거나 이미 저장한 경우에는 계속 알려 주며, 저장 중에는 알림이 그대로 표시됩니다.
+# context: Download log page > the clear button's description (#1116)
+Clear download log	다운로드 로그 지우기
+# context: Download log page > the line under the title (#1116)
+Tap a failed save to try it again, or another one to open its post.	실패한 항목을 누르면 다시 시도하고, 다른 항목을 누르면 게시물을 엽니다.
+# context: Download log page > the tab that shows only failed saves (#1116)
+Failed	실패
+# context: Download log page > the tab that shows only saves that came out in lower quality (#1116)
+Lower quality	낮은 화질
+# context: Download log page > the tab that shows only sound saves, such as a reel's audio or a song (#1169)
+Audio	오디오
+# context: Download log page > shown when the log is empty (#1116)
+Nothing saved yet.	아직 저장한 항목이 없습니다.
+# context: Download log page > a row's status for a save that came out below the quality on offer (#1116)
+Saved in lower quality	낮은 화질로 저장됨
+# context: Download log page > toast after Clear (#1116)
+Download log cleared	다운로드 로그를 지웠습니다
+# context: Download log page > toast when a failed save can't run again after a restart and has no post to open (#1116)
+Open the post and save it again.	게시물을 열고 다시 저장하세요.
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	이미 저장한 항목 건너뛰기가 기억한 내용을 모든 계정에서 지웁니다. 저장된 파일은 그대로 남습니다.
 Download history cleared.	다운로드 기록을 지웠습니다.
 Couldn't clear the download history. Try again.	다운로드 기록을 지우지 못했습니다. 다시 시도하세요.
@@ -1544,7 +1670,7 @@ Loading the picture...	사진을 불러오는 중...
 Report a problem	문제 신고하기
 Opens a GitHub report with your versions and settings filled in. Add what happened.	버전과 설정이 미리 채워진 GitHub 신고를 엽니다. 무슨 일이 있었는지 적어 주세요.
 Hide the reply bar on reels from chats	채팅에서 연 릴스의 답장 창 숨기기
-The Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	채팅에서 연 릴스 아래의 답장 입력란과 반응, 더하기 버튼입니다. 채팅의 메시지 입력란은 그대로 남습니다.
+Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	채팅에서 연 릴스 아래의 답장 입력란과 반응, 더하기 버튼을 숨깁니다. 채팅의 메시지 입력란은 그대로 남습니다.
 # context: Layout list title; it picks the font Instagram's text draws in
 Font	글꼴
 Text size	글자 크기
@@ -1654,7 +1780,7 @@ Keep the pill full size	알약 크기 그대로 유지
 Scrolling a list down leaves the liquid pill as it is, every tab in place. Restart Instagram after changing it.	목록을 아래로 스크롤해도 리퀴드 글래스 알약이 그대로 유지되고 모든 탭이 제자리에 있습니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 # context: a switch under Glass tab bar that makes the standard pill (the one without the liquid look) smaller while a list scrolls down, and its description. Liquid glass look and Hide the tab bar as you scroll are the names of two other switches on the same page (#638)
 Shrink the pill as you scroll	스크롤할 때 알약 줄이기
-With Liquid glass look off, scrolling a list down makes the pill smaller, and scrolling up or changing tab brings it back to full size. Hide the tab bar as you scroll takes over when it's on. Restart Instagram after changing it.	리퀴드 글래스 스타일이 꺼져 있을 때 목록을 아래로 스크롤하면 알약이 작아지고, 위로 스크롤하거나 탭을 바꾸면 원래 크기로 돌아옵니다. 스크롤할 때 탭 바 숨기기가 켜져 있으면 그 설정이 우선합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
+Scrolling a list down makes the whole pill smaller with every tab kept, and scrolling up or changing tab brings it back to full size. With Liquid glass look on, it's used in place of the shrink to the tab you're on. Hide the tab bar as you scroll takes over when it's on. Restart Instagram after changing it.	목록을 아래로 스크롤하면 모든 탭을 그대로 둔 채 알약 전체가 작아지고, 위로 스크롤하거나 탭을 바꾸면 원래 크기로 돌아옵니다. 리퀴드 글래스 스타일이 켜져 있으면 지금 탭으로 줄어드는 동작 대신 이 방식이 쓰입니다. 스크롤할 때 탭 바 숨기기가 켜져 있으면 그 설정이 우선합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 # context: a switch under Glass tab bar (#720) that gives the standard pill (the one without the liquid look) the look of Android's own Material 3 bars, and its description. Material is Google's design name, keep it; Liquid glass look is the name of another switch
 Material look	머티리얼 스타일
 With Liquid glass look off, the pill looks like Android's own Material 3 bars. It's solid, with no blur, in your phone's colors on Android 12 and newer, and a round marker sits on the tab you're on. Restart Instagram after changing it.	리퀴드 글래스 스타일이 꺼져 있을 때 알약이 Android의 머티리얼 3 바처럼 보입니다. 흐림 없이 단색이고, Android 12 이상에서는 휴대폰 색상을 따르며, 지금 있는 탭에 둥근 표시가 놓입니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
@@ -1681,14 +1807,14 @@ Long press %1$s to turn Ghost mode on or off instead of that tab's usual action,
 # context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Saved profiles with a tab long press	탭을 길게 탭하여 저장한 프로필 열기
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	탭을 길게 탭하면 Instagram의 기본 동작이 실행됩니다. 저장한 프로필을 대신 열 탭을 하나 고르세요.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 내가 저장한 프로필이 열립니다. 일반 탭과 다른 탭은 그대로입니다. 저장한 프로필이 켜져 있어야 합니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하는 경우 그쪽이 우선합니다.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode on or off, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 내가 저장한 프로필이 열립니다. 일반 탭과 다른 탭은 그대로입니다. 저장한 프로필이 켜져 있어야 합니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하는 경우 그쪽이 우선합니다.
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	즐겨찾기에서 탭 바 유지
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	홈 상단에서 즐겨찾기를 열면 Instagram이 탭 바를 숨깁니다. 이 설정은 탭 바를 그대로 두어 검색과 메시지를 한 번에 열 수 있게 합니다.
 # context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Favorites with a tab long press	탭을 길게 탭하여 즐겨찾기 열기
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	탭을 길게 탭하면 Instagram의 기본 동작이 실행됩니다. 즐겨찾기를 대신 열 탭을 하나 고르세요.
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 즐겨찾기가 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필을 여는 경우 그쪽이 우선합니다.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 즐겨찾기가 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필을 여는 경우 그쪽이 우선합니다.
 Buttons on the share sheet	공유 시트의 버튼
 Every button under the people on the share sheet shows. Untick the ones you don't use.	공유 시트에서 사람 목록 아래의 버튼이 모두 표시됩니다. 쓰지 않는 버튼은 체크를 해제하세요.
 Left off the share sheet: %1$s.	공유 시트에서 숨김: %1$s.
@@ -1799,11 +1925,18 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Instagram에서 설정 및 활동을 한 번 연 다음 여기로 돌아오세요. 그 화면의 항목이 이 목록에 나타나 체크를 해제할 수 있습니다.
 Date in backup file names	백업 파일 이름에 날짜 넣기
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	설정을 내보낼 때 현재 날짜와 시간을 덧붙입니다. 끄면 HushGram-settings.json을 유지합니다.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s는 게시물의 단축 코드입니다. 스토리나 알 수 없는 게시물에서는 생략됩니다. 이 토큰을 넣으면 사진 이름에도 템플릿이 적용됩니다.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s는 게시물의 단축 코드입니다. 스토리나 알 수 없는 게시물에서는 생략됩니다.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	이름에 %1$s, %2$s, 단축 코드나 캡션이 들어가면 사진에도 적용됩니다.
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s는 게시자의 프로필에 표시되는 이름이며, 없으면 계정 이름입니다. 사진에도 적용됩니다.
 Videos and photos use %1$s. Unknown codes are left out.	동영상과 사진에 %1$s를 사용합니다. 알 수 없는 코드는 생략됩니다.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s는 게시물 캡션을 한 줄로 맞게 줄인 것이고, %2$s는 해시태그를 뺀 같은 캡션입니다. 둘 중 하나를 넣으면 사진 이름에도 템플릿이 적용됩니다.
+Videos and photos use %1$s.	동영상과 사진에 %1$s를 사용합니다.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s는 게시물 캡션을 한 줄로 맞게 줄인 것이고, %2$s는 해시태그를 뺀 같은 캡션입니다. 스토리는 Instagram이 그 안에서 읽은 단어를 사용합니다.
 Videos and photos use %1$s. A post without a caption leaves it out.	동영상과 사진에 %1$s를 사용합니다. 캡션이 없는 게시물에서는 생략됩니다.
 Tab bar layout	탭 바 레이아웃
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	고정된 탭 바
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	Instagram의 탭 바가 떠 있는 바 대신 화면 아래쪽에 평평하게 붙고, 화면은 그 위에서 끝납니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 Swipe between tabs	탭 사이 스와이프
 Classic	클래식
 Instagram's choice	Instagram의 선택
@@ -1815,14 +1948,17 @@ Take suggestions and Featured off the Notifications page.	알림 페이지에서
 Version warnings	버전 경고
 Pause HushGram, lock these settings, or make a report when something breaks.	HushGram을 일시 정지하거나, 이 설정을 잠그거나, 문제가 생기면 보고서를 만듭니다.
 Choose a folder	폴더 선택
+Choose a comment media folder	댓글 미디어 폴더 선택
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	저장한 항목은 Movies와 Pictures에 들어갑니다. 대신 숨겨진 폴더를 포함해 아무 폴더나 선택하면 모든 사진과 동영상이 그곳에 저장됩니다.
 Photos and videos go to %1$s. Tap to pick another folder.	사진과 동영상이 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram이 더 이상 %1$s에 접근할 수 없어서 저장한 항목이 Movies와 Pictures에 들어갑니다. 폴더를 다시 선택하세요.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram이 더 이상 %1$s에 접근할 수 없어서 댓글 미디어가 다른 저장 항목과 함께 저장됩니다. 폴더를 다시 선택하세요.
 Use Movies and Pictures	Movies와 Pictures 사용
 Stop using the folder you picked. Saves go back to Movies and Pictures.	선택한 폴더를 더 이상 사용하지 않습니다. 저장한 항목이 다시 Movies와 Pictures에 들어갑니다.
 Couldn't use that folder. Saves go where they did.	그 폴더를 사용할 수 없습니다. 저장한 항목은 원래 위치에 계속 저장됩니다.
 Saves go to Movies and Pictures again.	저장한 항목이 다시 Movies와 Pictures에 들어갑니다.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s에서 이 항목을 저장하지 못해 Movies와 Pictures에 저장했습니다.
+%1$s didn't take this save, so it went with your other saves.	%1$s에서 이 항목을 저장하지 못해 다른 저장 항목과 함께 저장했습니다.
 Start reels with sound	릴스를 소리와 함께 시작
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	릴스 탭, 프로필, 채팅 또는 홈의 게시물에서 연 릴스는 소리와 함께 재생되고, 돌아가면 홈은 다시 음소거됩니다. 휴대폰의 벨소리 모드와 볼륨은 그대로 적용됩니다.
 Keep your place in Home	홈에서 보던 위치 유지
@@ -1925,6 +2061,7 @@ Takes the number like 3/5 off the corner of a carousel post's photo or video.	�
 # context: Feed settings: the Ambient light switch and its Glow spread and Glow speed lists (#416)
 Ambient light	앰비언트 라이트
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	게시물의 사진이나 동영상 주위에 그 게시물의 색으로 은은한 빛을 비추고, 화면을 다 채우지 않는 릴스 주위의 빈 띠에도 비춥니다. 동영상이 재생되는 동안 빛이 따라 바뀝니다.
+Videos play without HDR while it's on.	켜져 있는 동안 동영상이 HDR 없이 재생됩니다.
 Glow spread	빛 퍼짐
 Glow speed	빛 속도
 Narrow	좁게
@@ -2150,7 +2287,7 @@ To add someone, tap Add to Stories priority in their story's menu.	누군가를 
 Stories priority	스토리 우선 표시
 Puts the accounts on your list first in the stories row at the top of Home while they have a story you haven't watched, in the order of the list. Once you've watched it, Instagram's own placement applies again. Your own story stays first.	목록에 있는 계정에 아직 보지 않은 스토리가 있으면 홈 상단 스토리 줄 맨 앞에 목록 순서대로 놓습니다. 스토리를 보고 나면 인스타그램의 기본 위치로 돌아갑니다. 내 스토리는 계속 맨 앞에 있습니다.
 Priority accounts	우선 계정
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	사용자 이름을 한 줄에 하나씩 입력하세요. 첫 줄이 맨 앞에 옵니다. 앞의 @와 대소문자는 상관없습니다.
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	사용자 이름을 한 줄에 하나씩 입력하세요. 첫 줄이 맨 앞에 옵니다. 순서를 정하려면 이름 뒤에 1부터 10까지의 숫자를 붙이세요(예: anna 2). 숫자가 작을수록 앞에 오고, 숫자가 없는 이름은 5로 칩니다. 앞의 @와 대소문자는 상관없습니다.
 No accounts yet	아직 계정이 없습니다
 %1$d account	계정 %1$d개
 %1$d accounts	계정 %1$d개
@@ -2285,6 +2422,10 @@ Takes the little round pictures off posts and reels that show a friend liked, co
 # context: a switch for foldable phones and tablets. Instagram normally moves its tab bar to a rail down the side on a wide screen; this keeps the narrow phone layout instead.
 Phone layout on big screens	큰 화면에서 휴대폰 레이아웃 사용
 On a foldable or tablet, Instagram keeps its phone layout across the whole screen, with the tab bar at the bottom instead of down the side. Restart Instagram to see the change.	폴더블이나 태블릿에서도 Instagram이 화면 전체에 휴대폰 레이아웃을 유지하고, 하단바를 옆이 아닌 아래에 둡니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings: switch under Phone layout on big screens that keeps Instagram as wide as a phone in the middle of a tablet turned sideways (#1219). Phone layout on big screens is the row of that name
+Phone width in landscape	가로 모드에서 휴대폰 너비
+# context: Layout settings: description of Phone width in landscape (#1219)
+On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a phone in the middle of the screen instead of stretching across it.	태블릿을 가로로 돌렸을 때 피드, 게시물, 릴스, 프로필이 화면 전체로 늘어나지 않고 화면 가운데에 휴대폰 너비로 유지됩니다.
 See-through status bar	투명한 상태 표시줄
 Home's posts scroll up behind the clock instead of stopping under a strip. Home's top bar stays below the clock, and other pages look as they always do.	홈 게시물이 띠 아래에서 멈추지 않고 시계 뒤까지 스크롤됩니다. 홈 상단 바는 시계 아래에 머물고, 다른 페이지는 평소 모습 그대로입니다.
 # context: a switch on the Messages page. It adds a Preview row to the menu a long press on a chat in the inbox opens; Preview shows the chat's newest messages in a box without opening the chat, so no seen receipt goes out. "Seen" is Instagram's own read receipt label in a chat.
@@ -2803,8 +2944,10 @@ Hide the speed lock message	속도 고정 메시지 숨기기
 # context: Summary of Hide the speed lock message (#702)
 Keeps the message Instagram shows when you lock a reel's speed, and when the lock ends, off the screen. The lock still works.	릴스 속도를 고정할 때와 고정이 끝날 때 Instagram이 보여 주는 메시지를 화면에 띄우지 않습니다. 고정은 그대로 작동합니다.
 Remove hidden data from saved photos	저장한 사진에서 숨겨진 데이터 제거
-Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	저장하는 사진마다 Meta의 FBMD 추적 태그와 카메라, 장소, 시간 정보를 제거합니다. 사진과 색상은 그대로입니다. ‘저장한 사진과 동영상에 출처 추가’를 켜 두면 출처는 그 뒤에 그대로 기록됩니다. JPEG 사진만 해당합니다.
+Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source to saved photos and videos on, the source still goes in afterward. JPEG photos only.	저장하는 사진마다 Meta의 FBMD 추적 태그와 카메라, 장소, 시간 정보를 제거합니다. 사진과 색상은 그대로입니다. ‘저장한 사진과 동영상에 출처 추가’를 켜 두면 출처는 그 뒤에 그대로 기록됩니다. JPEG 사진만 해당합니다.
 Ask for VP9 instead of AV1	AV1 대신 VP9 요청
+# context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
+VP9 request failed. Saved the app's copy.	VP9 요청에 실패했습니다. 앱의 사본을 저장했습니다.
 # context: summary under Ask for VP9 instead of AV1 in HushGram settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	휴대폰에 AV1 디코더가 없다고 Instagram에 알리며, 다시 시작해야 적용됩니다. 공개 게시물이나 릴스는 앱에는 AV1만 있는데 Instagram 웹사이트에 VP9가 있거나, 웹사이트 사본이 더 선명하거나 더 부드러우면 최대 1440p 60fps로 웹사이트에서 저장됩니다. 스토리는 여전히 AV1일 수 있으며, 원본 크기를 유지하도록 변환을 켜면 H.264로 바뀝니다.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
@@ -2859,6 +3002,9 @@ Show the pause button first	일시정지 버튼 먼저 표시
 A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	재생 중인 동영상을 탭하면 일시정지 버튼이 나타나고 동영상은 계속 재생됩니다. 버튼을 탭하면 일시정지합니다. 버튼이 보이는 동안 다른 곳을 탭하면 Reels에서 열립니다. 피드 동영상을 탭해도 피드에 머물기가 켜져 있어도 마찬가지입니다.
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	재생 중인 릴스를 탭하면 일시정지 버튼이 표시되고 릴스는 계속 재생됩니다. 버튼을 탭하면 일시정지됩니다. 버튼이 표시된 동안 다른 곳을 탭하면 버튼이 사라집니다. 릴스 탭이 음소거로 설정되어 있으면 탭하면 대신 음소거됩니다.
+# context: a switch under Reels. Holding a finger on a playing reel pauses it, and lifting the finger plays it again. While it's on, holding a playing reel no longer opens Instagram's menu or plays it at 2x speed. Holding a reel that is already paused still opens the menu.
+Hold a reel to pause it	릴스를 길게 눌러 일시정지
+Holding a playing reel pauses it until you let go, in place of Instagram's menu or 2x speed. Hold a paused reel to open the menu.	재생 중인 릴스를 길게 누르면 손을 뗄 때까지 일시정지되며, Instagram 메뉴나 2배속 대신 동작합니다. 일시정지된 릴스를 길게 누르면 메뉴가 열립니다.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	길게 누르면 떠 있는 버튼 표시
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
@@ -2973,6 +3119,16 @@ Glass lens under your finger	손가락 아래 유리 렌즈
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	리퀴드 글래스 알약의 버블을 손가락으로 누르고 있거나 탭 위로 밀면 버블이 커지고 뒤에 있는 화면을 더 강하게 굴절시킵니다. 손끝 아래의 유리처럼요. 손을 떼면 원래대로 돌아갑니다. 다른 탭을 누르면 그 탭으로 이동하는 동안에도 커집니다. 굴절에는 탭 바 뒤 흐림 효과와 Android 13 이상이 필요합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 # context: Tab bar: switch under Glass lens under your finger that keeps Instagram's Search tab inside the liquid pill with the other tabs instead of in a glass circle of its own, and its description (#875). Search is Instagram's tab, named as it is there; Liquid glass look is another switch's name
 Keep Search in the pill	검색을 알약 안에 두기
+# context: Liquid glass settings: choice of where the glass tab bar's pill sits across the screen: in the middle, against the left side or against the right side (#1133)
+Pill position	알약 위치
+# context: Liquid glass settings: Pill position choice that keeps the pill in the middle of the screen (#1133)
+Middle	가운데
+# context: Liquid glass settings: description of Pill position's Middle choice (#1133)
+The pill sits in the middle of the screen, as it always has.	알약이 늘 그랬듯 화면 가운데에 있습니다.
+# context: Liquid glass settings: description of Pill position's Left choice (#1133). Side margin is the slider of that name
+The pill sits against the left side, with the room from Side margin on its right. Raise Side margin to make the pill narrower.	알약이 왼쪽 가장자리에 붙고, "좌우 여백"의 공간은 오른쪽에 둡니다. 알약을 더 좁게 하려면 "좌우 여백"을 높이세요.
+# context: Liquid glass settings: description of Pill position's Right choice (#1133). Side margin is the slider of that name
+The pill sits against the right side, with the room from Side margin on its left. Raise Side margin to make the pill narrower.	알약이 오른쪽 가장자리에 붙고, "좌우 여백"의 공간은 왼쪽에 둡니다. 알약을 더 좁게 하려면 "좌우 여백"을 높이세요.
 With Liquid glass look on, Search stays in the pill with the other tabs instead of a glass circle of its own. Restart Instagram after changing it.	리퀴드 글래스 스타일이 켜져 있으면 검색이 별도의 유리 원 대신 다른 탭과 함께 알약 안에 있습니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 # context: Keep story viewers, its Stories settings rows and the Story viewers page.
 Keep story viewers	스토리 조회자 보관
@@ -3211,6 +3367,8 @@ Newest 500	최근 500개
 Type how many days to keep, from 1 to 365.	보관할 일수를 1에서 365 사이로 입력하세요.
 # context: Keep history for (#228): the row's summary with Newest 500 chosen
 The newest 500 stay, however old they are.	기간과 상관없이 최근 500개를 남겨요.
+Newest %1$s	최근 %1$s개
+The newest %1$s stay, however old they are.	기간과 상관없이 최근 %1$s개를 남겨요.
 # context: Keep history for (#228): the row's summary with one day chosen
 Anything seen more than a day ago goes. At most 2000 stay.	본 지 하루가 넘은 항목은 지워져요. 최대 2000개까지 남아요.
 # context: Keep history for (#228): the row's summary with some days chosen; %1$s is the number
@@ -3395,6 +3553,15 @@ Android's Material 3 switches on this page. They're outlined with a small handle
 # context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
 Favorite comment GIFs	즐겨찾는 댓글 GIF
 A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	댓글 GIF의 메뉴에서 즐겨찾기에 추가할 수 있고, 모든 댓글의 메뉴에 즐겨찾는 GIF로 답글 달기가 생깁니다.
+# context: Comments settings, under Favorite comment GIFs: the choice of where a GIF you add goes, its two values, the summary each value shows, and the line shown while Favorite comment GIFs is off (#1136)
+Where favorite GIFs go	즐겨찾는 GIF 저장 위치
+HushGram's list	HushGram 목록
+HushGram's list and Instagram's	HushGram 목록과 Instagram
+A GIF you add stays in HushGram's list on your phone.	추가한 GIF는 휴대폰에 있는 HushGram 목록에 남습니다.
+A GIF you add also goes to the favorites in Instagram's GIF picker, saved the way Instagram saves a GIF from a chat. Taking it off HushGram's list leaves it there.	추가한 GIF는 Instagram GIF 선택 화면의 즐겨찾기에도 들어가며, Instagram이 채팅의 GIF를 저장하는 방식으로 저장됩니다. HushGram 목록에서 삭제해도 그곳에는 남습니다.
+Turn on Favorite comment GIFs to use this choice.	이 옵션을 사용하려면 ‘즐겨찾는 댓글 GIF’를 켜세요
+# context: short message after a GIF is added to the favorites but Instagram's own GIF favorites couldn't take it (#1136)
+Added to favorite GIFs but not to Instagram's	즐겨찾는 GIF에 추가했지만 Instagram에는 추가되지 않았습니다
 # context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
 Add to favorite GIFs	즐겨찾는 GIF에 추가
 Remove from favorite GIFs	즐겨찾는 GIF에서 삭제
@@ -3426,6 +3593,8 @@ Push notifications and Instagram's other requests for Google Play services go to
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다. microG-RE가 꺼져 있어서 다시 켤 때까지 푸시 알림이 오지 않을 수 있습니다.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다. microG-RE가 설치되어 있지 않아서 설치할 때까지 푸시 알림이 오지 않을 수 있습니다.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다.
+# context: Set when you patched, the GmsCore support row's summary, its last line: %s is the package of the microG-RE app the build was patched for, like app.morphe.android.gms (#748)
+This build was patched for %s.	이 빌드는 %s용으로 패치되었습니다.
 # context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
 Heart picture	하트 이미지
 Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	게시물을 두 번 탭할 때 하트 대신 나타날 이미지나 GIF를 휴대폰에서 선택하세요.
@@ -3442,7 +3611,7 @@ The liquid highlight draws out toward the tab you picked and pulls back together
 Glass buttons on Home's header	홈 상단의 유리 버튼
 Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	홈 상단의 버튼마다 둥근 유리 원판을 깔아 줍니다. HushGram 버튼도 포함됩니다.
 Frosted edges on Home and Search	홈과 검색의 반투명 가장자리
-Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	홈, 검색, 탐색 화면의 위아래가 부드럽게 흐려지고 검색 상자가 유리로 바뀝니다. 흐림 효과는 Android 12 이상이 필요합니다.
+Home, Search and Explore blur softly at the top and bottom of the screen, and the search boxes in Search and Messages turn to glass. Needs Android 12 or newer for the blur.	홈, 검색, 탐색 화면의 위아래가 부드럽게 흐려지고 검색과 메시지의 검색 상자가 유리로 바뀝니다. 흐림 효과는 Android 12 이상이 필요합니다.
 Frosted edges on reels	릴스의 반투명 가장자리
 A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	릴스가 확대되거나 잘리지 않은 채 위아래 가장자리가 부드럽게 흐려지고, 아래의 댓글 상자는 유리로 바뀝니다. 피드나 프로필에서 연 릴스에도 적용됩니다. 흐림 효과는 Android 12 이상이 필요합니다.
 Frosted edges on stories	스토리의 반투명 가장자리
@@ -3559,6 +3728,10 @@ Picking your tabs and their order, Activity on the tab bar and the buttons on Ho
 Map button on Search	검색의 지도 버튼
 # context: Explore settings: summary of the Map button on Search switch
 Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	검색 탭 상단 바에 지도 버튼을 추가합니다. Instagram 자체 지도가 열리며, 장소를 검색하고 그 주변의 게시물을 볼 수 있습니다.
+# context: Explore settings: title of the switch that moves the Search tab's search box down to the middle of its top bar (#1218)
+Room above the search bar	검색창 위 여백
+# context: Explore settings: summary of the Room above the search bar switch
+Moves the search bar on Search down to the middle of the bar it sits in, so it has room under the status bar and barely moves when you tap it.	검색 탭의 검색창을 그 막대의 가운데로 내려, 상태 표시줄 아래에 여백이 생기고 탭해도 거의 움직이지 않게 합니다.
 # context: Screen reader label of the map button on the Search tab's top bar
 Map	지도
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
@@ -3588,7 +3761,7 @@ Open Saved with a tab long press	탭을 길게 탭하여 저장됨 열기
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	탭을 길게 탭하면 Instagram의 기본 동작이 실행됩니다. 저장한 게시물과 릴스를 대신 열 탭을 하나 고르세요.
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 저장한 게시물과 릴스가 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필 또는 즐겨찾기를 여는 경우 그쪽이 우선합니다.
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles or Favorites, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 저장한 게시물과 릴스가 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필 또는 즐겨찾기를 여는 경우 그쪽이 우선합니다.
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	바로가기 채팅을 설정했습니다
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3600,7 +3773,7 @@ Open the shortcut chat with a tab long press	탭을 길게 탭하여 바로가�
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	탭을 길게 탭하면 Instagram의 기본 동작이 실행됩니다. 바로가기 채팅을 대신 열 탭을 하나 고르세요.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 바로가기 채팅이 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필, 즐겨찾기 또는 저장됨을 여는 경우 그쪽이 우선합니다.
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, Favorites or Saved, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 바로가기 채팅이 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필, 즐겨찾기 또는 저장됨을 여는 경우 그쪽이 우선합니다.
 # context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	바로가기
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
@@ -3614,8 +3787,8 @@ Your account could get banned	계정이 정지될 수 있습니다
 Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram은 이처럼 수정된 앱을 허용하지 않으며, 이를 사용하는 계정을 정지하거나 차단할 수 있고, 영구적일 때도 있습니다. 빨간 ! 표시가 있는 스위치는 앱이 Instagram의 운영사인 Meta로 보내는 내용을 바꾸기 때문에 Meta가 켜져 있는지 알 수 있습니다. 걱정된다면 꺼 두세요. 계정이 정말 중요하다면 먼저 보조 계정으로 HushGram을 사용해 보세요.
 If your account gets suspended	계정이 정지되었다면
 What to do and how to appeal	해야 할 일과 이의 제기 방법
-Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	브라우저에서 Instagram 또는 instagram.com을 열고 로그인한 뒤 정지 안내 화면의 단계를 따르세요. 이의 제기 기한은 안내에 나와 있으며 보통 180일입니다.
-It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	셀피 동영상이나 신분증 사진을 요청할 수 있습니다. Meta의 일반적인 확인 절차입니다.
+Sign in at instagram.com in a browser or in the official Instagram app, and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	브라우저에서 instagram.com에 로그인하거나 공식 Instagram 앱에서 로그인한 뒤 정지 안내 화면의 단계를 따르세요. 이의 제기 기한은 안내에 나와 있으며 보통 180일입니다.
+If Instagram asks for a video selfie or a photo of your ID, do it in the official Instagram app or a browser, not in HushGram. The people behind piko, another Instagram mod, say every banned account they've seen did this check in the patched app. That's what they saw, not a proven cause.	Instagram이 셀피 동영상이나 신분증 사진을 요청하면 HushGram이 아닌 공식 Instagram 앱이나 브라우저에서 하세요. 다른 Instagram 모드인 piko의 개발진은 자신들이 본 모든 정지 계정이 패치된 앱에서 이 확인을 했다고 말합니다. 그들이 본 사례일 뿐 입증된 원인은 아닙니다.
 Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	기다리는 동안 새 계정을 만들지 말고, 돈을 받고 계정을 되찾아 주겠다는 사람은 무시하세요.
 When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	다시 로그인되면, 위험을 다시 감수하고 싶지 않을 경우 빨간 ! 표시가 있는 스위치를 끄세요.
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	처음부터 위험을 줄이려면 먼저 보조 계정으로 시도해 보세요. 같은 서명 키로 위에 업데이트를 설치하면 Instagram 데이터와 로그인이 유지되고, 루팅된 휴대폰에서는 Root Mount 설치가 지금 로그인된 상태를 그대로 유지합니다.
@@ -3781,8 +3954,10 @@ Meta AI rows	Meta AI 항목
 Shadow strength	그림자 강도
 # context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
 Your font on shared posts	공유한 게시물에 내 글꼴 사용
-# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
-The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	스토리에 공유한 게시물의 이름에 내 스토리 글꼴의 첫 번째 글꼴이 사용됩니다. 휴대폰이 이름을 스토리에 그려 넣으므로 보는 사람에게도 이 글꼴이 보입니다.
+# context: Stories: the summary of Your font on shared posts (#968). Turning the switch on opens the phone's file picker for a font file.
+The name on a post you share to your story uses a font file you pick. Turning it on asks for the file. Your phone draws it into the story, so viewers see that font too.	스토리에 공유한 게시물의 이름에 직접 고른 글꼴 파일이 사용됩니다. 켜면 파일을 고르라고 합니다. 휴대폰이 이름을 스토리에 그려 넣으므로 보는 사람에게도 이 글꼴이 보입니다.
+# context: Stories: a toast after a font file is picked for Your font on shared posts (#968).
+Font saved for shared posts.	공유 게시물 글꼴을 저장했습니다.
 # context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
 Open Accounts first in search results	검색 결과에서 계정 탭 먼저 열기
 # context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
@@ -3799,12 +3974,16 @@ Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbl
 Skip the map's introduction	지도 소개 건너뛰기
 # context: Messages settings: description of Skip the map's introduction (#995)
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram이 지도 소개를 이미 본 것으로 처리해서 메시지나 지도를 열 때 나타나지 않습니다. 지도는 그대로 열립니다.
-# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
-Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	홈 상단 바 아래로 피드가 젖빛 유리처럼 흐리게 보입니다. 메시지, 탐색, 프로필도 상단 바 바로 아래가 부드럽게 흐려집니다.
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages and profile top bars get a frosted edge under them (#1070), while Search's bar follows Frosted edges on Home and Search instead (#1000)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages and profiles blur softly just under their top bars too.	홈 상단 바 아래로 피드가 젖빛 유리처럼 흐리게 보입니다. 메시지와 프로필도 상단 바 바로 아래가 부드럽게 흐려집니다.
 # context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	탭 바 위에 알림 표시
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
 HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	"저장됨" 같은 HushGram 자체 짧은 메시지가 탭 바 바로 위에 탭 바와 같은 모양으로 표시됩니다. "유리 탭 바"가 켜져 있으면 유리처럼, 꺼져 있으면 탭 바 색상으로 보입니다. 탭 바가 없는 화면과 Instagram 자체 메시지는 원래 위치에 그대로 표시됩니다.
+# context: Tab bar settings: switch under Toasts above the tab bar that moves Instagram's own toasts there too (#1084). Toasts above the tab bar is the row of that name
+Instagram's messages too	Instagram 메시지도
+# context: Tab bar settings: description of Instagram's messages too (#1084)
+Instagram's own short messages show above the tab bar too, in the same look. Screens with no tab bar keep the usual spot.	Instagram 자체 짧은 메시지도 탭 바 위에 같은 모양으로 표시됩니다. 탭 바가 없는 화면은 원래 위치에 그대로 표시됩니다.
 # context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
 See-through status bar on Reels	릴스에서 투명한 상태 표시줄
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
@@ -3879,6 +4058,14 @@ Adds Likes to the top of the screen the three lines on your profile open. It ope
 Likes	좋아요
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	좋아요를 열 수 없습니다.
+# context: Profiles settings: title of the switch that adds a Likes feed row to the top of Settings and activity, the screen the three lines on your own profile open (#1120). The row opens the posts and reels you liked as one scrolling feed. Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes feed in the profile menu	프로필 메뉴에 좋아요 피드 표시
+# context: Profiles settings: help text for Likes feed in the profile menu (#1120). The three lines are the menu button at the top of your own profile; use the same name for Likes feed as its row label
+Adds Likes feed to the top of the screen the three lines on your profile open. It opens the posts and reels you liked as one feed, newest first, and older likes load as you scroll.	프로필의 줄 세 개를 누르면 열리는 화면 맨 위에 좋아요 피드를 추가합니다. 좋아요를 누른 게시물과 릴스를 최신순으로 하나의 피드에서 열며, 스크롤하면 이전 좋아요가 계속 로드됩니다.
+# context: Label of the row HushGram adds to the top of Settings and activity that opens the posts and reels you liked as one scrolling feed, newest first (#1120); keep it short
+Likes feed	좋아요 피드
+# context: Toast when the Likes feed row couldn't open the feed (#1120); keep it short, two lines of 28 characters at most
+Couldn't open Likes feed.	좋아요 피드를 열 수 없습니다.
 # context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
 Tap a shared reel to pause	공유된 릴스를 탭하여 일시정지
 # context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
@@ -3886,7 +4073,7 @@ A tap on a reel shared in a story pauses the story instead of opening the reel, 
 # context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
 Highlight cover and details	하이라이트 커버 및 세부 정보
 # context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
-On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	하이라이트에서 다운로드 버튼을 길게 누르면 커버를 전체 화면으로 열어 저장할 수 있는 커버 보기와, 들어 있는 스토리 수 및 만든 날짜가 표시됩니다. Instagram이 이미 보낸 정보만 보여 줍니다.
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. The menu a highlight's three dots open has View the cover too, so the button can stay off. It shows only what Instagram already sent.	하이라이트에서 다운로드 버튼을 길게 누르면 커버를 전체 화면으로 열어 저장할 수 있는 커버 보기와, 들어 있는 스토리 수 및 만든 날짜가 표시됩니다. 하이라이트의 점 세 개를 누르면 열리는 메뉴에도 커버 보기가 있어 버튼을 꺼 두어도 됩니다. Instagram이 이미 보낸 정보만 보여 줍니다.
 # context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
 View the cover	커버 보기
 # context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
@@ -3913,5 +4100,363 @@ Once you search on a share sheet, its people stay until you close it, so the one
 Settings Meta can see	Meta가 볼 수 있는 설정
 # context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
 Every switch with the red ! in one list, each with the category it's in.	빨간 ! 표시가 있는 모든 스위치를 한 목록에 모으고, 각각 속한 카테고리를 함께 보여 줍니다.
+See them	보기
+Turn all of these off	모두 끄기
+Every switch on this page that's on goes off at once. Undo puts them back.	이 페이지에서 켜져 있는 스위치를 한 번에 모두 끕니다. 실행 취소하면 다시 켜집니다.
+Every switch here is already off.	여기 있는 스위치는 이미 모두 꺼져 있습니다.
+Every switch Meta can see is off.	Meta가 볼 수 있는 스위치를 모두 껐습니다.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	탭 바 위 간격
+What's new	새로운 기능
+The settings this update added, in one list. Gone once you open it.	이번 업데이트에서 추가된 설정을 한 목록으로 보여 줍니다. 열면 사라집니다
+Turn HushGram back on	HushGram 다시 켜기
+Pause shortcut on the app icon	앱 아이콘의 일시 정지 바로가기
+Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	Instagram 아이콘을 길게 누르면 나오는 메뉴에 HushGram 일시 정지를 추가합니다. 누르면 HushGram이 일시 정지되고 Instagram이 다시 시작됩니다. 일시 정지된 동안에는 같은 바로가기로 다시 켤 수 있습니다
+Still saving. Try the shortcut again in a moment.	아직 저장 중입니다. 잠시 후 바로가기를 다시 눌러 보세요
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Instagram에 저장된 사진과 동영상이 지워지기 전까지 휴대폰에서 차지할 수 있는 공간
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	휴식 화면이 유지되는 시간(분). Instagram이 백그라운드에 있던 시간도 포함됩니다
+How strong the tick feels each time the highlight moves to another tab.	강조 표시가 다른 탭으로 이동할 때마다 느껴지는 진동의 세기
+How loud the click is each time the highlight moves to another tab.	강조 표시가 다른 탭으로 이동할 때마다 나는 클릭 소리의 크기
+How far a double tap on a feed video goes back or ahead.	피드 동영상을 두 번 탭할 때 뒤로 또는 앞으로 이동하는 길이
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	홈이 다음으로 넘어가기 전까지 사진이나 캐러셀이 머무는 시간. 동영상은 끝나면 넘어갑니다
+How far a double tap on a reel goes back or ahead.	릴스를 두 번 탭할 때 뒤로 또는 앞으로 이동하는 길이
+How far a double tap on a video story goes back or ahead.	동영상 스토리를 두 번 탭할 때 뒤로 또는 앞으로 이동하는 길이
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	화면 아래 제스처 선 위로 릴스 탐색 막대가 띄우는 간격
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	릴스의 이름, 캡션, 버튼, 탐색 막대가 탭 바 위로 띄우는 간격. 0이면 Instagram이 두는 위치에 있습니다
+How much the glass blurs what's behind the tab bar.	유리가 탭 바 뒤에 있는 것을 흐리게 하는 정도
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	유리 탭 바 색조의 진하기. 낮을수록 뒤에 있는 것이 더 많이 비칩니다
+How strong the frosted tint behind a chat's top bar is.	채팅 상단 바 뒤 반투명 색조의 진하기
+How strong the frosted tint behind a chat's message bar is.	채팅 메시지 바 뒤 반투명 색조의 진하기
+How dark the soft shadow under a shared post's card is.	공유한 게시물 카드 아래 부드러운 그림자의 진하기
+How much the glass rim bends what passes under its edge.	유리 가장자리가 그 아래를 지나는 것을 굴절시키는 정도
+How vivid the colors behind the glass look through it.	유리 너머로 보이는 뒤쪽 색상의 선명도
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	탭 바가 화면 양옆에 남기는 간격. 0이면 가장자리까지 닿습니다
+How many reels you can swipe through before swiping stops.	스와이프가 멈추기 전까지 넘겨 볼 수 있는 릴스 수
+How long Instagram has to stay in the background before swiping in Reels works again.	릴스에서 스와이프가 다시 되기까지 Instagram이 백그라운드에 있어야 하는 시간
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	휴대폰 글꼴 설정이 정하는 크기에 비해 Instagram 글자가 얼마나 큰지. 변경 사항을 보려면 Instagram을 다시 시작하세요
+How long after you leave Instagram your chats lock again.	Instagram을 나간 뒤 채팅이 다시 잠기기까지의 시간
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	잠긴 채팅을 여는 방법: 휴대폰 잠금, HushGram PIN, 또는 지문이나 얼굴만
+The tab you press and hold for this. A normal tap on that tab still opens it.	이 기능을 위해 길게 누르는 탭. 그 탭을 그냥 탭하면 평소처럼 열립니다
+The video quality a download asks for. Photos always save whole.	다운로드가 요청하는 동영상 화질. 사진은 항상 원본 그대로 저장됩니다
+The quality videos, reels and stories start playing at.	동영상, 릴스, 스토리가 재생을 시작하는 화질
+How long your viewing history keeps what you saw.	시청 기록이 본 항목을 보관하는 기간
+Where videos wait for your tap before they play.	동영상이 재생 전에 탭을 기다리는 곳
+Which of your uploads get the quality choices below.	아래 화질 설정이 적용되는 업로드
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	게시하는 동영상을 준비할 때의 최소 비트레이트. 높을수록 디테일이 더 살고 업로드가 더 오래 걸립니다
+The size a video you post is prepared at.	게시하는 동영상을 준비할 때의 크기
+The frame rate a video you post is prepared at.	게시하는 동영상을 준비할 때의 프레임 속도
+The least JPEG quality a photo you post is prepared at.	게시하는 사진을 준비할 때의 최소 JPEG 품질
+The longest side a photo you post can keep.	게시하는 사진이 유지할 수 있는 가장 긴 변의 길이
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	몇 초 동안 터치가 없으면 릴스 버튼을 어둡게 하고, 몇 분마다 화면을 조금씩 옮길 수도 있습니다
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	번인 방지가 터치 없이 기다렸다가 릴스 버튼을 어둡게 하기까지의 시간
+How long you can scroll Home, Reels and Explore before a break screen covers them.	휴식 화면이 가리기 전까지 홈, 릴스, 탐색을 스크롤할 수 있는 시간
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	홈 화면과 앱 서랍에 보이는 아이콘. Instagram이 다음에 백그라운드로 갈 때 바뀝니다
+The language these settings show in.	이 설정이 표시되는 언어
+What a single tap on a reel does.	릴스를 한 번 탭했을 때 하는 일
+Which tick plays as the highlight moves between tabs.	강조 표시가 탭 사이를 이동할 때 나오는 진동 종류
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Instagram 글자에 쓰이는 글꼴. 변경 사항을 보려면 Instagram을 다시 시작하세요
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Instagram 이모지를 가져오는 곳: 휴대폰, HushGram이 내려받는 이모지 팩, 또는 직접 고른 글꼴 파일. 변경 사항을 보려면 Instagram을 다시 시작하세요
+The color that takes the place of Instagram's blue on buttons and links.	버튼과 링크에서 Instagram의 파란색 대신 쓰는 색
+How tall the tab bar is. Restart Instagram to see a change.	탭 바의 높이. 변경 사항을 보려면 Instagram을 다시 시작하세요
+How round the tab bar's corners are.	탭 바 모서리의 둥근 정도
+How big the tab bar's icons are, next to Instagram's size.	Instagram 기본 크기에 비해 탭 바 아이콘이 얼마나 큰지
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	떠 있는 탭 바가 아래에 남기는 공간. 변경 사항을 보려면 Instagram을 다시 시작하세요
+How long Reels goes without a touch before the tab bar slides out of the way.	릴스에서 터치 없이 얼마나 지나야 탭 바가 비켜나는지
+How many fingers you hold down on a post or reel to save it.	게시물이나 릴스를 저장하려고 길게 누를 때 쓰는 손가락 수
+How long your fingers stay down before the save starts.	저장이 시작되기 전까지 손가락을 대고 있어야 하는 시간
+How round the rounded corners are.	둥근 모서리의 둥근 정도
+How far the glow reaches out from a post's photo or video.	게시물의 사진이나 동영상에서 빛이 퍼져 나가는 범위
+How quickly the glow follows the colors of a playing video.	재생 중인 동영상의 색을 빛이 따라가는 속도
+How thick the progress bar along the top of a story is.	스토리 위쪽 진행 막대의 두께
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	인증 배지를 기준으로 홈 위쪽 스토리 줄에 남는 계정
+What a swipe right on Home opens.	홈에서 오른쪽으로 스와이프하면 열리는 화면
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	아이콘으로 Instagram을 시작할 때 처음 열리는 탭. 변경 사항을 보려면 Instagram을 다시 시작하세요
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Instagram이 그리는 탭 바: 계정에 맞춰 고르는 것, 새로운 스와이프 바, 또는 기존 바. 변경 사항을 보려면 Instagram을 다시 시작하세요
+How a story's header shows when it was posted.	스토리 머리글에 게시 시간을 표시하는 방식
+Where the mention pill sits on a story and what it says.	스토리에서 언급 표시가 놓이는 위치와 표시 내용
+Where the follow chip sits on a profile and how big it is.	프로필에서 팔로우 표시가 놓이는 위치와 크기
+Which bars Full screen Reels hides.	릴스 전체 화면이 숨기는 바
+How big the rings are in the stories row at the top of Home.	홈 위쪽 스토리 줄에 있는 링의 크기
+The color of the rings around stories you haven't watched yet.	아직 보지 않은 스토리를 둘러싼 링의 색
+How thick the story rings are.	스토리 링의 두께
+Which of Instagram's own animations plays when you like something.	무언가에 좋아요를 누를 때 재생되는 Instagram 자체 애니메이션
+Who can ring your phone with an Instagram call.	Instagram 전화로 내 휴대폰을 울릴 수 있는 사람
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	버튼 줄 내리기
+# context: Reels page > title of a switch right under Lower the button row: a dark text shadow round the author's name and the lines under it at the bottom of a reel (#1113)
+Shadow behind the reel's name	릴스 이름 뒤 그림자
+# context: Reels page > summary of Shadow behind the reel's name (#1113)
+Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	릴스 작성자 이름과 그 아래 줄에 부드럽고 어두운 그림자를 넣어 흰 릴스에서도 흰 글자가 잘 보이게 합니다.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	이름 옆 버튼 줄이 얼마나 아래로 내려가는지 정합니다. 이름 아래 줄을 넘어가지는 않습니다
+# context: Settings backup > title of the Settings per account switch (#1199): each Instagram account keeps its own HushGram settings
+Settings per account	계정별 설정
+# context: Settings backup > summary of Settings per account (#1199); Pause is the Pause HushGram switch
+Each account you switch to keeps its own HushGram settings, starting from the ones you have now. The locks, Pause, fonts and pictures stay the same on every account.	전환하는 계정마다 HushGram 설정을 따로 유지하며, 지금 설정에서 시작합니다. 잠금, 일시 중지, 글꼴, 사진은 모든 계정에서 같습니다.
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings need a restart (#1199); keep it to two short lines
+Restart to use this account's settings.	이 계정의 설정을 쓰려면 다시 시작하세요.
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
+Switched to this account's settings.	이 계정의 설정으로 바꿨습니다.
+# context: Profiles > title of the switch that puts an unsave bookmark on each post in Saved (#1142); Saved is Instagram's Saved screen
+Unsave button in Saved	저장됨의 저장 취소 버튼
+# context: Profiles > summary of Unsave button in Saved (#1142): a bookmark on each post's corner, one tap unsaves that post, another tap saves it again
+Adds a bookmark to the corner of each post in Saved and your collections. Tap it to unsave that one post, and tap again to save it back.	저장됨과 내 컬렉션의 각 게시물 모서리에 북마크를 추가합니다. 누르면 그 게시물만 저장 취소되고, 다시 누르면 다시 저장됩니다.
+# context: Toast after the Saved bookmark unsaved a post (#1142)
+Unsaved.	저장 취소됨.
+# context: Toast after a second tap on the Saved bookmark saved the post again (#1142)
+Saved again.	다시 저장됨.
+# context: Toast when the Saved bookmark's unsave or save again didn't go through (#1142)
+Couldn't change this save.	저장 상태를 바꾸지 못했습니다.
+# context: Screen reader label of the bookmark on a saved post in Saved, which unsaves it (#1142)
+Unsave	저장 취소
+# context: Screen reader label of the bookmark on a post just unsaved in Saved, which saves it again (#1142)
+Save again	다시 저장
+# context: Post Details > row under Open with (#1111): sends the post's own photo or video to WhatsApp, addressed to the person's WhatsApp status, instead of a link
+Share to WhatsApp status	WhatsApp 상태에 공유
+# context: Toast when Share to WhatsApp status finds neither WhatsApp nor WhatsApp Business on the phone (#1111)
+WhatsApp isn't on this phone	이 휴대폰에 WhatsApp이 없습니다
+# context: Stories: row under View stories anonymously that opens a list of usernames; their stories never put you on the viewer list (#1217)
+Hide my views from	내 조회 숨기기
+# context: Stories: what the Hide my views from row says under its title while its list is empty (#1217)
+No one yet	아직 없음
+# context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
+Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	사용자 이름을 한 줄에 하나씩 입력하세요. 스토리 몰래보기가 꺼져 있어도 이 사람들의 스토리 조회자 목록에는 내가 표시되지 않습니다. 앞의 @와 대문자는 상관없습니다.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	스토리 답장 바 슬림하게
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	다른 사람 스토리 아래쪽 메시지 보내기 상자의 테두리를 없애고, 글자를 조금 더 크고 흐리게 바꾸며 앞에 메시지 아이콘을 붙입니다. 좋아요와 공유 버튼은 그대로입니다.
+# context: Reels page > title of a switch under Space above the tab bar: in Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar instead of turning them black (#1173)
+Light bars on Reels	릴스에서 밝은 바
+# context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
+In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	밝은 테마에서 릴스 탭의 상태 표시줄, 탭 바, 탐색 막대가 다른 탭처럼 밝게 유지됩니다. 릴스에서 투명한 상태 표시줄이 우선합니다.
+# context: Reels page > title of a switch under Pinch to zoom: a reel zoomed with two fingers stays zoomed after they lift (#1233)
+Keep the zoom	확대 유지
+# context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
+With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	두 손가락으로 확대를 켜면 손가락을 떼도 릴스가 확대된 채로 있습니다. 한 손가락으로 끌어 둘러보세요. 한 번 탭하면 원래대로 돌아갑니다.
+Dark grey highlight	진한 회색 강조 표시
+Draws the highlight round the tab you're on in dark grey in place of light glass.	지금 있는 탭의 강조 표시를 밝은 유리 대신 진한 회색으로 그립니다.
+Tab names	탭 이름
+Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	각 탭의 이름을 Instagram이 내 언어로 부르는 그대로 아이콘 아래에 씁니다. 자리를 만들기 위해 아이콘이 위로 올라갑니다. 유리 탭 바에서는 높게를 고르면 이름이 더 넉넉해집니다.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	댓글의 숫자 유지
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+While Hide Reply on comments or Hide likes on comments is on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	댓글의 답글 숨기기나 좋아요 숨기기가 켜져 있으면 각 댓글에 하트, 좋아요 수, 답글 수가 남고, 눌러도 아무 일도 일어나지 않습니다.
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	댓글 메뉴의 항목
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	모든 항목이 보입니다. 댓글을 길게 누를 때 나오는 메뉴에서 원하지 않는 항목의 선택을 해제하세요.
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	댓글 메뉴에서 뺀 항목: %1$s.
+# context: Downloads: the switch that adds Copy text to the three-dot menu of posts and reels (#1119)
+Copy text in a post's menu	게시물 메뉴의 텍스트 복사
+# context: Downloads: the summary under Copy text in a post's menu (#1119)
+Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	게시물과 릴스의 점 세 개 메뉴에 텍스트 복사를 추가합니다. Instagram이 사진에서 찾은 단어를 복사하고, 찾은 단어가 없으면 Google 렌즈가 열려 거기서 복사할 수 있습니다.
+# context: Feed: the row that opens the list of items to keep in the menu under a post you hold up from a grid (#603)
+Items when you hold a grid post	그리드 게시물을 길게 누를 때의 항목
+# context: Feed: summary of the hold menu items row while every item shows (#603)
+Every item shows. Untick the ones you don't want under a post you hold in a grid.	모든 항목이 표시됩니다. 그리드에서 길게 누른 게시물 아래에 두고 싶지 않은 항목의 선택을 해제하세요.
+# context: Feed: summary of the hold menu items row listing the items left out (#603); %1$s is a list of item names
+Left off when you hold a grid post: %1$s.	그리드 게시물을 길게 누를 때 뺀 항목: %1$s.
+# context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
+Like	좋아요
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	오래된 게시물 숨기기
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	가장 오래된 게시물보다 오래된 게시물을 홈과 팔로잉에서 없앱니다. 광고는 그대로 둡니다. 바꾼 뒤에는 홈을 아래로 당겨 새로고침하세요.
+# context: Settings slider value: a number of days
+%1$d days	%1$d일
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	홈의 게시물이 사라지기 전까지 며칠 지나도 되는지 정합니다.
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	내 팔로잉 목록에서 메시지 숨기기
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	내 팔로잉 목록에서 팔로우하는 각 계정 끝의 메시지 버튼을 빼서 이름에 공간을 줘요. 점 세 개 메뉴로 계속 언팔로우할 수 있어요.
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	사용자 이름 내보내기
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	내 팔로잉 목록이 마지막으로 불러온 사용자 이름을 Download에 CSV 파일로 저장해요. 모두 담으려면 먼저 목록을 끝까지 스크롤하세요. Instagram에 추가로 요청하지 않아요.
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	먼저 팔로잉 목록을 여세요.
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	사용자 이름을 저장하지 못했어요.
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	사용자 이름을 앱의 Download 폴더에 저장했어요.
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	사용자 이름을 Download/HushGram에 저장했어요.
+# context: Stories settings: title of the switch that takes Watch full reel off a story sharing a reel and puts it in the story's three-dot menu (#1067). Use the label Instagram shows for Watch full reel in this language
+Watch full reel in the menu	메뉴에 릴스 전체 보기
+# context: Stories settings: help text for Watch full reel in the menu (#1067). Watch full reel is Instagram's own line under the name on a story with a shared reel; use its label in this language
+Takes the Watch full reel line off a story that shares a reel and puts Watch full reel in the story's three-dot menu instead.	릴스를 공유한 스토리에서 릴스 전체 보기 줄을 없애고, 대신 스토리의 점 세 개 메뉴에 릴스 전체 보기를 넣습니다.
+# context: a row of a story's three-dot menu that opens the full reel the story shares (#1067), and its name in Items in the three-dot menus. Use the label Instagram shows for it in this language
+Watch full reel	릴스 전체 보기
+# context: a short message when the Watch full reel row of a story's menu can't open the reel (#1067)
+Couldn't open the reel	릴스를 열 수 없습니다
+# context: Stories settings: title of a switch under Show a story's exact time that puts a story's time on its own line above the account name in the story's header (#1052)
+Time above the name	이름 위에 시간
+# context: Stories settings: help text for Time above the name (#1052). The time is the one in a story's header, next to the account name
+Puts a story's time on its own line above the name instead of beside it. Restart Instagram to see the change.	스토리의 시간을 이름 옆이 아니라 이름 위의 별도 줄에 표시합니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Stories settings: title of a switch that leaves the profile picture off the card Instagram draws for a feed post you share to your story (#1064)
+Hide the picture on shared posts	공유한 게시물의 사진 숨기기
+# context: Stories settings: help text for Hide the picture on shared posts (#1064). The card is the sticker of a shared post in the story editor, with the post owner's name and picture above or below it
+A post you share to your story leaves out the profile picture beside the name on its card. The name stays where it was.	스토리에 공유한 게시물 카드에서 이름 옆의 프로필 사진을 빼고 보여줍니다. 이름은 원래 자리에 그대로 있습니다.
+# context: Reels page > title of a switch: the finger that long pressed a reel stays down, slides onto a row of Instagram's long press menu and lifts to pick it (#1126)
+Slide onto the long press menu	길게 누르기 메뉴로 밀어서 선택
+# context: Summary of Slide onto the long press menu; Instagram's menu is the one a long press on a reel opens (#1126)
+When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and let go to pick it. Let go without sliding and the menu stays for a tap.	릴스를 길게 눌러 Instagram 메뉴가 열리면 계속 누른 채 항목으로 밀고 손을 떼어 선택하세요. 밀지 않고 손을 떼면 메뉴가 그대로 남아 탭할 수 있습니다.
+# context: Reels page > title of a switch: Instagram's own captions show on a reel while it plays muted (#1185)
+Captions when the sound is off	소리가 꺼져 있을 때 자막
+# context: Summary of Captions when the sound is off; feed videos are the videos on Home; Captions switch is Instagram's own captions toggle in a video's menu (#1185)
+Shows Instagram's captions on reels and feed videos that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	소리 없이 재생되는 릴스와 피드 동영상에 Instagram 자막을 표시합니다. 소리가 켜져 있으면 자막은 Instagram 자체 자막 스위치를 따릅니다.
+# context: Comments settings, under Keep your place in comments; puts the comments a sheet has loaded in order of their likes (#994)
+Sort comments by likes	좋아요 순으로 댓글 정렬
+# context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
+The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	이미 불러온 댓글을 좋아요 순으로 정렬하고, 고정된 댓글이 먼저 나와요. 답글은 해당 댓글 아래에 그대로 있어요. 이를 위해 댓글을 더 불러오지 않아요.
+# context: Comments settings, under Sort comments by likes; a line over a post's comments counts your comments among the ones loaded, for giveaways that pick a winner from the comments (#1053)
+Giveaway odds	경품 추첨 확률
+# context: Comments settings > summary of Giveaway odds; a share is a percentage, replies are answers under a comment, an entry is one chance in the giveaway (#1053)
+A line over a post's comments says how many of the comments loaded are yours, as a share, and how many the post has. Replies don't count as entries. Scroll to load more.	게시물 댓글 위에 한 줄로, 불러온 댓글 중 내 댓글이 몇 개인지 비율과 함께 보여 주고 게시물의 전체 댓글 수도 알려 줘요. 답글은 응모로 치지 않아요. 스크롤하면 더 불러와요.
+# context: Giveaway odds line over a post's comments while the sheet has no comments loaded (#1053)
+No comments loaded yet.	아직 불러온 댓글이 없어요.
+# context: Giveaway odds line over a post's comments; %1$s is how many loaded comments are yours, %2$s how many comments are loaded, %3$s that share as a percentage such as 12.5% (#1053)
+Your comments: %1$s of the %2$s loaded (%3$s).	내 댓글: 불러온 %2$s개 중 %1$s개 (%3$s).
+# context: Giveaway odds line, after the sentence above; %1$s is the post's comment count from Instagram, replies included (#1053)
+Comments on the post: %1$s.	게시물 댓글 수: %1$s개.
+# context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
+Mute reaction notifications	반응 알림 무음
+# context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
+No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	채팅에서 누군가 내 메시지에 반응하거나 좋아요를 눌러도 알림이 오지 않습니다. 반응은 채팅에 그대로 보입니다. 다른 메시지 알림은 그대로입니다.
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	릴스 탭에 즐겨찾기
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	릴스 탭을 누르면 릴스 대신 홈에서 즐겨찾기 피드가 열립니다. 탭 아이콘은 릴스 그대로입니다. 릴스 탭 숨기기는 탭을 없애므로 꺼 두세요.
+# context: Row in the menu you get holding a comment; keeps the comment on a list on the phone (#1243)
+Save comment	댓글 저장
+# context: Toast after Save comment kept a comment (#1243)
+Comment saved	댓글을 저장했어요
+# context: Toast when Save comment is tapped on a comment that is on the saved list already (#1243)
+Already in your saved comments	이미 저장한 댓글이에요
+# context: Toast when the saved comments list holds as many as it can (#1243)
+Your saved comments are full	저장한 댓글이 가득 찼어요
+# context: Toast when Save comment failed (#1243)
+Couldn't save the comment	댓글을 저장하지 못했어요
+# context: Comments settings, switch that adds Save comment to a comment's hold menu (#1243)
+Save comments	댓글 저장하기
+# context: Comments settings > summary of Save comments; what is kept stays on the phone (#1243)
+Adds Save comment to a selected comment's menu. It keeps the text, who wrote it, a link to the post and when it went up, on your phone only.	선택한 댓글의 메뉴에 댓글 저장을 추가해요. 내용, 작성자, 게시물 링크, 작성 시간을 휴대폰에만 보관해요.
+# context: Comments settings, row that opens the list of saved comments (#1243)
+Your saved comments	저장한 댓글
+# context: Comments settings > Your saved comments, when the list is empty (#1243)
+Nothing saved yet. With Save comments on, hold a comment and tap Save comment.	아직 저장한 댓글이 없어요. 댓글 저장하기를 켜고 댓글을 길게 누른 뒤 댓글 저장을 탭하세요.
+# context: Title of the page listing the saved comments (#1243)
+Saved comments	저장된 댓글
+# context: Toast after a comment was taken off the saved comments list (#1243)
+Comment removed	댓글을 뺐어요
+# context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
+Saved %s	%s에 저장함
+# context: Feed settings: title of a switch that makes tapping "more" on a cut caption open the whole caption on the post, the way Instagram used to, instead of the comments sheet (discussion #1168)
+Open captions on the post	게시물에서 캡션 펼치기
+# context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
+Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	피드 게시물에서 ‘더 보기’나 캡션을 누르면 댓글을 여는 대신 그 자리에서 캡션 전체를 보여 줍니다. 댓글 버튼은 계속 댓글을 엽니다.
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	한 번만 볼 수 있는 사진 확대
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	연 한 번만 보기 또는 다시 보기 허용 사진을 두 손가락으로 확대합니다. 한 손가락으로 끌어 둘러보세요. 한 번 탭하면 원래대로 돌아갑니다. 아무것도 저장되거나 보관되지 않습니다.
+# context: Row in the long press menu on a comment on the Saved comments page, and title of the folder list it opens; a comment sits in one folder at most (#1243)
+Move to folder	폴더로 옮기기
+# context: Choice in the folder list Save comment and Move to folder open, and the name over the saved comments that are in no folder on the Saved comments page (#1243)
+No folder	폴더 없음
+# context: Toast after Save comment puts a comment in a folder; %s is the folder's name (#1243)
+Comment saved to %s	댓글을 %s에 저장했어요
+# context: Toast after Move to folder puts a saved comment in a folder; %s is the folder's name (#1243)
+Comment moved to %s	댓글을 %s(으)로 옮겼어요
+# context: Toast after Move to folder with No folder picked; the comment stays saved (#1243)
+The comment is in no folder now	이제 댓글은 어느 폴더에도 없어요
+# context: sentence an import of a settings file adds to its receipt; %d is how many saved comments it put on the list (#1243)
+Saved comments added: %d.	저장한 댓글 %d개를 추가했습니다.
+# context: summary under Export HushGram settings in a build with Saved profiles and Save comments; the file holds the settings and both saved lists, never the Instagram sign-in or any history (#629, #1243)
+Choose a file for your installed patches' settings, saved profiles and saved comments. Your login and history stay on this device.	설치된 패치의 설정과 저장한 프로필, 저장한 댓글이 들어 있는 파일을 선택하세요. 로그인 정보와 기록은 이 기기에 그대로 유지됩니다.
+# context: summary under Export HushGram settings in a build with Save comments but without Saved profiles; the file holds the settings and the saved comments, never the Instagram sign-in or any history (#1243)
+Choose a file for your installed patches' settings and saved comments. Your login and history stay on this device.	설치된 패치의 설정과 저장한 댓글이 들어 있는 파일을 선택하세요. 로그인 정보와 기록은 이 기기에 그대로 유지됩니다.
+# context: Hint at the top of the Saved comments page; a tap opens the post scrolled to the saved comment in its comments, a long press offers Copy, Move to folder and Remove, and a long press on a folder's chip or name offers Rename folder and Remove folder (#1243)
+Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.	댓글을 탭하면 게시물에서 그 댓글을 볼 수 있어요. 길게 누르면 복사하거나 다른 폴더로 옮기거나 목록에서 뺄 수 있어요. 폴더를 길게 누르면 이름을 바꾸거나 없앨 수 있어요.
+# context: Profiles: choice under Sort reels on profiles of the order a profile's loaded posts and reels show in (#1096)
+Order of loaded posts on profiles	프로필에 불러온 게시물 순서
+# context: Profiles: Order of loaded posts on profiles choice that keeps the order Instagram sends (#1096)
+Instagram's order	Instagram 순서
+# context: Profiles: Order of loaded posts on profiles choice that shows the posts with the most likes first (#1096)
+Most liked	좋아요 많은순
+# context: Profiles: Order of loaded posts on profiles choice that shows the posts with the most comments first (#1096)
+Most commented	댓글 많은순
+# context: Profiles: description of the Instagram's order choice of Order of loaded posts on profiles (#1096)
+A profile's posts and reels show in Instagram's own order.	프로필의 게시물과 릴스가 Instagram 자체 순서로 표시됩니다.
+# context: Profiles: description of the Oldest first choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
+A profile's loaded posts and reels show oldest first. Scroll down to load more.	프로필에 불러온 게시물과 릴스가 오래된순으로 표시됩니다. 더 불러오려면 아래로 스크롤하세요.
+# context: Profiles: description of the Most liked choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
+A profile's loaded posts and reels show the most liked first. Scroll down to load more.	프로필에 불러온 게시물과 릴스가 좋아요 많은순으로 표시됩니다. 더 불러오려면 아래로 스크롤하세요.
+# context: Profiles: description of the Most commented choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
+A profile's loaded posts and reels show the most commented first. Scroll down to load more.	프로필에 불러온 게시물과 릴스가 댓글 많은순으로 표시됩니다. 더 불러오려면 아래로 스크롤하세요.
+# context: Profiles: switch, the row in a profile's three dot menu and the title of its text box, which shows only the loaded posts holding the typed words (#1095)
+Search loaded posts	불러온 게시물 검색
+# context: Profiles: summary of the Search loaded posts switch (#1095)
+Adds Search loaded posts to the menu on a profile. The grids then show only the loaded posts and reels whose caption, hashtags or alt text have your words. No more posts load until you clear it.	프로필 메뉴에 불러온 게시물 검색을 추가합니다. 그러면 그리드에 캡션, 해시태그 또는 대체 텍스트에 입력한 단어가 있는 불러온 게시물과 릴스만 표시됩니다. 검색을 지울 때까지 게시물을 더 불러오지 않습니다.
+# context: Profiles: the row in a profile's three dot menu that takes away the search of its loaded posts (#1095)
+Clear the search	검색 지우기
+# context: Profiles: hint in the Search loaded posts text box (#1095)
+Words or #hashtags	단어 또는 #해시태그
+# context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
+%1$d of %2$d loaded posts match	불러온 게시물 %2$d개 중 %1$d개 일치
+# context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
+Showing all loaded posts	불러온 게시물을 모두 표시합니다
+# context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
+No loaded posts to search	검색할 불러온 게시물이 없습니다
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	저장됨에서 검색
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	저장됨과 각 컬렉션의 옵션에 불러온 게시물 검색을 추가합니다. 그러면 그리드에 캡션, 해시태그 또는 @사용자 이름에 입력한 단어가 있는 불러온 게시물만 표시됩니다. 검색을 지울 때까지 게시물을 더 불러오지 않습니다.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	단어, #해시태그 또는 @이름
+Choose a chat photos folder	채팅 사진 폴더 선택
+Choose a chat videos folder	채팅 동영상 폴더 선택
+Choose a voice messages folder	음성 메시지 폴더 선택
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	채팅에서 저장한 사진을 넣을 휴대폰이나 SD 카드의 폴더를 선택하세요. 다른 저장 항목은 그대로 있습니다.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	채팅에서 저장한 동영상을 넣을 휴대폰이나 SD 카드의 폴더를 선택하세요. 다른 저장 항목은 그대로 있습니다.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	저장한 음성 메시지를 넣을 휴대폰이나 SD 카드의 폴더를 선택하세요. 다른 저장 항목은 그대로 있습니다.
+Photos you save from chats go to %1$s. Tap to pick another folder.	채팅에서 저장한 사진이 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
+Videos you save from chats go to %1$s. Tap to pick another folder.	채팅에서 저장한 동영상이 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
+Voice messages you save go to %1$s. Tap to pick another folder.	저장한 음성 메시지가 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
+Stop using that folder for chat photos	채팅 사진에 이 폴더를 더 이상 사용하지 않기
+Stop using that folder for chat videos	채팅 동영상에 이 폴더를 더 이상 사용하지 않기
+Stop using that folder for voice messages	음성 메시지에 이 폴더를 더 이상 사용하지 않기
+Chat photos go where they used to.	채팅 사진이 다시 원래 위치에 저장됩니다.
+Chat videos go where they used to.	채팅 동영상이 다시 원래 위치에 저장됩니다.
+Voice messages go where they used to.	음성 메시지가 다시 원래 위치에 저장됩니다.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram이 더 이상 %1$s에 접근할 수 없어서 채팅에서 저장한 항목이 다른 저장 항목과 함께 저장됩니다. 폴더를 다시 선택하세요.
+Speed button on feed videos	피드 동영상 속도 버튼
+Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from 0.5x to 3x. The next video plays at normal speed.	피드 동영상의 소리 버튼 옆에 속도 아이콘을 추가합니다. 탭해서 0.5x에서 3x 사이의 속도를 고르세요. 다음 동영상은 보통 속도로 재생됩니다.
+Patch health	패치 상태
+Which patches took hold in this Instagram and which ones are missing. Copy the list for a bug report.	이 Instagram에 적용된 패치와 빠진 패치를 보여 줍니다. 버그 신고용으로 목록을 복사하세요.
+Attached	적용됨
+Missing	빠짐
+Part missing	일부 빠짐
+Not in this build	이 빌드에 없음
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	목록이 복원되었습니다
+# context: Reels switch under Hide AI-labeled reels: it also takes posts carrying Instagram's AI label out of Home and out of the posts Explore opens
+Hide AI-labeled posts on Home	홈에서 AI 라벨이 있는 게시물 숨기기
+# context: the line under the Hide AI-labeled posts on Home switch
+Also leaves out posts with that label on Home and in Explore, and stories that carry it.	홈과 탐색에서 그 라벨이 있는 게시물을 빼고, 그 라벨이 있는 스토리도 뺍니다.
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	팔로우 목록의 차단 버튼
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	모든 팔로워 또는 팔로잉 목록의 각 계정에 차단 버튼을 넣습니다. 탭하면 그 계정에 대한 Instagram의 차단 화면이 열리고, 거기서 확인하기 전에는 아무것도 차단되지 않습니다.
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	차단 화면을 열 수 없습니다
+Other patch bundles in this app: %1$s	이 앱의 다른 패치 번들: %1$s
+Carousel saved	캐러셀 저장됨
+# context: Settings backup: what the Import HushGram settings row and a toast say when the chosen file holds Instagram's flags (an override export from old HushGram or Instagram's own mc_overrides.json), which HushGram doesn't import (#825). Flags are Instagram's server experiment switches. Two lines of 28 characters at most.
+That's a file of Instagram flags. Nothing changed.	Instagram 플래그 파일입니다. 바뀐 것은 없습니다.
+# context: Settings > Messages, two rows under Hide Instants (#1269). The add Instants card is what the stack of Instants in Messages shows while no friend has an Instant to see. Instants is a product name, keep it in English.
+Hide Instants when there are none	Instants가 없을 때 숨기기
+Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	친구가 보낸 Instant가 없는 동안 메시지에서 Instants 추가 카드를 없앱니다. Instant가 생기면 묶음이 다시 나타납니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+Close Instants after the last one	마지막 Instant 후 Instants 닫기
+When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	모든 친구의 Instant를 보면 카메라를 여는 대신 Instants가 닫혀서 카메라 접근 권한을 요청하지 않습니다.

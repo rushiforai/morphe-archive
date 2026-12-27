@@ -42,7 +42,8 @@ asset, verifies it against `public_key`, and installs it.
 
 | Patch | What it does |
 |---|---|
-| Voice input method | Registers Wispr Flow as a system Voice Input method (Settings → Voice input). A keyboard mic press opens the usual dictation bubble; text is inserted via Wispr's accessibility service. Implementation is a `RecognitionService` extension bridging to FlowService — no app bytecode modified. |
+| Voice input method | Registers Wispr Flow as a system Voice Input method (Settings → Voice input). A keyboard mic press opens the usual dictation bubble; text is inserted via Wispr's accessibility service. Implementation is an extension service that speaks the platform's `IRecognitionService` binder directly and bridges to FlowService — no app bytecode modified. |
+| Disable license check | Removes the PairIP licence check (`com.pairip.application.Application.attachBaseContext` → `LicenseClient.checkLicense`) that otherwise calls `System.exit(0)` when the Play Store is missing. Lets the app run on de-Googled devices / emulators without Play services. |
 
 ### Perplexity (`ai.perplexity.app.android`)
 
@@ -60,7 +61,7 @@ patches/
   src/main/kotlin/.../whisk/           Google Flow patches
   src/main/kotlin/.../wisprflow/       Wispr Flow patches
 extensions/
-  extension/src/main/java/.../wisprflow/  FlowVoiceInputService (extension dex)
+  extension/src/main/java/.../wisprflow/  FlowVoiceInputService (extension dex; raw IRecognitionService binder)
 scripts/
   SignBundle.java                      Ed25519 signer, mirrors PatchBundleSignature
   WriteBundleJson.java                 writes patches-bundle.json

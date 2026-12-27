@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.feed.savemenu
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -46,8 +46,8 @@ class LikesRowHookTest {
     fun theRenderOfEachRowDrawnFromTheStateIsFound() {
         val context = PatchContexts.of(fixture())
 
-        assertEquals(LIKES_STATE, context.likesRowState())
-        val found = context.findLikesRows()
+        assertEquals(LIKES_STATE, likesRowState())
+        val found = findLikesRows()
         assertEquals(listOf("$ROW->render"), found.methods.map { "${it.definingClass}->${it.name}" })
         assertTrue("before the write, nothing is changed", found.methods.single().code().none { it.calls(LIKES_ROW) })
 
@@ -72,8 +72,8 @@ class LikesRowHookTest {
             "no row drawn from the state" to fixture().filter { it.type != ROW },
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.findLikesRows() }
-            assertNull(case, context.findLikesRowsOrWarn())
+            assertThrows(case, PatchException::class.java) { findLikesRows() }
+            assertNull(case, findLikesRowsOrWarn())
         }
     }
 
@@ -96,7 +96,7 @@ class LikesRowHookTest {
 
     private fun builds(bundle: File, label: String) {
         val holders = FixtureDex.classesHolding(bundle, LIKES_ROW_LABEL)
-        val state = PatchContexts.of(holders).likesRowState()
+        val state = PatchContexts.of(holders).let { _ -> likesRowState() }
         val readers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             if (dex.typeSection.none { it == state }) return@forEach
@@ -122,7 +122,7 @@ class LikesRowHookTest {
         val holderTypes = holders.mapTo(HashSet()) { it.type }
         val context = PatchContexts.of(holders + readers.filter { it.type !in holderTypes } + supers)
 
-        val found = context.findLikesRows()
+        val found = findLikesRows()
         assertTrue("$label: a likes row is found", found.methods.isNotEmpty())
         // On 458 the row's render hands its text to a static method of its own class, which holds the tag.
         assertTrue("$label: the likes row with Instagram's test tag is among ${found.methods.map { it.definingClass }}",
@@ -263,7 +263,7 @@ class LikesRowHookTest {
         fun method(owner: String, name: String, parameters: List<String>, result: String, registers: Int, body: String): Method =
             MutableMethod(ImmutableMethod(owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, result,
                 AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body.trimIndent())
+                addInstructions(0, body.trimIndent())
             }.let(ImmutableMethod::of)
     }
 }

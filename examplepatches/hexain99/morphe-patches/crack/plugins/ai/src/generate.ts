@@ -6,16 +6,8 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { uid } from 'uid/single';
 import { isRecord } from '../../lib/util.ts';
-import {
-  cancelled,
-  isError,
-  logged,
-  missingConnection,
-  reasonWord,
-  retrying,
-  unusable,
-} from './call.ts';
-import type { Credential, SignInCredential } from './credentials.ts';
+import { isError, logged, missingConnection, reasonWord, retrying, unusable } from './call.ts';
+import type { Credential } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
 import type { CustomModel } from './models.ts';
 import { createRenew } from './renew.ts';
@@ -88,34 +80,25 @@ const firstOf = (list: unknown): Record<string, unknown> => {
   return isRecord(first) ? first : {};
 };
 
-/** The result of a call that was never sent. */
-const unsent = (error: AiError): AiResult<AiGeneration> => ({
-  ok: false,
-  error,
-  usage: [],
-  retries: 0,
-});
-
 /**
  * The requester. `stored` gives the credential with an ID as it is when a call starts, and
- * `renewed` stores the tokens a ChatGPT or Antigravity sign-in was renewed with, unless `renew` is
- * given, which then renews them. `backoffMs` is the wait before the first retry, which doubles with
- * each one after it. `warn` is told what a provider said when it refused a request or answered
- * without a text, which the result leaves out.
+ * `renew` a ChatGPT or Antigravity sign-in a new access token; without it, no renewed token is
+ * stored. `backoffMs` is the wait before the first retry, which doubles with each one after it.
+ * `warn` is told what a provider said when it refused a request or answered without a text, which
+ * the result leaves out.
  */
 export function createGenerate(
   fetch: typeof globalThis.fetch,
   stored: (id: string) => Credential | undefined,
   options: {
-    renewed?: (id: string, tokens: Partial<SignInCredential>) => void;
     renew?: Renew;
     backoffMs?: number;
     customModels?: () => ReadonlyArray<CustomModel>;
     warn?: (message: string) => void;
   } = {},
 ): Generate {
-  const { renewed = () => {}, backoffMs = 1000, warn = () => {} } = options;
-  const renew = options.renew ?? createRenew(fetch, stored, renewed);
+  const { backoffMs = 1000, warn = () => {} } = options;
+  const renew = options.renew ?? createRenew(fetch, stored, () => {});
   /** Per request kind, the ID of the shape a server answered last. */
   const shapeCache = new Map<string, string>();
   const openCodeSessions = new Map<string, string>();
@@ -134,12 +117,9 @@ export function createGenerate(
     // Read when the call starts, so that it has the tokens a call before it renewed.
     const credential = stored(opts.credential);
     if (!credential) {
-      return unsent(missingConnection());
+      return { ok: false, error: missingConnection(), usage: [], retries: 0 };
     }
     const { signal } = opts;
-    if (signal?.aborted) {
-      return unsent(cancelled());
-    }
     let resent = 0;
     const made = providerModel({
       credential,
@@ -158,7 +138,7 @@ export function createGenerate(
       },
     });
     if (isError(made)) {
-      return unsent(made);
+      return { ok: false, error: made, usage: [], retries: 0 };
     }
     const model = made;
     const request = model.request({

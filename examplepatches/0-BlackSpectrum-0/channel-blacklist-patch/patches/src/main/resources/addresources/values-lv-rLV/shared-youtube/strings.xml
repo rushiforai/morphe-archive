@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Lietotnes nosaukums</string>
   <string name="morphe_custom_branding_name_ai_hint">Nosaukums, kas tiek rādīts zem lietotnes ikonas palaiidējam</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Tumšās tēmas fons</string>
+  <string name="morphe_theme_colors_title">Tēmas krāsas</string>
+  <string name="morphe_theme_colors_summary">Lietotnes fona, teksta un akcentu krāsas</string>
+  <string name="morphe_theme_colors_dark">Tumšā tēma</string>
+  <string name="morphe_theme_colors_light">Gaišā tēma</string>
+  <string name="morphe_theme_colors_background">Fons</string>
+  <string name="morphe_theme_colors_foreground">Teksts un ikonas</string>
+  <string name="morphe_theme_colors_accent">Akcents</string>
+  <string name="morphe_theme_colors_system">Sistēmas krāsa</string>
   <string name="morphe_theme_color_dark_entry_2">Tīrs melns</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Tīrs melns)</string>
   <string name="morphe_theme_color_dark_entry_9">Klasiskais YouTube</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Tumši dzeltenā</string>
   <string name="morphe_theme_color_dark_entry_14">Tumši oranža</string>
   <string name="morphe_theme_color_dark_entry_15">Tumši sarkanā</string>
-  <string name="morphe_theme_color_dark_custom_title">Pielāgots tumšs fons</string>
   <string name="morphe_theme_color_entry_1">Lietotnes noklusējums</string>
   <string name="morphe_theme_color_entry_4">Material You (Neitrāls)</string>
   <string name="morphe_theme_color_entry_5">Material You (Primārā)</string>
@@ -118,6 +124,8 @@ Lai mainītu ikonu visur, veiciet lāpīšanu vēlreiz un mainiet 'Lietotnes iko
   <string name="morphe_spoof_video_streams_summary">"Novērš atskaņošanas problēmas lielākajai lietotāju daļai, pieprasot saderīgu video straumi
 
 Ja esat YouTube Premium lietotājs, šis iestatījums var nebūt nepieciešams"</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Lai izmantotu šo funkciju, izslēdziet \'Morphe MicroG straumju viltošana\'</string>
   <string name="morphe_spoof_video_streams_ai_hint">Labo video, kas neatšķiras, nepārtraukti ielādējas vai buferē, vai rāda atskaītes kļūdu vai ziņojumu \"saturs nav pieejams\"</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Neizdevās iegūt nevienas klienta straumes</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,23 +188,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Tīmekļa vietnes lapas skriptu kļūda: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google bloķēja tīmekļa klienta lapu neparastas trafika dēļ (google.com/sorry). Šī nav YouTube bota pārbaude. Tiek izmantots cits klients</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Piecelgšanās \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' prasīta atsevišķa pierakstīšanās. Pieskarieties šeit, lai turpinātu</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Šobrīd pierakstīts \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Lai izmantotu šo funkciju, mainiet \'Noklusējuma klients\' uz \'Android VR\'</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Kontrolē MicroG-RE
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Kontrolē MicroG
 
-Lai izmantotu novecināto pierakstīšanās procesu, izslēdziet 'Pierakstīties Google lietotnēs'"</string>
+Lai izmantotu vecāko pierakstīšanās plūsmu, izslēdziet \"Pierakstīties Google lietotnēs\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Pierakstīties \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Pieslēgšanās 'Android VR' var novērst atskaņošanas problēmas dažiem lietotājiem
 
 Lai pieslēgtos, zemāk nospiediet pogu Turpināt"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Izrakstīties</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Instrukcijas</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Aktivizācijas kods: %s
 
 1. Zemāk nospiediet \"Atvērt tīmekļa vietni\", lai atvērtu vietni \"Pievienot ierīci\"
@@ -249,9 +258,12 @@ Lai pierakstītos, nospiediet turpmākālīgo pogu \"Turpināt\""</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Slēpj pogas \"Iepriekšējais\" un \"Nākamais\" mediju paziņojumā, bloķēšanas ekrānā un austiņu vadībā</string>
   <string name="morphe_disable_notification_media_seekbar_title">Atslēgt meklēšanas joslu</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Novērš iespēju velkt meklēšanas joslu uz slēgtā ekrāna un paziņojumu panelī</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Meklēt ar pogām \"Iepriekšējais\" &amp; \"Nākamais\"</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Iestatiet tā, lai paziņojumu un bloķēšanas ekrāna pogas pārlēktu uz priekšu un atpakaļ, nevis mainītu trekus</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Maina mediju paziņojuma, bloķēšanas ekrāna un austiņu vadības elementus, lai meklētu, nevis mainītu video</string>
+  <string name="morphe_notification_media_prev_next_title">Iepriekšējās un nākamās pogas</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Padarīt paziņojumu un bloķēšanas ekrāna pogas par pārtīšanu uz priekšu un atpakaļ, nevis celiņu maiņu</string>
+  <string name="morphe_notification_media_prev_next_summary">Multivides paziņojumam, bloķēšanas ekrānam un austiņu vadībai</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Mainīt videoklipus</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Attīt atpakaļ un uz priekšu</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Paslēpt</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Attīšanas garums</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Sekundes, par cik attīt atpakaļ ar pogu \"Iepriekšējais\"</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Pārtīšanas uz priekšu garums</string>
@@ -361,29 +373,18 @@ Tomēr tiks reģistrēti arī 일부 lietotāja dati, piemēram, jūsu IP adrese
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Noņemt skatītāja brīdinājuma dialogu</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Tas neapiet vecuma ierobežojumu. Tas to vienkārši apstiprina automātiski</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">PoToken pakalpojumu sniedzējs</string>
-  <string name="morphe_potoken_provider_screen_summary">Konfigurēt PoToken pakalpojumu sniedzēju, lai novērstu atskaņošanas problēmas</string>
-  <string name="morphe_external_potoken_provider_title">Ārējais PoToken pakalpojumu sniedzējs</string>
-  <string name="morphe_external_potoken_provider_summary">"Novērš atskaņošanas problēmas, izmantojot ārēju PoToken minteru (eksperimentāli)
-
-Ja esat YouTube Premium lietotājs, šis iestatījums var nebūt nepieciešams"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Novērš atskaņošanas problēmas, izmantojot ārēju PoToken minteru (eksperimentāli)
-
-Lai izmantotu šo funkciju, izslēdziet \"Viltot video straumes\""</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Ja tas nedarbojas, mēģiniet piespiedu veidā aizvērt MicroG</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Atvērt PotHelper iestatījumus</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Šī funkcija pašlaik tiek izstrādāta un var nedarboties
-
-Pieskarieties šeit, lai lejupielādētu PotHelper"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper vairs nedarbojas</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Morphe MicroG straumju viltošana</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Atspējots</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Morphe MicroG vietējais spoofing (iesakāts)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Morphe MicroG API spoofing</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">Atjauniniet MicroG. Instalētā versija neatbalsta straumju viltošanu</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Morphe MicroG straumju viltošana nedarbojas</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"Šajā PotHelper versijā iebūvētais tokens vairs nedarbojas
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG nevarēja iegūt nepieciešamo, lai atskaņotu videoklipus
 
-Ieslēdziet \"Viltot video straumes\", lai labotu atskaņošanu"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Ieslēgt</string>
+Ieslēdziet 'Viltot video straumes', lai novērstu atskaņošanas problēmu"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Ieslēgt</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Imitēt lietotnes versiju</string>
   <string name="morphe_spoof_app_version_ai_hint">Atgriezieties pie vecāka lietotnes izskata un izkārtojuma</string>
@@ -504,6 +505,10 @@ Video ID, kuru jūs skatāties, tiek nosūtīts Return YouTube Dislike API, bet 
   <string name="morphe_glass_category_title">Stikls</string>
   <string name="morphe_cancel">Atcelt</string>
   <string name="morphe_comments_screen_summary">Izvēlieties, kuras komponentes parādās komentāru sadaļā</string>
+  <string name="morphe_comment_translate_title">Tulkot komentārus</string>
+  <string name="morphe_comment_translate_summary">Tulko komentārus, tiklīdz tie ir redzami ekrānā</string>
+  <string name="morphe_comment_translate_style_title">Tulkošanas stils</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Oriģinālais (tulkotais)</string>
   <string name="morphe_copy_code">Kopēt kodu</string>
   <string name="morphe_corner_radius_title">Stūra rādiuss</string>
   <string name="morphe_do_not_show_again">Nerādīt vairs</string>
@@ -544,7 +549,9 @@ Video ID, kuru jūs skatāties, tiek nosūtīts Return YouTube Dislike API, bet 
   <string name="morphe_private_user_id_title">Jūsu privātais lietotāja ID</string>
   <string name="morphe_rename">Pārdēvēt</string>
   <string name="morphe_show_settings_button_title">Rādīt iestatījumu pogu</string>
-  <string name="morphe_show_settings_button_type_title">Iestatījumu pogas darbība</string>
+  <string name="morphe_settings_button_entry_off">Izslēgts</string>
+  <string name="morphe_settings_button_entry_morphe">Pieskaroties, tiek atvērti Morphe iestatījumi, ilgi turot, tiek atvērti lietotnes iestatījumi</string>
+  <string name="morphe_settings_button_entry_app">Pieskaroties, tiek atvērti lietotnes iestatījumi, ilgi turot, tiek atvērti Morphe iestatījumi</string>
   <string name="morphe_show_video_effect_menu_title">Rādīt video efekta izvēlni</string>
   <string name="morphe_submit">Iesniegt</string>
   <string name="morphe_time_adjustment_step_title">Laika korekcijas solis</string>

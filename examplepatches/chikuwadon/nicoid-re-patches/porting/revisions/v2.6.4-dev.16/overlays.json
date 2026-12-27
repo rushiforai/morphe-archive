@@ -1,0 +1,11 @@
+[
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/LoadingMotion314;",
+    "kind": "replace",
+    "path": "loading/deltas/e/e/a/LoadingMotion314.json",
+    "sha256": "efddeb3f3347feb7bc4affa802a6c2eb39fef94c40d67f7d22c7d5a59eeeda92",
+    "definition_sha256": "0cdc0992287d9f5d47d52c56325aaee5c4e764c426f5f2cffc2f906d6f339e14",
+    "parent_sha256": "30097ccdc452a23c4f184a5068078c4080bc68ae9e3af11c0c33bc65d9dd9c9d"
+  }
+]

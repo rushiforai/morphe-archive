@@ -15,7 +15,7 @@
 // A fork's chat starts with the messages it copied, which keep their IDs and the chat they were
 // first written in. Hashes leave that chat out, so a copied message hashes as it does where it is from.
 
-import { isEventMessage } from '../../../lib/crack-chat.ts';
+import { isEventMessage, isReply } from '../../../lib/crack-chat.ts';
 
 /** A stored message of Crack's, as far as the learner reads it. */
 export interface StoredMessage {
@@ -24,9 +24,7 @@ export interface StoredMessage {
   content: string;
   /** The chat the message was first written in, which differs from the open one for a message a fork copied. */
   origin: string;
-  turnId: string;
   parentTurnId: string;
-  reroll: boolean;
   /** Crack's status of the message, '' when it names none. */
   status: string;
   /** Names a story event's own message. */
@@ -56,7 +54,7 @@ export interface CompletedTurn {
 }
 
 /** A hash of a text, for telling whether it changed. Not for secrets. */
-export function hashText(text: string): string {
+function hashText(text: string): string {
   let a = 0xde_ad_be_ef;
   let b = 0x41_c6_ce_57;
   for (let index = 0; index < text.length; index++) {
@@ -72,8 +70,6 @@ export function hashText(text: string): string {
 /** Statuses under which a message is not finished. A message that names another, or none, is. */
 const UNFINISHED = new Set(['generating', 'streaming', 'pending', 'failed', 'error']);
 
-const isReply = (message: StoredMessage) =>
-  message.role === 'assistant' && !!message.parentTurnId && !isEventMessage(message);
 const unfinishedAt = (messages: ReadonlyArray<StoredMessage>) =>
   messages.findIndex(
     (message) =>

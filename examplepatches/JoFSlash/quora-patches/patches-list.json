@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "patches": [
     {
       "name": "AMOLED dark mode",
@@ -59,6 +59,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -99,6 +113,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
@@ -311,6 +332,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
               "isExperimental": false,
@@ -428,6 +456,40 @@
             },
             {
               "version": "3.2.42",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block Clearcut logs",
+      "description": "Stops the Clearcut (Firelog) logs that Google's libraries in the app send to Google, such as push delivery events. Push messages still arrive.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "idm.internet.download.manager",
+          "name": "1DM",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -819,6 +881,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "22.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "22.27.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -920,6 +989,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,
@@ -1064,6 +1147,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "8.19.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -1132,6 +1222,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.3.8.109380300",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.3.7.109370600",
               "versionCodes": null,
               "isExperimental": false,
@@ -1199,6 +1296,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "3.14.72",
               "versionCodes": null,
@@ -1308,6 +1412,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -1493,6 +1604,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.52.03",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.51.02",
               "versionCodes": null,
               "isExperimental": false,
@@ -1629,6 +1747,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "7.1.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.1.5",
               "versionCodes": null,
               "isExperimental": false,
@@ -1662,6 +1787,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.18.0",
               "versionCodes": null,
@@ -2037,6 +2169,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
               "isExperimental": false,
@@ -2098,40 +2237,6 @@
     },
     {
       "name": "Block tracking",
-      "description": "Keeps Firebase Analytics and Crashlytics off for good: the app ships them off and turns them on by itself after it starts. Scores, news and notifications aren't touched.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.yallagroup.yallashoot",
-          "name": "Yalla Shoot",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#131521",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "6.0.15",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Block tracking",
       "description": "Stops the playback quality reports, error reports, ad tracking and remarketing pings, and the interaction events (what is tapped and shown). The watch statistics are kept, because Watch it again is filled from them. Analytics in the Google services library is off in the app already, and its Clearcut logs go to MicroG-RE, which drops them.",
       "default": true,
       "category": "Privacy",
@@ -2145,6 +2250,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "11.47.542",
               "versionCodes": null,
@@ -2310,6 +2422,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -2391,6 +2517,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
@@ -2692,6 +2825,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -2827,6 +2974,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "4.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "4.1.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -2953,6 +3114,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.3.8.109380300",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.3.7.109370600",
               "versionCodes": null,
               "isExperimental": false,
@@ -2986,6 +3154,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.1.1",
               "versionCodes": null,
@@ -3110,6 +3292,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.14.72",
               "versionCodes": null,
               "isExperimental": false,
@@ -3150,6 +3339,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -3281,6 +3477,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
               "isExperimental": false,
@@ -3363,6 +3566,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -3403,6 +3620,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
@@ -3587,6 +3811,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -3627,6 +3865,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
@@ -3791,6 +4036,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
@@ -3966,6 +4218,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "11.47.542",
               "versionCodes": null,
               "isExperimental": false,
@@ -4091,6 +4350,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.52.03",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.51.02",
               "versionCodes": null,
@@ -4276,6 +4542,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -4426,6 +4706,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "22.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "22.27.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -4493,6 +4780,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,
@@ -4616,6 +4917,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
               "isExperimental": false,
@@ -4677,7 +4985,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "Makes signing in with Google (and push notifications) work through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by IMDb. Needs MicroG-RE (app.revanced.android.gms) installed, with your Google account added to it; without it the app says once that MicroG-RE is missing.",
+      "description": "Makes signing in with Google (and push notifications) work through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by IMDb. Needs MicroG-RE 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it; without it the app says once that MicroG-RE is missing.",
       "default": true,
       "category": "App",
       "compatiblePackages": [
@@ -4690,6 +4998,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.3.8.109380300",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.3.7.109370600",
               "versionCodes": null,
@@ -4758,6 +5073,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "3.14.72",
               "versionCodes": null,
@@ -4834,6 +5156,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.26.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -4881,6 +5210,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.52.03",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.51.02",
               "versionCodes": null,
@@ -5113,7 +5449,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "Makes videos play through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by Google, and Play services stops the player. Needs MicroG-RE (app.revanced.android.gms) installed; without it the app says once that MicroG-RE is missing.",
+      "description": "Makes videos play through MicroG-RE instead of Google Play services. A patched app can't use Play services, because it is no longer signed by Google, and Play services stops the player. Needs MicroG-RE 8.0 or newer (app.morphe.android.gms) installed; without it the app says once that MicroG-RE is missing.",
       "default": true,
       "category": "App",
       "compatiblePackages": [
@@ -5127,6 +5463,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "11.47.542",
               "versionCodes": null,
               "isExperimental": false,
@@ -5135,6 +5478,40 @@
             },
             {
               "version": "11.47.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide 1DM+ banner",
+      "description": "Hides the app's own banner at the bottom that asks you to install 1DM+, and the room kept for it.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "idm.internet.download.manager",
+          "name": "1DM",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -5250,6 +5627,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.26.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -5297,6 +5681,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -5346,6 +5737,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "11.47.542",
               "versionCodes": null,
               "isExperimental": false,
@@ -5386,6 +5784,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
@@ -5469,6 +5874,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.26.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -5516,6 +5928,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
@@ -5762,6 +6181,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
               "isExperimental": false,
@@ -5885,6 +6311,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.14.72",
               "versionCodes": null,
               "isExperimental": false,
@@ -5925,6 +6358,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -5974,6 +6414,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
               "isExperimental": false,
@@ -6015,6 +6462,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.14.72",
               "versionCodes": null,
               "isExperimental": false,
@@ -6055,6 +6509,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -6186,6 +6647,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
               "isExperimental": false,
@@ -6226,6 +6694,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "11.47.542",
               "versionCodes": null,
@@ -6493,6 +6968,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "8.19.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -6527,6 +7009,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.3.8.109380300",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.3.7.109370600",
               "versionCodes": null,
               "isExperimental": false,
@@ -6560,6 +7049,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "3.14.72",
               "versionCodes": null,
@@ -6601,6 +7097,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -6820,6 +7323,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "7.1.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.1.5",
               "versionCodes": null,
               "isExperimental": false,
@@ -6854,6 +7364,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.18.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -6887,6 +7404,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "4.1.1",
               "versionCodes": null,
@@ -6998,40 +7529,6 @@
           "targets": [
             {
               "version": "16.33.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide ads",
-      "description": "Hides the banners, the native ads, the full-screen ads and the rewarded video ads, and never starts the ad networks (Google AdMob with AppLovin, Meta, Pangle, Liftoff and DT Exchange). The subscription and any paid feature aren't touched.",
-      "default": true,
-      "category": "Ads",
-      "compatiblePackages": [
-        {
-          "packageName": "com.yallagroup.yallashoot",
-          "name": "Yalla Shoot",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#131521",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "6.0.15",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -7187,6 +7684,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "11.47.542",
               "versionCodes": null,
@@ -7408,6 +7912,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.14.72",
               "versionCodes": null,
               "isExperimental": false,
@@ -7489,6 +8000,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
@@ -7572,6 +8090,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
               "isExperimental": false,
@@ -7613,6 +8138,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.14.72",
               "versionCodes": null,
               "isExperimental": false,
@@ -7653,6 +8185,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,
@@ -7884,6 +8430,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.26.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -8048,6 +8601,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.3.8.109380300",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.3.7.109370600",
               "versionCodes": null,
               "isExperimental": false,
@@ -8122,6 +8682,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "22.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "22.27.0",
               "versionCodes": null,
@@ -8259,6 +8826,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.14.72",
               "versionCodes": null,
               "isExperimental": false,
@@ -8333,6 +8907,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -8450,6 +9031,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.16.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "1.15.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -8483,6 +9071,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.52.03",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.51.02",
               "versionCodes": null,
@@ -8586,6 +9181,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "7.1.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.1.5",
               "versionCodes": null,
               "isExperimental": false,
@@ -8619,6 +9221,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.18.0",
               "versionCodes": null,
@@ -8940,6 +9549,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "11.47.542",
               "versionCodes": null,
               "isExperimental": false,
@@ -9069,6 +9685,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -9151,6 +9781,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "11.47.542",
               "versionCodes": null,
               "isExperimental": false,
@@ -9232,6 +9869,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
@@ -9448,6 +10092,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.26.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -9496,6 +10147,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -9537,6 +10202,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -9577,6 +10256,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "11.47.542",
               "versionCodes": null,
@@ -9659,6 +10345,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,
@@ -9783,6 +10483,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
               "isExperimental": false,
@@ -9824,6 +10531,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -9864,6 +10585,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
@@ -9959,6 +10687,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -10000,6 +10742,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -10040,6 +10796,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
@@ -10163,6 +10926,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,
@@ -10403,6 +11180,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -10443,6 +11234,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,
@@ -10526,6 +11331,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.14.72",
               "versionCodes": null,
               "isExperimental": false,
@@ -10566,6 +11378,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -10615,6 +11434,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
               "isExperimental": false,
@@ -10655,6 +11481,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,
@@ -10840,6 +11680,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "22.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "22.27.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -10942,6 +11789,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -11016,6 +11877,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "8.19.0",
               "versionCodes": null,
@@ -11119,6 +11987,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.3.8.109380300",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.3.7.109370600",
               "versionCodes": null,
               "isExperimental": false,
@@ -11186,6 +12061,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "3.14.72",
               "versionCodes": null,
@@ -11295,6 +12177,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.27.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.26.1",
               "versionCodes": null,
@@ -11480,6 +12369,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.52.03",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.51.02",
               "versionCodes": null,
               "isExperimental": false,
@@ -11616,6 +12512,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "7.1.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.1.5",
               "versionCodes": null,
               "isExperimental": false,
@@ -11649,6 +12552,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.18.0",
               "versionCodes": null,
@@ -12058,6 +12968,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "50626-r-2026-12-16",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "50622-r-2026-12-02",
               "versionCodes": null,
               "isExperimental": false,
@@ -12119,40 +13036,6 @@
     },
     {
       "name": "Remove unneeded permissions",
-      "description": "Removes the permissions that only serve advertising and install tracking: the advertising ID, Android's ad services (ad ID and attribution), the Google Play install referrer, the basic phone state and the ad attestation permission the ad SDK asks for. With the ad patch on, nothing in the app uses them.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.yallagroup.yallashoot",
-          "name": "Yalla Shoot",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#131521",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "6.0.15",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove unneeded permissions",
       "description": "Removes the microphone permission (voice search), storage access, reading app sizes, starting at boot and reading Google services settings. The voice search button is hidden, as it can't listen any more; typing a search works as before.",
       "default": true,
       "category": "Privacy",
@@ -12166,6 +13049,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "11.47.542",
               "versionCodes": null,
@@ -12208,6 +13098,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -12248,6 +13152,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.14.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "3.14.72",
               "versionCodes": null,
@@ -12372,6 +13283,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "71.6",
               "versionCodes": null,
               "isExperimental": false,
@@ -12412,6 +13337,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,
@@ -12487,6 +13426,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "11.50.541",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "11.47.542",
               "versionCodes": null,
@@ -12582,6 +13528,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.14.1.health-mobile-1104154608-1038138226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.14.health-mobile-1104154603-1032483574",
               "versionCodes": null,
@@ -12769,6 +13722,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "71.8.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "71.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "71.6",
               "versionCodes": null,

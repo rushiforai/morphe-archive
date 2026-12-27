@@ -1,3 +1,29 @@
+# [1.9.0](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.8.2...v1.9.0) (2026-12-26)
+
+### Features
+
+* **Gboard:** search in the settings. Type a word and it finds every setting that has it, Gboard's own too. Switches work right in the results, and Gboard's own settings open on their page
+* **Gboard:** Emoji Kitchen has its own page now, like in the original. Tap the arrow at the end of the row, pick two emojis or search, and save the ones you like. The mixes also show up in the emoji search. Update the network helper app first (in No-Google settings, GIFs & stickers), then restart Gboard there
+* **Gboard:** emojis that fit the whole sentence, like the original has: "i love you so much" gets a heart and a kiss. There are two, always behind the two best words. For English, Spanish, Portuguese, French, German and Italian, with Dictionaries turned on in No-Google settings, Downloads. They need the new helper app too
+* **Gboard:** the keys and the suggestions use Google Sans, the font of the original. Gboard gets it through Google Play services, so until now you saw your phone's font, unless your phone has Google Sans itself
+* **Gboard:** use any font file of your own: No-Google settings, Keyboard, "Your own font". And if you liked your phone's font better, Gboard's own Font setting in Preferences goes back to it
+* **Gboard:** an Undo button at the end of the suggestions when autocorrect changed a word, like in the original
+* **Gboard:** tap a misspelled word and its corrections show above the keys, not in a window over your text. For that Gboard has to be the spell checker in Android's settings
+* **Gboard:** emojis and symbols stay open when you turn the phone
+* **Gboard:** a floating keyboard shows you where to drop it to get the normal one back
+* **Gboard:** Arabic has the layout "abc" now: type "marhaba" and pick مرحبا. For that turn on Dictionaries in No-Google settings, Downloads
+* **Gboard:** with a physical keyboard, sentences start with a capital letter, and a small sign tells you that Caps Lock is on
+
+### Bug Fixes
+
+* **Gboard:** installing or updating the network helper app always brings up Android's question now. Sometimes an old settings page came back instead
+
+# [1.8.2](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.8.1...v1.8.2) (2026-12-26)
+
+### Bug Fixes
+
+* **Gboard:** on Android 12L, installing the network helper app from the settings works again. Since 1.8.0 the Install button did nothing there
+
 # [1.8.1](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.8.0...v1.8.1) (2026-12-26)
 
 ### Features

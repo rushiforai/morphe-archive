@@ -12,11 +12,11 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /**
- * Upstream's "Fullscreen cover art" on the Apple Music style screen, laid out as Metrolist's fullscreen
- * style. YT's own art (its pager container, with the animated cover inside it) is pinned to the
+ * Upstream's "Fullscreen cover art" on the Apple Music style screen.
+ * YT's own art (its pager container, with the animated cover inside it) is pinned to the
  * very top and sized as Morphe's Apple Music player sizes it (2.7.0): down to the title, its fade's end just under it, at most 1.3
  * times the width, sides cropped, only its lowest quarter fading into the backdrop drawn below it. An
- * animated cover instead fills the zone down to Metrolist's seam (by the artist line) and fades
+ * animated cover instead fills the zone down to the seam (by the artist line) and fades
  * out from above the title to it. While nothing plays for a second (and no
  * animated cover shows) it morphs back into the card, as upstream's banner does. The card is
  * Upstream's too: screen width less a 30dp gutter each side, at most 560dp, and 0.86 of that while
@@ -245,12 +245,12 @@ final class FullArt {
     /** The banner's side now, px: eases between the cover's zoom and an animated cover's zone. */
     private static float bannerS;
     private static boolean clipMode;
-    /** Metrolist's fade bounds (PlayerScreen.kt fullscreenTransitionBounds), fractions of the screen's height from the page's top. */
+    /** The fade bounds, adapted with bounds and seam from Metrolist (PlayerScreen.kt fullscreenTransitionBounds), fractions of the screen's height from the page's top. */
     private static float fadeStart = 0.58f, seam = 0.66f;
     static final float TITLE_OFFSET = 0.08f, MIN_FADE_SPAN = 0.18f;
 
     /**
-     * Metrolist's bounds from the title's top and the artist's bottom (px from the page's top), set
+     * The bounds from the title's top and the artist's bottom (px from the page's top), set
      * from the layout after each frame; a change draws the next one.
      */
     static void bounds(float titleTop, float artistBottom, float height, View decor) {
@@ -280,8 +280,7 @@ final class FullArt {
     }
 
     /**
-     * The seam: Metrolist's from the title, or under a tall cover's 3:4 box (its canvasTall
-     * seam, clamped to 0.3..0.85).
+     * The seam: from the title, or under a tall cover's 3:4 box, clamped to 0.3..0.85.
      */
     static float seam() {
         if (AnimatedCover.tallClip() && screenH > 0)
@@ -561,7 +560,7 @@ final class FullArt {
 
     /**
      * The card fades out from u0 to u1 (fractions of its height: at Morphe's stops for the cover,
-     * linear for Metrolist's animated cover mask), as much as the morph is done.
+     * linear for an animated cover's mask), as much as the morph is done.
      */
     private static void fade(View v, float top, float h, float e, float u0, float u1, boolean cover) {
         if (Build.VERSION.SDK_INT < 31) return;

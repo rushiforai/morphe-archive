@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -94,25 +94,25 @@ private fun methodReference(method: Method) =
  * Adds the Not interested button beside a reel (#191) next to the Download one when both columns
  * are as this patch knows them, then the Interested button in front of it (#1002) and the Block
  * button in front of that, which both borrow its delegate. Each is a step of its own: a build where
- * one doesn't fit gets a warning and keeps Download any reel and the Download button without it, and
+ * one doesn't fit gets a note and keeps Download any reel and the Download button without it, and
  * without the Interested and Block buttons when Not interested is the one that doesn't fit.
  */
-internal fun BytecodePatchContext.addNotInterestedButtonWhereItFits(site: ReelButtonSite) {
+internal fun addNotInterestedButtonWhereItFits(site: ReelButtonSite) {
     val found = try {
         findNotInterestedSite(site).also { addNotInterestedButton(site, it) }
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Not interested, Interested or Block buttons beside a reel.")
+        patchLog.info("${unknown.message}. $NI_PATCH goes in without the Not interested, Interested or Block buttons beside a reel.")
         return
     }
     try {
         addInterestedButton(site, found, findInterestedSite(site, found))
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Interested button beside a reel.")
+        patchLog.info("${unknown.message}. $NI_PATCH goes in without the Interested button beside a reel.")
     }
     try {
         addBlockButton(site, found, findBlockSite(found))
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Block button beside a reel.")
+        patchLog.info("${unknown.message}. $NI_PATCH goes in without the Block button beside a reel.")
     }
 }
 
@@ -123,7 +123,7 @@ internal fun BytecodePatchContext.addNotInterestedButtonWhereItFits(site: ReelBu
  * config, and the one place the constructor ends. Fails naming what it didn't find exactly once,
  * before anything changes.
  */
-internal fun BytecodePatchContext.findNotInterestedSite(site: ReelButtonSite): NotInterestedSite {
+internal fun findNotInterestedSite(site: ReelButtonSite): NotInterestedSite {
     fun configConstructors(type: String) =
         classDefByOrNull(type)?.methods?.filter { it.name == "<init>" && VIEWER_CONFIG in it.parameterNames() }.orEmpty()
     val runs = classesAccessing(OPTION, SEE_FEWER, Opcode.SGET_OBJECT).flatMap { classDef ->
@@ -190,7 +190,7 @@ internal fun BytecodePatchContext.findNotInterestedSite(site: ReelButtonSite): N
  * constructor reports the delegate with the viewer's config, and the bridges the extension reads the
  * column's config and state and runs Instagram's own Not interested through are written.
  */
-internal fun BytecodePatchContext.addNotInterestedButton(site: ReelButtonSite, found: NotInterestedSite) {
+internal fun addNotInterestedButton(site: ReelButtonSite, found: NotInterestedSite) {
     val render = mutableClassDefBy(site.column).methods.single {
         it.name == site.render.name && it.parameterNames() == site.render.parameterTypes.map(CharSequence::toString) &&
             it.returnType == site.render.returnType
@@ -218,7 +218,7 @@ internal fun BytecodePatchContext.addNotInterestedButton(site: ReelButtonSite, f
 
     starts.sortedByDescending { it.second }.forEach { (place, start) ->
         val litho = if (place.aboveMore) NOT_INTERESTED_LITHO_ABOVE_MORE else NOT_INTERESTED_LITHO
-        render.addInstructionsWithLabels(
+        render.addInstructions(
             start,
             columnIconBlock(site, place, NOT_INTERESTED_ON, litho),
             ExternalLabel("skip", render.getInstruction(start)),
@@ -336,7 +336,7 @@ private fun refuseInterested(detail: String): Nothing = throw PatchException("$N
  * state, then the option), with [SEE_MORE] for [SEE_FEWER], so Not interested's one option read is
  * the one difference. Fails naming what it didn't find, before anything changes.
  */
-internal fun BytecodePatchContext.findInterestedSite(site: ReelButtonSite, found: NotInterestedSite): InterestedSite {
+internal fun findInterestedSite(site: ReelButtonSite, found: NotInterestedSite): InterestedSite {
     val bridges = classDefByOrNull(INTERESTED_TYPE) ?: refuseInterested("$INTERESTED_TYPE is missing")
     if (bridges.methods.none {
             it.name == "interestedRun" && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == NI_OBJECT &&
@@ -371,7 +371,7 @@ internal fun BytecodePatchContext.findInterestedSite(site: ReelButtonSite, found
  * block, the way the other icons join the column. The delegate gains [interested]'s copy of Not
  * interested that sends [SEE_MORE], and the bridge the extension runs it through is written.
  */
-internal fun BytecodePatchContext.addInterestedButton(site: ReelButtonSite, found: NotInterestedSite, interested: InterestedSite) {
+internal fun addInterestedButton(site: ReelButtonSite, found: NotInterestedSite, interested: InterestedSite) {
     val render = mutableClassDefBy(site.column).methods.single {
         it.name == site.render.name && it.parameterNames() == site.render.parameterTypes.map(CharSequence::toString) &&
             it.returnType == site.render.returnType

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.stories.viewers
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.feed.confirm.publicStatic
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -38,11 +39,11 @@ private fun Method.takes(vararg types: String) = parameterTypes.map(Any::toStrin
  * Where each row of a story's viewer list is bound: of the classes loading [VIEWER_ROW_LAYOUT], each
  * one with a method making a view from an int and a holder that loads it (Instagram's row maker,
  * `LX/0ZuX;->createView` on 386513489), and that class's one instance method binding an int, a
- * view and two objects. Answers none, with a warning, when no class makes the row, so the list
+ * view and two objects. Answers none, with a note, when no class makes the row, so the list
  * keeps no search bar and Keep story viewers works as before. Refuses when a maker has no one bind
  * method or the extension lacks [STORY_VIEWER_ROW].
  */
-internal fun BytecodePatchContext.findViewerRowBinders(): List<MutableMethod> {
+internal fun findViewerRowBinders(): List<MutableMethod> {
     val makers = classesLoading(VIEWER_ROW_LAYOUT.toLong()).distinctBy { it.type }.filter { type ->
         type.methods.any { method ->
             method.returnType == VIEW && method.takes("I", VIEW_GROUP) && method.implementation?.instructions?.any {
@@ -51,7 +52,7 @@ internal fun BytecodePatchContext.findViewerRowBinders(): List<MutableMethod> {
         }
     }
     if (makers.isEmpty()) {
-        patchLog.warning("$STORY_VIEWERS_PATCH: nothing makes a viewer list's rows, so the list gets no Search viewers bar")
+        patchLog.info("$STORY_VIEWERS_PATCH: nothing makes a viewer list's rows, so the list gets no Search viewers bar")
         return emptyList()
     }
     val hook = classDefByOrNull(STORY_VIEWER_SEARCH)?.publicStatic(STORY_VIEWER_ROW) != null
@@ -74,12 +75,12 @@ internal fun BytecodePatchContext.findViewerRowBinders(): List<MutableMethod> {
  * Search viewers bar on the row's list once, with its switch on (#833). Instagram's own search there
  * now asks for a subscription. The hook reads the bind's own view parameter before anything can
  * reuse its register, and borrows nothing. A bind something jumps back to the start of keeps no hook,
- * with a warning, since the jump would run it again.
+ * with a note, since the jump would run it again.
  */
-internal fun BytecodePatchContext.searchViewerLists() {
+internal fun searchViewerLists() {
     for (bind in findViewerRowBinders()) {
         if (0 in bind.jumpTargets()) {
-            patchLog.warning("$STORY_VIEWERS_PATCH: ${bind.definingClass}->${bind.name} jumps back to its start, so its list gets no Search viewers bar")
+            patchLog.info("$STORY_VIEWERS_PATCH: ${bind.definingClass}->${bind.name} jumps back to its start, so its list gets no Search viewers bar")
             continue
         }
         bind.addInstructions(0, "invoke-static/range {p2 .. p2}, $STORY_VIEWER_ROW")

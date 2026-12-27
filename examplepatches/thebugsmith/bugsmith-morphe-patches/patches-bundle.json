@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T18:03:11",
-  "description": "## [1.4.1](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.4.0...v1.4.1) (2026-12-25)\n\n### 🐛 Bug Fixes\n\n* enable app patches by default ([504dc21](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/504dc21b577f250825a94c09aa6d5c36139e748c))",
-  "download_url": "https://github.com/thebugsmith/bugsmith-morphe-patches/releases/download/v1.4.1/patches-1.4.1.mpp",
+  "created_at": "2026-12-26T08:46:41",
+  "description": "## [1.4.2](https://github.com/thebugsmith/bugsmith-morphe-patches/compare/v1.4.1...v1.4.2) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* **collegia:** fix injected smali so the patch applies ([b5b9078](https://github.com/thebugsmith/bugsmith-morphe-patches/commit/b5b9078feea6afff69692060ab537c7cfee46e1d))",
+  "download_url": "https://github.com/thebugsmith/bugsmith-morphe-patches/releases/download/v1.4.2/patches-1.4.2.mpp",
   "signature_download_url": "",
-  "version": "1.4.1"
+  "version": "1.4.2"
 }

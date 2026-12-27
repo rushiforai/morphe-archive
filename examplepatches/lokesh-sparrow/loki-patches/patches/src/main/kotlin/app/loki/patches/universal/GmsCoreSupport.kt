@@ -22,13 +22,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import org.w3c.dom.Element
 
 /** Vendor id GmsCore uses where the app would otherwise name "com.google". */
-private const val GMS_CORE_VENDOR = "app.revanced"
+private const val GMS_CORE_VENDOR = "app.morphe"
 
 private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR.android.gms"
 
@@ -642,6 +643,7 @@ internal fun appGmsCoreSupportPatch(
         // Android 13, binds the renamed Google actions, so it reaches GmsCore: every Android version now takes it.
         usePlayServicesCredentialPath()
         readPlayServicesCredentialResponse()
+        allowAccountChooser()
 
         // Push needs a Firebase installation first, and Google only issues one when the request names the
         // certificate the app's API key is bound to. The patched app is signed with another key, so the request is
@@ -775,6 +777,41 @@ private fun BytecodePatchContext.readPlayServicesCredentialResponse() {
                 return-object v0
             """,
         )
+    }
+}
+
+/**
+ * The library's Play services screens open the account chooser with `startIntentSenderForResult(..., null)`. On Android
+ * 14 and newer that null means "do not let the other app open a screen": Play services is exempt, GmsCore is not, and
+ * Android blocked its chooser (BAL_BLOCK), so the sign-in button did nothing. The call now goes through [GmsSignIn],
+ * which allows it. The registers stay the same, as the activity simply becomes the first argument.
+ */
+internal fun BytecodePatchContext.allowAccountChooser() {
+    fun Instruction.opensChooser(): Boolean {
+        val target = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+        return this is RegisterRangeInstruction && registerCount == 8 && target.name == "startIntentSenderForResult" &&
+            target.definingClass == "Landroid/app/Activity;"
+    }
+    val holders = mutableListOf<ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Landroidx/credentials/playservices/") &&
+            classDef.methods.any { it.implementation?.instructions?.any { code -> code.opensChooser() } == true }
+        ) holders += classDef
+    }
+    holders.forEach { classDef ->
+        mutableClassDefBy(classDef).methods.forEach { method ->
+            val code = method.implementation?.instructions?.toList() ?: return@forEach
+            code.forEachIndexed { index, instruction ->
+                if (!instruction.opensChooser()) return@forEachIndexed
+                val first = (instruction as RegisterRangeInstruction).startRegister
+                method.replaceInstruction(
+                    index,
+                    "invoke-static/range {v$first .. v${first + 7}}, Lapp/loki/extension/GmsSignIn;->startForResult(" +
+                        "Landroid/app/Activity;Landroid/content/IntentSender;ILandroid/content/Intent;III" +
+                        "Landroid/os/Bundle;)V",
+                )
+            }
+        }
     }
 }
 

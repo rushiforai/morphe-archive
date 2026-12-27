@@ -4,10 +4,11 @@
  */
 package app.morphe.patches.instagram.download.reel
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -23,14 +24,14 @@ internal const val TEXT_LITHO_ABOVE_MORE =
 
 /**
  * Adds the Copy text icon beside a reel (#303), in front of the column's other icons. A tap sends
- * what the reel shows to Google Lens. A build where the column can't be told gets a warning and
+ * what the reel shows to Google Lens. A build where the column can't be told gets a note and
  * keeps everything else of the patch.
  */
-internal fun BytecodePatchContext.addTextButtonWhereItFits(site: ReelButtonSite) {
+internal fun addTextButtonWhereItFits(site: ReelButtonSite) {
     try {
         addTextIcons(site, findTextStarts(site))
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $TEXT_PATCH goes in without the Copy text icon.")
+        patchLog.info("${unknown.message}. $TEXT_PATCH goes in without the Copy text icon.")
     }
 }
 
@@ -42,7 +43,7 @@ private fun refuseText(detail: String): Nothing = throw PatchException("$TEXT_PA
  * and sound ones in front of it, so the walk goes back from Download's a block at a time while the
  * one before is one of those. Fails before anything changes.
  */
-internal fun BytecodePatchContext.findTextStarts(site: ReelButtonSite): List<Pair<ReelSaveSite, Int>> {
+internal fun findTextStarts(site: ReelButtonSite): List<Pair<ReelSaveSite, Int>> {
     if (classDefByOrNull(TEXT_TYPE) == null) refuseText("$TEXT_TYPE is missing")
     // The mutable class, since the other icons' blocks are already in it.
     val render = mutableClassDefBy(site.column).methods.single {
@@ -67,14 +68,14 @@ internal fun BytecodePatchContext.findTextStarts(site: ReelButtonSite): List<Pai
  * on, and when it is adds the icon it answers to the column, as the other blocks do. Those are left
  * as they were, so they still run after it and skip on their own.
  */
-internal fun BytecodePatchContext.addTextIcons(site: ReelButtonSite, starts: List<Pair<ReelSaveSite, Int>>) {
+internal fun addTextIcons(site: ReelButtonSite, starts: List<Pair<ReelSaveSite, Int>>) {
     val render = mutableClassDefBy(site.column).methods.single {
         it.name == site.render.name && it.parameterNames() == site.render.parameterTypes.map(CharSequence::toString) &&
             it.returnType == site.render.returnType
     }
     starts.sortedByDescending { it.second }.forEach { (place, start) ->
         val litho = if (place.aboveMore) TEXT_LITHO_ABOVE_MORE else TEXT_LITHO
-        render.addInstructionsWithLabels(
+        render.addInstructions(
             start,
             columnIconBlock(site, place, TEXT_ON, litho),
             ExternalLabel("skip", render.getInstruction(start)),

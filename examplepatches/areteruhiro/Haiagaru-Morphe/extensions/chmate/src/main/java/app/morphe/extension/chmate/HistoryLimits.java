@@ -105,9 +105,9 @@ public final class HistoryLimits {
             historyDays.setEnabled(oldGrouped);
             grouped.setOnCheckedChangeListener((button, checked) -> historyDays.setEnabled(checked));
             TextView groupingDescription = new TextView(activity);
-            groupingDescription.setText("標準は2日前の午前0時から今日まで。1〜36500日前、0で全期間。"
+            groupingDescription.setText("初期設定は全期間。1〜36500日前で期間を指定できます。"
                     + "最近閲覧した板から、板内は閲覧が新しい順に表示し、板名・日付の区切りは追加しません。"
-                    + "最近見たスレのポップアップやお気に入りは変更せず、古い履歴も削除しません。"
+                    + "ChMate標準の相対時間見出しは保持します。最近見たスレのポップアップやお気に入りは変更せず、履歴も削除しません。"
                     + "オフにすると従来の表示に戻ります。");
             groupingDescription.setTextSize(13);
             layout.addView(groupingDescription);
@@ -163,7 +163,7 @@ public final class HistoryLimits {
             int display = number(displayed), search = number(searches);
             prefs().edit().putBoolean("unlimitedThreadHistory", unlimited.isChecked())
                     .putBoolean("groupBrowsingHistoryByBoard", grouped.isChecked())
-                    .putInt("browsingHistoryDays", grouped.isChecked() ? number(historyDays) : prefs().getInt("browsingHistoryDays",2))
+                    .putInt("browsingHistoryDays", grouped.isChecked() ? number(historyDays) : prefs().getInt("browsingHistoryDays",0))
                     .putInt("recentThreadDisplayCount", display).putInt("searchHistoryCount", search).apply();
             if (retention != nativePrefs().getInt("autoDelete",300)) nativePrefs().edit().putInt("autoDelete", retention).apply();
             return oldUnlimited != unlimited.isChecked() || oldRetained != retention

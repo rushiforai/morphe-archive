@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.Setting;
 
 /**
@@ -37,12 +38,22 @@ import app.hushgram.extension.shared.settings.Setting;
  * shows for the visit that reveals it and is gone by the next, and one further down the page waits
  * until it's scrolled to. With the categories off, the one long list is the page.
  *
+ * <p>The rows that are new as a build's settings first open are also kept as What's new's list
+ * until the patches change, so the home page can list them after their dots are gone (#1176). Its
+ * row leaves once that list has been opened.
+ *
  * <p>Only rows that are a saved setting count. A row that comes and goes on its own would
  * otherwise read as new each time it came back. Anything that goes wrong shows no dot.
  */
 final class NewRowDots {
     static final String FILE = "hushgram_new_dots";
     static final String SEEN = "seen";
+    /** The rows that were new when this build's settings first opened, which What's new lists (#1176). */
+    static final String WHATS_NEW = "whats_new";
+    /** The patches version that list was made for. Another version starts a new list. */
+    static final String WHATS_NEW_FOR = "whats_new_for";
+    /** The patches version whose list has been opened, so its row is gone. */
+    static final String WHATS_NEW_OPENED = "whats_new_opened";
     /** Marks the dot's tag on a title, so a test can find it. */
     static final String TAG = "hushgram_new_dot";
 
@@ -51,6 +62,13 @@ final class NewRowDots {
 
     private final SharedPreferences store;
     private final Set<String> seen = new HashSet<>();
+    /**
+     * What's new (#1176): the keys that were new as this build's settings first opened, kept until
+     * the patches change. Seeing a row takes its dot off but leaves it on this list.
+     */
+    private final Set<String> whatsNew = new HashSet<>();
+    /** Whether this build's What's new list has been opened, which takes its row off the home page. */
+    private boolean whatsNewOpened;
     /**
      * The new rows whose dot has been drawn on this visit. Leaving a page counts only these as
      * seen, so a new row further down that never came on screen keeps its dot, and its category's,
@@ -75,10 +93,70 @@ final class NewRowDots {
         }
         if (stored != null) {
             seen.addAll(stored);
+        } else {
+            for (List<Preference> rows : pages.values()) addKeys(rows);
+            save();
+        }
+        listWhatsNew(pages);
+    }
+
+    /**
+     * Makes What's new's list the first time this build's settings open, from the rows that are new
+     * then, and reads the kept one after. A fresh install's first open has none, since every row
+     * there counts as seen.
+     */
+    private void listWhatsNew(Map<PreferenceCategory, List<Preference>> pages) {
+        String build = Utils.getPatchesReleaseVersion();
+        String listedFor = null;
+        Set<String> listed = null;
+        try {
+            listedFor = store.getString(WHATS_NEW_FOR, null);
+            listed = store.getStringSet(WHATS_NEW, null);
+        } catch (RuntimeException unreadable) {
+            // Another kind of value: make the list again.
+        }
+        if (build.equals(listedFor) && listed != null) {
+            whatsNew.addAll(listed);
+            try {
+                whatsNewOpened = build.equals(store.getString(WHATS_NEW_OPENED, null));
+            } catch (RuntimeException unreadable) {
+                // Another kind of value: the row shows until it's opened again.
+            }
             return;
         }
-        for (List<Preference> rows : pages.values()) addKeys(rows);
-        save();
+        for (List<Preference> rows : pages.values()) {
+            for (Preference row : rows) if (isNew(row)) whatsNew.add(row.getKey());
+        }
+        try {
+            store.edit().putString(WHATS_NEW_FOR, build).putStringSet(WHATS_NEW, new HashSet<>(whatsNew))
+                    .remove(WHATS_NEW_OPENED).apply();
+        } catch (RuntimeException ignored) {
+            // Made again next time.
+        }
+    }
+
+    /** Whether [row] is on What's new's list for the page showing now. */
+    static boolean onWhatsNew(Preference row) {
+        NewRowDots dots = current;
+        return dots != null && counts(row) && dots.whatsNew.contains(row.getKey());
+    }
+
+    /** Whether this build's What's new list has been opened, so its row stays off the home page. */
+    static boolean whatsNewOpened() {
+        NewRowDots dots = current;
+        return dots != null && dots.whatsNewOpened;
+    }
+
+    /** What's new's list has been opened: its row leaves, and stays gone until the patches change. */
+    static void openedWhatsNew() {
+        NewRowDots dots = current;
+        if (dots == null || dots.whatsNewOpened) return;
+        dots.whatsNewOpened = true;
+        try {
+            dots.store.edit().putString(WHATS_NEW_OPENED, Utils.getPatchesReleaseVersion()).apply();
+        } catch (RuntimeException ignored) {
+            // The row comes back next time.
+        }
     }
 
     /** Starts the dots for a page built from [pages], or none when that can't be done. */

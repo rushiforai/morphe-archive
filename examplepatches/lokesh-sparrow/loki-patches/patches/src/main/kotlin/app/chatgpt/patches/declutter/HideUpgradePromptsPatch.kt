@@ -15,14 +15,48 @@ import app.loki.patches.universal.menuPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.Method
+
+/**
+ * The server's message under an answer (#37). It is not always an offer, so it is not hidden outright: the extension reads
+ * the message, the composable's first argument, and only an offer is skipped.
+ */
+private fun BytecodePatchContext.hideOffersUnderAnswers() {
+    val inline = composable("BeaconConversationInline")
+    val targets = mutableListOf<Method>()
+    classDefForEach { def ->
+        if (!def.type.startsWith("Lapp/")) targets += def.methods.filter { inline.matches(it) }
+    }
+    val target = targets.singleOrNull()
+        ?: throw PatchException("ChatGPT: message under answers not found (${targets.size})")
+    val method = mutableClassDefBy(target.definingClass).methods.first {
+        it.name == target.name && it.parameterTypes.map { type -> type.toString() } ==
+            target.parameterTypes.map { type -> type.toString() }
+    }
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || !method.parameterTypes[0].toString().startsWith("L")) {
+        throw PatchException("ChatGPT: message under answers changed shape")
+    }
+    method.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static/range {p0 .. p0}, Lapp/loki/extension/ChatGPTOffers;->hideInline(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :loki_keep
+            return-void
+        """,
+        ExternalLabel("loki_keep", method.getInstruction(0)),
+    )
+}
 
 @Suppress("unused")
 val hideUpgradePromptsPatch = bytecodePatch(
     name = "Hide upgrade prompts (ChatGPT)",
-    description = "Hides the Try Plus and free-trial pop-ups, the upgrade banners and invite prompts. Your plan " +
-        "does not change.",
+    description = "Hides Try Plus and trial pop-ups, Claim offer, upgrade banners, cards and menu items, Work mode offers " +
+        "and invite prompts. Your plan does not change.",
     default = true,
 ) {
     category("Declutter")
@@ -47,7 +81,22 @@ val hideUpgradePromptsPatch = bytecodePatch(
             composable("ImageGenInlineUpsellFooter"),
             composable("CollegePlanPromotion"),
             composable("DotsUpgradeDialog"),
+            composable("TopBarUpgradeButton"), // "Claim offer" and "Free upgrade" next to the menu button (#35)
+            composable("NoPaymentTrialCountdownPill"),
         )
+        hideOffersUnderAnswers()
+
+        // Each of these has its own switch. Left alone on purpose: DefaultUpsellSection is the plans page itself,
+        // UpsellButton is also the button of the usage-limit notice, and the Dots and TurboTax offers are whole
+        // screens that would open empty.
+        hideComposables("chatgpt_promo_sidebar", composable("SidebarUpgradeItem"))
+        // For accounts without Work the Chat/Work toggle does nothing but open the offer.
+        hideComposables("chatgpt_promo_work", composable("LegacyWorkTabUpsellToggle"))
+        hideValdiComponents("chatgpt_promo_work", "WorkModelUpsellBottomSheet", "WorkUpsellBottomSheet")
+        hideComposables("chatgpt_promo_cards", composable("InlineUpsellCard", parameters = 4))
+        hideComposables("chatgpt_promo_trials", composable("NoPaymentTrialClaimSheet", parameters = 4))
+        hideValdiComponents("chatgpt_promo_trials", "NoPaymentTrialStartedBottomSheet")
+        hideComposables("chatgpt_promo_library", composable("LibraryUpgradeBottomSheet"))
 
         // "Upgrade to ChatGPT Plus" row in Settings and Account: j30.d() builds it (the only j30 method returning pr51).
         // Found by shape: ChatGPT renames its classes in every build. The row's class loads "subscription_upsell";

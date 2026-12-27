@@ -2,6 +2,7 @@
 import type { App } from '../app.ts';
 import type { Config } from '../defaults.ts';
 import type { ChatRef } from '../types.ts';
+import { useEffect, useState } from '../../../lib/react.ts';
 import type { Component } from '../../../lib/react.ts';
 
 export interface Screen {
@@ -24,4 +25,16 @@ export interface Ui {
   alert(message: string): void;
   /** Asks a yes-or-no question. Resolves to false when the user backs out. */
   confirm(message: string, okLabel?: string): Promise<boolean>;
+}
+
+/** A hook: renders again every second while `running`, for a line that counts the seconds. */
+export function useEverySecond(running: boolean): void {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!running) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setTick(tick + 1), 1000);
+    return () => clearTimeout(timer);
+  }, [running, tick]);
 }

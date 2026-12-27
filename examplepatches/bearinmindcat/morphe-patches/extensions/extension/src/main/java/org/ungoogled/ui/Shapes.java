@@ -84,6 +84,7 @@ public final class Shapes {
     public static boolean hideDirectoryPatched() { return false; }
     public static boolean hideAiPatched() { return false; }
     public static boolean whatsAppButtonPatched() { return false; }
+    public static boolean driveWithWazePatched() { return false; }
     public static boolean hideReviewsPatched() { return false; }
     public static boolean screenshotSharePatched() { return false; }
     public static boolean highRefreshPatched() { return false; }
@@ -103,6 +104,7 @@ public final class Shapes {
     public static boolean microgPatched() { return false; }
     /** Don't duck media for voice guidance: navigation's spoken prompts request no audio focus. */
     public static boolean navVoiceFocusPatched() { return false; }
+    public static boolean localityPatched() { return false; }
 
     /**
      * Change package name: in place of the app's package name where Maps looks itself up in its
@@ -134,9 +136,12 @@ public final class Shapes {
     public static volatile boolean HIDE_ADS = hideAdsPatched();
     public static volatile boolean HIDE_EXPLORE = hideExplorePatched();
     public static volatile boolean HIDE_TABS = hideTabsPatched();
+    /** Off by default, unlike HIDE_TABS: issue #316's narrower option. */
+    public static volatile boolean HIDE_CONTRIBUTE = false;
     public static volatile boolean HIDE_DIRECTORY = hideDirectoryPatched();
     public static volatile boolean HIDE_AI = hideAiPatched();
     public static volatile boolean WHATSAPP_BUTTON = whatsAppButtonPatched();
+    public static volatile boolean DRIVE_WITH_WAZE = driveWithWazePatched();
     public static volatile boolean HIDE_REVIEWS = hideReviewsPatched();
     public static volatile boolean HIDE_SCREENSHOT_SHARE = screenshotSharePatched();
     /** Off by default, unlike the others: it costs battery. */
@@ -259,6 +264,72 @@ public final class Shapes {
         HIDE_TABS = on && hideTabsPatched();
     }
 
+    // Hide only the Contribute tab (issue #316), keeping Explore and You: a narrower option
+    // next to "Hide bottom tabs" above, gated on the same patch.
+    public static final String KEY_HIDE_CONTRIBUTE = "hide_contribute_tab";
+
+    public static boolean hideContributeEnabled(Context c) {
+        return hideTabsPatched() && prefs(c).getBoolean(KEY_HIDE_CONTRIBUTE, false);
+    }
+
+    public static void setHideContributeEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HIDE_CONTRIBUTE, on).commit();
+        HIDE_CONTRIBUTE = on && hideTabsPatched();
+    }
+
+    /**
+     * Hides the Explore/Contribute/You strip's Contribute tab alone (issue #316), leaving the
+     * others shown. The strip's root view (the same one "Hide bottom tabs" hides wholesale) is
+     * NOT a flat row of three tabs -- it is a single FrameLayout wrapping one unnamed ViewGroup,
+     * which in turn holds the three tab buttons as its own children
+     * (*_tab_strip_button, each self-labeled via its OWN contentDescription: "Explore" / "You" /
+     * "Contribute"). So the match has to be the most specific (innermost) view that is itself
+     * labeled, not the first ancestor whose subtree merely contains the label somewhere --
+     * hiding an ancestor took the whole strip with it (found on-device, issue #316 round 2). The
+     * label is read from Maps' own string so it matches whatever language the tab is showing.
+     *
+     * A single setVisibility(GONE) right here does not stick: Material's BottomNavigationMenuView
+     * rebuilds its item views (tearing down and recreating the tab buttons) on its own, after this
+     * hook runs, same class of problem as the nav zoom override and the Black theme popups
+     * elsewhere in this file ("re-binds faster than a one-time sweep can hold"). So this re-asserts
+     * GONE on every global layout of the strip for as long as HIDE_CONTRIBUTE stays on, instead of
+     * hiding once.
+     */
+    public static void hideContributeTab(View root, int labelRes) {
+        if (root == null) return;
+        try {
+            final String label = root.getContext().getString(labelRes);
+            final View strip = root;
+            strip.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    try {
+                        if (!HIDE_CONTRIBUTE) return;
+                        View tab = findLabeled(strip, label);
+                        if (tab != null && tab.getVisibility() != View.GONE) tab.setVisibility(View.GONE);
+                    } catch (Throwable ignored) {}
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    private static View findLabeled(View v, String label) {
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && label.contentEquals(cd)) return v;
+        if (v instanceof TextView) {
+            CharSequence t = ((TextView) v).getText();
+            if (t != null && label.contentEquals(t)) return v;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View found = findLabeled(g.getChildAt(i), label);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     // ---- Hide suggestions (the directory carousel) ---------------------------
     // The row of businesses at an address, on its place sheet. Read every time a
     // place sheet is bound, so a change needs no restart.
@@ -304,6 +375,42 @@ public final class Shapes {
     public static void setWhatsAppButtonEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_WHATSAPP_BUTTON, on).commit();
         WHATSAPP_BUTTON = on && whatsAppButtonPatched();
+    }
+
+    // ---- Drive with Waze --------------------------------------------------------
+    // A Drive with Waze action next to Directions on a place sheet (issue #59), shown only
+    // when Waze is installed. On by default. Read every time a place sheet is bound, so a
+    // change needs no restart.
+
+    public static final String KEY_DRIVE_WITH_WAZE = "drive_with_waze";
+
+    public static boolean driveWithWazeEnabled(Context c) {
+        return driveWithWazePatched() && prefs(c).getBoolean(KEY_DRIVE_WITH_WAZE, true);
+    }
+
+    public static void setDriveWithWazeEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_DRIVE_WITH_WAZE, on).commit();
+        DRIVE_WITH_WAZE = on && driveWithWazePatched();
+    }
+
+    // ---- Home chip (issue #307) -------------------------------------------------
+    // A small "Home" / "Work" button under the search bar, on Ungoogled Maps' own home screen,
+    // for Local saved's Home and Work -- the explore screen's own shortcut row (next to
+    // "Restaurants", "Hotels"...) is server-driven and stays empty signed out. Off by default:
+    // unlike #252's alias card (restoring a signed-out Maps feature), nothing like it is ever
+    // in stock Maps' explore screen once Home is set, so this is new, not restored, UI.
+
+    public static boolean homeChipPatched() { return false; }
+    public static volatile boolean HOME_CHIP = homeChipPatched();
+    public static final String KEY_HOME_CHIP = "home_chip";
+
+    public static boolean homeChipEnabled(Context c) {
+        return homeChipPatched() && prefs(c).getBoolean(KEY_HOME_CHIP, false);
+    }
+
+    public static void setHomeChipEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HOME_CHIP, on).commit();
+        HOME_CHIP = on && homeChipPatched();
     }
 
     // ---- Hide reviews ----------------------------------------------------------
@@ -1003,35 +1110,69 @@ public final class Shapes {
      * and turned to landscape kept the portrait layout stretched across the screen
      * (issue #48).
      */
-    public static Context wrap(Context base) {
+    /** Phases already logged once this process (see [step]), so a per-Activity-attach failure never repeats-spams. */
+    private static final java.util.Set<String> WRAP_LOGGED = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    /**
+     * Runs one phase of [wrap], catching anything it throws so it can never take the rest of the
+     * chain down with it. Before this, the whole chain shared ONE try/catch around all of it,
+     * including [SavedPlaces#track] (which every Local-saved-gated feature, incl. the Home chip,
+     * depends on being registered) -- so a throw anywhere earlier (Black theme, Rectangle shapes,
+     * Power Saving, microG, ...) silently skipped track() too, for the rest of the process, with
+     * no log at all. Logged once per phase per process (not per call -- wrap() runs on every
+     * Activity attach) so a real failure is never silent again without spamming logcat.
+     */
+    private static void step(String phase, Runnable r) {
         try {
+            r.run();
+        } catch (Throwable t) {
+            if (WRAP_LOGGED.add(phase)) android.util.Log.w("UA", "wrap() " + phase + " failed", t);
+        }
+    }
+
+    public static Context wrap(Context base) {
+        step("rect/black", () -> {
             RECT = enabled(base);
             BLACK = blackEnabled(base) && !themePickedInMaps(base);
-            refreshLightMap(base);
-            refreshMapRegion(base);
+        });
+        step("light map", () -> refreshLightMap(base));
+        step("map region", () -> refreshMapRegion(base));
+        step("hide toggles", () -> {
             HIDE_ADS = hideAdsEnabled(base);
             HIDE_EXPLORE = hideExploreEnabled(base);
             HIDE_TABS = hideTabsEnabled(base);
+            HIDE_CONTRIBUTE = hideContributeEnabled(base);
             HIDE_DIRECTORY = hideDirectoryEnabled(base);
             HIDE_AI = hideAiEnabled(base);
             WHATSAPP_BUTTON = whatsAppButtonEnabled(base);
+            DRIVE_WITH_WAZE = driveWithWazeEnabled(base);
+            HOME_CHIP = homeChipEnabled(base);
             HIDE_REVIEWS = hideReviewsEnabled(base);
             HIDE_SCREENSHOT_SHARE = hideScreenshotShareEnabled(base);
             NAV_VOICE_NO_DUCK = navVoiceNoDuckEnabled(base);
             SPEEDING_CHIME = speedingChime(base);
-            if (speedCamerasPatched()) SpeedCameras.refresh(base);
-            if (wazeAlertsPatched()) WazeAlerts.refresh(base);
+        });
+        step("speed cameras", () -> { if (speedCamerasPatched()) SpeedCameras.refresh(base); });
+        step("waze alerts", () -> { if (wazeAlertsPatched()) WazeAlerts.refresh(base); });
+        step("refresh rate", () -> {
             HIGH_REFRESH = highRefreshEnabled(base);
             HIGH_REFRESH_NAV = highRefreshNavEnabled(base);
-            PowerSaving.refresh(base);
-            if (microgPatched()) MicroG.track(base);
-            SavedPlaces.track(base);
+        });
+        step("power saving", () -> PowerSaving.refresh(base));
+        step("microG track", () -> { if (microgPatched()) MicroG.track(base); });
+        // Local saved / Home chip / etc. depend on this having run: its own phase, isolated from
+        // everything above and below so nothing else can take it down with it.
+        step("saved places track", () -> SavedPlaces.track(base));
+        step("offline/nav zoom", () -> {
             BETTER_OFFLINE = betterOfflineEnabled(base);
             NAV_ZOOM_BUTTONS = navZoomEnabled(base);
-            refreshPlayLocation(base);
-            applyProxy(base);
-            if (lastBottom <= 0) loadPlacement(base);
-            startPopupTicker();
+        });
+        step("play location", () -> refreshPlayLocation(base));
+        step("proxy", () -> applyProxy(base));
+        step("placement", () -> { if (lastBottom <= 0) loadPlacement(base); });
+        step("popup ticker", Shapes::startPopupTicker);
+
+        try {
             // Maps' own theme (Light / Dark) reaches its screens through this override too: Maps no longer sets
             // Android's per-app night mode (issue #198, see AppLanguage).
             int night = mapsNightMode(base);
@@ -1053,6 +1194,7 @@ public final class Shapes {
             if (night != 0) c.uiMode = (current.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | night;
             return base.createConfigurationContext(c);
         } catch (Throwable t) {
+            if (WRAP_LOGGED.add("context")) android.util.Log.w("UA", "wrap() context build failed", t);
             return base;
         }
     }
@@ -1224,6 +1366,7 @@ public final class Shapes {
         navCamAt = android.os.SystemClock.uptimeMillis();
         if (speedCamerasPatched()) SpeedCameras.navigating(true);
         if (wazeAlertsPatched()) WazeAlerts.navigating(true);
+        if (localityPatched()) Locality.navigating(true);
         if (controller != NAV_CAM) {
             NAV_CAM = controller;
             if (NAV_TRACE) android.util.Log.w("UA", "NAVCAM controller published: " + controller.getClass().getName());
@@ -1376,6 +1519,7 @@ public final class Shapes {
         navCamAt = 0L;
         if (speedCamerasPatched()) SpeedCameras.navigating(false);
         if (wazeAlertsPatched()) WazeAlerts.navigating(false);
+        if (localityPatched()) Locality.navigating(false);
         try {
             if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) detachTiles();
             else new android.os.Handler(android.os.Looper.getMainLooper()).post(new Detach());
@@ -2380,6 +2524,9 @@ public final class Shapes {
                             + (decor != null ? " decor=" + decor.getWidth() + "x" + decor.getHeight() : ""));
                 // Power Saving Options: lower frame rate in navigation, auto-switch when idle.
                 PowerSaving.navTick(decor, navUp);
+                // Current locality: its own small label, stacked above the speed badge (and
+                // above these tiles, in portrait) -- attached/detached independently of them.
+                if (localityPatched()) Locality.navTick(decor, navUp);
                 boolean power = PowerSaving.navButton();
                 boolean any = NAV_ZOOM_BUTTONS || power;
                 if (!any && navTiles == null) { reschedule(); return; }  // nothing to do

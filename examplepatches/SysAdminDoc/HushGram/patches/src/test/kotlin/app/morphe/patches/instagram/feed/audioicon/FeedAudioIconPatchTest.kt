@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.audioicon
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -60,7 +60,7 @@ class FeedAudioIconPatchTest {
 
     @Test
     fun theStoreIsFound() {
-        val found = PatchContexts.of(classes()).findFeedAudioIcon()
+        val found = PatchContexts.of(classes()).let { _ -> findFeedAudioIcon() }
 
         assertEquals(STATE, found.type)
         assertEquals("hidden", found.field)
@@ -72,10 +72,10 @@ class FeedAudioIconPatchTest {
     @Test
     fun theHookSitsInFrontOfTheStore() {
         val context = PatchContexts.of(classes())
-        val found = context.findFeedAudioIcon()
+        val found = findFeedAudioIcon()
         val before = context.constructor().size
 
-        found.write(context)
+        found.write()
 
         val code = context.constructor()
         assertEquals("two instructions in", before + 2, code.size)
@@ -133,7 +133,7 @@ class FeedAudioIconPatchTest {
         val audioTypes = audio.mapTo(HashSet()) { it.type }
         val tag = TagIndicatorFixture.slice(bundle).filter { it.type !in audioTypes }
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + audio + tag)
-        val found = context.findFeedAudioIcon()
+        val found = findFeedAudioIcon()
 
         feedAudioIconPatch.execute(context)
 
@@ -169,7 +169,7 @@ class FeedAudioIconPatchTest {
     }
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findFeedAudioIcon() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findFeedAudioIcon() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 
@@ -194,7 +194,7 @@ class FeedAudioIconPatchTest {
                     ImmutableMethodImplementation(6, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali.trimIndent())
+            method.addInstructions(0, smali.trimIndent())
             return ImmutableMethod.of(method)
         }
 

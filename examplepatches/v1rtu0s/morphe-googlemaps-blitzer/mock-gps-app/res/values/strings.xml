@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RouteMock GPS</string>
+    <string name="notif_channel_name">Mock GPS Drive</string>
+    <string name="notif_channel_desc">Active GPS route simulation and quick playback controls</string>
+</resources>

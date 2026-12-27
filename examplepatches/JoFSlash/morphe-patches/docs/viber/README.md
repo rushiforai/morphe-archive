@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 3 patches. Supported Viber versions: 29.9.0.0.
+Version 1.18.0, 3 patches. Supported Viber versions: 29.9.0.0.
 
 <details>
 <summary><b>Privacy</b> (2)</summary>

@@ -23,9 +23,11 @@ import android.animation.AnimatorListenerAdapter;
 import android.annotation.SuppressLint;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -45,6 +47,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.StyleRes;
 
 import java.util.function.IntConsumer;
 
@@ -118,6 +121,28 @@ public class SheetBottomDialog {
         }
 
         dialog.animView = dragContainer;
+
+        return dialog;
+    }
+
+    /**
+     * Creates a {@link SlideDialog} that fills the screen, for a page rather than a sheet.
+     * It cannot be dragged, so the page can have vertical gestures.
+     *
+     * @param page The content, which must have a background and fit the system windows.
+     */
+    public static SlideDialog createFullScreenSlideDialog(Context context, View page) {
+        SlideDialog dialog = new SlideDialog(context, android.R.style.Theme_DeviceDefault_NoActionBar);
+        dialog.setContentView(page);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setWindowAnimations(0);
+            // The app is visible behind the page while it slides.
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+
+        dialog.animView = page;
 
         return dialog;
     }
@@ -348,7 +373,7 @@ public class SheetBottomDialog {
      */
     public static LinearLayout createSliderRow(Context context, String label, IntegerSetting setting,
                                                IntConsumer onChanged) {
-        final SeekBarConfig config = SeekBarPreference.configFor(setting);
+        SeekBarConfig config = SeekBarPreference.configFor(setting);
         if (config == null) throw new IllegalStateException("No SeekBarConfig registered for " + setting.key);
         final int initialValue = setting.get();
 
@@ -383,17 +408,12 @@ public class SheetBottomDialog {
 
         outer.addView(seekRow);
 
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (fromUser) {
-                    final int value = SeekBarPreference.progressToValue(config, progress);
-                    valueView.setText(SeekBarPreference.formatLabel(value, config));
-                    onChanged.accept(value);
-                }
+        seekBar.setOnSeekBarChangeListener((SliderMoved) (bar, progress, fromUser) -> {
+            if (fromUser) {
+                final int value = SeekBarPreference.progressToValue(config, progress);
+                valueView.setText(SeekBarPreference.formatLabel(value, config));
+                onChanged.accept(value);
             }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
 
         return outer;
@@ -478,7 +498,7 @@ public class SheetBottomDialog {
                     float dy = ev.getRawY() - initialTouchRawY;
                     if (dy > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
                         // No drag while a child can still scroll upward.
-                        View target = findScrollableChild(this);
+                        View target = Utils.getChildView(this, true, view -> view.canScrollVertically(-1));
                         if (target == null || !target.canScrollVertically(-1)) {
                             isDragging = true;
                             return true; // Intercept touches for drag.
@@ -545,24 +565,6 @@ public class SheetBottomDialog {
                 dragOffset = sheet.getTranslationY();
             }
         }
-
-        /**
-         * Recursively searches for a scrollable child view within the given view group.
-         *
-         * @param group The view group to search.
-         * @return The scrollable child view, or null if none found.
-         */
-        private View findScrollableChild(ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                if (child.canScrollVertically(-1)) return child;
-                if (child instanceof ViewGroup) {
-                    View scroll = findScrollableChild((ViewGroup) child);
-                    if (scroll != null) return scroll;
-                }
-            }
-            return null;
-        }
     }
 
     /**
@@ -576,7 +578,11 @@ public class SheetBottomDialog {
         private final int screenHeight;
 
         private SlideDialog(Context context) {
-            super(context);
+            this(context, 0);
+        }
+
+        private SlideDialog(Context context, @StyleRes int theme) {
+            super(context, theme);
             screenHeight = context.getResources().getDisplayMetrics().heightPixels;
         }
 

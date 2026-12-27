@@ -216,7 +216,7 @@ public final class ProjectionRenderer {
         Object presentation = field(controller, "k");
         if (presentation == null) return;
         ((Rect) controller.getClass().getField("v").get(controller)).set(insets);
-        call(presentation, "A", new Class<?>[]{Rect.class}, insets);
+        call(presentation, "B", new Class<?>[]{Rect.class}, insets);
         if (surface != null && surface.isValid()) controller.getClass().getField("C").set(controller, drawing(nativeWidth, nativeHeight, nativeDpi));
         appliedInsets = new Rect(insets);
     }
@@ -234,15 +234,30 @@ public final class ProjectionRenderer {
         return result;
     }
 
+    /**
+     * The VirtualDisplay behind Maps' car screen. Maps 26.49 also has a SurfaceControlViewHost screen
+     * (bfmj, Android 16 and newer) which needs an input token only Google's host can supply. It is chosen
+     * by the host feature SURFACE_CONTROL_VIEW_HOST_RENDERING, and our own ICar (HostBinder) reports no
+     * features at all, so Maps always builds the VirtualDisplay one. Fail by name if that ever changes.
+     */
+    private Object displayHolder() throws Exception {
+        Object presentation=field(controller,"k");
+        if(presentation==null)throw new IllegalStateException("Maps car screen is not ready");
+        Object holder=null;
+        try{holder=field(presentation,"i");}catch(NoSuchFieldException changed){}
+        try{if(holder!=null&&field(holder,"a") instanceof VirtualDisplay)return holder;}catch(NoSuchFieldException changed){}
+        throw new IllegalStateException("Maps car screen is not on a virtual display: "+presentation.getClass().getName());
+    }
+
     private void resizeCanvas(int w,int h,int density) throws Exception {
         finishTouch();
-        Object holder=field(field(controller,"k"),"j");
-        Object target=field(holder,"b");
-        if(!(target instanceof VirtualDisplay))throw new IllegalStateException("Maps virtual display ABI changed");
+        Object holder=displayHolder();
         // Resize the existing display/window, including while a host keyboard is
         // open. Recreating the activity would invalidate its native editor.
         controller.getClass().getField("C").set(controller,drawing(w,h,density));
-        ((VirtualDisplay)target).resize(w,h,density);
+        // Through the holder, not VirtualDisplay.resize: it keeps the size Maps compares a later
+        // DrawingSpec with, and Maps rebuilds the display when that comparison fails.
+        call(holder,"d",new Class<?>[]{int.class,int.class,int.class},w,h,density);
         nativeWidth=w;nativeHeight=h;nativeDpi=density;
         Configuration updated=canvasConfiguration(configuration,w,h,density);
         configurationChanged(updated);
@@ -341,8 +356,8 @@ public final class ProjectionRenderer {
     private void showSurface() throws Exception {
         if (controller == null || surface == null || !surface.isValid() || intent == null) return;
         if (created) {
-            Object holder = field(field(controller,"k"),"j");
-            call(holder, "f", new Class<?>[]{Surface.class}, surface);
+            Object holder = displayHolder();
+            call(holder, "e", new Class<?>[]{Surface.class}, surface);
             controller.getClass().getField("C").set(controller, drawing(nativeWidth, nativeHeight, nativeDpi));
             applyAreas();
             attachControls();
@@ -380,8 +395,8 @@ public final class ProjectionRenderer {
         if (controller != null && created) {
             // Maps' original VirtualDisplay holder can change its output without destroying
             // the Presentation/window. Destroying it here invalidates IProxyInputConnection.
-            Object holder = field(field(controller,"k"),"j");
-            call(holder, "f", new Class<?>[]{Surface.class}, new Object[]{null});
+            Object holder = displayHolder();
+            call(holder, "e", new Class<?>[]{Surface.class}, new Object[]{null});
         }
         if (surface != null) surface.release();
         surface = null;
@@ -500,6 +515,8 @@ public final class ProjectionRenderer {
                     switch (code) {
                         case 5: case 6: data.readStrongBinder(); reply.writeNoException(); return true;
                         case 55:
+                            // Host features. None: in particular not SURFACE_CONTROL_VIEW_HOST_RENDERING,
+                            // which would replace the VirtualDisplay on Android 16 (see displayHolder).
                             data.readString(); data.createStringArrayList(); reply.writeNoException(); reply.writeStringList(new ArrayList<String>()); return true;
                         case 19: case 71:
                             data.readString(); int bool = data.readInt(); reply.writeNoException(); reply.writeInt(bool); return true;

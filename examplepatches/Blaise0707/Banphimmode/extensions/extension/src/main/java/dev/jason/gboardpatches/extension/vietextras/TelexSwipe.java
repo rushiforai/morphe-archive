@@ -489,6 +489,7 @@ final class TelexSwipe {
                 connection.commitText(" ", 1);
             }
             EditorInfo info = service.getCurrentInputEditorInfo();
+            words.replaceAll(word -> TypingMemory.form(decoder, word));
             if (wantsCapital(swipe, info != null
                     && connection.getCursorCapsMode(info.inputType) != 0)) {
                 for (int i = 0; i < words.size(); i++) words.set(i, capitalize(words.get(i)));
@@ -513,7 +514,7 @@ final class TelexSwipe {
         List<String> words = new ArrayList<>();
         for (TelexDecoder.Candidate candidate
                 : decoder.decode(swipe.xs, swipe.ys, swipe.count, swipe.layout, previous,
-                        CHOICES + 3)) {
+                        TypingMemory.habits(context), CHOICES + 3)) {
             words.add(candidate.word);
         }
         if (!words.isEmpty()) {
@@ -569,6 +570,18 @@ final class TelexSwipe {
         EditorInfo info = service.getCurrentInputEditorInfo();
         return info != null
                 && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+    }
+
+    /** Whether the text ends with a word that was written as a whole and is finished. */
+    static boolean endsWithWord(String text) {
+        return lastWord != null && text.endsWith(lastWord);
+    }
+
+    /** Something else has written this word: a space has to follow it, as after a swipe. */
+    static void wrote(String word) {
+        lastWord = word;
+        rejected = null;
+        shiftUsed = false;
     }
 
     private static boolean replaceLastWord(InputMethodService service, String replacement) {

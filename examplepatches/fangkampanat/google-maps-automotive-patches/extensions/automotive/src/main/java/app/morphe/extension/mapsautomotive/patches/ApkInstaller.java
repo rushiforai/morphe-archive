@@ -354,7 +354,7 @@ final class ApkInstaller {
 
     /**
      * The file must be this app (its package) signed with the expected key, and not an older build (a lower version
-     * code). On Android 9 and 10 an archive's signature is read and verified only with GET_SIGNATURES, so both flags
+     * code). On Android 10 an archive's signature is read and verified only with GET_SIGNATURES, so both flags
      * are asked for.
      */
     @SuppressWarnings("deprecation")

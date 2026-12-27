@@ -346,7 +346,7 @@ public final class Automix {
                     curId = cur;
                     MusicVideoType.request(cur);
                     MusicVideoType.request(next);
-                    // the next two songs' canvas loops, fetched ahead (Prism's CanvasAhead)
+                    // the next two songs' canvas loops, fetched ahead
                     java.util.List<String[]> ahead = new java.util.ArrayList<>();
                     Object[] auto = null;
                     for (int k = 1; ahead.size() < 2 && k <= 4; k++) {

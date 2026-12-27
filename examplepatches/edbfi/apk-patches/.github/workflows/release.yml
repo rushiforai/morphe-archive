@@ -91,6 +91,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: latest-known, require-checksums: true, enable-cache: false }
+      - run: uv python install -- "$(cat .python-version)"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "25" }
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
@@ -98,6 +101,7 @@ jobs:
       # No signing key here, so the Gradle plugin leaves the bundle unsigned; morphe-sign signs it.
       - run: ./gradlew --no-build-cache "-Pversion=$VERSION" check :patches:buildAndroid
         working-directory: ecosystems/morphe
+        env: { UV_MANAGED_PYTHON: "1", UV_ISOLATED: "1" }
       - id: check
         name: Check the bundle
         run: |
@@ -447,6 +451,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: latest-known, require-checksums: true, enable-cache: false }
+      - run: uv python install -- "$(cat .python-version)"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "17" }
       - name: Download the pinned Reseam CLI
@@ -459,10 +466,11 @@ jobs:
         run: ./gradlew --no-build-cache unsignedBundle
       - id: bundle
         name: Verify catalog and record release artifact
+        env: { UV_MANAGED_PYTHON: "1", UV_ISOLATED: "1" }
         run: |
           set -euo pipefail
           bundle=ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
-          python3 scripts/catalog/parity.py reseam "$bundle"
+          uv run --no-project python scripts/catalog/parity.py reseam "$bundle"
           sha256="$(sha256sum "$bundle" | cut -d' ' -f1)"
           printf 'artifact=reseam-unsigned-%s\nsha256=%s\n' "$GITHUB_RUN_ATTEMPT" "$sha256" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

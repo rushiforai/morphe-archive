@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.explore
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -62,8 +62,8 @@ class HideSearchSuggestionsHookTest {
         val sectionBefore = classes().single { it.type == oldSearch }.methods.single().code()
         val builderBefore = classes().single { it.type == newSearch }.methods.single().code()
 
-        val sites = context.findSearchSuggestions()
-        context.hideSearchSuggestions(sites)
+        val sites = findSearchSuggestions()
+        hideSearchSuggestions(sites)
 
         assertEquals("the items", item, sites.itemType)
         val section = context.mutableClassDefBy(oldSearch).methods.single()
@@ -85,8 +85,8 @@ class HideSearchSuggestionsHookTest {
         val classes = classes(sections = 0)
         val context = PatchContexts.of(classes)
 
-        val sites = context.findSearchSuggestions()
-        context.hideSearchSuggestions(sites)
+        val sites = findSearchSuggestions()
+        hideSearchSuggestions(sites)
 
         assertNull("no section", sites.section)
         val builder = context.mutableClassDefBy(newSearch).methods.single()
@@ -110,7 +110,7 @@ class HideSearchSuggestionsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideSearchSuggestions(context.findSearchSuggestions())
+                hideSearchSuggestions(findSearchSuggestions())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -146,8 +146,8 @@ class HideSearchSuggestionsHookTest {
             }
             val context = PatchContexts.of(holders)
 
-            val sites = context.findSearchSuggestions()
-            context.hideSearchSuggestions(sites)
+            val sites = findSearchSuggestions()
+            hideSearchSuggestions(sites)
 
             sites.section?.let { found ->
                 val section = context.mutableClassDefBy(found.type).methods.single { it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters }
@@ -266,7 +266,7 @@ class HideSearchSuggestionsHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 

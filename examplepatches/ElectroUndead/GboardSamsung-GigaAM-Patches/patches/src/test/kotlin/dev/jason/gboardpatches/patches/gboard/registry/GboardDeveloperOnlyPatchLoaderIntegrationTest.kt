@@ -16,7 +16,7 @@ import org.objectweb.asm.tree.ClassNode
 
 class GboardDeveloperOnlyPatchLoaderIntegrationTest {
     @Test
-    fun `real PatchLoader and production version matcher expose only external developer options`() {
+    fun `real PatchLoader and production version matcher expose external developer options alongside independent fork patches`() {
         val sourceBundle = System.getProperty("gboard.test.mpp")
             ?.let(Path::of)
             ?: throw AssertionError("Gradle did not provide the built MPP path")
@@ -53,6 +53,13 @@ class GboardDeveloperOnlyPatchLoaderIntegrationTest {
         assertEquals(
             listOf(
                 "Developer options",
+                // Fork patches are registered separately from upstream target admission.
+                "Disable telemetry & federated learning",
+                "GigaAM-Dev & Cloud Voice",
+                "Per-app keyboard language",
+                "Remove promotional banners",
+                "iOS Emoji",
+                "iOS Keyboard Sounds",
                 EXTERNAL_PACKAGE,
                 "APKM",
                 EXTERNAL_SIGNATURE,

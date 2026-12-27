@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.misc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -21,6 +22,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.text.TextPaint;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -115,6 +117,7 @@ public class TabIconsTest {
         TabIcons.resetForTests();
         Settings.TAB_ICON_SIZE.resetToDefault();
         Settings.FULL_SIZE_REELS_ICON.resetToDefault();
+        Settings.TAB_NAMES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -211,6 +214,51 @@ public class TabIconsTest {
         assertEquals("the tab keeps its touch area", 1f, ((View) home.getParent()).getScaleX(), 0f);
         // No pivot of its own, so Android scales it from its center.
         assertFalse("from its own center", home.isPivotSet());
+    }
+
+    /**
+     * #1258: the buttons in Home's header, the heart among them, take the picked size too, through their
+     * pictures, and Instagram's size leaves them and puts them back.
+     */
+    @Test
+    public void homesHeaderButtonsTakeTheSizeToo() {
+        int headerId = View.generateViewId();
+        int rowId = View.generateViewId();
+        GlassTabBar.idForTests(GlassScreens.HOME_BAR, headerId);
+        GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], rowId);
+        try {
+            FrameLayout header = new FrameLayout(activity);
+            header.setId(headerId);
+            LinearLayout row = new LinearLayout(activity);
+            row.setId(rowId);
+            FrameLayout button = new FrameLayout(activity);
+            ImageView heart = new ImageView(activity);
+            heart.setImageDrawable(picture(40, 40));
+            heart.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            button.addView(heart, new FrameLayout.LayoutParams(60, 60, Gravity.CENTER));
+            row.addView(button, new LinearLayout.LayoutParams(80, 80));
+            header.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 80, Gravity.END));
+            root.addView(header, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 80, Gravity.TOP));
+            layOut();
+            RectF before = drawn(heart);
+            assertRect("Instagram's own placement", new RectF(10, 10, 50, 50), before);
+            TabIcons.watch(activity);
+            frame();
+            assertRect("Instagram's size leaves the heart", before, drawn(heart));
+
+            Settings.TAB_ICON_SIZE.save(TabIconSize.PERCENT_110);
+            frame();
+            assertRect("the heart", about(before, 1.1f, 30f, 30f), drawn(heart));
+            assertScale("the heart's view keeps its size", 1f, heart);
+            assertScale("home", 1.1f, home);
+
+            Settings.TAB_ICON_SIZE.save(TabIconSize.INSTAGRAM);
+            frame();
+            assertEquals("the heart back on Instagram's scale type", ImageView.ScaleType.CENTER_INSIDE, heart.getScaleType());
+        } finally {
+            GlassTabBar.idForTests(GlassScreens.HOME_BAR, null);
+            GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], null);
+        }
     }
 
     @Test
@@ -585,5 +633,72 @@ public class TabIconsTest {
 
         assertScale("home", 1f, home);
         assertFalse(TabIcons.size(new LinearLayout(activity), 0, 0, 1.2f));
+    }
+
+    /**
+     * #1038: Tab names writes the name Instagram gives each tab under its icon, up to the first comma, the icon
+     * and its badge moved up together so both sit in the middle of the tab, the open tab's name bold. Off puts
+     * every tab back.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void tabNamesWriteEachTabsNameUnderItsIcon() {
+        View homeTab = (View) home.getParent();
+        View searchTab = (View) search.getParent();
+        View profileTab = (View) profile.getParent();
+        homeTab.setContentDescription("Home");
+        searchTab.setContentDescription("Search and explore, 2 new");
+        profile.setContentDescription("Profile");
+        homeTab.setSelected(true);
+        TabIcons.watch(activity);
+        frame();
+        assertNull("off to start", TabNames.shownForTests(homeTab));
+        assertEquals(0f, home.getTranslationY(), 0f);
+
+        Settings.TAB_NAMES.save(true);
+        frame();
+
+        assertEquals("Home", String.valueOf(TabNames.shownForTests(homeTab)));
+        assertEquals("up to the comma", "Search and explore", String.valueOf(TabNames.shownForTests(searchTab)));
+        assertEquals("the picture's own name", "Profile", String.valueOf(TabNames.shownForTests(profileTab)));
+        TextPaint paint = TabNames.paintForTests(homeTab);
+        float ascent = paint.getFontMetrics().ascent;
+        float nameTall = paint.getFontMetrics().descent - ascent;
+        float gap = TabNames.GAP_DP * activity.getResources().getDisplayMetrics().density;
+        // Each 48 pixel icon sits centered in its 100 pixel tab, from 26 to 74.
+        float lift = TabNames.lift(26f, 48f, gap + nameTall, 100f);
+        assertTrue("the icon moves up", lift < 0f);
+        assertEquals(lift, home.getTranslationY(), 0.01f);
+        assertEquals("the badge goes up with its icon", lift, badge.getTranslationY(), 0.01f);
+        assertEquals("the name sits under the icon", 74f + lift + gap - ascent, TabNames.baselineForTests(homeTab), 0.01f);
+        assertTrue("the icon and its name sit in the middle", 74f + lift + gap + nameTall <= 100f);
+        assertTrue("the open tab's name is bold", paint.getTypeface().isBold());
+        assertFalse(TabNames.paintForTests(searchTab).getTypeface().isBold());
+        assertFalse("nothing changes on the next frame", TabNames.apply(bar, home.getId(), profile.getId(), 0, true));
+
+        Settings.TAB_NAMES.save(false);
+        frame();
+
+        assertNull(TabNames.shownForTests(homeTab));
+        assertEquals(0f, home.getTranslationY(), 0f);
+        assertEquals(0f, badge.getTranslationY(), 0f);
+    }
+
+    /** #1038: a name too wide for its tab ends in an ellipsis, the glass's icon color wins, and a tab with no name gets none. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aLongNameEndsInAnEllipsisAndAnUnnamedTabGetsNone() {
+        View homeTab = (View) home.getParent();
+        homeTab.setContentDescription("A name far too long to fit under one small tab icon");
+
+        assertTrue(TabNames.apply(bar, home.getId(), profile.getId(), 0xff123456, true));
+
+        assertTrue(String.valueOf(TabNames.shownForTests(homeTab)).endsWith("\u2026"));
+        assertEquals(0xff123456, TabNames.paintForTests(homeTab).getColor());
+        assertNull("Instagram names it nothing", TabNames.shownForTests((View) search.getParent()));
+        assertEquals(0f, search.getTranslationY(), 0f);
+        assertTrue(TabNames.putBack());
+        assertNull(TabNames.shownForTests(homeTab));
+        assertEquals(0f, home.getTranslationY(), 0f);
     }
 }

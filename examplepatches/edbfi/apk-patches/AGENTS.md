@@ -10,10 +10,12 @@ Follow [edbfi-ci](https://github.com/edbfi/edbfi-ci).
 Run `just` from the repository root and `./gradlew` from the relevant `ecosystems/<edition>/` directory.
 Coordinate with other agents. **Run only one build, patch run or device boot at a time** on this machine.
 
-- Install hooks with `just hooks-install`. Run `just skills-install` with Bun in each new checkout or worktree.
+- Put uv and prek 0.5.0 or later on PATH, then install hooks with `just hooks-install`.
+  Run `just skills-install` with Bun in each new checkout or worktree.
   Save local skill edits first because the frozen restore can overwrite them.
 - `just check` runs hooks, the release feed fixture and both bundle checks. `just build` builds both bundles.
-  Set `ANDROID_HOME` to the SDK. Catalog scripts need Python 3.11+.
+  Set `ANDROID_HOME` to the SDK. Run `uv python install` from the root
+  to install the Python version in `.python-version`.
 - Run the affected editions' `just morphe-check` or `just reseam-check`. Verify the bundle and patch an APK
   with the pinned CLI using `just morphe-patch <apk>` or `just reseam-patch <apk>`.
   Run the relevant [device checks](docs/dev/device-checks.md) in both editions for patch, behaviour or runtime
@@ -61,9 +63,9 @@ Coordinate with other agents. **Run only one build, patch run or device boot at 
   and option keys per edition and the Reseam manifest ID. All else holds for every edition the app has, so a patch lands
   in all of them at once. If a note or known issue is about one edition only, its text says so.
 - Write names, descriptions and option texts only there. When a text, default, version or option changes, update the
-  catalog, run `python3 scripts/catalog/render.py` and commit what it generates with the patch: `docs/<app>.md`,
-  Morphe's `<app>/Catalog.kt` and Reseam's `strings.xml`. Never edit those directly. Update README counts per edition
-  for user-visible patches only.
+  catalog and run `uv run --no-project python scripts/catalog/render.py`. Commit the generated `docs/<app>.md`,
+  Morphe's `<app>/Catalog.kt` and Reseam's `strings.xml` with the patch. Never edit those directly.
+  Update README counts per edition for user-visible patches only.
 - Generated names follow the catalog's ids: `Catalog.SPOOFCLIENT_CLIENTID` in Morphe, `spoofclient_clientid` in Reseam,
   `<App>PatchStrings.spoofclientClientid` in its Kotlin.
   Option defaults come from the constants in `behaviour/patch/`, versions from each edition's compatibility file, and

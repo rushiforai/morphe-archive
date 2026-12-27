@@ -80,9 +80,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *       just under its bar. On a phone that bar is Instagram's own top bar over every pushed screen, on a tablet
  *       the one Activity draws itself; Activity's list is told apart by the box Instagram puts it in. On 458 the
  *       heart opens Activity with the tab bar hidden, so the top band goes on alone, under Instagram's top bar.</li>
- *   <li>Frosted edges under the Messages inbox's, Explore's and a profile's top bars (#1070), with See-through top
- *       bar on: those bars sit above their lists, so there's nothing under them to blur, and the list blurs softly
- *       instead just under the bar as it scrolls up to it, the top band alone.</li>
+ *   <li>Frosted edges under the Messages inbox's and a profile's top bars (#1070), with See-through top bar on:
+ *       those bars sit above their lists, so there's nothing under them to blur, and the list blurs softly instead
+ *       just under the bar as it scrolls up to it, the top band alone. Search's bar is left to Frosted edges on Home
+ *       and Search (#1000).</li>
  *   <li>Glass sheets: while a bottom sheet such as comments or share is up, its background turns see-through
  *       and the screen under it, a playing reel included, blurs live behind it on Android 12 and newer. A screen
  *       holding a SurfaceView, such as a feed video, isn't blurred, since a blurred layer hides the video's hole
@@ -117,8 +118,13 @@ public final class GlassScreens {
     /** Search's box, by the names Instagram's Search screens give it, the first one on screen wins. */
     static final String[] SEARCH_BOXES = {"explore_action_bar_container", "action_bar_search_hints_text_layout",
             "inline_search_box", "search_bar_rounded_background", "search_box"};
+    /**
+     * Search's own top bar over Explore. Its frosted band is Frosted edges on Home and Search's alone, so it stays off
+     * with that switch off whatever See-through top bar says (#1000).
+     */
+    static final String EXPLORE_BAR = "explore_action_bar";
     /** The bars holding Search's box: Explore's own, and the one over search results. The top edge starts under it. */
-    static final String[] SEARCH_BARS = {"explore_action_bar", "action_bar_container"};
+    static final String[] SEARCH_BARS = {EXPLORE_BAR, "action_bar_container"};
     static final String FEED_TAB = "feed_tab";
     /**
      * Activity's list, the box NewsfeedFragment puts its You list in on 457, which tells Activity is on screen, and
@@ -129,14 +135,14 @@ public final class GlassScreens {
     static final String ACTION_BAR = "action_bar_container";
     static final String[] ACTIVITY_BARS = {ACTIVITY_BAR, ACTION_BAR};
     /**
-     * The top bars of the Messages inbox, Explore and a profile on 457 (#1070). Each sits above its list rather than
-     * over it, so with See-through top bar on the list blurs softly as it scrolls up under the bar, the way Activity's
-     * does under its own; the first on screen wins.
+     * The top bars of the Messages inbox and a profile on 457 (#1070). Each sits above its list rather than over it,
+     * so with See-through top bar on the list blurs softly as it scrolls up under the bar, the way Activity's does
+     * under its own; the first on screen wins. Search's bar isn't one: its band follows Frosted edges on Home and
+     * Search (#1000).
      */
     static final String INBOX_BAR = "direct_inbox_action_bar";
-    static final String EXPLORE_BAR = "explore_action_bar";
     static final String PROFILE_BAR = "profile_action_bar";
-    static final String[] TOP_BARS = {INBOX_BAR, EXPLORE_BAR, PROFILE_BAR};
+    static final String[] TOP_BARS = {INBOX_BAR, PROFILE_BAR};
     static final String COUNT_TOP_BAR_BAND = "frosted edges put under a top bar";
 
     /** How long a search for the views waits between tries, so a screen isn't searched every frame. */
@@ -198,8 +204,10 @@ public final class GlassScreens {
     @Nullable private static Bands bands;
     /** Whether the top band sits under Activity's bar now, so each time it goes there is counted once. */
     private static boolean onActivity;
-    /** Whether the top band sits under the Messages, Explore or profile top bar now, counted once each time (#1070). */
+    /** Whether the top band sits under the Messages or profile top bar now, counted once each time (#1070). */
     private static boolean onTopBar;
+    /** The top bar, Search's bar or Home's header the top band sits under, followed each frame (#1160, #1083). */
+    private static WeakReference<View> topBarAnchor = new WeakReference<>(null);
     /** The sheet holder, the backgrounds thinned in the sheet showing in it, and the views blurred behind it. */
     private static WeakReference<View> sheetHolder = new WeakReference<>(null);
     private static final Map<View, Thinned> THINNED = new WeakHashMap<>();
@@ -251,7 +259,7 @@ public final class GlassScreens {
         return wanted(Settings.GLASS_ACTIVITY_EDGES);
     }
 
-    /** Whether the Messages, Explore and profile top bars get a frosted edge under them: See-through top bar's (#1070). */
+    /** Whether the Messages and profile top bars get a frosted edge under them: See-through top bar's (#1070). */
     static boolean topBarsOn() {
         return wanted(Settings.SEE_THROUGH_HOME_TOP_BAR);
     }
@@ -653,7 +661,7 @@ public final class GlassScreens {
     /**
      * Puts the frosted bands on the screen drawn under the tab bar while Home or Search is the tab picked, or Activity
      * is on screen with its own switch on, and no reel or story shows over it, and takes them off otherwise. With
-     * See-through top bar on, the Messages inbox, Explore and a profile get the top band alone, under their bar (#1070).
+     * See-through top bar on, the Messages inbox and a profile get the top band alone, under their bar (#1070).
      */
     private static void screenBands(View decor) {
         boolean screens = screenEdgesOn();
@@ -680,6 +688,7 @@ public final class GlassScreens {
         boolean onPage = activity && screen != null && activityShown(decor);
         boolean edges = !onPage && screens && screen != null && onHomeOrSearch(decor);
         int underTopBar = !onPage && !edges && tops && screen != null ? topBarBandStart(decor, screen) : -1;
+        if (underTopBar < 0) topBarAnchor = new WeakReference<>(null);
         boolean shows = screen != null && (onPage || edges || underTopBar >= 0) && !reelOnScreen(decor)
                 && GlassTabBar.storyShownOnTop(decor) == null;
         if (!shows) {
@@ -710,14 +719,18 @@ public final class GlassScreens {
     }
 
     /**
-     * Where the frosted top band starts on [screen] under the first of the Messages, Explore or profile top bars on
-     * screen, or -1 with none (#1070).
+     * Where the frosted top band starts on [screen] under the first of the Messages or profile top bars on screen, or
+     * -1 with none (#1070).
      */
     static int topBarBandStart(View decor, View screen) {
         for (String name : TOP_BARS) {
             View bar = firstOnScreen(decor, name);
-            if (bar != null) return bottomOn(bar, screen);
+            if (bar != null) {
+                topBarAnchor = new WeakReference<>(bar);
+                return bottomOn(bar, screen);
+            }
         }
+        topBarAnchor = new WeakReference<>(null);
         return -1;
     }
 
@@ -778,19 +791,28 @@ public final class GlassScreens {
 
     /**
      * Where the frosted top band starts on [screen]: under Home's header when its see-through top bar is off (it
-     * has its own soft edge when on), or under Search's bar, or -1 for no band.
+     * has its own soft edge when on), or under Search's bar, or -1 for no band. The band then follows that header
+     * or bar every frame ({@link #followTopBar}): both slide away as their screen scrolls, and a band placed only on
+     * each search jumped after them in steps (#1083).
      */
     static int topBandStart(View decor, View screen) {
+        topBarAnchor = new WeakReference<>(null);
         if (tabPicked(decor, FEED_TAB)) {
             if (Settings.SEE_THROUGH_HOME_TOP_BAR.get()) return -1;
-            View header = firstOnScreen(decor, HOME_BAR);
-            return header == null ? -1 : bottomOn(header, screen);
+            return startUnder(firstOnScreen(decor, HOME_BAR), screen);
         }
         for (String name : SEARCH_BARS) {
             View bar = firstOnScreen(decor, name);
-            if (bar != null) return bottomOn(bar, screen);
+            if (bar != null) return startUnder(bar, screen);
         }
         return -1;
+    }
+
+    /** Where the top band starts on [screen] under [bar], which it follows from now on, or -1 with no bar. */
+    private static int startUnder(@Nullable View bar, View screen) {
+        if (bar == null) return -1;
+        topBarAnchor = new WeakReference<>(bar);
+        return bottomOn(bar, screen);
     }
 
     /** [view]'s bottom edge in [screen]'s coordinates, 0 when it's above it, or -1 when it's past its foot. */
@@ -817,7 +839,22 @@ public final class GlassScreens {
         View host = bandsHost.get();
         View bar = bandsBar.get();
         if (drawn == null || host == null || bar == null || host.getParent() != bar.getParent()) return;
+        followTopBar(drawn, host);
         drawn.record((ViewGroup) bar.getParent(), host, bar, now);
+    }
+
+    /**
+     * Keeps the top band under the bar it was put under as that bar moves, every frame: the Messages or profile top
+     * bar, Search's bar or Home's header. A profile's bar moves as its page scrolls, and Search's bar
+     * and Home's header slide away, and a band placed only on each search, 400 ms apart, jumped after them in steps
+     * (#1160, #1083). A bar that left the screen leaves the band where it was until the next search.
+     */
+    static void followTopBar(Bands drawn, View host) {
+        View anchor = topBarAnchor.get();
+        if (anchor == null || drawn.topFrom < 0 || !anchor.isAttachedToWindow() || !onScreen(anchor)) return;
+        int from = bottomOn(anchor, host);
+        if (from < 0 || from == drawn.topFrom) return;
+        drawn.place(from, from + (drawn.topTo - drawn.topFrom), drawn.bottomFrom, drawn.bottomTo);
     }
 
     private static void takeBandsOff() {
@@ -1026,6 +1063,35 @@ public final class GlassScreens {
                 break;
             }
         }
+        if (screenEdgesOn() && firstOnScreen(decor, INBOX_BAR) != null) {
+            View box = inboxSearchBox(decor);
+            if (box != null) offer(painted(box), night(box), GlassScreens::screenEdgesOn);
+        }
+    }
+
+    /** Instagram's search box widget, which the Messages inbox shows under its top bar (#1158). */
+    static final String SEARCH_BOX_CLASS = "com.instagram.igds.components.search.IgdsInlineSearchBox";
+
+    /**
+     * The Messages inbox's search box while the inbox shows (#1158): the first of Instagram's search box widgets on
+     * screen, found by its class since the inbox builds it in code with no id of its own, or null.
+     */
+    @Nullable
+    static View inboxSearchBox(View decor) {
+        return firstOfClassOnScreen(decor, SEARCH_BOX_CLASS, 0);
+    }
+
+    @Nullable
+    private static View firstOfClassOnScreen(View view, String className, int depth) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (className.equals(view.getClass().getName())) return onScreen(view) ? view : null;
+        if (!(view instanceof ViewGroup) || depth >= ROOT_DEPTH) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0, n = group.getChildCount(); i < n; i++) {
+            View found = firstOfClassOnScreen(group.getChildAt(i), className, depth + 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /** [box], or the view right round it when that's the one painting the box's shape and [box] paints nothing. */
@@ -1354,6 +1420,7 @@ public final class GlassScreens {
         lookAgain = null;
         putOff = false;
         watched = new WeakReference<>(null);
+        topBarAnchor = new WeakReference<>(null);
         searchedAt = -SEARCH_EVERY_MS;
         try {
             takeAllOff();

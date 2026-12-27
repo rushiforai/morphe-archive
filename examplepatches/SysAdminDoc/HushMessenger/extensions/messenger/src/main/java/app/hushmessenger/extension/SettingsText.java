@@ -341,6 +341,7 @@ final class SettingsText {
         ENGLISH.put("call_captions_shown_hint", "Captions get translated on the phone into this language. The list is what your phone reports it can do, and the last row opens every other language it knows.");
         ENGLISH.put("call_captions_phone_language", "Phone's language (%1$s)");
         ENGLISH.put("call_captions_detect", "Detect the language");
+        ENGLISH.put("call_captions_detect_needs_two", "To have captions work out which language they speak, your phone needs two of these. Pick one marked to download, then open this list again for Detect the language.");
         ENGLISH.put("call_captions_untranslated_choice", "As spoken, no translation");
         ENGLISH.put("call_captions_loading", "Looking at what your phone has");
         ENGLISH.put("call_captions_download", "%1$s (downloads first)");
@@ -367,6 +368,8 @@ final class SettingsText {
         ENGLISH.put("local_pin_removed", "Unpinned");
         ENGLISH.put("pinned_chats_by_activity", "Sort pinned chats by latest message");
         ENGLISH.put("pinned_chats_by_activity_help", "Puts your pinned chats in order of their latest message, newest first, the ones Messenger keeps and the ones kept on this phone alike. Your other chats stay where they are. This works with Pin more chats off too, and then sorts the pins Messenger keeps.");
+        ENGLISH.put("exact_time_full", "Always show the date and time");
+        ENGLISH.put("exact_time_full_help", "Every chat in your list shows the date, with its year, and the time its last message came, in your phone's own date order, instead of the time alone for today and the weekday for this week. It takes more room, so less of the last message fits.");
         ENGLISH.put("hidden_chats_hide", "Hide from chat list");
         ENGLISH.put("hidden_chats_show", "Show in chat list");
         ENGLISH.put("hidden_chats_hidden", "Hidden from your chat list");
@@ -714,6 +717,16 @@ final class SettingsText {
         ENGLISH.put("tab_badges_keep_facebook", "Keep the Facebook button's badge");
         ENGLISH.put("experimental", "Experimental");
         ENGLISH.put("new_setting", "New");
+        ENGLISH.put("new_setting_mark", "Mark new settings");
+        ENGLISH.put("new_setting_mark_off", "Off");
+        ENGLISH.put("new_setting_mark_visit", "Until I leave the page");
+        ENGLISH.put("new_setting_mark_3d", "3 days");
+        ENGLISH.put("new_setting_mark_7d", "7 days");
+        ENGLISH.put("new_setting_mark_help_off", "Settings an update adds get no dot.");
+        ENGLISH.put("new_setting_mark_help_visit", "A dot marks each setting an update adds, until you leave the page it's on.");
+        ENGLISH.put("new_setting_mark_help_days", "A dot marks each setting an update adds, for %1$s from the first time you open its page.");
+        ENGLISH.put("new_setting_mark_hint", "Pick how long a dot stays beside each setting an update adds.");
+        ENGLISH.put("new_setting_mark_picked", "New settings: %1$s");
         ENGLISH.put("choice_on", "%s is on");
         ENGLISH.put("choice_off", "%s is off");
         ENGLISH.put("appearance", "Appearance");

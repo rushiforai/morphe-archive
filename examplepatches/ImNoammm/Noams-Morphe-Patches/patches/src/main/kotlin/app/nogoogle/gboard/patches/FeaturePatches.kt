@@ -48,6 +48,7 @@ private const val GIF_BRIDGE = "$EXT/gif/GifBridge;"
 private const val MY_PICTURES = "$EXT/gif/MyPictures;"
 private const val EMOJI_KITCHEN = "$EXT/gif/EmojiKitchen;"
 private const val EMOJI_FONT = "$EXT/EmojiFont;"
+private const val FONTS = "$EXT/Fonts;"
 private const val KEYBOARD_PICKER = "$EXT/KeyboardPicker;"
 private const val DICTIONARIES = "$EXT/Dictionaries;"
 private const val CLIPBOARD = "$EXT/ClipboardHistory;"
@@ -201,7 +202,7 @@ internal val modMenuActivityPatch = resourcePatch {
     }
 }
 
-private val SETTINGS_ORDER = listOf("nogoogle_mod_menu", "nogoogle_gboard_patches")
+private val SETTINGS_ORDER = listOf("nogoogle_search", "nogoogle_mod_menu", "nogoogle_gboard_patches")
 
 /** [path] is that of one of Google's Material Symbols (24 px, outlined, Apache 2.0), unless [size] says otherwise. */
 private fun ResourcePatchContext.addIcon(name: String, path: String, size: Int = 960) = get("res/drawable/$name.xml", false).writeText(
@@ -214,7 +215,7 @@ private fun ResourcePatchContext.addIcon(name: String, path: String, size: Int =
 )
 
 /** Adds an entry at the top of Gboard's settings that opens the settings activity. */
-internal fun ResourcePatchContext.addSettingsEntry(key: String, title: String, summary: String, section: String?, icon: String) {
+internal fun ResourcePatchContext.addSettingsEntry(key: String, title: String, summary: String?, section: String?, icon: String) {
     addIcon(key, icon)
     val pkg = document("AndroidManifest.xml").use { it.documentElement.getAttribute("package") }
     var added = 0
@@ -226,7 +227,7 @@ internal fun ResourcePatchContext.addSettingsEntry(key: String, title: String, s
             val pref = doc.createElement(header)
             pref.setAttributeNS(ANDROID_NS, "android:key", key)
             pref.setAttributeNS(ANDROID_NS, "android:title", title)
-            pref.setAttributeNS(ANDROID_NS, "android:summary", summary)
+            if (summary != null) pref.setAttributeNS(ANDROID_NS, "android:summary", summary)
             pref.setAttributeNS(ANDROID_NS, "android:persistent", "false")
             pref.setAttributeNS(ANDROID_NS, "android:icon", "@drawable/$key")
             val intent = doc.createElement("intent")
@@ -267,6 +268,12 @@ val modMenuPatch = resourcePatch(
     dependsOn(extensionPatch, modMenuActivityPatch)
 
     finalize {
+        // "search"
+        addSettingsEntry("nogoogle_search", "Search settings", null, "search",
+            "M784,840L532,588Q502,612 463,626Q424,640 380,640Q271,640 195.5,564.5Q120,489 120,380Q120,271 195.5,195.5" +
+                "Q271,120 380,120Q489,120 564.5,195.5Q640,271 640,380Q640,424 626,463Q612,502 588,532L840,784L784,840Z" +
+                "M380,560Q455,560 507.5,507.5Q560,455 560,380Q560,305 507.5,252.5Q455,200 380,200Q305,200 252.5,252.5" +
+                "Q200,305 200,380Q200,455 252.5,507.5Q305,560 380,560Z")
         // "shield"
         addSettingsEntry("nogoogle_mod_menu", "No-Google", "Privacy, offline voice & translation", null,
             "M480,880Q341,845 250.5,720.5Q160,596 160,444L160,200L480,80L800,200L800,444Q800,596 709.5,720.5" +
@@ -1081,6 +1088,20 @@ val gifProvidersPatch = bytecodePatch(
             ExternalLabel("stock", setting.getInstruction(0)),
         )
 
+        // The downloader of the list behind Emoji Kitchen's own page.
+        val downloader = single("Emoji Kitchen list") { _, m -> m.params().size == 1 && "unknown scheme for url" in m.strings() }
+        downloader.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { p0, p1 }, $EMOJI_KITCHEN->download(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :stock
+                check-cast v0, ${downloader.returnType}
+                return-object v0
+            """,
+            ExternalLabel("stock", downloader.getInstruction(0)),
+        )
+
         // Sending a picture: Gboard has its files by type (Map<String, Uri>) and copies that map for the step that
         // sends the first one the field takes. MyPictures puts what WhatsApp and Telegram take first in it.
         val share = single("picture to send") { _, m -> "Failed to create webp for %s" in m.strings() }
@@ -1720,6 +1741,64 @@ private val toolbarButtonsPatch = resourcePatch {
     }
 }
 
+/** Where Gboard asks Google's font service for a font. The ones that come with the keyboard are the answer from here on. */
+private val fontsPatch = bytecodePatch {
+    dependsOn(extensionPatch)
+
+    execute {
+        val service = single("font service") { _, m ->
+            "FontProvider.getFontFamilyResult" in m.strings() && m.params() == listOf("Landroid/content/Context;", "Ljava/util/List;")
+        }
+        val answer = service.returnType
+        val font = classDefBy(answer).methods.single { it.params().isEmpty() && it.returnType.startsWith("[L") }.returnType.drop(1)
+        service.addInstructionsWithLabels(
+            0,
+            """
+                move-object/from16 v0, p0
+                move-object/from16 v1, p1
+                const-class v2, $answer
+                const-class v3, $font
+                invoke-static {v0, v1, v2, v3}, $FONTS->answer(Landroid/content/Context;Ljava/util/List;Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :ask
+                check-cast v0, $answer
+                return-object v0
+            """,
+            ExternalLabel("ask", service.getInstruction(0)),
+        )
+    }
+}
+
+/** The original's font, made by keyfont/make.py. */
+private val lettersPatch = resourcePatch {
+    execute { addAsset("nogoogle-font/letters.ttf") }
+}
+
+@Suppress("unused")
+val keyboardFontPatch = bytecodePatch(
+    name = "Keyboard font",
+    description = "The keys and suggestions use Google Sans, as in the original. Gboard gets that font through Google Play " +
+        "services, here it comes with the keyboard. No-Google settings can take a font file of your own instead.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(fontsPatch, lettersPatch)
+
+    execute {
+        // A phone that has Google Sans itself is never asked for the font, so an own one has to get in there
+        single("font of the phone") { _, m ->
+            m.returnType == "Landroid/graphics/Typeface;" && m.params() == listOf("Ljava/lang/String;") &&
+                m.calls().any { it.definingClass == m.returnType && it.name == "equals" }
+        }.addInstructions(
+            0,
+            """
+                invoke-static/range {p0 .. p0}, $FONTS->family(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p0
+            """,
+        )
+    }
+}
+
 /** The pictures of the newest emojis, a font made by emojifont/make.py. */
 private val emojiFontPatch = resourcePatch {
     execute { addAsset("nogoogle-emoji/new-emojis.ttf") }
@@ -1734,30 +1813,13 @@ val newestEmojisPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(extensionPatch, flagHookPatch, emojiFontPatch)
+    dependsOn(flagHookPatch, fontsPatch, emojiFontPatch)
 
     execute {
         // Gboard keeps one emoji of each version, the newest first: version 18 in 18.8.4, 17 in 18.5.4
         val newest = classWithString("emoji_compat_version_representatives").methods.flatMap { it.strings() }
             .first { ",\uD83E\uDEE8," in it }.substringBefore(',').map { "\\u%04x".format(it.code) }.joinToString("")
         mutableClassDefBy(EMOJI_FONT).methods.single { it.name == "newest" }.replaceInstruction(0, "const-string v0, \"$newest\"")
-
-        // The font's loader asks Google's font service for a file: a class with a list of arrays, and the file's address and
-        // a few details in the only entry. 18.8.4 has two loaders, for two versions of its emoji library.
-        val loaders = findMethods { _, m -> m.strings().let { "provider not found" in it && "fetchFonts failed (1)" in it } }
-        if (loaders.isEmpty()) throw PatchException("the emoji font's loader was not found")
-        for (loader in loaders.map { mutable(it) }) {
-            val instructions = loader.implementation!!.instructions
-            val at = instructions.indexOfFirst {
-                it.opcode == Opcode.INVOKE_STATIC && ((it as ReferenceInstruction).reference as MethodReference)
-                    .parameterTypes.map { p -> p.toString() } == listOf("Landroid/content/Context;", "Ljava/util/List;")
-            }
-            if (at < 0) throw PatchException("the emoji font's loader doesn't ask for it")
-            val answer = ((instructions[at] as ReferenceInstruction).reference as MethodReference).returnType
-            val context = (instructions[at] as FiveRegisterInstruction).registerC
-            answerWithEmojiFont(answer)
-            loader.replaceInstruction(at, "invoke-static { v$context }, $answer->nogoogleFont(Landroid/content/Context;)$answer")
-        }
 
         // An app says in its text field which emojis it can show. For a few that don't, EmojiFont does
         val apps = findMethods { _, m -> m.params() == listOf("Landroid/view/inputmethod/EditorInfo;") &&
@@ -1785,35 +1847,6 @@ val newestEmojisPatch = bytecodePatch(
         }.ifEmpty { throw PatchException("the emoji font's drawing was not found") }
             .forEach { mutable(it).addInstructions(0, "const/16 p5, 0x2") }
     }
-}
-
-/** Adds the answer to a request for the emoji font to its class: our file, regular, the first and only font in it. */
-private fun BytecodePatchContext.answerWithEmojiFont(answer: String) {
-    val answers = mutableClassDefBy(answer)
-    if (answers.methods.any { it.name == "nogoogleFont" }) return
-    val found = answers.methods.single { it.params().isEmpty() && it.returnType.startsWith("[L") }.returnType.drop(1)
-    answers.methods.add(ImmutableMethod(answer, "nogoogleFont", listOf(ImmutableMethodParameter("Landroid/content/Context;", null, null)),
-        answer, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(8)).toMutable().apply {
-        addInstructions(0, """
-            invoke-static { p0 }, $EMOJI_FONT->file(Landroid/content/Context;)Landroid/net/Uri;
-            move-result-object v1
-            new-instance v0, $found
-            const/4 v2, 0x0
-            const/16 v3, 0x190
-            const/4 v4, 0x0
-            const/4 v5, 0x0
-            const/4 v6, 0x0
-            invoke-direct/range { v0 .. v6 }, $found-><init>(Landroid/net/Uri;IIZLjava/lang/String;I)V
-            const/4 v1, 0x1
-            new-array v1, v1, [$found
-            aput-object v0, v1, v2
-            invoke-static { v1 }, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
-            move-result-object v1
-            new-instance v0, $answer
-            invoke-direct { v0, v1 }, $answer-><init>(Ljava/util/List;)V
-            return-object v0
-        """)
-    })
 }
 
 @Suppress("unused")
@@ -2122,6 +2155,22 @@ val serverValuesPatch = bytecodePatch(
             invoke-static/range {p2 .. p3}, $SERVER_VALUES->of(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object p3
         """)
+        // the ones whose default is in a resource, all switches
+        single("flag creation from a resource") { cd, m ->
+            m.params() == listOf("Ljava/lang/String;", "Z") && m.returnType.startsWith("L") && cd.methods.any { manager in it.strings() }
+        }.addInstructions(0, """
+            invoke-static/range {p1 .. p2}, $SERVER_VALUES->of(Ljava/lang/String;Z)Z
+            move-result p2
+        """)
+
+        // Emoji Kitchen's list has to be of the version that this Gboard reads: it logs both before it compares them.
+        val said = "EmojiKitchenDatabaseInfo version: %d, current schema version: %d"
+        val code = single("Emoji Kitchen's database version") { _, m -> said in m.strings() }.implementation!!.instructions.toList()
+        val at = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == said }
+        val current = (code.drop(at).first { it is FiveRegisterInstruction } as FiveRegisterInstruction).registerF
+        val version = code.take(at).last { it.opcode == Opcode.CONST_4 && (it as OneRegisterInstruction).registerA == current }
+        mutableClassDefBy(SERVER_VALUES).methods.single { it.name == "kitchenDatabase" }
+            .replaceInstruction(0, "const/4 v0, 0x${(version as NarrowLiteralInstruction).narrowLiteral}")
     }
 }
 

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.share
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -69,7 +69,7 @@ class ShareSheetHeightHookTest {
     @Test
     fun eachAnswerGoesThroughTheExtension() {
         val context = PatchContexts.of(classes())
-        val heights = context.findSheetHeights()
+        val heights = findSheetHeights()
         assertEquals(FACE, heights.face)
         assertEquals("Dez", heights.view)
         assertEquals(setOf("EGn", "EuU", "Exw"), heights.shares.map { it.name }.toSet())
@@ -80,7 +80,7 @@ class ShareSheetHeightHookTest {
         assertEquals("$CONTAINER->A0o(${REASON}Z)V", heights.settle.settle)
         val stock = classes().single { it.type == SHARE_SHEET }.methods.associate { it.name to it.visible() }
 
-        context.hookSheetHeights(heights)
+        hookSheetHeights(heights)
 
         for (share in heights.shares) assertHooked("fixture ${share.name}", context.sheetMethod(share.name), stock.getValue(share.name))
         val opening = context.sheetMethod("EGn")
@@ -153,7 +153,7 @@ class ShareSheetHeightHookTest {
         val sheet = FixtureDex.classes(bundle, setOf(SHARE_SHEET)).getValue(SHARE_SHEET)
         val faces = FixtureDex.classes(bundle, sheet.interfaces.toSet()).values
         val context = PatchContexts.of(listOf(sheet) + faces + ImmutableClassDef.of(ExtensionDex.classDef(SHEET_HEIGHT_TYPE)))
-        val heights = context.findSheetHeights()
+        val heights = findSheetHeights()
         if ("386614099" in label) {
             assertEquals("$label: the interface", "LX/0lnd;", heights.face)
             assertEquals("$label: the view", "DfX", heights.view)
@@ -168,7 +168,7 @@ class ShareSheetHeightHookTest {
             share.name to sheet.methods.single { it.name == share.name && it.parameterTypes.map(CharSequence::toString) == share.parameters }.visible()
         }
 
-        context.hookSheetHeights(heights)
+        hookSheetHeights(heights)
 
         for (share in heights.shares) assertHooked("$label ${share.name}", context.sheetMethod(share.name), stock.getValue(share.name))
         val hooked = context.mutableClassDefBy(SHARE_SHEET).methods.sumOf { method -> method.implementation?.instructions?.count { it.names(SHEET_SHARE) } ?: 0 }
@@ -179,8 +179,8 @@ class ShareSheetHeightHookTest {
 
     private fun assertLeft(classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
-        assertThrows(PatchException::class.java) { context.findSheetHeights() }
-        assertNull(context.findSheetHeightsOrWarn())
+        assertThrows(PatchException::class.java) { findSheetHeights() }
+        assertNull(findSheetHeightsOrWarn())
     }
 
     /**
@@ -295,7 +295,7 @@ class ShareSheetHeightHookTest {
             val method = MutableMethod(
                 ImmutableMethod(SHARE_SHEET, name, parameters, returns, flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null)),
             )
-            method.addInstructionsWithLabels(0, body.trimIndent())
+            method.addInstructions(0, body.trimIndent())
             return ImmutableMethod.of(method)
         }
 

@@ -1,0 +1,1 @@
+package android.provider;import android.content.*;public class Settings{public static class Global{public static float duration=1,transition=1;public static float getFloat(ContentResolver c,String key,float d){return key.equals("animator_duration_scale")?duration:transition;}}}

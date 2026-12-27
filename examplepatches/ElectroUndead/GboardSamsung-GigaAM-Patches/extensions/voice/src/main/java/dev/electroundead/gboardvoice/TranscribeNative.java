@@ -38,6 +38,25 @@ public final class TranscribeNative {
         return sLibError == null ? null : sLibError.toString();
     }
 
+    public static boolean isModelLoaded(File modelFile, int threads) {
+        if (modelFile == null || !modelFile.isFile()) return false;
+        int effectiveThreads = Math.max(1, Math.min(8, threads));
+        String absPath = modelFile.getAbsolutePath();
+        synchronized (LOCK) {
+            return sHandle != 0L && absPath.equals(sLoadedPath) && sLoadedThreads == effectiveThreads;
+        }
+    }
+
+    public static void preload(File modelFile, int threads) {
+        if (modelFile == null || !modelFile.isFile()) return;
+        if (!ensureLibraryLoaded()) return;
+        int effectiveThreads = Math.max(1, Math.min(8, threads));
+        String absPath = modelFile.getAbsolutePath();
+        synchronized (LOCK) {
+            ensureHandleLocked(modelFile, absPath, effectiveThreads);
+        }
+    }
+
     public static String transcribe(File modelFile, float[] pcm, String lang, int threads) {
         if (!ensureLibraryLoaded()) {
             throw new IllegalStateException("Нативная библиотека transcribe.cpp не загружена: " + getLibraryError());
@@ -50,26 +69,32 @@ public final class TranscribeNative {
         String absPath = modelFile.getAbsolutePath();
 
         synchronized (LOCK) {
-            if (sHandle == 0L || !absPath.equals(sLoadedPath) || sLoadedThreads != effectiveThreads) {
-                if (sHandle != 0L) {
-                    nativeClose(sHandle);
-                    sHandle = 0L;
-                    sLoadedPath = null;
-                }
-                long h = nativeOpen(absPath, effectiveThreads);
-                if (h == 0L) {
-                    throw new IllegalStateException("Не удалось загрузить модель: " + modelFile.getName());
-                }
-                sHandle = h;
-                sLoadedPath = absPath;
-                sLoadedThreads = effectiveThreads;
-            }
+            ensureHandleLocked(modelFile, absPath, effectiveThreads);
             String effectiveLang = lang == null ? "ru" : lang;
             if (pcm.length <= DIRECT_MAX_SAMPLES) {
                 String res = nativeTranscribe(sHandle, pcm, effectiveLang);
                 return res == null ? "" : res.trim();
             }
             return transcribeChunkedLocked(pcm, effectiveLang);
+        }
+    }
+
+    private static void ensureHandleLocked(File modelFile, String absPath, int effectiveThreads) {
+        if (sHandle == 0L || !absPath.equals(sLoadedPath) || sLoadedThreads != effectiveThreads) {
+            if (sHandle != 0L) {
+                nativeClose(sHandle);
+                sHandle = 0L;
+                sLoadedPath = null;
+            }
+            long t0 = System.currentTimeMillis();
+            long h = nativeOpen(absPath, effectiveThreads);
+            if (h == 0L) {
+                throw new IllegalStateException("Не удалось загрузить модель: " + modelFile.getName());
+            }
+            sHandle = h;
+            sLoadedPath = absPath;
+            sLoadedThreads = effectiveThreads;
+            Log.i(TAG, "Loaded model " + modelFile.getName() + " in " + (System.currentTimeMillis() - t0) + "ms");
         }
     }
 

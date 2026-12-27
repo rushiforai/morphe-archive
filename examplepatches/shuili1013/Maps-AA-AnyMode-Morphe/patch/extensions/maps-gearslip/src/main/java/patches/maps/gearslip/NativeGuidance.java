@@ -21,7 +21,7 @@ final class NativeGuidance implements AutoCloseable {
     private boolean closed;
 
     NativeGuidance(Context context,Handler main,Consumer<Snapshot> callback,Consumer<Throwable> failure)throws Exception{
-        this(acquire(context),context.getClassLoader().loadClass("blkt"),context.getClassLoader().loadClass("blku"),
+        this(acquire(context),context.getClassLoader().loadClass("blzl"),context.getClassLoader().loadClass("blzm"),
                 command->main.post(command),callback,failure);
     }
     NativeGuidance(Object source,Class<?> listenerType,Class<?> marker,Executor executor,Consumer<Snapshot> callback,Consumer<Throwable> failure)throws Exception{
@@ -32,7 +32,7 @@ final class NativeGuidance implements AutoCloseable {
                 if("equals".equals(method.getName()))return proxy==args[0];
                 return "Maps CAL guidance listener";
             }
-            if("rW".equals(method.getName())&&!closed){
+            if("pF".equals(method.getName())&&!closed){
                 try{callback.accept(snapshot(args[0]));}catch(Exception error){failure.accept(error);}
             }
             return null;
@@ -42,10 +42,11 @@ final class NativeGuidance implements AutoCloseable {
         catch(Exception error){close();throw error;}
     }
     private static Object acquire(Context context)throws Exception{
+        // Maps 26.49: GoogleMapsApplication.ps() is the cached application component (nht), and its
+        // provider bS holds the one bmad every navigation listener in Maps registers with.
         Object app=context.getApplicationContext();
-        Object manager=method(app,"rI").invoke(app);
-        Object component=method(manager,"rJ").invoke(manager);
-        Object provider=field(component,"bR");
+        Object component=method(app,"ps").invoke(app);
+        Object provider=field(component,"bS");
         return method(provider,"a").invoke(provider);
     }
     static Snapshot snapshot(Object value)throws Exception{

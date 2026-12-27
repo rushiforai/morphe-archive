@@ -17,6 +17,8 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.io.asSource
 import kotlinx.io.asSink
 import kotlinx.io.buffered
@@ -82,20 +84,45 @@ internal object HaiagaruMegaClient {
                 else "$PREFIX$device-$timestamp-${UUID.randomUUID().toString().take(8)}.zip"
             // Capture exact old nodes before upload. Never delete another installation's backup.
             val previous = if (overwrite) mega.getChildren(folder).filter { it.isFile && it.name == name } else emptyList()
-            val uploaded = FileInputStream(snapshot).asSource().buffered().use { source ->
-                CancellationToken().use { token -> mega.uploadFile(folder, name, snapshot.length(), source, token) }
+            // Keep incomplete uploads out of the normal backup namespace. Otherwise a
+            // timed-out partial ZIP can become latest and make every automatic retry fail.
+            val stagingName = "Haiagaru-uploading-${UUID.randomUUID()}.part"
+            val uploaded = try {
+                FileInputStream(snapshot).asSource().buffered().use { source ->
+                    CancellationToken().use { token -> mega.uploadFile(folder, stagingName, snapshot.length(), source, token) }
+                }
+            } catch (failure: Exception) {
+                cleanupStagedUpload(mega, folder, stagingName)
+                throw failure
             }
-            if (uploaded.size != snapshot.length()) throw IOException("アップロード後のサイズが一致しません。旧バックアップは保持します")
+            try {
+                if (uploaded.size != snapshot.length()) throw IOException("アップロード後のサイズが一致しません。旧バックアップは保持します")
+                if (overwrite && previous.isNotEmpty()) {
+                    val verification = HaiagaruBackupArchive.temporary(context)
+                    try {
+                        downloadTo(mega, uploaded, verification)
+                        if (!digest(snapshot).contentEquals(digest(verification))) throw IOException("バックアップ検証に失敗しました。旧バックアップは保持します")
+                    } finally { verification.delete() }
+                }
+                // Publish the final .zip name only after the full upload is ready.
+                mega.rename(uploaded, name)
+            } catch (failure: Exception) {
+                cleanupStagedUpload(mega, folder, stagingName)
+                throw failure
+            }
             if (overwrite && previous.isNotEmpty()) {
-                val verification = HaiagaruBackupArchive.temporary(context)
-                try {
-                    downloadTo(mega, uploaded, verification)
-                    if (!digest(snapshot).contentEquals(digest(verification))) throw IOException("バックアップ検証に失敗しました。旧バックアップは保持します")
-                    for (old in previous) {
-                        if (MegaBackupDeletionPolicy.canRemove(overwrite, true, name,
-                                old.name, uploaded.hash, old.hash)) mega.delete(old, destroy = permanent)
+                for (old in previous) {
+                    if (!MegaBackupDeletionPolicy.canRemove(overwrite, true, name,
+                            old.name, uploaded.hash, old.hash)) continue
+                    try {
+                        retryTransient { mega.delete(old, destroy = permanent) }
+                    } catch (cleanupFailure: Exception) {
+                        // The verified new backup is already committed. Do not report
+                        // the whole automatic backup as failed; the next run can retry
+                        // cleanup of these exact old nodes.
+                        android.util.Log.w("HaiagaruMEGA", "Verified backup saved; old backup cleanup will be retried", cleanupFailure)
                     }
-                } finally { verification.delete() }
+                }
             }
             name
         }
@@ -311,6 +338,20 @@ internal object HaiagaruMegaClient {
         }
         if (output.length() != node.size) throw IOException("取得したバックアップのサイズが一致しません")
     }
+
+    private suspend fun cleanupStagedUpload(mega: Mega, folder: Node, stagingName: String) =
+        withContext(NonCancellable) {
+            try {
+                mega.getChildren(folder).filter { it.isFile && it.name == stagingName }.forEach { partial ->
+                    try { retryTransient { mega.delete(partial, destroy = false) } }
+                    catch (failure: Exception) {
+                        android.util.Log.w("HaiagaruMEGA", "Could not remove an incomplete staged backup", failure)
+                    }
+                }
+            } catch (failure: Exception) {
+                android.util.Log.w("HaiagaruMEGA", "Could not inspect incomplete staged backup", failure)
+            }
+        }
 
     private fun digest(file: File): ByteArray {
         val digest = MessageDigest.getInstance("SHA-256")

@@ -6,6 +6,7 @@ package app.hushgram.extension.shared;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Rule;
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import app.hushgram.extension.instagram.settings.PatchFamily;
+import app.hushgram.extension.instagram.settings.RegisteredFamily;
 
 /**
  * The catalog against its sources: the tables, the class generated from them, and the English
@@ -64,11 +66,21 @@ public class L10nCatalogTest {
 
     /** How a category builder reaches those helpers, so its rows are read like the fragment's. */
     private static final String ROW_HELPER_IMPORT = "import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.";
+    /** HushgramPreferenceFragment.java and the files of the classes it extends in its folder, where the row helpers live. */
+    private static Set<String> fragmentFiles;
 
     private static final Pattern L10N_CALL = Pattern.compile("\\bL10n\\s*\\.\\s*(?:t|f|quantity)\\s*\\(");
 
     private static final Pattern PLACEHOLDER = Pattern.compile("%(?:[1-9]\\d*\\$)?[sSbBhHcCdoxXeEfgGaA%n]");
     private static final Pattern PLURAL_VARIANT = Pattern.compile("^(.+)\\|(zero|two|few|many)$");
+
+    /** What scripts/gen-l10n.py writes: the lookup, and the folder of its parts. */
+    private static final String GENERATED_LOOKUP =
+            "extensions/shared/library/src/main/java/app/hushgram/extension/shared/L10nTranslations.java";
+    private static final String GENERATED_PARTS = "extensions/shared/library/src/main/java/app/hushgram/extension/shared/l10n";
+
+    /** scripts/gen-l10n.py's PART_LIMIT: the most bytes one generated source may take. */
+    private static final long PART_LIMIT = 1024 * 1024;
 
     @Test
     public void theGeneratedClassIsTheTables() throws IOException {
@@ -79,12 +91,32 @@ public class L10nCatalogTest {
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = readTable(language);
             assertFalse(language + " has no rows", table.isEmpty());
-            problems.addAll(differences(language, table, L10nTranslations.of(language)));
+            problems.addAll(differences(language, table, generated(language)));
         }
         assertEquals("run scripts/gen-l10n.py: " + problems, 0, problems.size());
         assertEquals("a table on disk has no generated language",
                 tableFiles().stream().map(L10nCatalogTest::language).collect(Collectors.toCollection(TreeSet::new)),
                 new TreeSet<>(Arrays.asList(L10nTranslations.LANGUAGES)));
+    }
+
+    /**
+     * A feature's own table (scripts/gen-l10n.py writes it into a class beside the feature) joins
+     * each language's table as L10n reads it, and the shared tables stay as they are.
+     */
+    @Test
+    public void aFeaturesRowsJoinTheTableOfTheirLanguageAsItsRead() {
+        String english = "Only a feature shows this";
+        try {
+            L10n.featureRows((language, table) -> {
+                if (language.equals("de")) table.put(english, "Nur ein Feature zeigt das");
+            });
+            assertEquals("Nur ein Feature zeigt das", L10n.rows("de").get(english));
+            assertFalse(L10n.rows("fr").containsKey(english));
+            assertFalse(L10nTranslations.of("de").containsKey(english));
+            assertNull("a language with no table gets no feature's rows", L10n.rows("nl"));
+        } finally {
+            RegisteredFamily.registerText();
+        }
     }
 
     @Test
@@ -101,6 +133,26 @@ public class L10nCatalogTest {
         assertEquals(1, differences("de", table, changed).size());
     }
 
+    /**
+     * Lint skips a source over 2500 KB and fails the build for it. The generated table was one
+     * 12.8 MB file in December 2026, past that limit and the 8192 KB one it was given instead, so
+     * scripts/gen-l10n.py now splits it into parts of at most its PART_LIMIT.
+     */
+    @Test
+    public void noGeneratedSourceNearsLintsSizeLimit() throws IOException {
+        List<Path> generated = new ArrayList<>();
+        generated.add(new File(root(), GENERATED_LOOKUP).toPath());
+        try (Stream<Path> parts = Files.list(new File(root(), GENERATED_PARTS).toPath())) {
+            parts.sorted().forEach(generated::add);
+        }
+        assertTrue("fewer parts than languages: " + generated, generated.size() > L10nTranslations.LANGUAGES.length);
+        List<String> big = new ArrayList<>();
+        for (Path file : generated) {
+            if (Files.size(file) > PART_LIMIT) big.add(file.getFileName() + " " + Files.size(file));
+        }
+        assertEquals("run scripts/gen-l10n.py: " + big, 0, big.size());
+    }
+
     @Test
     public void everyTableCarriesExactlyTheEnglishTheCodeShows() throws IOException {
         Set<String> used = keysInCode();
@@ -110,7 +162,7 @@ public class L10nCatalogTest {
         }
         assertTrue("the scan found too few strings to mean anything: " + used.size(), used.size() > 60);
         for (String language : L10nTranslations.LANGUAGES) {
-            Set<String> carried = new TreeSet<>(L10nTranslations.of(language).keySet());
+            Set<String> carried = new TreeSet<>(generated(language).keySet());
             Set<String> missing = new TreeSet<>(used);
             missing.removeAll(carried);
             assertEquals(language + " has no row for what the code shows: " + missing, Collections.emptySet(), missing);
@@ -126,7 +178,7 @@ public class L10nCatalogTest {
     public void everyTranslationKeepsItsKeysPlaceholders() {
         List<String> problems = new ArrayList<>();
         for (String language : L10nTranslations.LANGUAGES) {
-            for (Map.Entry<String, String> row : L10nTranslations.of(language).entrySet()) {
+            for (Map.Entry<String, String> row : generated(language).entrySet()) {
                 String problem = placeholderProblem(row.getKey(), row.getValue());
                 if (problem != null) problems.add(language + ": " + problem);
             }
@@ -187,7 +239,7 @@ public class L10nCatalogTest {
     public void noTranslationCarriesADashOrAnInvisibleCharacter() {
         List<String> problems = new ArrayList<>();
         for (String language : L10nTranslations.LANGUAGES) {
-            for (Map.Entry<String, String> row : L10nTranslations.of(language).entrySet()) {
+            for (Map.Entry<String, String> row : generated(language).entrySet()) {
                 String problem = textProblem(row.getValue());
                 if (problem != null) problems.add(language + " " + problem + ": " + row.getKey());
             }
@@ -357,7 +409,7 @@ public class L10nCatalogTest {
             for (int index = l10n.start(); index <= close && index >= 0; index++) outside[index] = WRAPPED;
         }
         int calls = 0;
-        Matcher shows = (name.equals("HushgramPreferenceFragment.java") || text.contains(ROW_HELPER_IMPORT)
+        Matcher shows = (fragmentFiles().contains(name) || text.contains(ROW_HELPER_IMPORT)
                 ? Pattern.compile(SHOWS.pattern() + "|" + ROW_HELPERS.pattern()) : SHOWS).matcher(text);
         while (shows.find()) {
             if (kind[shows.start()] != CODE) continue;
@@ -370,6 +422,25 @@ public class L10nCatalogTest {
             }
         }
         return calls;
+    }
+
+    static synchronized Set<String> fragmentFiles() {
+        if (fragmentFiles == null) {
+            Set<String> names = new TreeSet<>();
+            File folder = new File(root(), "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings");
+            Pattern parent = Pattern.compile("\\bclass \\w+ extends (\\w+)");
+            try {
+                for (File file = new File(folder, "HushgramPreferenceFragment.java"); file.isFile(); ) {
+                    names.add(file.getName());
+                    Matcher found = parent.matcher(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+                    file = new File(folder, (found.find() ? found.group(1) : "") + ".java");
+                }
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            fragmentFiles = names;
+        }
+        return fragmentFiles;
     }
 
     /** Words for a reader: a word of three letters or more, and not a name or an address that stays as it is. */
@@ -394,7 +465,16 @@ public class L10nCatalogTest {
         return problems;
     }
 
-    /** One table, read the way scripts/gen-l10n.py reads it. */
+    /** A language's generated rows with every feature's in them, as L10n reads them. */
+    static Map<String, String> generated(String language) {
+        RegisteredFamily.registerText();
+        return L10n.rows(language);
+    }
+
+    /**
+     * One table, read the way scripts/gen-l10n.py reads it, with the rows the features' own tables
+     * give the language. A row in two of them is a duplicate, as it is in one table.
+     */
     static Map<String, String> readTable(String language) throws IOException {
         for (File file : tableFiles()) {
             if (!language(file).equals(language)) continue;
@@ -410,9 +490,30 @@ public class L10nCatalogTest {
                 assertFalse(file + ": duplicate entry " + english, rows.containsKey(english));
                 rows.put(english, decodeField(line.substring(tab + 1)));
             }
+            for (Path feature : featureTables()) {
+                String table = new String(Files.readAllBytes(feature), StandardCharsets.UTF_8);
+                if (!table.isEmpty() && table.charAt(0) == 0xFEFF) table = table.substring(1);
+                for (String line : table.split("\r?\n")) {
+                    if (line.isEmpty() || (line.startsWith("#") && !line.contains("\t"))) continue;
+                    String[] fields = line.split("\t", -1);
+                    assertEquals(feature + ": a row is language TAB English TAB translation: " + line, 3, fields.length);
+                    if (!fields[0].toLowerCase(java.util.Locale.ROOT).equals(language)) continue;
+                    String english = decodeField(fields[1]);
+                    assertFalse(feature + ": duplicate entry " + english, rows.containsKey(english));
+                    rows.put(english, decodeField(fields[2]));
+                }
+            }
             return rows;
         }
         throw new AssertionError("no table for " + language);
+    }
+
+    /** Every feature's own table, NameFeature.tsv beside the feature, in path order. */
+    static List<Path> featureTables() throws IOException {
+        try (Stream<Path> files = Files.walk(new File(root(), "extensions/instagram/src/main/java").toPath())) {
+            return files.filter(file -> file.getFileName().toString().matches("[A-Z][A-Za-z0-9]*Feature\\.tsv"))
+                    .sorted().collect(Collectors.toList());
+        }
     }
 
     private static List<File> tableFiles() {
@@ -503,12 +604,14 @@ public class L10nCatalogTest {
 
     static List<Path> sources() throws IOException {
         List<Path> files = new ArrayList<>();
+        Path parts = new File(root(), GENERATED_PARTS).toPath();
         for (String tree : new String[]{"extensions/shared/library/src/main/java", "extensions/instagram/src/main/java"}) {
             File folder = new File(root(), tree);
             assertTrue("no sources at " + folder, folder.isDirectory());
             try (Stream<Path> walk = Files.walk(folder.toPath())) {
                 walk.filter(path -> path.toString().endsWith(".java"))
                         .filter(path -> !path.getFileName().toString().equals("L10nTranslations.java"))
+                        .filter(path -> !path.startsWith(parts))
                         .sorted()
                         .forEach(files::add);
             }

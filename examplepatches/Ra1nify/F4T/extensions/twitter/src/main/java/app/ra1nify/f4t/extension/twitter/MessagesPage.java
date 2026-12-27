@@ -21,9 +21,12 @@ import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendServices;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
@@ -68,8 +71,15 @@ final class MessagesPage implements HarpyPage {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<MessagesModel.Conversation> allConversations = new ArrayList<>();
     private boolean showRequests;
+    private boolean showArchived;
     private boolean loading = true;
     private boolean destroyed;
+    private String loadErrorReason;
+    // Local-pref snapshots refreshed once per applyState pass (no per-item reads).
+    private Set<String> pinnedSnapshot = new HashSet<>();
+    private Set<String> mutedSnapshot = new HashSet<>();
+    private Set<String> acceptedSnapshot = new HashSet<>();
+    private Set<String> blockedSnapshot = new HashSet<>();
 
     private LinearLayout rootView;
     private LinearLayout listPane;
@@ -80,6 +90,7 @@ final class MessagesPage implements HarpyPage {
     private int listPaneWidthDp = 320;
     private TextView inboxTab;
     private TextView requestsTab;
+    private TextView archivedTab;
     private LinearLayout securityBanner;
     private TextView securityBannerText;
     private View requestsDot;
@@ -89,6 +100,8 @@ final class MessagesPage implements HarpyPage {
     private LinearLayout loadingColumn;
     private LinearLayout emptyBox;
     private TextView emptyText;
+    private LinearLayout errorBox;
+    private TextView errorText;
     private final PageTopActions topActions;
 
     private final Runnable finishSkeletonTask = new Runnable() {
@@ -110,6 +123,22 @@ final class MessagesPage implements HarpyPage {
                     if (destroyed) return;
                     allConversations.clear();
                     if (conversations != null) allConversations.addAll(conversations);
+                    loadErrorReason = null;
+                    loading = false;
+                    if (pullRefresh != null) pullRefresh.setRefreshing(false);
+                    handler.removeCallbacks(finishSkeletonTask);
+                    applyState();
+                }
+            });
+        }
+
+        @Override
+        public void onLoadError(final String reason) {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (destroyed) return;
+                    loadErrorReason = reason != null ? reason : "";
                     loading = false;
                     if (pullRefresh != null) pullRefresh.setRefreshing(false);
                     handler.removeCallbacks(finishSkeletonTask);
@@ -291,6 +320,9 @@ final class MessagesPage implements HarpyPage {
 
         emptyBox = buildEmptyBox();
         body.addView(emptyBox, new FrameLayout.LayoutParams(-1, -1));
+
+        errorBox = buildErrorBox();
+        body.addView(errorBox, new FrameLayout.LayoutParams(-1, -1));
 
         pullRefresh = new HarpyPullToRefreshLayout(activity, theme);
         pullRefresh.setTopOffsetPx(0);
@@ -544,8 +576,9 @@ final class MessagesPage implements HarpyPage {
         inboxTab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (showRequests) {
+                if (showRequests || showArchived) {
                     showRequests = false;
+                    showArchived = false;
                     restyleCapsules();
                     applyState();
                 }
@@ -558,8 +591,9 @@ final class MessagesPage implements HarpyPage {
         requestsTab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!showRequests) {
+                if (!showRequests || showArchived) {
                     showRequests = true;
+                    showArchived = false;
                     restyleCapsules();
                     applyState();
                 }
@@ -582,6 +616,22 @@ final class MessagesPage implements HarpyPage {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -2, 1f);
         rp.leftMargin = dp(12);
         row.addView(reqWrap, rp);
+
+        archivedTab = capsuleText(HarpyI18n.t("messages.archived", "archived"));
+        archivedTab.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!showArchived) {
+                    showArchived = true;
+                    showRequests = false;
+                    restyleCapsules();
+                    applyState();
+                }
+            }
+        });
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0, -2, 1f);
+        ap.leftMargin = dp(12);
+        row.addView(archivedTab, ap);
         return row;
     }
 
@@ -595,13 +645,21 @@ final class MessagesPage implements HarpyPage {
         return view;
     }
 
+    private void refreshPreferenceSnapshots() {
+        pinnedSnapshot = DmLocalPrefs.pinnedConversationIdsSnapshot(activity);
+        mutedSnapshot = DmLocalPrefs.mutedConversationIdsSnapshot(activity);
+        acceptedSnapshot = DmLocalPrefs.acceptedRequestIdsSnapshot(activity);
+        blockedSnapshot = DmLocalPrefs.blockedRequestIdsSnapshot(activity);
+    }
+
     private void restyleCapsules() {
+        boolean inboxSelected = !showRequests && !showArchived;
         if (inboxTab != null) {
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(!showRequests ? theme.alternateCard : theme.card);
+            bg.setColor(inboxSelected ? theme.alternateCard : theme.card);
             bg.setCornerRadius(dp(12));
             inboxTab.setBackground(bg);
-            inboxTab.setTextColor(!showRequests ? theme.primary : theme.text);
+            inboxTab.setTextColor(inboxSelected ? theme.primary : theme.text);
         }
         if (requestsTab != null) {
             GradientDrawable bg = new GradientDrawable();
@@ -610,12 +668,19 @@ final class MessagesPage implements HarpyPage {
             requestsTab.setBackground(bg);
             requestsTab.setTextColor(showRequests ? theme.primary : theme.text);
         }
+        if (archivedTab != null) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(showArchived ? theme.alternateCard : theme.card);
+            bg.setCornerRadius(dp(12));
+            archivedTab.setBackground(bg);
+            archivedTab.setTextColor(showArchived ? theme.primary : theme.text);
+        }
         if (requestsDot != null) {
             boolean unreadReq = false;
             for (MessagesModel.Conversation c : allConversations) {
                 boolean effReq = c.isRequest
-                        && !DmLocalPrefs.isRequestAccepted(activity, c.conversationId);
-                if (effReq && !DmLocalPrefs.isRequestBlocked(activity, c.conversationId)
+                        && !acceptedSnapshot.contains(c.conversationId);
+                if (effReq && !blockedSnapshot.contains(c.conversationId)
                         && c.unread) {
                     unreadReq = true;
                     break;
@@ -662,6 +727,45 @@ final class MessagesPage implements HarpyPage {
         return box;
     }
 
+    private LinearLayout buildErrorBox() {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+
+        errorText = new TextView(activity);
+        errorText.setText(HarpyI18n.t("messages.load_failed", "couldn't load messages"));
+        errorText.setTextSize(18);
+        errorText.setTypeface(Fonts.comfortaaLight(activity));
+        errorText.setTextColor(theme.error);
+        errorText.setGravity(Gravity.CENTER);
+        box.addView(errorText);
+
+        TextView retryBtn = new TextView(activity);
+        retryBtn.setText(HarpyI18n.t("common.retry", "retry"));
+        retryBtn.setTextSize(15);
+        retryBtn.setTypeface(Fonts.comfortaa(activity, false));
+        retryBtn.setTextColor(theme.onPrimary);
+        retryBtn.setGravity(Gravity.CENTER);
+        retryBtn.setPadding(dp(20), dp(10), dp(20), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(theme.accent);
+        bg.setCornerRadius(dp(16));
+        retryBtn.setBackground(bg);
+        retryBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                loadErrorReason = null;
+                startSkeletonCycle();
+                HarpyBackend.get().dm().refresh(activity);
+            }
+        });
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
+        bp.topMargin = dp(16);
+        box.addView(retryBtn, bp);
+        return box;
+    }
+
     private void startSkeletonCycle() {
         handler.removeCallbacks(finishSkeletonTask);
         loading = true;
@@ -672,14 +776,29 @@ final class MessagesPage implements HarpyPage {
     }
 
     private void applyState() {
+        refreshPreferenceSnapshots();
+        List<MessagesModel.Conversation> source = allConversations;
+        if (showArchived) {
+            List<MessagesModel.Conversation> archived = null;
+            try {
+                archived = HarpyBackend.get().dm().getArchivedConversations();
+            } catch (Throwable ignored) {
+            }
+            source = archived != null ? archived
+                    : Collections.<MessagesModel.Conversation>emptyList();
+        }
         List<MessagesModel.Conversation> pinned = new ArrayList<>();
         List<MessagesModel.Conversation> normal = new ArrayList<>();
-        for (MessagesModel.Conversation c : allConversations) {
-            if (DmLocalPrefs.isRequestBlocked(activity, c.conversationId)) continue;
-            boolean effReq = c.isRequest
-                    && !DmLocalPrefs.isRequestAccepted(activity, c.conversationId);
-            if (effReq != showRequests) continue;
-            if (DmLocalPrefs.isConversationPinned(activity, c.conversationId)) {
+        for (MessagesModel.Conversation c : source) {
+            if (c == null) continue;
+            if (!showArchived && c.archived) continue;
+            if (blockedSnapshot.contains(c.conversationId)) continue;
+            if (!showArchived) {
+                boolean effReq = c.isRequest
+                        && !acceptedSnapshot.contains(c.conversationId);
+                if (effReq != showRequests) continue;
+            }
+            if (pinnedSnapshot.contains(c.conversationId)) {
                 pinned.add(c);
             } else {
                 normal.add(c);
@@ -691,16 +810,22 @@ final class MessagesPage implements HarpyPage {
         if (adapter != null) adapter.setItems(filtered);
         restyleCapsules();
         boolean hasItems = !filtered.isEmpty();
+        boolean showError = loadErrorReason != null && !hasItems && !loading && !showArchived;
         if (loadingColumn != null) {
             loadingColumn.setVisibility(!hasItems && loading ? View.VISIBLE : View.GONE);
         }
+        if (errorBox != null) {
+            errorBox.setVisibility(showError ? View.VISIBLE : View.GONE);
+        }
         if (emptyBox != null) {
             if (emptyText != null) {
-                emptyText.setText(showRequests
+                emptyText.setText(showArchived
+                        ? HarpyI18n.t("messages.no_archived", "no archived conversations")
+                        : showRequests
                             ? HarpyI18n.t("messages.no_requests", "no message requests")
                             : HarpyI18n.t("messages.no_messages", "no messages found"));
             }
-            emptyBox.setVisibility(!hasItems && !loading ? View.VISIBLE : View.GONE);
+            emptyBox.setVisibility(!hasItems && !loading && !showError ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -770,14 +895,14 @@ final class MessagesPage implements HarpyPage {
         nameView.setEllipsize(TextUtils.TruncateAt.END);
         topRow.addView(nameView, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        if (DmLocalPrefs.isConversationPinned(activity, conv.conversationId)) {
+        if (pinnedSnapshot.contains(conv.conversationId)) {
             ImageView pinIcon = HarpyIcons.create(activity, HarpyIcons.Icon.PIN,
                     dp(13), theme.primary);
             LinearLayout.LayoutParams pip = new LinearLayout.LayoutParams(dp(13), dp(13));
             pip.leftMargin = dp(6);
             topRow.addView(pinIcon, pip);
         }
-        if (DmLocalPrefs.isConversationMuted(activity, conv.conversationId)) {
+        if (mutedSnapshot.contains(conv.conversationId)) {
             ImageView muteIcon = HarpyIcons.create(activity, HarpyIcons.Icon.VOLUME_OFF,
                     dp(13), theme.subtext);
             LinearLayout.LayoutParams mip = new LinearLayout.LayoutParams(dp(13), dp(13));
@@ -826,7 +951,7 @@ final class MessagesPage implements HarpyPage {
         texts.addView(bottomRow, bp);
 
         boolean effRequest = conv.isRequest
-                && !DmLocalPrefs.isRequestAccepted(activity, conv.conversationId);
+                && !acceptedSnapshot.contains(conv.conversationId);
         if (effRequest) {
             LinearLayout reqRow = new LinearLayout(activity);
             reqRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1147,6 +1272,8 @@ final class MessagesPage implements HarpyPage {
                 .show();
 
         final Runnable[] pendingSearch = new Runnable[1];
+        // Bumped per keystroke; callbacks from older generations are dropped.
+        final int[] searchGeneration = new int[1];
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -1158,6 +1285,8 @@ final class MessagesPage implements HarpyPage {
 
             @Override
             public void afterTextChanged(android.text.Editable s) {
+                searchGeneration[0]++;
+                final int generation = searchGeneration[0];
                 if (pendingSearch[0] != null) handler.removeCallbacks(pendingSearch[0]);
                 final String q = s != null ? s.toString().trim() : "";
                 if (q.length() < 2) {
@@ -1167,6 +1296,7 @@ final class MessagesPage implements HarpyPage {
                 pendingSearch[0] = new Runnable() {
                     @Override
                     public void run() {
+                        if (generation != searchGeneration[0]) return;
                         HarpyBackend.get().search().searchUsers(q, null, new BackendTypes.Callback<BackendTypes.PageResult<UserModel>>() {
                     @Override
                     public void onSuccess(final BackendTypes.PageResult<UserModel> result) {
@@ -1176,6 +1306,7 @@ final class MessagesPage implements HarpyPage {
                                     @Override
                                     public void run() {
                                         if (destroyed || !dialog.isShowing()) return;
+                                        if (generation != searchGeneration[0]) return;
                                         resultsList.removeAllViews();
                                         if (users == null || users.isEmpty()) return;
                                         for (int i = 0; i < users.size() && i < 10; i++) {
@@ -1190,22 +1321,23 @@ final class MessagesPage implements HarpyPage {
 
                     @Override
                     public void onError(BackendTypes.Error err) {
-                        final java.util.List<UserModel> users = java.util.Collections.<UserModel>emptyList();
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || !dialog.isShowing()) return;
+                                if (generation != searchGeneration[0]) return;
+                                resultsList.removeAllViews();
+                                TextView errorRow = new TextView(activity);
+                                errorRow.setText(HarpyI18n.t("messages.search_failed",
+                                        "people search failed — try again"));
+                                errorRow.setTextSize(14);
+                                errorRow.setTypeface(Fonts.openSans(activity, false));
+                                errorRow.setTextColor(theme.error);
+                                errorRow.setPadding(dp(8), dp(12), dp(8), dp(12));
+                                resultsList.addView(errorRow);
+                            }
+                        });
 
-                                activity.runOnUiThread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        if (destroyed || !dialog.isShowing()) return;
-                                        resultsList.removeAllViews();
-                                        if (users == null || users.isEmpty()) return;
-                                        for (int i = 0; i < users.size() && i < 10; i++) {
-                                            final UserModel u = users.get(i);
-                                            if (u == null || u.id == null || u.id.isEmpty()) continue;
-                                            resultsList.addView(buildNewDmUserRow(u, dialog));
-                                        }
-                                    }
-                                });
-                            
                     }
                 });
                     }

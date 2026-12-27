@@ -72,8 +72,9 @@ public final class CoverPaletteTracker {
     private static volatile int currentSourceId;
 
     private static WidgetPaletteExtractor.PaletteColors fromPalette = WidgetPaletteExtractor.defaultPalette();
-    private static WidgetPaletteExtractor.PaletteColors targetPalette = WidgetPaletteExtractor.defaultPalette();
+    private static volatile WidgetPaletteExtractor.PaletteColors targetPalette = WidgetPaletteExtractor.defaultPalette();
     private static WidgetPaletteExtractor.PaletteColors shownPalette = targetPalette;
+    private static volatile boolean hasExtractedPalette;
     private static long changedAtMs;
 
     private CoverPaletteTracker() {
@@ -309,6 +310,14 @@ public final class CoverPaletteTracker {
         return changedAtMs > 0L && (SystemClock.uptimeMillis() - changedAtMs) < FADE_MS;
     }
 
+    public static WidgetPaletteExtractor.PaletteColors getTargetPalette() {
+        return targetPalette;
+    }
+
+    public static boolean hasExtractedPalette() {
+        return hasExtractedPalette;
+    }
+
     private static void submitUri(String uriStr, String sourceTag) {
         if (uriStr.equals(currentUri) || uriStr.equals(pendingUri)) return;
         int uriKey = uriStr.hashCode();
@@ -430,13 +439,17 @@ public final class CoverPaletteTracker {
     }
 
     private static void applyPalette(WidgetPaletteExtractor.PaletteColors next, String sourceTag) {
-        if (next == null || next.equals(targetPalette)) return;
+        if (next == null) return;
+        boolean first = !hasExtractedPalette;
+        if (!first && next.equals(targetPalette)) return;
+        hasExtractedPalette = true;
         fromPalette = shownPalette != null ? shownPalette : targetPalette;
         targetPalette = next;
         changedAtMs = SystemClock.uptimeMillis();
         Log.i(TAG, "cover palette (" + sourceTag + "): primary=#"
                 + Integer.toHexString(next.primaryAccent)
                 + " secondary=#" + Integer.toHexString(next.secondaryAccent));
+        DynamicCoverThemeManager.onPaletteChanged(next);
     }
 
     private static Bitmap extractBitmapFromDrawable(Drawable d) {

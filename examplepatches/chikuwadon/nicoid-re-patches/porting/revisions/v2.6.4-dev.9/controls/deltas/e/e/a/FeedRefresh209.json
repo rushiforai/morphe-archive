@@ -1,0 +1,35 @@
+[
+  [
+    31,
+    31,
+    [
+      "\n",
+      "    invoke-static {v0}, Le/e/a/RefreshMotion264;->install(Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;)V\n"
+    ]
+  ],
+  [
+    232,
+    232,
+    [
+      "\n",
+      ".method public dispatchTouchEvent(Landroid/view/MotionEvent;)Z\n",
+      "    .registers 6\n",
+      "\n",
+      "    invoke-virtual {p1}, Landroid/view/MotionEvent;->getActionMasked()I\n",
+      "    move-result v2\n",
+      "    iget-object v0, p0, Le/e/a/FeedRefresh209;->swipe:Landroid/view/ViewGroup;\n",
+      "    check-cast v0, Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;\n",
+      "    if-nez v2, :dispatch\n",
+      "    invoke-static {v0}, Le/e/a/RefreshMotion264;->beforeTouch(Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;)V\n",
+      "    :dispatch\n",
+      "    invoke-super {p0, p1}, Landroid/widget/FrameLayout;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z\n",
+      "    move-result v1\n",
+      "    const/4 v3, 0x3\n",
+      "    if-ne v2, v3, :done\n",
+      "    invoke-static {v0}, Le/e/a/RefreshMotion264;->afterTouch(Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;)V\n",
+      "    :done\n",
+      "    return v1\n",
+      ".end method\n"
+    ]
+  ]
+]

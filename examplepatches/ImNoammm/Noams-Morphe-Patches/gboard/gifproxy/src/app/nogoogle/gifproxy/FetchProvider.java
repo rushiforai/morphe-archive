@@ -59,15 +59,19 @@ public final class FetchProvider extends ContentProvider {
             {"www.gstatic.com", "/android/keyboard/spell_checker/"},
             {"www.gstatic.com", "/android/keyboard/langid/"},
             {"www.gstatic.com", "/android/keyboard/kc_triggering_model/"},
+            {"www.gstatic.com", "/android/keyboard/modelpack/transformer_expression/"},
+            {"www.gstatic.com", "/android/keyboard/modelpack/transformer_concept/"},
+            {"www.gstatic.com", "/android/keyboard/modelpack/expressive_concepts_triggering/"},
             {"edgedl.me.gvt1.com", "/edgedl/gboard/klp/dict/"},
             {"dl.google.com", "/dl/edgedl/japanese-ime/dictionary/"},
             {"dl.google.com", "/handwriting/models/"},
             {"www.gstatic.com", "/android/keyboard/modelpack/theme_indices/"},
             {"www.gstatic.com", "/android/keyboard/theme/"},
     };
-    // Emoji Kitchen's pictures and Gboard's themes (each when turned on in Gboard's settings).
+    // Emoji Kitchen's pictures and list, and Gboard's themes (each when turned on in Gboard's settings).
     private static final String[][] GIF_FOLDERS = {
             {"www.gstatic.com", "/android/keyboard/emojikitchen/"},
+            {"www.gstatic.com", "/android/keyboard/modelpack/emoji_kitchen/"},
             {"www.gstatic.com", "/android/keyboard/theme/"},
     };
     private static final long MAX_GIF_BYTES = 25 << 20;

@@ -1603,4 +1603,13 @@
     <string name="gboard_patches_per_app_autocorrect_cleared_toast">Cleared selected apps.</string>
     <string name="gboard_patches_per_app_autocorrect_intents_title">Allow automation intents</string>
     <string name="gboard_patches_per_app_autocorrect_intents_summary">Opt-in broadcast control for Tasker/MacroDroid: action dev.abotmaker.ramblerenhancements.SET_AUTOCORRECT with extra enabled (bool) or mode (off|per_app|allow_only|stock).</string>
+    <string name="gboard_patches_access_point_visibility_title">Customize toolbar items</string>
+    <string name="gboard_patches_access_point_visibility_summary">Choose which toolbar buttons and four-dot menu items are shown.</string>
+    <string name="gboard_patches_access_point_visibility_section">Toolbar items</string>
+    <string name="gboard_patches_access_point_visibility_reset_title">Reset to defaults</string>
+    <string name="gboard_patches_access_point_visibility_reset_summary">Show every toolbar item again.</string>
+    <string name="gboard_patches_access_point_visibility_note_title">Applies to the toolbar and its menu</string>
+    <string name="gboard_patches_access_point_visibility_note_summary">Hidden items stay off the toolbar row and the four-dot menu. Re-enable them here any time. Open the keyboard once to list active optional items (such as Bangla AI or Voice Translate), which only appear when enabled in their own settings.</string>
+    <string name="gboard_patches_access_point_visibility_unavailable_title">Settings unavailable</string>
+    <string name="gboard_patches_access_point_visibility_unavailable_summary">Toolbar item settings are unavailable right now.</string>
 </resources>

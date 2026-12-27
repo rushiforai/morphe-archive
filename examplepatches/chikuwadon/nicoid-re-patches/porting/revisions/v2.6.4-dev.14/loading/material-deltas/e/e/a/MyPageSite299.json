@@ -1,0 +1,24 @@
+[
+  [
+    1044,
+    1044,
+    [
+      "    iget-object v1,p0,Le/e/a/MyPageSite299;->notice:Landroid/widget/TextView;\n",
+      "\n",
+      "    invoke-static/range {v1 .. v1}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n",
+      "\n",
+      "\n"
+    ]
+  ],
+  [
+    1908,
+    1908,
+    [
+      "\n",
+      "    iget-object v0,p0,Le/e/a/MyPageSite299;->notice:Landroid/widget/TextView;\n",
+      "\n",
+      "    invoke-static/range {v0 .. v0}, Le/e/a/LoadingMotion314;->body(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ]
+]

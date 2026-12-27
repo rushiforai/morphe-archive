@@ -16,23 +16,27 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
 private const val AUDIO_TRACK = "Landroid/media/AudioTrack;"
+private const val MEDIA_SESSION = "Landroid/media/session/MediaSession;"
+private const val NOTIF_BUILDER = "Landroid/app/Notification\$Builder;"
 private const val AUDIO_TAP = "Lcv/nguoiquanli/nqlpatches/extension/soundcloud/AudioTrackTap;"
 private const val ANALYZER = "Lcv/nguoiquanli/nqlpatches/extension/soundcloud/RealtimeAudioAnalyzer;"
+private const val STANDALONE_VIZ = "Lcv/nguoiquanli/nqlpatches/extension/soundcloud/StandaloneMiniPlayerVisualizer;"
 private const val PALETTE_TRACKER = "Lcv/nguoiquanli/nqlpatches/extension/soundcloud/CoverPaletteTracker;"
 private const val METADATA_COMPAT = "Landroid/support/v4/media/MediaMetadataCompat;"
 
 @Suppress("unused")
 val miniPlayerVisualizerPatch = bytecodePatch(
     name = "Realtime miniplayer audio visualizer",
-    description = "Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm.",
+    description = "Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm. Works standalone on the stock mini-player and integrated with Liquid glass tab bar.",
     default = true,
 ) {
     compatibleWith(soundcloud)
     category(INTERFACE)
-    dependsOn(soundCloudExtension, liquidGlassTabBarPatch)
+    dependsOn(soundCloudMenuPatch)
 
     execute {
         installSoundCloudOption("Visualizer")
+
         val trackTargets = mapOf(
             "write(Ljava/nio/ByteBuffer;II)I" to ImmutableMethodReference(
                 AUDIO_TAP, "writeByteBuffer",
@@ -61,6 +65,25 @@ val miniPlayerVisualizerPatch = bytecodePatch(
             "release()V" to ImmutableMethodReference(AUDIO_TAP, "release", listOf(AUDIO_TRACK), "V"),
         )
 
+        val setMetadataTarget = ImmutableMethodReference(
+            PALETTE_TRACKER,
+            "onSetMediaMetadata",
+            listOf(MEDIA_SESSION, "Landroid/media/MediaMetadata;"),
+            "V",
+        )
+        val setLargeIconBmpTarget = ImmutableMethodReference(
+            PALETTE_TRACKER,
+            "onSetLargeIcon",
+            listOf(NOTIF_BUILDER, "Landroid/graphics/Bitmap;"),
+            NOTIF_BUILDER,
+        )
+        val setLargeIconIconTarget = ImmutableMethodReference(
+            PALETTE_TRACKER,
+            "onSetLargeIconIcon",
+            listOf(NOTIF_BUILDER, "Landroid/graphics/drawable/Icon;"),
+            NOTIF_BUILDER,
+        )
+
         var hookedAudioCalls = 0
         var hookedTabBar = 0
 
@@ -80,12 +103,13 @@ val miniPlayerVisualizerPatch = bytecodePatch(
                         return@any false
                     }
                     val owner = ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass
-                    owner == AUDIO_TRACK
+                    owner == AUDIO_TRACK || owner == MEDIA_SESSION || owner == NOTIF_BUILDER
                 } == true
             }
 
             val isBottomBar = type == "Lcom/soundcloud/android/ui/components/navigations/BottomTabBarRestyle;" ||
-                type == "Lcom/soundcloud/android/ui/components/navigations/BottomTabBar;"
+                type == "Lcom/soundcloud/android/ui/components/navigations/BottomTabBar;" ||
+                type == "Lcom/soundcloud/android/ui/components/navigations/RailTabBar;"
 
             val isMediaPlaybackPkg = type.startsWith("Lcom/soundcloud/android/playback/")
             val hasMetadataMethod = isMediaPlaybackPkg && cls.methods.any { m ->
@@ -114,6 +138,12 @@ val miniPlayerVisualizerPatch = bytecodePatch(
 
                         val staticTarget = when (ref.definingClass) {
                             AUDIO_TRACK -> trackTargets[sig]
+                            MEDIA_SESSION -> if (sig == "setMetadata(Landroid/media/MediaMetadata;)V") setMetadataTarget else null
+                            NOTIF_BUILDER -> when (sig) {
+                                "setLargeIcon(Landroid/graphics/Bitmap;)$NOTIF_BUILDER" -> setLargeIconBmpTarget
+                                "setLargeIcon(Landroid/graphics/drawable/Icon;)$NOTIF_BUILDER" -> setLargeIconIconTarget
+                                else -> null
+                            }
                             else -> null
                         } ?: continue
 
@@ -158,6 +188,17 @@ val miniPlayerVisualizerPatch = bytecodePatch(
                         listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;", "I")
                 }.forEach { ctor ->
                     ctor.addInstruction(0, "invoke-static {}, $ANALYZER->enable()V")
+                    val retIndices = ctor.instructions.withIndex()
+                        .filter { it.value.opcode == Opcode.RETURN_VOID }
+                        .map { it.index }
+                        .sortedDescending()
+                    for (retIdx in retIndices) {
+                        ctor.replaceInstruction(
+                            retIdx,
+                            "invoke-static/range { p0 .. p0 }, $STANDALONE_VIZ->attach(Landroid/view/View;)V",
+                        )
+                        ctor.addInstruction(retIdx + 1, "return-void")
+                    }
                     hookedTabBar++
                 }
             }

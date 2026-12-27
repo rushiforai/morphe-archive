@@ -11,7 +11,7 @@ import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
 import app.morphe.patcher.PatcherResult
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.resource.ResourceMode
@@ -103,6 +103,10 @@ class AccentThemeTest {
         val steps = Regex("""android\.R\.color\.system_accent1_(\d+),""")
             .findAll(File(misc, "MaterialYou.java").readText()).map { it.groupValues[1].toInt() }.toList()
         assertEquals(AccentRole.entries.map { WALLPAPER_STEPS.getValue(it) }, steps)
+        // And Android 14's role tokens (#1223), in its Roles list.
+        val roleTokens = Regex("""android\.R\.color\.(system_(?:primary|on_primary)[a-z_]*),""")
+            .findAll(File(misc, "MaterialYou.java").readText()).map { it.groupValues[1] }.toList()
+        assertEquals(AccentRole.entries.map { WALLPAPER_ROLES.getValue(it) }, roleTokens)
         assertTrue("AccentHue lists the wallpaper", Regex("""^\s+$WALLPAPER\(0, 0, 0\)[,;]""", RegexOption.MULTILINE)
             .containsMatchIn(File(misc, "AccentHue.java").readText()))
     }
@@ -122,13 +126,24 @@ class AccentThemeTest {
         val attrs = parse("<resources><attr name=\"$BADGE_ATTRIBUTE\" format=\"reference|color\" /></resources>")
         val colors = parse("<resources />")
         val colorsV31 = parse("<resources />")
+        val colorsV34 = parse("<resources />")
         val styles = parse("<resources />")
 
         addAccentResources(uses, attrs, colors, styles)
-        addWallpaperResources(uses, attrs, colors, colorsV31, styles)
+        addWallpaperResources(uses, attrs, colors, colorsV31, styles, colorsV34)
 
         val fallback = colors.elements("color").associate { it.getAttribute("name") to it.textContent }
         val system = colorsV31.elements("color").associate { it.getAttribute("name") to it.textContent }
+        // #1223: Android 14 and newer take the role tokens for the same names.
+        assertEquals(
+            mapOf(
+                "hushgram_accent_wallpaper_fill_ff" to "@android:color/system_primary_light",
+                "hushgram_accent_wallpaper_link_on_dark_ff" to "@android:color/system_primary_dark",
+                "hushgram_accent_wallpaper_link_on_light_ff" to "@android:color/system_primary_light",
+                WALLPAPER_BADGE_COLOR to "@android:color/system_primary_light",
+            ),
+            colorsV34.elements("color").associate { it.getAttribute("name") to it.textContent },
+        )
         assertEquals(
             mapOf(
                 "hushgram_accent_wallpaper_fill_ff" to "@android:color/system_accent1_500",
@@ -226,7 +241,8 @@ class AccentThemeTest {
         )
         assertEquals(setOf("color"), attrs.elements("attr").drop(1).map { it.getAttribute("format") }.toSet())
         val values = colors.elements("color").associate { it.getAttribute("name") to it.textContent }
-        assertEquals(ACCENT_PALETTES.size * 3, values.size)
+        // Each color's three shades, and Link color's stand-in for each link shade (#1223).
+        assertEquals(ACCENT_PALETTES.size * 3 + 2, values.size)
         assertEquals("#4d7638fa", values["hushgram_accent_purple_fill_4d"])
         assertEquals("#ffa07cfd", values["hushgram_accent_purple_link_on_dark_ff"])
         assertEquals("#ff5806e0", values["hushgram_accent_purple_link_on_light_ff"])
@@ -250,7 +266,7 @@ class AccentThemeTest {
             listOf("igds_color_selected_text_background" to "?attr/hushgram_accent_fill_4d"),
             added["HushGramAccent_igds_color_selected_text_background_fill_4d"],
         )
-        assertEquals(ACCENT_PALETTES.size + uses.size, added.size)
+        assertEquals("a palette per color, a style per use and Link color's", ACCENT_PALETTES.size + uses.size + 1, added.size)
         assertEquals("igds_color_link igds_color_selected_text_background", listed)
 
         val again = assertThrows(PatchException::class.java) { addAccentResources(uses, attrs, parse("<resources />"), parse("<resources />")) }
@@ -271,7 +287,8 @@ class AccentThemeTest {
         val values = colors.elements("color").associate { it.getAttribute("name") to it.textContent }
         assertEquals("#ff7638fa", values["hushgram_accent_purple_badge"])
         assertEquals("#ff00838f", values["hushgram_accent_teal_badge"])
-        assertEquals(ACCENT_PALETTES.size * 2, values.size)
+        // Each color's link shade and badge, and Link color's stand-in for the link shade (#1223).
+        assertEquals(ACCENT_PALETTES.size * 2 + 1, values.size)
         val badges = styles.elements("style").filter { it.getAttribute("name").startsWith("HushGramAccentBadge_") }
             .associate { style -> style.getAttribute("name") to style.elements("item").map { it.getAttribute("name") to it.textContent } }
         assertEquals(ACCENT_PALETTES.map { badgeStyle(it) }, badges.keys.toList())
@@ -811,6 +828,60 @@ class AccentThemeTest {
         assertTrue(again.message, again.message!!.contains("already have a ${subtextColor("RED", IconTheme.DARK)}"))
     }
 
+    /**
+     * Text color, Link color and Divider color (#1223) each get a stand-in color named after the typed
+     * color's, so their names are listed for the extension to fill in, and a style pointing their
+     * attributes at it: the text attributes, the gray text ones at [SUBTEXT_ALPHA], each link shade's
+     * attribute at a color with that shade's alpha, and each declared divider attribute. Without those
+     * attributes or a link shade there are none, and a name already there is refused.
+     */
+    @Test
+    fun thePartStylesPointAtStandInsTheExtensionFillsIn() {
+        val uses = setOf(
+            AccentUse("igds_color_link", AccentRole.LINK_ON_DARK, 0xff),
+            AccentUse("igds_color_link", AccentRole.LINK_ON_LIGHT, 0x80),
+            AccentUse("igds_color_primary_button_indigo", AccentRole.FILL, 0xff),
+        )
+        val attrs = declaring(listOf(ICON_ATTRIBUTE) + TEXT_ATTRIBUTES + SUBTEXT_ATTRIBUTES + DIVIDER_ATTRIBUTES)
+        val colors = parse("<resources />")
+        val styles = parse("<resources />")
+        addAccentResources(uses, attrs, colors, styles)
+
+        val parts = styleItems(styles, "HushGramPart")
+        assertEquals(setOf(PART_TEXT_STYLE, PART_SUBTEXT_STYLE, PART_LINK_STYLE, PART_DIVIDER_STYLE), parts.keys)
+        assertEquals(TEXT_ATTRIBUTES.map { it to "@color/$PART_TEXT_COLOR" }, parts[PART_TEXT_STYLE])
+        assertEquals(SUBTEXT_ATTRIBUTES.map { it to "@color/$PART_SUBTEXT_COLOR" }, parts[PART_SUBTEXT_STYLE])
+        assertEquals(
+            setOf(
+                "hushgram_accent_link_on_dark_ff" to "@color/hushgram_accent_custom_part_link_on_dark_ff",
+                "hushgram_accent_link_on_light_80" to "@color/hushgram_accent_custom_part_link_on_light_80",
+            ),
+            parts.getValue(PART_LINK_STYLE).toSet(),
+        )
+        assertEquals(DIVIDER_ATTRIBUTES.map { it to "@color/$PART_DIVIDER_COLOR" }, parts[PART_DIVIDER_STYLE])
+        val values = colors.elements("color").associate { it.getAttribute("name") to it.textContent }
+        assertEquals("#ff808080", values[PART_TEXT_COLOR])
+        assertEquals("gray text at 70%", "#b3808080", values[PART_SUBTEXT_COLOR])
+        assertEquals("the light link's alpha", "#80808080", values["hushgram_accent_custom_part_link_on_light_80"])
+        assertEquals("#ff808080", values["hushgram_accent_custom_part_link_on_dark_ff"])
+        assertEquals("#ff808080", values[PART_DIVIDER_COLOR])
+        val names = customColorNames(colors).split(" ")
+        assertTrue(
+            names.toString(),
+            names.containsAll(listOf(PART_TEXT_COLOR, PART_SUBTEXT_COLOR, PART_DIVIDER_COLOR, partLinkColor("link_on_dark_ff"))),
+        )
+
+        val bare = parse("<resources />")
+        addAccentResources(setOf(AccentUse("igds_color_primary_button_indigo", AccentRole.FILL, 0xff)), declaring(TEXT_ATTRIBUTES), parse("<resources />"), bare)
+        assertTrue("no icon attribute, link shade or divider, no part styles", styleItems(bare, "HushGramPart").isEmpty())
+
+        val taken = parse("<resources><style name=\"$PART_DIVIDER_STYLE\" /></resources>")
+        val again = assertThrows(PatchException::class.java) {
+            addAccentResources(uses, declaring(DIVIDER_ATTRIBUTES), parse("<resources />"), taken)
+        }
+        assertTrue(again.message, again.message!!.contains("already have a $PART_DIVIDER_STYLE"))
+    }
+
     @Test
     fun theHookAndTheStubAreInTheExtension() {
         val declared = app.morphe.ExtensionDex.classDef(ACCENT_THEME).methods
@@ -861,18 +932,18 @@ class AccentThemeTest {
     @Test
     fun theCustomColorNamesGoIntoTheirStub() {
         val context = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-        context.applyAccentTheme("igds_color_link", "hushgram_accent_custom_fill_ff hushgram_accent_custom_badge")
+        applyAccentTheme("igds_color_link", "hushgram_accent_custom_fill_ff hushgram_accent_custom_badge")
         val written = context.mutableClassDefBy(ACCENT_THEME).methods.single { it.name == "customColors" }.code()
         assertEquals(listOf(Opcode.CONST_STRING, Opcode.RETURN_OBJECT), written.take(2).map { it.opcode })
         assertEquals("hushgram_accent_custom_fill_ff hushgram_accent_custom_badge", (written.first() as ReferenceInstruction).reference.toString())
 
         val none = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-        none.applyAccentTheme("igds_color_link", "")
+        applyAccentTheme("igds_color_link", "")
         assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT),
             none.classDefBy(ACCENT_THEME).methods.single { it.name == "customColors" }.code().map { it.opcode })
 
         val quoted = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-        val failure = assertThrows(PatchException::class.java) { quoted.applyAccentTheme("igds_color_link", "hushgram_accent_custom_fill_ff\"") }
+        val failure = assertThrows(PatchException::class.java) { applyAccentTheme("igds_color_link", "hushgram_accent_custom_fill_ff\"") }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
         assertEquals("the attribute stub untouched too", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT),
             quoted.classDefBy(ACCENT_THEME).methods.single { it.name == "attributes" }.code().map { it.opcode })
@@ -885,7 +956,7 @@ class AccentThemeTest {
     @Test
     fun everyReturnOfTheOverridesAndTheUtilAppliesTheTheme() {
         val context = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-        context.applyAccentTheme("igds_color_link android:textColorLink")
+        applyAccentTheme("igds_color_link android:textColorLink")
         assertApplied("stand-in", context.mutableClassDefBy(OVERRIDES).methods.single { it.name == "A04" }, returns = 2)
         assertApplied("stand-in util", context.mutableClassDefBy(UTIL).methods.single { it.name == "A01" }, returns = 1)
         val written = context.mutableClassDefBy(ACCENT_THEME).methods.single { it.name == "attributes" }.code()
@@ -907,19 +978,19 @@ class AccentThemeTest {
             "no stub in the extension" to listOf(activity(), overrides(), util(), extension(stub = false)),
             "no custom color stub in the extension" to listOf(activity(), overrides(), util(), extension(customStub = false)),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).applyAccentTheme("igds_color_link") }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> applyAccentTheme("igds_color_link") } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
         }
         for ((case, attributes) in listOf("no list" to "", "a quote in a name" to "igds_color_link\"")) {
             val untouched = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-            val failure = assertThrows(case, PatchException::class.java) { untouched.applyAccentTheme(attributes) }
+            val failure = assertThrows(case, PatchException::class.java) { applyAccentTheme(attributes) }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
             assertEquals("$case: the stub untouched", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT),
                 untouched.classDefBy(ACCENT_THEME).methods.single { it.name == "attributes" }.code().map { it.opcode })
         }
         val stub = overrides()
         val refused = PatchContexts.of(listOf(activity(), stub, util(reuseContext = true), extension()))
-        assertThrows(PatchException::class.java) { refused.applyAccentTheme("igds_color_link") }
+        assertThrows(PatchException::class.java) { applyAccentTheme("igds_color_link") }
         assertEquals("the overrides untouched when the util refuses", stub.methods.single().implementation!!.instructions.map { it.opcode },
             refused.classDefBy(OVERRIDES).methods.single().implementation!!.instructions.map { it.opcode })
     }
@@ -943,13 +1014,13 @@ class AccentThemeTest {
             val holder = FixtureDex.classes(bundle, setOf(called.definingClass)).getValue(called.definingClass)
             val logging = FixtureDex.classesLoading(bundle, THEME_UTIL_FAILURE).filter { it.type != holder.type && it.type != activity.type }
             val context = PatchContexts.of(listOf(activity, holder, extension()) + logging)
-            val found = context.findThemeOverrides()
+            val found = findThemeOverrides()
             assertEquals("$code: the overrides", "${called.definingClass}->${called.name}", "${found.definingClass}->${found.name}")
             val returns = found.code().count { it.opcode == Opcode.RETURN_VOID }
-            val util = context.findThemeUtil()
+            val util = findThemeUtil()
             assertTrue("$code: the util is static, ${util.definingClass}->${util.name}", AccessFlags.STATIC.isSet(util.accessFlags))
             val utilReturns = util.code().count { it.opcode == Opcode.RETURN_VOID }
-            context.applyAccentTheme("igds_color_link")
+            applyAccentTheme("igds_color_link")
             assertApplied(code, context.mutableClassDefBy(called.definingClass).methods.single { it.name == called.name && it.parameterTypes.size == 1 }, returns)
             assertApplied("$code util", context.mutableClassDefBy(util.definingClass).methods.single { it.name == util.name && it.parameterTypes.size == 1 }, utilReturns)
         }
@@ -965,7 +1036,7 @@ class AccentThemeTest {
     fun homesHeaderHandsTheColorOfItsIconsToTheExtension() {
         for ((case, header) in listOf("over media from a helper" to header(), "over media from getColor" to header(overMediaRead = true))) {
             val context = PatchContexts.of(listOf(header, extension()))
-            context.tintHeaderIcons()
+            tintHeaderIcons()
             val code = context.mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.name == "<init>" }.code()
             val hooks = code.withIndex().filter { (it.value as? ReferenceInstruction)?.reference?.toString() == HEADER_ICONS }
             assertEquals("$case: one hook", 1, hooks.size)
@@ -982,7 +1053,7 @@ class AccentThemeTest {
 
         // 454's outlined read: the static the constructor asks calls getColor on the Context it's handed.
         val outlined = PatchContexts.of(listOf(header(outlined = true), iconColors(), extension()))
-        outlined.tintHeaderIcons()
+        tintHeaderIcons()
         val outlinedCode = outlined.mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.name == "<init>" }.code()
         val outlinedAt = outlinedCode.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == HEADER_ICONS }
         assertEquals(
@@ -1000,12 +1071,12 @@ class AccentThemeTest {
             "a static the patch can't read" to listOf(header(outlined = true), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintHeaderIcons()
+            tintHeaderIcons()
             val init = untouched.mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.name == "<init>" }.code()
             assertTrue("$case: no hook", init.none { (it as? ReferenceInstruction)?.reference?.toString() == HEADER_ICONS })
         }
-        PatchContexts.of(listOf(extension())).tintHeaderIcons()
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(header(), extension(headerIcons = false))).tintHeaderIcons() }
+        PatchContexts.of(listOf(extension())).let { _ -> tintHeaderIcons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(header(), extension(headerIcons = false))).let { _ -> tintHeaderIcons() } }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
 
@@ -1025,7 +1096,7 @@ class AccentThemeTest {
             } - MERGED_LOGO_BAR
             val helpers = FixtureDex.classes(bundle, asked).values
             val context = PatchContexts.of(listOf(bar) + helpers + extension())
-            context.tintHeaderIcons()
+            tintHeaderIcons()
             val hooked = context.mutableClassDefBy(MERGED_LOGO_BAR).methods.filter { it.name == "<init>" }.flatMap { method ->
                 val body = method.code()
                 body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == HEADER_ICONS }.map { body to it }
@@ -1068,7 +1139,7 @@ class AccentThemeTest {
     @Test
     fun homesOlderHeaderHandsEachIconItBuildsToTheExtension() {
         val context = PatchContexts.of(listOf(olderHeader(), icon(), icon(NOT_AN_ICON, "Ljava/lang/Object;"), extension()))
-        context.tintHeaderIcons()
+        tintHeaderIcons()
         for (name in listOf("A07", "A08")) {
             val code = context.mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods.single { it.name == name }.code()
             val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == HEADER_ICON }
@@ -1080,9 +1151,9 @@ class AccentThemeTest {
             assertEquals("$name: the Context and the icon", listOf(made.registerD, made.registerC), listOf(hook.registerC, hook.registerD))
         }
 
-        PatchContexts.of(listOf(extension(headerIcon = false))).tintHeaderIcons()
+        PatchContexts.of(listOf(extension(headerIcon = false))).let { _ -> tintHeaderIcons() }
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(olderHeader(), icon(), extension(headerIcon = false))).tintHeaderIcons()
+            PatchContexts.of(listOf(olderHeader(), icon(), extension(headerIcon = false))).let { _ -> tintHeaderIcons() }
         }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
@@ -1100,7 +1171,7 @@ class AccentThemeTest {
             }.toSet()
             val built = FixtureDex.classes(bundle, made)
             val context = PatchContexts.of(listOf(bar, extension()) + built.values)
-            context.tintHeaderIcons()
+            tintHeaderIcons()
             val methods = context.mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods
             val hooked = methods.flatMap { method ->
                 val body = method.code()
@@ -1135,7 +1206,7 @@ class AccentThemeTest {
     fun aTabButtonHandsTheColorsOfItsIconToTheExtension() {
         val stock = tabButton().methods.single().code().map { it.opcode }
         val context = PatchContexts.of(listOf(tabButton(), extension()))
-        context.tintTabIcons()
+        tintTabIcons()
         val code = context.mutableClassDefBy(TAB_BUTTON).methods.single().code()
         assertEquals(listOf(TAB_ICONS, TAB_ICONS_BOXED), code.take(4).mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() })
         assertEquals(
@@ -1159,12 +1230,12 @@ class AccentThemeTest {
             "a jump onto the start" to listOf(tabButton(jumpOnto = true), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintTabIcons()
+            tintTabIcons()
             val methods = untouched.mutableClassDefBy(TAB_BUTTON).methods
             assertTrue("$case: no hook", methods.none { method -> method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == TAB_ICONS } })
         }
-        PatchContexts.of(listOf(extension(tabIcons = false))).tintTabIcons()
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tabButton(), extension(tabIcons = false))).tintTabIcons() }
+        PatchContexts.of(listOf(extension(tabIcons = false))).let { _ -> tintTabIcons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tabButton(), extension(tabIcons = false))).let { _ -> tintTabIcons() } }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
 
@@ -1184,7 +1255,7 @@ class AccentThemeTest {
             assertEquals("$code: one method recolors a tab's icon, ${recolors.map { "${it.definingClass}->${it.name}" }}", 1, recolors.size)
             val found = recolors.single()
             val context = PatchContexts.of(listOf(FixtureDex.classes(bundle, setOf(found.definingClass)).getValue(found.definingClass), extension()))
-            context.tintTabIcons()
+            tintTabIcons()
             val method = context.mutableClassDefBy(found.definingClass).methods.single {
                 it.name == found.name && it.parameterTypes.map(Any::toString) == listOf("I", "Ljava/lang/Integer;")
             }
@@ -1221,7 +1292,7 @@ class AccentThemeTest {
     fun aReelsButtonColumnHandsItsColorAndFiltersToTheExtension() {
         val stock = reelColumn().methods.associate { it.name to it.code().map { op -> op.opcode } }
         val context = PatchContexts.of(listOf(reelColumn(), extension()))
-        context.tintReelButtons()
+        tintReelButtons()
         val methods = context.mutableClassDefBy(REEL_COLUMN).methods.associateBy { it.name }
 
         val color = methods.getValue("A00").code()
@@ -1262,13 +1333,13 @@ class AccentThemeTest {
             "no button built with a filter" to listOf(reelColumn(buttons = false), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintReelButtons()
+            tintReelButtons()
             val hooked = untouched.mutableClassDefBy(REEL_COLUMN).methods.filter { method ->
                 method.code().any { (it as? ReferenceInstruction)?.reference?.toString() in setOf(REEL_BUTTON_COLOR, REEL_BUTTON_FILTER) }
             }
             assertTrue("$case: no hook", hooked.isEmpty())
         }
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(reelColumn(), extension(reelButtons = false))).tintReelButtons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(reelColumn(), extension(reelButtons = false))).let { _ -> tintReelButtons() } }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
 
@@ -1289,9 +1360,9 @@ class AccentThemeTest {
             assertEquals("$code: one class renders the column, ${columns.map { it.type }}", 1, columns.size)
             val column = ImmutableClassDef.of(columns.single())
             val context = PatchContexts.of(listOf(column, extension()))
-            val found = context.findReelButtonColors()
+            val found = findReelButtonColors()
             assertTrue("$code: the column's colors found", found != null)
-            context.tintReelButtons()
+            tintReelButtons()
             val patched = context.mutableClassDefBy(column.type).methods
 
             val method = patched.single { it.returnType == "I" && it.parameterTypes.size == 1 && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -1353,7 +1424,7 @@ class AccentThemeTest {
     fun lithosResolverHandsTheContextItKeepsTheThemeOfToTheExtension() {
         val stock = holder().methods.single().code()
         val context = PatchContexts.of(listOf(holder(), extension()))
-        context.tintLithoIcons()
+        tintLithoIcons()
         val code = context.mutableClassDefBy(HOLDER).methods.single().code()
         val at = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == LITHO_ICONS }
         assertEquals("one hook", 1, code.count { (it as? ReferenceInstruction)?.reference?.toString() == LITHO_ICONS })
@@ -1369,17 +1440,17 @@ class AccentThemeTest {
             "the theme not kept" to listOf(holder(keepsTheme = false), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintLithoIcons()
+            tintLithoIcons()
             val hooked = classes.filter { it.type != ACCENT_THEME }.flatMap { untouched.mutableClassDefBy(it.type).methods }
                 .filter { method -> method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == LITHO_ICONS } }
             assertTrue("$case: no hook", hooked.isEmpty())
         }
-        PatchContexts.of(listOf(extension(lithoIcons = false))).tintLithoIcons()
+        PatchContexts.of(listOf(extension(lithoIcons = false))).let { _ -> tintLithoIcons() }
         for ((case, classes) in listOf(
             "the Context's register reused" to listOf(holder(reuseContext = true), extension()),
             "no hook in the extension" to listOf(holder(), extension(lithoIcons = false)),
         )) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).tintLithoIcons() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> tintLithoIcons() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
         }
     }
@@ -1403,7 +1474,7 @@ class AccentThemeTest {
             assertEquals("$code: one constructor keeps a Context's theme, ${keeps.map { it.definingClass }}", 1, keeps.size)
             val found = keeps.single()
             val context = PatchContexts.of(listOf(FixtureDex.classes(bundle, setOf(found.definingClass)).getValue(found.definingClass), extension()))
-            context.tintLithoIcons()
+            tintLithoIcons()
             val method = context.mutableClassDefBy(found.definingClass).methods.single { it.name == "<init>" && it.parameterTypes.size == found.parameterTypes.size }
             val body = method.code()
             val hooks = body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == LITHO_ICONS }
@@ -1436,7 +1507,7 @@ class AccentThemeTest {
             var listed = ""
             val before = decoded(apk, File(work, "patch")) { context ->
                 val ids = ids(context.get("res"))
-                listed = context.addAccentTheme()
+                listed = addAccentTheme()
                 encoded(context).copyTo(patched)
                 ids
             }
@@ -1508,6 +1579,12 @@ class AccentThemeTest {
                 assertEquals("$code: the wallpaper's fill", "@android:color/system_accent1_500", system["hushgram_accent_wallpaper_fill_ff"])
                 assertEquals("$code: the wallpaper's dark link", "@android:color/system_accent1_200", system["hushgram_accent_wallpaper_link_on_dark_ff"])
                 assertEquals("$code: the wallpaper's dark icons", "@android:color/system_accent1_200", system[iconColor(WALLPAPER, IconTheme.DARK)])
+                // #1223: the role tokens survive the encode, so the framework the patcher compiles against has them.
+                val roles = parse(File(res, "values-v34/colors.xml").readText()).elements("color")
+                    .associate { it.getAttribute("name") to it.textContent.trim() }
+                assertEquals("$code: the wallpaper's fill on Android 14", "@android:color/system_primary_light", roles["hushgram_accent_wallpaper_fill_ff"])
+                assertEquals("$code: the wallpaper's dark link on Android 14", "@android:color/system_primary_dark", roles["hushgram_accent_wallpaper_link_on_dark_ff"])
+                assertEquals("$code: no gray text there", null, roles[subtextColor(WALLPAPER, IconTheme.DARK)])
                 // It declares the story gradient and the backgrounds, so every color gets those styles (#187).
                 assertTrue("$code: the wallpaper rings", "style/${ringStyle(WALLPAPER)}" in added)
                 assertTrue("$code: the light backgrounds", "style/${backgroundStyle("PURPLE", IconTheme.LIGHT)}" in added)
@@ -1540,6 +1617,14 @@ class AccentThemeTest {
                     items(backgroundStyle("PURPLE", IconTheme.DARK)),
                 )
                 assertEquals("$code: the wallpaper's background", "@android:color/system_neutral2_900", system[backgroundColor(WALLPAPER, IconTheme.DARK, BackgroundStep.BASE)])
+                // Text color, Link color and Divider color's styles (#1223).
+                assertEquals("$code: Text color's attributes", TEXT_ATTRIBUTES.map { it to "@color/$PART_TEXT_COLOR" }.toSet(), items(PART_TEXT_STYLE))
+                assertTrue("$code: Gray text's part style", "style/$PART_SUBTEXT_STYLE" in added)
+                assertTrue(
+                    "$code: Link color's dark link",
+                    ("hushgram_accent_link_on_dark_ff" to "@color/${partLinkColor("link_on_dark_ff")}") in items(PART_LINK_STYLE),
+                )
+                assertEquals("$code: Divider color's attributes", DIVIDER_ATTRIBUTES.map { it to "@color/$PART_DIVIDER_COLOR" }.toSet(), items(PART_DIVIDER_STYLE))
             }
         } finally {
             work.deleteRecursively()
@@ -1952,7 +2037,7 @@ class AccentThemeTest {
                         AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trim()) },
+                ).apply { addInstructions(0, body.trim()) },
             )
         }
 

@@ -85,7 +85,6 @@ export interface Store {
 const nameOf = (room: Room) => (room.storyId ? `story:${room.storyId}` : `room:${room.chatId}`);
 
 export function createStore(documents: StoredDocuments, warn: (message: string) => void): Store {
-  const rooms = new Map<string, Promise<Setup | null>>();
   const known = new Map<string, Setup | null>();
   const drafts = new Map<string, Setup>();
   const settings = createSettingsStore({ documents, parse: readSettings, report: warn });
@@ -97,41 +96,19 @@ export function createStore(documents: StoredDocuments, warn: (message: string) 
     return done;
   };
 
-  const remember = (name: string, setup: Setup | null) => {
-    known.set(name, setup);
-    rooms.set(name, Promise.resolve(setup));
-  };
-
   return {
     settingsLoaded: settings.settled(),
     onSettingsChange: settings.subscribe,
-    setup(room) {
+    async setup(room) {
       const name = nameOf(room);
-      let reading = rooms.get(name);
-      if (!reading) {
-        const read: Promise<Setup | null> = documents
-          .read(name)
-          .then((text) => (text == null ? null : readSetup(JSON.parse(text))))
-          .then(
-            (setup) => {
-              // A save made while the read ran is newer than what was read.
-              const saved = known.get(name);
-              if (saved !== undefined) {
-                return saved;
-              }
-              known.set(name, setup);
-              return setup;
-            },
-            (error: unknown) => {
-              if (rooms.get(name) === read) {
-                rooms.delete(name);
-              }
-              throw error;
-            },
-          );
-        rooms.set(name, (reading = read));
+      if (!known.has(name)) {
+        const text = await documents.read(name);
+        // A save made while the read ran is newer than what was read.
+        if (!known.has(name)) {
+          known.set(name, text == null ? null : readSetup(JSON.parse(text)));
+        }
       }
-      return reading;
+      return known.get(name) ?? null;
     },
     known: (room) => known.get(nameOf(room)) ?? null,
     save(room, setup) {
@@ -139,14 +116,14 @@ export function createStore(documents: StoredDocuments, warn: (message: string) 
       const text = JSON.stringify(setup);
       return write(async () => {
         await documents.write(name, text);
-        remember(name, setup);
+        known.set(name, setup);
       });
     },
     clear(room) {
       const name = nameOf(room);
       return write(async () => {
         await documents.remove(name);
-        remember(name, null);
+        known.set(name, null);
         drafts.delete(name);
       });
     },

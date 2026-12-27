@@ -57,8 +57,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.hushgram.extension.instagram.download.SavedProfiles;
+import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -372,8 +374,18 @@ public final class SavedProfilesPage {
 
     /** A chip that shows folder [name], or every account for null. */
     private TextView chip(String label, @Nullable String name) {
-        Context context = dialog.getContext();
         boolean shown = name == null ? folder == null : name.equalsIgnoreCase(folder);
+        TextView chip = chipView(dialog.getContext(), palette, label, shown);
+        chip.setOnClickListener(v -> {
+            folder = name;
+            show();
+        });
+        if (name != null) chip.setOnLongClickListener(v -> folderOptions(v, name));
+        return chip;
+    }
+
+    /** A folder chip labeled [label], filled in the accent while it's the one [shown]. The Saved comments page's too. */
+    static TextView chipView(Context context, ScreenColors palette, String label, boolean shown) {
         TextView chip = new TextView(context);
         chip.setText(label);
         chip.setSingleLine(true);
@@ -387,11 +399,6 @@ public final class SavedProfilesPage {
         chip.setBackground(new RippleDrawable(ColorStateList.valueOf(ScreenColors.half(palette.heading)), shape, null));
         chip.setPaddingRelative(Dim.dp(16), 0, Dim.dp(16), 0);
         chip.setSelected(shown);
-        chip.setOnClickListener(v -> {
-            folder = name;
-            show();
-        });
-        if (name != null) chip.setOnLongClickListener(v -> folderOptions(v, name));
         // 36 dp tall, and with the space above and below, a 48 dp place to tap.
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Dim.dp(36));
         space.setMarginEnd(Dim.dp(8));
@@ -688,8 +695,31 @@ public final class SavedProfilesPage {
         }
     };
 
+    static {
+        BackgroundPlay.emptiedInTheBackground(PICTURES);
+    }
+
     private static String key(SavedProfiles.Profile profile) {
         return profile.id + "\t" + profile.username + "\t" + profile.url;
+    }
+
+    /** A lock per row, so two views of one row share one load. */
+    private static final ConcurrentHashMap<String, Object> LOADING = new ConcurrentHashMap<>();
+
+    /**
+     * Reads or fetches [profile]'s picture once. The list binds its rows as it lays out, so a
+     * row can have two views loading at once: the second waits for the first load and shows its
+     * picture, instead of fetching again or reading back the copy the first one saved.
+     */
+    @Nullable
+    private static Bitmap load(Context application, SavedProfiles.Profile profile, String key, int size) {
+        synchronized (LOADING.computeIfAbsent(key, ignored -> new Object())) {
+            Bitmap cached = PICTURES.get(key);
+            if (cached != null) return cached;
+            Bitmap bitmap = SavedProfiles.picture(application, profile, size);
+            if (bitmap != null) PICTURES.put(key, bitmap);
+            return bitmap;
+        }
     }
 
     /** Forgets the pictures shown, as a new process would. */
@@ -771,9 +801,8 @@ public final class SavedProfilesPage {
             Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             int size = Dim.dp(PICTURE_DP);
             Utils.runOnBackgroundThread(() -> {
-                Bitmap bitmap = SavedProfiles.picture(application, profile, size);
+                Bitmap bitmap = load(application, profile, key, size);
                 if (bitmap == null) return;
-                PICTURES.put(key, bitmap);
                 Utils.runOnMainThread(() -> {
                     if (key.equals(view.getTag())) fill(view, bitmap);
                 });

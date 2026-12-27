@@ -55,3 +55,4 @@ else
   echo 'zip がないため DEX の非圧縮化を省略しました。' >&2
 fi
 "$bt/aapt2" dump badging build/unsigned.apk | grep "^package: name='com.google.android.apps.antigravity.morphe' "
+"$bt/aapt2" dump xmltree build/unsigned.apk --file AndroidManifest.xml | grep 'android:minSdkVersion(0x0101020c)=33$'

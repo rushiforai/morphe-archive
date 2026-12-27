@@ -103,6 +103,12 @@ public final class BackendTypes {
         public final String query;
         public final String domainContext;
         public final String metaDescription;
+        /** True when the host marks this as an AI trend (TimelineTrendFragment). */
+        public boolean aiTrend;
+        /** Host trend rest id when available. */
+        public String trendId = "";
+        /** Landing timeline id for topic/AI trend pages, when available. */
+        public String landingTimelineId = "";
 
         public TrendItem(String name, String query, String domainContext, String metaDescription) {
             this.name = name != null ? name : "";
@@ -202,6 +208,13 @@ public final class BackendTypes {
         public String rawJson = "";
         public long createdAtMs;
         public java.util.List<String> mediaUrls = new java.util.ArrayList<String>();
+        public java.util.List<String> mediaIds = new java.util.ArrayList<String>();
+        public String cardUri = "";
+        public String placeId = "";
+        public String conversationControl = "";
+        public boolean possiblySensitive;
+        public long replyToTweetId;
+        public String quoteUrl = "";
     }
 
     public static final class ScheduledPostItem {
@@ -215,6 +228,10 @@ public final class BackendTypes {
         public java.util.List<String> mediaIds = new java.util.ArrayList<String>();
         public long replyToTweetId;
         public String quoteUrl = "";
+        public String cardUri = "";
+        public String placeId = "";
+        public String conversationControl = "";
+        public boolean possiblySensitive;
     }
 
     /** Per-media metadata sent with CreatePost/CreateNotePost. */

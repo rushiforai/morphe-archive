@@ -52,10 +52,10 @@ if not required <= names or obsolete & names:
     sys.exit(f"Missing {sorted(required - names)}, obsolete {sorted(obsolete & names)}")
 languages = next(p for p in catalog["patches"] if p["name"] == "Add Extra languages")
 options = {opt["key"]: opt["default"] for opt in languages["options"]}
-if options.get("vi") is not True or options.get("ru") is not False:
+if options.get("vi") is not True or options.get("ru") is not False or options.get("ja") is not False:
     sys.exit("Unexpected language defaults")
 resources = Path("patches/src/main/resources/soundcloud")
-translations = [resources / f"{kind}-{lang}.xml" for lang in ("vi", "ru")
+translations = [resources / f"{kind}-{lang}.xml" for lang in ("vi", "ru", "ja")
                 for kind in ("strings", "plurals")] + [resources / "arrays-vi.xml"]
 if "--source" not in sys.argv:
     bundle = Path(f"patches/build/libs/patches-{version}.mpp")

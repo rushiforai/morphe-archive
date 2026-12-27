@@ -341,7 +341,10 @@ final class LocalAnalysisFlow {
                     }
                 } else {
                     try {
-                        data = engineReview(startingFen, fens, playedLans, boards, historyUsable ? engineMoves : null,
+                        int whiteElo = parseElo(pgnHeader(pgn, "WhiteElo"));
+                        int blackElo = parseElo(pgnHeader(pgn, "BlackElo"));
+                        data = engineReview(startingFen, fens, playedLans, boards, captures, bookPlies,
+                            whiteElo, blackElo, historyUsable ? engineMoves : null,
                             searchNodes, remote, lichess, progress -> {
                                 emitter.ensureActive();
                                 emitter.emit(ipConstructor.newInstance(progress, progressDepth, sourceEnum));
@@ -428,10 +431,10 @@ final class LocalAnalysisFlow {
             Object colorBlack = Enum.valueOf((Class<Enum>) colorClass, "BLACK");
 
             List<Object> positions = new ArrayList<>();
-            // Tally order matches MovesTally: book, brilliant, greatFind, best, excellent, good,
-            // inaccuracy, mistake, blunder, forced, miss
-            int[] wT = new int[11];
-            int[] bT = new int[11];
+            // Tally order matches 4.10.23+ MovesTally: book, brilliant, greatFind, tricky, best,
+            // excellent, good, inaccuracy, mistake, blunder, forced, miss.
+            int[] wT = new int[12];
+            int[] bT = new int[12];
 
             // Starting position (index 0)
             Object startSuggestedMove = null;
@@ -519,9 +522,9 @@ final class LocalAnalysisFlow {
                     bestMove = bmConstructor.newInstance(ply.bestMove);
                 }
 
-                // A sacrifice or a Great is worth stopping on, as the marks Lichess gives are.
+                // A sacrifice, Great or Tricky move is worth stopping on, as Lichess's marks are.
                 boolean keyMoment = BRILLIANT.equals(classification) || GREAT.equals(classification)
-                    || ply.judgment != null;
+                    || TRICKY.equals(classification) || ply.judgment != null;
                 Object scenarios = scConstructor.newInstance(keyMoment, false);
                 positions.add(apConstructor.newInstance(
                     color, playedMove, suggestedMove, bestMove, classification, scenarios
@@ -703,17 +706,23 @@ final class LocalAnalysisFlow {
      * independent chunks in parallel under the same thread budget.
      */
     private static ReviewData engineReview(String startingFen, String[] fens, String[] playedLans, char[][] boards,
+                                           char[] captures, int bookPlies, int whiteElo, int blackElo,
                                            List<String> engineMoves, long nodesPerMove, boolean remote,
                                            boolean lichess, LichessServerReview.Waiting step) throws Throwable {
         Context context = Utils.context();
         if (context == null) throw new IOException("Stockfish could not start for the review");
         int total = playedLans.length;
         int engines = remote ? 1 : GameReview.reviewEngines(context);
-        // Two lines when Great moves are marked: the second-best line is how we know the move was
-        // the only one that kept the position good.
-        int lines = GameReview.greatMoves() ? 2 : 1;
+        // Two lines when Great or Tricky moves are marked: the second-best line tells us whether a
+        // move (or the opponent's defense) was the only one that held the position.
+        int lines = (GameReview.greatMoves() || GameReview.trickyMoves()) ? 2 : 1;
+        final boolean[] trickyFlags = new boolean[total];
+        FishnetSearch.PostPass trickyPass = (!lichess && GameReview.trickyMoves())
+            ? (engine, results, stop) -> probeTricky(engine, results, fens, playedLans, boards, captures,
+                bookPlies, whiteElo, blackElo, trickyFlags, stop)
+            : null;
         Engine.Result[] results = FishnetSearch.search(context, startingFen, engineMoves, fens, nodesPerMove,
-            lines, engines, remote, step::progress);
+            lines, engines, remote, step::progress, trickyPass);
 
         ReviewData data = new ReviewData();
         int[] depths = new int[total + 1];
@@ -783,6 +792,7 @@ final class LocalAnalysisFlow {
                 ply.bestLine = linePv(before.pv, bestLan);
             }
             if (!after.over) ply.lineAfter = after.pv.subList(0, Math.min(after.pv.size(), 7));
+            ply.tricky = trickyFlags[i];
             data.plies[i] = ply;
 
             if (ply.judgment != null) {
@@ -819,6 +829,9 @@ final class LocalAnalysisFlow {
     private static final String GREAT = "greatFind";
     /** chess.com's Brilliant ("!!"), also a name its AnalysisMoveClassification knows. */
     private static final String BRILLIANT = "brilliant";
+    /** chess.com's Tricky ("!?"), a Good/Inaccuracy move that creates a concrete tactical trap. */
+    private static final String TRICKY = "tricky";
+    private static final long TRICKY_PROBE_NODES = 40_000;
 
     /** chess.com's blunder starts at 0.20 expected points lost; Lichess's winning chances at 0.15. */
     private static final double CHESSCOM_BLUNDER = 0.20;
@@ -830,7 +843,7 @@ final class LocalAnalysisFlow {
      * The mark a move gets, once. Lichess marks inaccuracies, mistakes and blunders (a lost forced
      * mate shows as a Miss); moves of the opening Lichess names are Book and the engine's own best
      * move is Brilliant, Great or Best (a sacrifice within 2% of the best can be Brilliant too).
-     * Brilliant and Great only come with the Great and Brilliant moves analysis patch. Local
+     * Brilliant, Great and Tricky only come with the Great and Brilliant moves analysis patch. Local
      * Stockfish marks the rest Excellent or Good, as chess.com would; Lichess's review leaves them
      * unmarked, as Lichess does.
      */
@@ -842,8 +855,12 @@ final class LocalAnalysisFlow {
             i > 0 && captures[i - 1] != '.', playedLan);
         boolean marks = GameReview.marksMoves();
         if (ply.miss) return LichessMath.MISS;
-        if (ply.judgment != null) return ply.judgment;
         if (i < bookPlies) return LichessMath.BOOK;
+        if (marks && !lichess && GameReview.trickyMoves() && ply.tricky
+            && !LichessMath.BLUNDER.equals(ply.judgment)) {
+            return TRICKY;
+        }
+        if (ply.judgment != null) return ply.judgment;
         if (ply.best || !lichess) {
             double before = winExpectation(ply.scoreBefore, ply.mateBefore);
             double after = winExpectation(ply.scoreAfter, ply.mateAfter);
@@ -921,6 +938,160 @@ final class LocalAnalysisFlow {
         return gap >= 0.15 && after >= 0.35 && before <= 0.97;
     }
 
+    /**
+     * Ultra-low-false-positive chess.com-style Tricky (!?) detector run on worker 0's already-warm
+     * engine. Only probes Good/Inaccuracy candidates (typically 4-10 moves/game, 40k nodes each)
+     * and verifies one of four concrete motifs: poisoned bait, narrow-defense fork, M1/M2 threat
+     * absent from the best move, or a hidden non-kick trap / 1-move fork threat.
+     */
+    private static void probeTricky(Engine engine, Engine.Result[] results, String[] fens,
+                                    String[] playedLans, char[][] boards, char[] captures, int bookPlies,
+                                    int whiteElo, int blackElo, boolean[] trickyOut,
+                                    java.util.concurrent.atomic.AtomicBoolean stop) {
+        int total = playedLans.length;
+        for (int i = Math.max(0, bookPlies); i + 1 < total && !stop.get(); i++) {
+            Engine.Result before = results[i], after = results[i + 1];
+            if (before == null || after == null || before.moves.isEmpty() || after.moves.isEmpty() || after.over) {
+                continue;
+            }
+            char[] bBefore = boards[i], bAfter = boards[i + 1];
+            String played = playedLans[i];
+            if (bBefore == null || bAfter == null || played == null || played.length() < 4) continue;
+            String playedNorm = BoardUtil.normalizeCastling(bBefore, played);
+            String bestLan = before.moves.get(0);
+            String oppBest = after.moves.get(0);
+            if (bestLan.equals(playedNorm) || bestLan.equals(played)) continue;
+
+            boolean isWhite = fens[i] == null || fens[i].indexOf(" b ") < 0;
+            double epB = winExpPov(before.score, before.mate, isWhite);
+            double epA = winExpPov(after.score, after.mate, isWhite);
+            double loss = Math.max(0, epB - epA);
+
+            int elo = Math.max(400, Math.min(2600, isWhite ? whiteElo : blackElo));
+            double maxLoss = 0.105 + (elo < 1200 ? 0.048 * (1200 - elo) / 800.0 : 0.0);
+            if (loss < 0.020 || loss > maxLoss) continue;
+            if (epB > 0.88 || epA < 0.28) continue;
+            if (LichessMath.lostMate(before.score, before.mate, after.score, after.mate, isWhite)) continue;
+            if (BoardUtil.isRecapture(i > 0 ? playedLans[i - 1] : null,
+                i > 0 && captures[i - 1] != '.', played)) continue;
+            if (BoardUtil.isRetreat(bBefore, bAfter, isWhite, playedNorm)) continue;
+
+            boolean oppRec = captures[i] != '.' && oppBest.length() >= 4
+                && playedNorm.regionMatches(2, oppBest, 2, 2);
+            double epO2 = after.lineScores.length > 1 ? winExpPov(after.lineScores[1], 0, isWhite) : epA;
+            double g2 = Math.max(0, epO2 - epA);
+
+            // Motif 1: Poisoned bait / sacrifice trap (opponent taking offered material loses >= minBait).
+            double minBait = elo < 1200 ? 0.13 : (elo < 2000 ? 0.16 : 0.22);
+            double minEpBait = elo < 1200 ? 0.50 : 0.55;
+            if (fens[i + 1] != null) {
+                List<String> baits = BoardUtil.candidateBaitCaptures(
+                    bBefore, bAfter, isWhite, playedNorm, captures[i], oppBest);
+                boolean hitBait = false;
+                for (String omv : baits) {
+                    if (stop.get()) return;
+                    String baitFen = BoardUtil.fenAfterMove(fens[i + 1], omv);
+                    if (baitFen == null) continue;
+                    Engine.Result r = engine.analyseGame(null, null, baitFen, 0, TRICKY_PROBE_NODES, 1);
+                    if (!r.valid()) continue;
+                    double epBait = winExpPov(r.score, r.mate, isWhite);
+                    if (epBait - epA >= minBait && epBait >= minEpBait) {
+                        hitBait = true;
+                        break;
+                    }
+                }
+                if (hitBait) { trickyOut[i] = true; continue; }
+            }
+
+            // Motif 2: Direct tactical fork / double attack with narrow opponent defense (free from MultiPV=2).
+            double minG2 = elo < 1600 ? 0.14 : 0.20;
+            if (!oppRec && g2 >= minG2 && epO2 >= 0.55) {
+                if (BoardUtil.countNewForkTargets(bBefore, bAfter, isWhite, playedNorm) >= 2) {
+                    char[] bBest = bBefore.clone();
+                    BoardUtil.apply(bBest, bestLan);
+                    if (BoardUtil.countNewForkTargets(bBefore, bBest, isWhite, bestLan) < 2) {
+                        trickyOut[i] = true;
+                        continue;
+                    }
+                }
+            }
+
+            // Motif 3 & 4: Checkmate threat (M1/M2) or hidden non-kick trap / 1-move fork threat.
+            if (captures[i] == '.' && !oppRec && !BoardUtil.givesCheck(bAfter, isWhite)
+                && fens[i] != null && fens[i + 1] != null) {
+                if (stop.get()) return;
+                String nullFen = BoardUtil.flipSideFen(fens[i + 1]);
+                Engine.Result rn = nullFen != null
+                    ? engine.analyseGame(null, null, nullFen, 0, TRICKY_PROBE_NODES, 1) : null;
+                if (rn == null || !rn.valid() || rn.moves.isEmpty()) continue;
+
+                int nullMate = (rn.mate != 0 && (rn.mate > 0) == isWhite) ? Math.abs(rn.mate) : 0;
+                double epNull = winExpPov(rn.score, rn.mate, isWhite);
+                double nullGain = Math.max(0, epNull - epA);
+                boolean candMate = nullMate >= 1 && nullMate <= 2 && elo < 2200;
+                boolean candThreat = nullGain >= 0.35 && epNull >= 0.85;
+                if (!candMate && !candThreat) continue;
+
+                // Compare against the engine's best move: best move must not carry the same threat.
+                char[] bBest = bBefore.clone();
+                char bestCap = BoardUtil.apply(bBest, bestLan);
+                int bestMate = 0;
+                double nullBestGain = 0;
+                if (!BoardUtil.givesCheck(bBest, isWhite)) {
+                    String bestFen = BoardUtil.fenAfterMove(fens[i], bestLan);
+                    String bestNullFen = BoardUtil.flipSideFen(bestFen);
+                    if (bestNullFen != null && !stop.get()) {
+                        Engine.Result rnb = engine.analyseGame(null, null, bestNullFen, 0, TRICKY_PROBE_NODES, 1);
+                        if (rnb.valid()) {
+                            if (rnb.mate != 0 && (rnb.mate > 0) == isWhite) bestMate = Math.abs(rnb.mate);
+                            if (bestCap == '.') nullBestGain = Math.max(0, winExpPov(rnb.score, rnb.mate, isWhite) - epB);
+                        }
+                    }
+                }
+
+                if (candMate && (bestMate == 0 || bestMate > 2)) {
+                    trickyOut[i] = true;
+                    continue;
+                }
+                if (candThreat && (bestCap != '.' || (nullGain - nullBestGain) >= 0.22)) {
+                    String nmv = rn.moves.get(0);
+                    char[] bAfterN = bAfter.clone();
+                    char capN = BoardUtil.apply(bAfterN, nmv);
+                    boolean nmvChk = BoardUtil.givesCheck(bAfterN, isWhite);
+                    int nmvForks = BoardUtil.countNewForkTargets(bAfter, bAfterN, isWhite, nmv);
+                    // Exclude plain 1-piece kicks (e.g. c3 attacking Nd4); allow forks, check-forks, or non-capture traps.
+                    boolean plainPieceCap = BoardUtil.pieceValue(capN) >= 3 && !nmvChk && nmvForks < 2;
+                    if (!plainPieceCap) {
+                        if ((nmvForks >= 2 || (nmvChk && BoardUtil.pieceValue(capN) <= 1)) && elo < 2000) {
+                            trickyOut[i] = true;
+                        } else if (capN == '.' && !stop.get()) {
+                            Engine.Result r3 = engine.analyseGame(null, null, fens[i + 1], 0, TRICKY_PROBE_NODES, 3);
+                            if (r3.valid() && r3.lineScores.length >= 3) {
+                                double g3 = winExpPov(r3.lineScores[2], 0, isWhite) - epA;
+                                if (g3 >= 0.22) trickyOut[i] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static double winExpPov(float score, int mate, boolean isWhite) {
+        double w = winExpectation(score, mate);
+        return isWhite ? w : 1 - w;
+    }
+
+    private static int parseElo(String raw) {
+        if (raw == null) return 1200;
+        try {
+            int v = Integer.parseInt(raw.trim());
+            return v > 0 ? v : 1200;
+        } catch (NumberFormatException ignored) {
+            return 1200;
+        }
+    }
+
     /** Expected points (0..1, white POV) a score is worth: Lichess's model, a mate at either end. */
     private static double winExpectation(float score, int mate) {
         if (mate != 0) return mate > 0 ? 1 : 0;
@@ -957,21 +1128,22 @@ final class LocalAnalysisFlow {
     }
 
     /**
-     * Tally slot for a classification, in MovesTally order: book, brilliant, great, best,
-     * excellent, good, inaccuracy, mistake, blunder, forced, miss.
+     * Tally slot for a classification, in 4.10.23+ MovesTally order: book, brilliant, great, tricky,
+     * best, excellent, good, inaccuracy, mistake, blunder, forced, miss.
      */
     private static int tallyIndex(String c) {
         switch (c) {
             case LichessMath.BOOK: return 0;
             case BRILLIANT: return 1;
             case GREAT: return 2;
-            case LichessMath.BEST: return 3;
-            case LichessMath.GOOD: return 5;
-            case LichessMath.INACCURACY: return 6;
-            case LichessMath.MISTAKE: return 7;
-            case LichessMath.BLUNDER: return 8;
-            case LichessMath.MISS: return 10;
-            default: return 4;
+            case TRICKY: return 3;
+            case LichessMath.BEST: return 4;
+            case LichessMath.GOOD: return 6;
+            case LichessMath.INACCURACY: return 7;
+            case LichessMath.MISTAKE: return 8;
+            case LichessMath.BLUNDER: return 9;
+            case LichessMath.MISS: return 11;
+            default: return 5;
         }
     }
 
@@ -1017,18 +1189,21 @@ final class LocalAnalysisFlow {
         return Math.max(0, Math.min(pv.size(), 8) - 1);
     }
 
-    /** 4.10.23 inserts a "tricky" count after greatFind. */
+    /** 4.10.23+ MovesTally takes 12 ints (with tricky at index 3); earlier builds take 11 (without it). */
     private static Object[] tallyArgs(int[] values, int width) {
         Object[] args = new Object[width];
-        int extra = width - values.length;
-        int out = 0;
-        for (int i = 0; i < values.length; i++) {
-            if (extra > 0 && i == 3) {
-                args[out++] = 0;
-                extra--;
+        if (width < values.length) {
+            // Older 11-slot build: drop index 3 (tricky) and fold it into good (index 6 -> 5).
+            int out = 0;
+            for (int i = 0; i < values.length && out < width; i++) {
+                if (i == 3) continue;
+                args[out++] = i == 6 ? values[i] + values[3] : values[i];
             }
-            args[out++] = values[i];
+            while (out < width) args[out++] = 0;
+            return args;
         }
+        int out = 0;
+        for (int i = 0; i < values.length && out < width; i++) args[out++] = values[i];
         while (out < width) args[out++] = 0;
         return args;
     }

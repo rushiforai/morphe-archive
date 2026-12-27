@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.misc.font
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -23,6 +24,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -41,6 +43,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Font"
 
@@ -55,6 +58,10 @@ internal const val PRISM_PAINT = "$FONTS->prismPaint(Landroid/graphics/Paint;)V"
 internal const val COMPOSE_TYPEFACE = "$FONTS->composeTypeface(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val CARD_PAINT = "$FONTS->cardPaint(Landroid/graphics/Paint;)V"
 internal const val CARD_TEXT = "$FONTS->cardText(Ljava/lang/Object;)V"
+internal const val LAYOUT_TYPEFACE = "$FONTS->layoutTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
+
+/** What Litho's TextLayoutBuilder logs when a phone's font breaks Paint.setTypeface, held only in its setTypeface. */
+internal const val LAYOUT_MARKER = "Hit OEM font NPE in Paint.setTypeface, keeping previous typeface"
 
 /** What the sticker of a post shared to a story is built from, besides the context and drawables. */
 internal val CARD_STICKER_PARAMETERS = listOf(
@@ -105,6 +112,7 @@ internal const val RESOURCES_UPDATE =
 internal const val EVICT_ALL = "Landroid/util/LruCache;->evictAll()V"
 
 private const val TYPEFACE = "Landroid/graphics/Typeface;"
+private const val TYPEFACE_REPOSITORY = "Lcom/instagram/common/util/typeface/TypefaceRepository;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
 private const val INTEGER = "Ljava/lang/Integer;"
@@ -166,13 +174,22 @@ private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
  * phone's sans for the Messages chat's bubbles; each Typeface Compose resolves for a paragraph
  * goes through the extension before it's used.
  *
+ * Litho and Bloks text, a post's author and its comment rows among it, lays itself out through
+ * Litho's TextLayoutBuilder, which sets the Typeface it's handed on its paint, the phone's sans at
+ * the text's style when the text names none. None of the hooks above reach it, so that text drew
+ * in the phone's font under a picked file (#1042). The Typeface goes through the extension as the
+ * builder's setTypeface starts.
+ *
  * A post shared to a story is drawn as a sticker whose text Instagram gives no Typeface: the
  * composer's paint for the caption and the sticker's own paints and text drawables, the account's
  * name among them, so they drew in the phone's font under a picked file (#1032). Each goes to the
- * extension right after it's made, before any text is laid out with it.
+ * extension right after it's made, before any text is laid out with it. A video post or a reel
+ * shared to a story is drawn as another sticker, which also sets Instagram's sans serif medium on
+ * its text after making it (#1088): its paints and text drawables go to the extension as they're
+ * made and again after each Typeface is set on them.
  */
 @Suppress("unused")
-val fontPatch = bytecodePatch(
+val fontPatch = patch(
     name = "Font",
     description = "Lets you pick the font Instagram's text uses: Instagram's own, your phone's, or a .ttf or .otf " +
         "file. Restart Instagram to see a change. Starts on Instagram's font. Pick one in HushGram settings > Layout.",
@@ -186,12 +203,16 @@ val fontPatch = bytecodePatch(
         requireStatusMethod("font")
         val textScale = findTextScaleSite()
         val text = findTextFontSites()
+        val layout = findLayoutTypefaceSite()
         val cards = findCardTextSites()
+        val media = findSharedMediaTextSites((cards.paints + cards.texts).mapTo(HashSet()) { it.method.definingClass })
         // The card's places first: swapFonts finds its own places as it writes, so they stay right.
         hookCardText(cards)
+        media?.let { hookCardText(it) }
         swapFonts()
         keepTextScale(textScale)
         hookTextFonts(text)
+        hookLayoutTypeface(layout)
         enableStatus("font")
     }
 }
@@ -261,7 +282,7 @@ internal class FontSites(
  * from an [IG_EMOJI] in the classes loading [EMOJI_SHEET_MARKER]. Each makes its [IMAGE_URL] once,
  * from a String in a register, with nothing jumping to that call.
  */
-internal fun BytecodePatchContext.findFontSites(): FontSites {
+internal fun findFontSites(): FontSites {
     val helpers = classesHolding(PRISM_MARKER)
     val helper = helpers.singleOrNull() ?: refuse("expected one class holding \"$PRISM_MARKER\", found ${helpers.size}")
     val fields = helper.staticFields.filter { it.type == TYPEFACE && !AccessFlags.FINAL.isSet(it.accessFlags) }
@@ -394,7 +415,7 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
  * Fonts.emojiTypeface right after it's moved into its register, the latest call in each method first,
  * and each emoji picture's name goes through Fonts.emojiName right before it becomes an image name.
  */
-internal fun BytecodePatchContext.swapFonts() {
+internal fun swapFonts() {
     val found = findFontSites()
     val swaps = found.writes.map { write ->
         Triple(
@@ -421,7 +442,7 @@ internal fun BytecodePatchContext.swapFonts() {
         "invoke-static/range { v${found.view} .. v${found.view} }, $TEXT_VIEW",
     )
     val getFont = mutable(found.getFont)
-    getFont.addInstructionsWithLabels(
+    getFont.addInstructions(
         0,
         """
             invoke-static { p0, p1 }, $RESOURCE_FONT
@@ -464,7 +485,7 @@ internal fun BytecodePatchContext.swapFonts() {
  * ([EVICT_ALL]) and hands the configuration on to [RESOURCES_UPDATE]. The application's resources
  * are a class below the same one. Nothing may jump to its first instruction, where the hook goes.
  */
-internal fun BytecodePatchContext.findTextScaleSite(): Method {
+internal fun findTextScaleSite(): Method {
     val activity = classDefByOrNull(IG_ACTIVITY) ?: refuse("this build has no $IG_ACTIVITY")
     val kept = activity.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
         .mapNotNull { resourcesAbove(it.type) }.distinctBy { it.type }
@@ -495,7 +516,7 @@ internal fun BytecodePatchContext.findTextScaleSite(): Method {
 }
 
 /** Each configuration Instagram's own resources take goes through TextSize.sized first, and they keep its answer. */
-internal fun BytecodePatchContext.keepTextScale(update: Method) {
+internal fun keepTextScale(update: Method) {
     mutable(update).addInstructions(
         0,
         """
@@ -534,7 +555,7 @@ internal class TextFontSites(
  * lambda) that calls a static method of [FONT_FAMILY_RESOLVER] and loads [TYPEFACE_CAST]. Each of its
  * answers takes the hook's answer back, which needs a register below 256.
  */
-internal fun BytecodePatchContext.findTextFontSites(): TextFontSites {
+internal fun findTextFontSites(): TextFontSites {
     val helpers = classesHolding(PRISM_MARKER)
     val helper = helpers.singleOrNull() ?: refuse("expected one class holding \"$PRISM_MARKER\", found ${helpers.size}")
     val stylers = helper.methods.filter {
@@ -574,7 +595,7 @@ internal fun BytecodePatchContext.findTextFontSites(): TextFontSites {
  * goes in at the return's own label, since a branch lands on it, the latest first, so the earlier
  * ones keep their places. The range form takes any register.
  */
-internal fun BytecodePatchContext.hookTextFonts(sites: TextFontSites) {
+internal fun hookTextFonts(sites: TextFontSites) {
     val styler = mutable(sites.styler)
     val paint = sites.stylerPaint
     for (at in sites.stylerReturns.sortedDescending()) {
@@ -590,6 +611,39 @@ internal fun BytecodePatchContext.hookTextFonts(sites: TextFontSites) {
             """,
         )
     }
+}
+
+/**
+ * Finds Litho's TextLayoutBuilder setTypeface and checks the extension, reading only (#1042): the
+ * one instance (Typeface) void (`LX/08dV;->A08` on 386614099) of the one class holding
+ * [LAYOUT_MARKER], which sets the Paint's Typeface. Nothing may jump to its first instruction,
+ * where the hook goes.
+ */
+internal fun findLayoutTypefaceSite(): Method {
+    val builders = classesHolding(LAYOUT_MARKER)
+    val builder = builders.singleOrNull() ?: refuse("expected one class holding \"$LAYOUT_MARKER\", found ${builders.size}")
+    val setters = builder.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+            it.parameterTypes.map(Any::toString) == listOf(TYPEFACE) && it.code().any { instruction -> instruction.calls(SET_TYPEFACE) }
+    }
+    val setter = setters.singleOrNull()
+        ?: refuse("expected one instance (Typeface) void setting a Paint's Typeface in ${builder.type}, found ${setters.size}")
+    if (0 in setter.jumpTargets()) refuse("${builder.type}->${setter.name} has a jump to its first instruction")
+    if (setter.parameterRegisterNumber(0) > 255) refuse("${builder.type}->${setter.name} takes its Typeface past v255")
+    requireHooks(LAYOUT_TYPEFACE)
+    return setter
+}
+
+/** The Typeface TextLayoutBuilder is handed goes through Fonts.layoutTypeface before anything reads it. */
+internal fun hookLayoutTypeface(setter: Method) {
+    val typeface = setter.parameterRegisterNumber(0)
+    mutable(setter).addInstructions(
+        0,
+        """
+            invoke-static/range { v$typeface .. v$typeface }, $LAYOUT_TYPEFACE
+            move-result-object v$typeface
+        """,
+    )
 }
 
 /**
@@ -616,7 +670,7 @@ internal class CardTextSites(val paints: List<MadeText>, val texts: List<MadeTex
  * and those are read the same way, right after the constructor. 460's x86 build has the composer
  * call a maker taking nothing ([isFixedPaintMaker]).
  */
-internal fun BytecodePatchContext.findCardTextSites(): CardTextSites {
+internal fun findCardTextSites(): CardTextSites {
     val composers = classesLoadingString(MEDIA_WIDTH_ERROR)
     if (composers.isEmpty()) refuse("no class loads \"$MEDIA_WIDTH_ERROR\"")
     val building = composers.flatMap { it.methods }.filter { method -> method.code().any { it.callee()?.isCardSticker() == true } }
@@ -651,7 +705,7 @@ internal fun BytecodePatchContext.findCardTextSites(): CardTextSites {
  * move-result taking it in, the latest first in each method, so the earlier ones keep their places.
  * The range form takes any register.
  */
-internal fun BytecodePatchContext.hookCardText(sites: CardTextSites) {
+internal fun hookCardText(sites: CardTextSites) {
     val hooks = sites.paints.map { it to CARD_PAINT } + sites.texts.map { it to CARD_TEXT }
     for (inMethod in hooks.groupBy { (site, _) -> site.method.key() }.values) {
         val method = mutable(inMethod.first().first.method)
@@ -659,6 +713,102 @@ internal fun BytecodePatchContext.hookCardText(sites: CardTextSites) {
             method.addInstructions(site.at + 1, "invoke-static/range { v${site.register} .. v${site.register} }, $hook")
         }
     }
+}
+
+/**
+ * What the stickers a story draws a shared post or reel as name themselves, the card's among them:
+ * `story-igtv-metadata-sticker-` for a video post (0CYC on 460's 386614099) and
+ * `story-reels-metadata-sticker-` for the card and a reel shown full size (0CXh, 0J1D).
+ */
+internal val SHARED_MEDIA_STICKER_IDS = listOf("story-igtv-metadata-sticker-", "story-reels-metadata-sticker-")
+
+/**
+ * Finds the text of the stickers a story draws a video post or a reel as, the ones besides the card
+ * and outside the classes [card] whose methods the card's own hooks go in (#1088), so no method is
+ * hooked from places read before another pass moved them, reading only, or null after the patch log
+ * says why, so the card keeps its hooks
+ * without them. They're the Drawables naming themselves with one of [SHARED_MEDIA_STICKER_IDS], and
+ * the rows they build whose constructor makes a text drawable (0CYZ, the account's name and the
+ * line under it). Each paint and text drawable they make goes to the extension as the card's do,
+ * and so does each one they set a Typeface on afterwards: the video post's sticker gives its text
+ * Instagram's sans serif medium (0562.A0G, TypefaceRepository) after making it, which put the name
+ * back in Instagram's font.
+ */
+internal fun findSharedMediaTextSites(card: Set<String>): CardTextSites? {
+    return try {
+        val stickers = SHARED_MEDIA_STICKER_IDS.flatMap { classesLoadingString(it) }.distinctBy { it.type }
+            .filter { it.type !in card && isDrawable(it.type) }
+        if (stickers.isEmpty()) refuse("no Drawable names itself ${SHARED_MEDIA_STICKER_IDS.joinToString(" or ")} besides $card")
+        val drawables = HashMap<String, Boolean>()
+        fun makesText(method: Method) = madeIn(method) { call ->
+            call.parameterTypes.map(Any::toString) == listOf(CONTEXT, "I") && drawables.getOrPut(call.returnType) { isTextDrawable(call.returnType) }
+        }
+        val built = stickers.flatMap { it.methods }.flatMap { method -> method.code().filter { it.opcode == Opcode.NEW_INSTANCE } }
+            .map { ((it as ReferenceInstruction).reference as TypeReference).type }.toSet()
+        val rows = built.filter { it !in card && stickers.none { sticker -> sticker.type == it } }.mapNotNull { classDefByOrNull(it) }
+            .filter { row -> row.methods.any { it.name == "<init>" && makesText(it).isNotEmpty() } }
+        val made = (stickers + rows).flatMap { it.methods }.filter { it.implementation != null }
+        val faces = made.associateWith { facesSetIn(it, drawables) }
+        val paints = made.flatMap { paintsMadeIn(it) + faces.getValue(it).first }
+        val texts = made.flatMap { makesText(it) + faces.getValue(it).second }
+        if (texts.isEmpty()) refuse("the video and reel stickers make no text drawable")
+        requireHooks(CARD_PAINT, CARD_TEXT)
+        CardTextSites(paints, texts)
+    } catch (changed: PatchException) {
+        patchLog.info("${changed.message}. A video post or reel shared to a story keeps Instagram's font on its name.")
+        null
+    }
+}
+
+/**
+ * Each Typeface [method] sets on a paint (Paint.setTypeface, as [first]) or on a text drawable (its
+ * one-Typeface setter answering nothing, or a static helper setting one on it, as [second]), read right after the call, or right after the
+ * move-result taking in setTypeface's answer, with the paint's or drawable's register, refusing one
+ * something jumps right past or whose move-result writes over that register.
+ */
+private fun facesSetIn(method: Method, drawables: HashMap<String, Boolean>): Pair<List<MadeText>, List<MadeText>> {
+    val code = method.code()
+    val paints = mutableListOf<MadeText>()
+    val texts = mutableListOf<MadeText>()
+    var targets: Set<Int>? = null
+    for (at in code.indices) {
+        if (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) {
+            val drawable = faceHelperDrawable(code[at], drawables) ?: continue
+            if (at + 1 in (targets ?: method.jumpTargets().also { targets = it })) refuse("something jumps right past ${method.key()} setting a Typeface at $at")
+            texts += MadeText(method, at, drawable)
+            continue
+        }
+        if (code[at].opcode != Opcode.INVOKE_VIRTUAL && code[at].opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+        val call = code[at].callee() ?: continue
+        if (call.parameterTypes.map(Any::toString) != listOf(TYPEFACE)) continue
+        val paint = call.toString() == SET_TYPEFACE || (call.name == "setTypeface" && call.definingClass == TEXT_PAINT)
+        val text = !paint && call.returnType == "V" && drawables.getOrPut(call.definingClass) { isTextDrawable(call.definingClass) }
+        if (!paint && !text) continue
+        val owner = (code[at] as? FiveRegisterInstruction)?.registerC ?: (code[at] as RegisterRangeInstruction).startRegister
+        val after = if (code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT) at + 1 else at
+        if (after != at && (code[after] as OneRegisterInstruction).registerA == owner) refuse("${method.key()} writes over what it set a Typeface on at $after")
+        if (after + 1 in (targets ?: method.jumpTargets().also { targets = it })) refuse("something jumps right past ${method.key()} setting a Typeface at $at")
+        (if (paint) paints else texts) += MadeText(method, after, owner)
+    }
+    return paints to texts
+}
+
+/**
+ * The register of the text drawable a static helper answering nothing sets a Typeface on, or null
+ * for any other call: one taking a Typeface or a TypefaceRepository and exactly one text drawable,
+ * as 460's x86 reel sticker hands its name to 0BUB.A1U (08Xa, TypefaceRepository, 0JoY) on 386614100,
+ * where arm64 calls the drawable's own Typeface setter.
+ */
+private fun faceHelperDrawable(call: Instruction, drawables: HashMap<String, Boolean>): Int? {
+    val helper = call.callee() ?: return null
+    val parameters = helper.parameterTypes.map(Any::toString)
+    if (helper.returnType != "V" || parameters.none { it == TYPEFACE || it == TYPEFACE_REPOSITORY }) return null
+    val drawable = parameters.indices.filter { at ->
+        drawables.getOrPut(parameters[at]) { isTextDrawable(parameters[at]) }
+    }.singleOrNull() ?: return null
+    val slot = parameters.take(drawable).sumOf { if (it == "J" || it == "D") 2 else 1 }
+    return (call as? FiveRegisterInstruction)?.let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG)[slot] }
+        ?: ((call as RegisterRangeInstruction).startRegister + slot)
 }
 
 /** Each static call [maker] accepts in [method] whose answer a move-result takes in, refusing one something jumps right past. */
@@ -685,7 +835,7 @@ private fun MethodReference.isPaintMaker() = returnType == TEXT_PAINT && paramet
  * builds one TextPaint with `new TextPaint(int)`, as 460's x86 composer calls (0BUB.A0V on
  * 386614100, which always builds an antialiased one).
  */
-private fun BytecodePatchContext.isFixedPaintMaker(call: MethodReference): Boolean =
+private fun isFixedPaintMaker(call: MethodReference): Boolean =
     call.returnType == TEXT_PAINT && call.parameterTypes.isEmpty() &&
         classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
             it.name == call.name && it.returnType == TEXT_PAINT && it.parameterTypes.isEmpty()
@@ -696,7 +846,7 @@ private fun BytecodePatchContext.isFixedPaintMaker(call: MethodReference): Boole
  * to itself, or in place with `new TextPaint(int)` where Redex inlined that maker, read right after
  * its constructor (the register it built), refusing one something jumps right past.
  */
-private fun BytecodePatchContext.paintsMadeIn(method: Method): List<MadeText> {
+private fun paintsMadeIn(method: Method): List<MadeText> {
     val code = method.code()
     val built = code.indices.filter { at ->
         (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
@@ -723,11 +873,11 @@ private fun MethodReference.isCardSticker() =
     name == "<init>" && parameterTypes.map(Any::toString).containsAll(CARD_STICKER_PARAMETERS)
 
 /** Whether [type] is a Drawable, its own class or one above it. */
-private fun BytecodePatchContext.isDrawable(type: String): Boolean =
+private fun isDrawable(type: String): Boolean =
     DRAWABLE in generateSequence(type) { classDefByOrNull(it)?.superclass }.take(16)
 
 /** Whether [type] is a Drawable keeping exactly one TextPaint in its instance fields, its superclasses' included. */
-private fun BytecodePatchContext.isTextDrawable(type: String): Boolean {
+private fun isTextDrawable(type: String): Boolean {
     if (!type.startsWith("L") || !isDrawable(type)) return false
     val chain = generateSequence(classDefByOrNull(type)) { classDef -> classDef.superclass?.let { classDefByOrNull(it) } }.take(16)
     return chain.sumOf { classDef -> classDef.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TEXT_PAINT } } == 1
@@ -736,7 +886,7 @@ private fun BytecodePatchContext.isTextDrawable(type: String): Boolean {
 private fun Method.key(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 /** Throws unless each of [hooks] is a public static method of the extension's Fonts. */
-private fun BytecodePatchContext.requireHooks(vararg hooks: String) {
+private fun requireHooks(vararg hooks: String) {
     val declared = classDefByOrNull(FONTS)?.methods
         ?.filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
         ?.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.orEmpty()
@@ -744,7 +894,7 @@ private fun BytecodePatchContext.requireHooks(vararg hooks: String) {
 }
 
 /** The class at or above [type] that extends Resources itself, when [type] is one of the app's below it. */
-private fun BytecodePatchContext.resourcesAbove(type: String): ClassDef? {
+private fun resourcesAbove(type: String): ClassDef? {
     var at = type
     repeat(16) {
         val classDef = classDefByOrNull(at) ?: return null
@@ -758,7 +908,7 @@ private fun BytecodePatchContext.resourcesAbove(type: String): ClassDef? {
  * [root] and every class below it. Instagram 452 split the emoji renderer in two: the class
  * holding [EMOJI_MARKER] became an abstract base, and the emoji lookup moved to its one subclass.
  */
-private fun BytecodePatchContext.withSubclasses(root: ClassDef): List<ClassDef> {
+private fun withSubclasses(root: ClassDef): List<ClassDef> {
     val all = mutableListOf<ClassDef>()
     classDefForEach { all += it }
     val family = mutableListOf(root)
@@ -770,7 +920,7 @@ private fun BytecodePatchContext.withSubclasses(root: ClassDef): List<ClassDef> 
     }
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

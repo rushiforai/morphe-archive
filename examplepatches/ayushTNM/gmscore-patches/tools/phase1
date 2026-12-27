@@ -2,7 +2,7 @@
 # Desktop tool: verifies the official APK, patches it through the real bundle loader, and checks the signature of
 # an APK that Morphe Manager made.
 #   tools/phase1 preflight APK
-#   tools/phase1 patch MPP APK OUT [base|full|huawei]
+#   tools/phase1 patch MPP APK OUT [base|full|huawei|login|plain|alone]
 #   tools/phase1 signed SIGNED
 set -euo pipefail
 umask 077
@@ -11,7 +11,7 @@ t=phase1
 desktop_sha256=7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583
 
 usage() {
-  echo "usage: tools/$t preflight APK | patch MPP APK OUT [base|full|huawei] | signed SIGNED" >&2
+  echo "usage: tools/$t preflight APK | patch MPP APK OUT [base|full|huawei|login|plain|alone] | signed SIGNED" >&2
   exit 2
 }
 

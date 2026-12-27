@@ -4,10 +4,10 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -47,14 +47,14 @@ internal data class GifPickPlan(
 )
 
 /** The gallery pick's hook, or null after the patch log says why, so the GIF reply still goes in. */
-internal fun BytecodePatchContext.gifPickOrNull(reply: GifReplyPlan, classes: Map<String, ClassDef>): GifPickPlan? = try {
+internal fun gifPickOrNull(reply: GifReplyPlan, classes: Map<String, ClassDef>): GifPickPlan? = try {
     findGifPick(reply, classes)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in without Send saved GIFs as GIFs.")
+    patchLog.info("${unknown.message}. Save comment photo goes in without Send saved GIFs as GIFs.")
     null
 }
 
-private fun BytecodePatchContext.findGifPick(reply: GifReplyPlan, classes: Map<String, ClassDef>): GifPickPlan {
+private fun findGifPick(reply: GifReplyPlan, classes: Map<String, ClassDef>): GifPickPlan {
     if (COMMENT_GIF_PICK !in classes) refuse("missing extension boundary $COMMENT_GIF_PICK")
     val screen = reply.select.definingClass
     val screenClass = classes[screen] ?: refuse("missing native class $screen")
@@ -125,7 +125,7 @@ private fun BytecodePatchContext.findGifPick(reply: GifReplyPlan, classes: Map<S
 }
 
 /** Only called after [gifPickOrNull] found every step and checked both bridges. */
-internal fun BytecodePatchContext.applyGifPick(plan: GifPickPlan) {
+internal fun applyGifPick(plan: GifPickPlan) {
     // Attaching nothing closes the gallery and leaves the comment box without a picture, as a failed pick does.
     replace(stub(GIF_REPLY_NATIVE, "clearPick", listOf(OBJECT), "V"), 2, """
         check-cast p0, ${plan.pick.definingClass}
@@ -136,7 +136,7 @@ internal fun BytecodePatchContext.applyGifPick(plan: GifPickPlan) {
     val method = mutableClassDefBy(plan.method.definingClass).methods.single { it.matches(plan.method) }
     if (!method.getInstruction(plan.hookAt - 1).writes(plan.path)) refuse("gallery pick changed before its hook went in")
     val (path, screen) = plan.spares
-    method.addInstructionsWithLabels(plan.hookAt, """
+    method.addInstructions(plan.hookAt, """
         move-object/from16 v$path, v${plan.path}
         move-object/from16 v$screen, v${plan.screen}
         invoke-static { v$path, v$screen }, $GIF_PICKED

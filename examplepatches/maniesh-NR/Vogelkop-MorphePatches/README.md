@@ -4,7 +4,7 @@
 
 # Vogelkop-MorphePatches
 
-> **[v1.6.0](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.0)** adds standalone APK checks and offline filter profiles. Verify the [rotated signing key](morphe-signing.pub). **Beta 105 phone patching and purple-screen reports remain open.** See [test results and troubleshooting](docs/v1.6.0-testing.md).
+> **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1)** improves Beta startup safety and documents Morphe Manager ABI handling. Verify the [new signing key](morphe-signing.pub). **Disable native library stripping for Beta 105; actual ARM-device startup remains unverified.** See [testing notes](docs/v1.6.1-testing.md).
 
 Morphe patches repository. This project is named after the Vogelkop bowerbird, a
 species of bird that has its males build an elaborate fort made of shiny things
@@ -32,6 +32,9 @@ APKs, including the full decompressed partner whitelists.
 
 ---
 
+
+**Beta 105 / Morphe Manager 2.12.0:** Use the complete stock APKM, and turn **Strip unused native libraries** off in Manager expert settings. A dual-ABI profile can otherwise discard the real 32-bit Opera engine while retaining ARM64 placeholders. A device with 32-bit ARM support is required. See [the v1.6.1 test notes](docs/v1.6.1-testing.md). The workaround is verified at APK level, not on a physical phone.
+
 ## Verification & development tracks (read this first)
 
 This repository contains **two distinct development tracks**. They share the
@@ -40,7 +43,7 @@ different artifacts and must not be confused:
 
 | Track | What it is | Latest artifact | Loaded by Morphe Manager? | Device-verified? |
 |---|---|---|---|---|
-| **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.6.0** (28 catalog entries) | **Yes** — add this repo as a Morphe patch source | See the compatibility matrix for tested variants, Android versions and outstanding native ARM checks. |
+| **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.6.1** (28 catalog entries) | **Yes** — add this repo as a Morphe patch source | See the compatibility matrix for tested variants, Android versions and outstanding native ARM checks. |
 | **B — custom universal APK** (historical, in `sandbox-backup/v14/` and the `sandbox-storage` release) | Pre-built, pre-signed Opera Beta APKs with a 44-patch smali set (40 enabled, 4 disabled) | **v14** (sha256 `0bab9fa5…329a1`) | No — these are APKs, not a Morphe source | v14 **pending**; v10 is the last device-proven floor (`44a70d1c…29ecd`). v11/v12/v13 are convicted unbootable. |
 
 The [published catalog](patches-list.json) lists 28 entries, including ten enabled by default across the family. Individual inputs receive a subset. The two Speed Dial entries target different browsers.
@@ -255,19 +258,16 @@ like any other patch bundle.
 
 ### Building the bundle yourself
 
-The Morphe patches Gradle plugin is published on GitHub Packages, so a local
-build needs a GitHub token with `read:packages` access:
+For official builds, follow the [release signing and verification guide](docs/release-signing.md). It covers key continuity, offline signing, verification and resuming an interrupted release.
+
+Use JDK 21 and configure GitHub Packages read access through your build environment. Generate the catalog first. Run `buildAndroid` last because later Gradle tasks can overwrite the Android bundle.
 
 ```bash
-export GITHUB_ACTOR=<your-github-username>
-export GITHUB_TOKEN=<pat-with-read-packages>   # or gpr.user/gpr.key in gradle.properties
-./gradlew buildAndroid                         # → patches/build/libs/patches-*.mpp
-./gradlew generatePatchesList                  # → regenerates patches-list.json
+./gradlew --no-daemon :patches:generatePatchesList
+./gradlew --no-daemon buildAndroid
 ```
 
-`patches-list.json` and `patches-bundle.json` in the repo root are generated
-from the compiled bundle (they are committed by the release pipeline, matching
-upstream conventions).
+Local builds are for testing. The official release needs a verified signature from the existing signing key.
 
 ### Reusing the patches upstream
 

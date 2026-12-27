@@ -44,6 +44,45 @@ public final class GestureGuide {
     private static final String PRIORITY_PREFIX = "haiagaru.gesturePriority.";
     private static final String ALIAS_PREFIX = "haiagaru.multiGesture.";
     private static final Map<View, State> STATES = new WeakHashMap<>();
+    private static final Map<View, Long> EDITING_TOUCH = new WeakHashMap<>();
+
+    /** Keep the entire pointer sequence with the editable child, including drag selection. */
+    public static boolean editingTouch(View layout, MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            EDITING_TOUCH.remove(layout);
+            int x = (int) event.getRawX(), y = (int) event.getRawY();
+            View focused = layout.getRootView().findFocus();
+            boolean selecting = focused instanceof android.widget.EditText
+                    && ((android.widget.EditText) focused).hasSelection();
+            if (selecting || (focused instanceof android.widget.EditText && editableAt(focused, x, y))
+                    || editableAt(layout, x, y))
+                EDITING_TOUCH.put(layout, event.getDownTime());
+        }
+        Long down = EDITING_TOUCH.get(layout);
+        return down != null && down == event.getDownTime();
+    }
+
+    private static boolean editableAt(View view, int x, int y) {
+        if (!view.isShown()) return false;
+        android.graphics.Rect bounds = new android.graphics.Rect();
+        if (!view.getGlobalVisibleRect(bounds)) return false;
+        if (view instanceof android.widget.EditText && view.isEnabled()) {
+            android.widget.EditText edit = (android.widget.EditText) view;
+            // Selection handles are drawn outside EditText's rectangle.
+            if (edit.hasFocus() && edit.getSelectionStart() != edit.getSelectionEnd()) {
+                int margin = Math.round(48 * view.getResources().getDisplayMetrics().density);
+                bounds.inset(-margin, -margin);
+            }
+            return bounds.contains(x, y);
+        }
+        if (!bounds.contains(x, y)) return false;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; i--)
+                if (editableAt(group.getChildAt(i), x, y)) return true;
+        }
+        return false;
+    }
     private static final int MAX_CHOICES = 4;
     private static final long PIN_MS = 5000;
     private static final ThreadLocal<Integer> SELECTED_CODE = new ThreadLocal<>();
@@ -397,6 +436,10 @@ public final class GestureGuide {
     }
 
     public static boolean touch(View view, MotionEvent event) {
+        if (editingTouch(view, event)) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) clear(view);
+            return false;
+        }
         int action = event.getActionMasked();
         State state = STATES.get(view);
         SharedPreferences prefs = SettingsProfiles.prefs(view.getContext());

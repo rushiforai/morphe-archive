@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.captions
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -68,7 +68,7 @@ class ExpandCaptionsPatchTest {
     /** The builder is the static Context-and-props caller; the measurer returning text is passed over. */
     @Test
     fun theCutIsFound() {
-        val found = PatchContexts.of(classes()).findCaptionTrim()
+        val found = PatchContexts.of(classes()).let { _ -> findCaptionTrim() }
 
         assertEquals(BUILDER, found.type)
         assertEquals("A03", found.name)
@@ -84,11 +84,11 @@ class ExpandCaptionsPatchTest {
     @Test
     fun theHookAsksBeforeTheCut() {
         val context = PatchContexts.of(classes())
-        val found = context.findCaptionTrim()
+        val found = findCaptionTrim()
         val stock = context.builder(found).code()
         val props = context.builder(found).parameterRegisterNumber(1)
 
-        found.write(context)
+        found.write()
 
         assertEquals("parameter 1 of a static method with 30 locals", 31, props)
         assertEquals("read from parameter 1 itself while nothing wrote it", props, found.props)
@@ -115,7 +115,7 @@ class ExpandCaptionsPatchTest {
     @Test
     fun theCaptionTextIsFound() {
         val context = PatchContexts.of(classes())
-        val found = context.findCaptionText(context.findCaptionTrim())
+        val found = findCaptionText(findCaptionTrim())
 
         assertEquals(BUILDER, found.type)
         assertEquals(PROPS, found.props)
@@ -144,14 +144,14 @@ class ExpandCaptionsPatchTest {
     @Test
     fun theHashtagHookFollowsEachCaptionRead() {
         val context = PatchContexts.of(classes())
-        val found = context.findCaptionText(context.findCaptionTrim())
+        val found = findCaptionText(findCaptionTrim())
         val stock = found.builders.associate { it.name to context.textBuilder(found, it).code() }
         val stockTargets = stock.mapValues { branchTargets(it.value) }
         val trim = found.builders.single { it.name == "A03" }
         val merge = trim.reads.single { it.translated }.read + 1
         assertTrue("the stand-in jumps back onto the translation's next instruction", merge in stockTargets.getValue("A03"))
 
-        found.write(context)
+        found.write()
 
         for (builder in found.builders) {
             assertTextHooked("stand-in ${builder.name}", context.textBuilder(found, builder).code(), stock.getValue(builder.name),
@@ -168,7 +168,7 @@ class ExpandCaptionsPatchTest {
     @Test
     fun theWholePatchAsksForTheCaptionToo() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + classes())
-        val found = context.findCaptionText(context.findCaptionTrim())
+        val found = findCaptionText(findCaptionTrim())
         val stock = found.builders.associate { it.name to context.textBuilder(found, it).code() }
         val stockTargets = stock.mapValues { branchTargets(it.value) }
 
@@ -211,7 +211,7 @@ class ExpandCaptionsPatchTest {
      */
     @Test
     fun theReelCaptionCountsAreFound() {
-        val found = PatchContexts.of(classes()).findReelCaptionLines().associateBy { it.type }
+        val found = PatchContexts.of(classes()).let { _ -> findReelCaptionLines() }.associateBy { it.type }
 
         assertEquals(setOf(REEL_GOTO, REEL_FALLTHROUGH), found.keys)
         assertEquals("the goto look meets past its own count", 8, found.getValue(REEL_GOTO).merge)
@@ -224,9 +224,9 @@ class ExpandCaptionsPatchTest {
     @Test
     fun theReelCaptionCountAsksWhereThePathsMeet() {
         val context = PatchContexts.of(classes())
-        for (found in context.findReelCaptionLines()) {
+        for (found in findReelCaptionLines()) {
             val stock = context.render(found.type).code()
-            found.write(context)
+            found.write()
             assertReelHooked(found.type, context.render(found.type).code(), stock, found.merge, found.lines)
         }
     }
@@ -238,12 +238,12 @@ class ExpandCaptionsPatchTest {
     @Test
     fun theReelCaptionCountFollowsCodeWrittenAboveIt() {
         val context = PatchContexts.of(classes())
-        val found = context.findReelCaptionLines().single { it.type == REEL_GOTO }
+        val found = findReelCaptionLines().single { it.type == REEL_GOTO }
         val method = context.mutableClassDefBy(REEL_GOTO).methods.single { it.name == "A0p" }
-        method.addInstructionsWithLabels(0, "const/4 v0, 0x0\nconst/4 v1, 0x0\nconst/4 v2, 0x0")
+        method.addInstructions(0, "const/4 v0, 0x0\nconst/4 v1, 0x0\nconst/4 v2, 0x0")
         val stock = method.code()
 
-        found.write(context)
+        found.write()
 
         assertReelHooked("moved down", context.render(REEL_GOTO).code(), stock, found.merge + 3, found.lines)
     }
@@ -254,7 +254,7 @@ class ExpandCaptionsPatchTest {
         val stock = listOf(REEL_GOTO, REEL_FALLTHROUGH).associateWith { type ->
             context.mutableClassDefBy(type).methods.associate { it.name to it.code() }
         }
-        val counts = context.findReelCaptionLines().associateBy { it.type }
+        val counts = findReelCaptionLines().associateBy { it.type }
         expandCaptionsPatch.execute(context)
         for (type in listOf(REEL_GOTO, REEL_FALLTHROUGH)) {
             val asks = context.render(type).code().count { it.method()?.toString() == CAPTION_REEL_LINES }
@@ -272,7 +272,7 @@ class ExpandCaptionsPatchTest {
     /** #821: each reel caption render's class, once, with the flag it hands to String.valueOf before the key. */
     @Test
     fun theReelCaptionFlagsAreFound() {
-        val found = PatchContexts.of(classes()).findReelCaptionOpens().associate { it.type to it.flag }
+        val found = PatchContexts.of(classes()).let { _ -> findReelCaptionOpens() }.associate { it.type to it.flag }
         assertEquals(mapOf(REEL_GOTO to "$REEL_GOTO->open:Z", REEL_FALLTHROUGH to "$REEL_FALLTHROUGH->open:Z"), found)
     }
 
@@ -285,9 +285,9 @@ class ExpandCaptionsPatchTest {
     fun everyReadOfTheOpenFlagAsks() {
         for (shapes in listOf(listOf("goto", "fallthrough"), listOf("landing"))) {
             val context = PatchContexts.of(classes(reels = shapes))
-            for (found in context.findReelCaptionOpens()) {
+            for (found in findReelCaptionOpens()) {
                 val stock = context.mutableClassDefBy(found.type).methods.associate { it.name to it.code() }
-                val hooked = found.write(context)
+                val hooked = found.write()
                 val reads = context.mutableClassDefBy(found.type).methods.sumOf { method ->
                     assertOpenHooked("${found.type}->${method.name}", method.code(), stock.getValue(method.name), found.flag)
                 }
@@ -360,13 +360,41 @@ class ExpandCaptionsPatchTest {
     @Test
     fun aBuilderReusingThePropsRegisterAfterCopyingThemReadsTheCopy() {
         val context = PatchContexts.of(classes(variant = "reused"))
-        val found = context.findCaptionTrim()
+        val found = findCaptionTrim()
         val stock = context.builder(found).code()
 
-        found.write(context)
+        found.write()
 
         assertEquals("the copy made at the start", 6, found.props)
         assertHooked("reused", context.builder(found).code(), stock, found, 6)
+    }
+
+    /**
+     * #1138: 460's builder reads the count on the way to the cut and cuts some captions with a helper
+     * of its own, so the question goes where the count's paths meet, and the branch onto that place
+     * lands on the question.
+     */
+    @Test
+    fun aCountReadBeforeTheCutIsAskedWhereItSettles() {
+        val context = PatchContexts.of(classes(variant = "settled"))
+        val found = findCaptionTrim()
+        val stock = context.builder(found).code()
+
+        assertEquals("where the one-line and two-line counts meet", 6, found.settle)
+        assertEquals("the count's own register, before the copy into the range", 7, found.count)
+        assertEquals("the props still in parameter 1", 31, found.settledProps)
+
+        found.write()
+
+        val code = context.builder(found).code()
+        assertHooked("settled", code, stock, found, 31)
+        assertTrue("the branch onto the meeting lands on the question", 6 in branchTargets(code))
+    }
+
+    /** A count nothing but the cut reads is still asked for right before the cut. */
+    @Test
+    fun aCountOnlyTheCutReadsIsAskedAtTheCut() {
+        assertEquals(null, PatchContexts.of(classes()).let { _ -> findCaptionTrim() }.settle)
     }
 
     @Test
@@ -382,7 +410,7 @@ class ExpandCaptionsPatchTest {
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                asksBeforeTheCut(bundle, bundle.name)
+                asksBeforeTheCut(bundle, bundle.name, settles = true)
                 checked += version
             }
         }
@@ -404,7 +432,7 @@ class ExpandCaptionsPatchTest {
      * helper its onMeasure cuts with, the props those callers take and the enums the props hold,
      * with their string pools. The whole patch then runs, and only the one builder is hooked.
      */
-    private fun asksBeforeTheCut(bundle: File, label: String) {
+    private fun asksBeforeTheCut(bundle: File, label: String, settles: Boolean = false) {
         val view = FixtureDex.classes(bundle, setOf(EXPANDING_TEXT_VIEW)).values.singleOrNull()
             ?: throw AssertionError("$label: no $EXPANDING_TEXT_VIEW")
         val measure = view.methods.single { it.name == "onMeasure" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "I") }
@@ -431,13 +459,15 @@ class ExpandCaptionsPatchTest {
         val reelHolders = FixtureDex.classesLoading(bundle, REEL_CAPTION_EXPANDED)
         val sliced = (callers.values + propsClasses + enums + reelHolders).distinctBy { it.type }
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + FixtureDex.withStringPools(bundle, sliced))
-        val found = context.findCaptionTrim()
+        val found = findCaptionTrim()
+        // #1138: 460 reads the count before the cut, so the question goes where it settles.
+        if (settles) assertTrue("$label: the count settles before the cut", found.settle != null)
         val stock = context.builder(found).code()
-        val propsRegister = found.props
+        val propsRegister = if (found.settle == null) found.props else found.settledProps
         // #771: the caption builder and the open caption's builder each read the caption's
         // translation and then its text out of the post's comment, and each is the one method of its
         // shape in the slice holding itas-android, the way the contracts' rules pick them.
-        val text = context.findCaptionText(found)
+        val text = findCaptionText(found)
         assertEquals("$label: the two builders", 2, text.builders.size)
         val trimText = text.builders.singleOrNull { it.name == found.name && it.parameters == found.parameters }
             ?: throw AssertionError("$label: the caption builder isn't among ${text.builders.map { it.name }}")
@@ -451,21 +481,21 @@ class ExpandCaptionsPatchTest {
             val method = context.textBuilder(text, builder)
             val shape = method.parameterTypes.map(CharSequence::toString)
             val static = AccessFlags.STATIC.isSet(method.accessFlags)
-            assertTrue("$label: ${builder.name} holds itas-android", context.loadsString(method, ITAS))
+            assertTrue("$label: ${builder.name} holds itas-android", loadsString(method, ITAS))
             val sameShape = sliced.flatMap { holder -> context.mutableClassDefBy(holder.type).methods.toList() }.filter { other ->
                 AccessFlags.STATIC.isSet(other.accessFlags) == static && other.returnType == SPANNABLE &&
                     other.parameterTypes.map(CharSequence::toString).map { if (it.startsWith("LX/")) "LX/" else it } ==
-                    shape.map { if (it.startsWith("LX/")) "LX/" else it } && context.loadsString(other, ITAS)
+                    shape.map { if (it.startsWith("LX/")) "LX/" else it } && loadsString(other, ITAS)
             }
             assertEquals("$label: one method of ${builder.name}'s shape holds itas-android", 1, sameShape.size)
         }
         val textStock = text.builders.associate { it.name to context.textBuilder(text, it).code() }
         val textStockTargets = textStock.mapValues { branchTargets(it.value) }
         // #821: both looks of the Reels tab's own caption, on every build.
-        val reels = context.findReelCaptionLines()
+        val reels = findReelCaptionLines()
         assertEquals("$label: the reel caption's two looks", 2, reels.size)
         val reelStock = reels.associate { it.type to context.render(it.type, it.name).code() }
-        val opens = context.findReelCaptionOpens()
+        val opens = findReelCaptionOpens()
         assertEquals("$label: the two looks' classes", reels.map { it.type }.toSet(), opens.map { it.type }.toSet())
         val openStock = opens.associate { open -> open.type to context.mutableClassDefBy(open.type).methods.associate { it.key() to it.code() } }
 
@@ -489,6 +519,9 @@ class ExpandCaptionsPatchTest {
 
         val status = context.method(SETTINGS_STATUS, EXPAND_CAPTIONS_STATUS).code()
         assertEquals("$label: status", 1, (status.first() as NarrowLiteralInstruction).narrowLiteral)
+        // Discussion #1168: the caption tap sits in the builder's class, and the whole patch hooks it too.
+        val inPlace = context.method(SETTINGS_STATUS, CAPTION_IN_PLACE_STATUS).code()
+        assertEquals("$label: caption in place status", 1, (inPlace.first() as NarrowLiteralInstruction).narrowLiteral)
         assertHooked("$label ${found.type}->${found.name}", context.builder(found).code(), stock, found, propsRegister)
         val hooked = sliced.flatMap { holder ->
             context.mutableClassDefBy(holder.type).methods.filter { method ->
@@ -573,7 +606,9 @@ class ExpandCaptionsPatchTest {
     /**
      * Six instructions in front of the cut: the props into a borrowed local, its surface field, the
      * count beside it, the call, its answer, and the answer back in the count's register. Instagram's
-     * own code is all still there, and the cut comes right after.
+     * own code is all still there, and the cut comes right after. Where the count settles before the
+     * cut (#1138) the six are at that place instead, Instagram's instruction from there follows, and
+     * nothing lands past them.
      */
     private fun assertHooked(what: String, code: List<Instruction>, stock: List<Instruction>, found: CaptionTrim, props: Int) {
         val calls = code.indices.filter { code[it].method()?.toString() == CAPTION_MAX_LINES }
@@ -591,7 +626,8 @@ class ExpandCaptionsPatchTest {
         val copy = code[start + 2] as TwoRegisterInstruction
         assertEquals("$what: the count", Opcode.MOVE_FROM16, code[start + 2].opcode)
         val count = copy.registerA
-        assertEquals("$what: from the range", found.lines, copy.registerB)
+        val counted = if (found.settle == null) found.lines else found.count
+        assertEquals("$what: from the range, or where the count settles", counted, copy.registerB)
         val call = code[start + 3] as FiveRegisterInstruction
         assertEquals("$what: a static call", Opcode.INVOKE_STATIC, code[start + 3].opcode)
         assertEquals("$what: two arguments", 2, call.registerCount)
@@ -600,11 +636,19 @@ class ExpandCaptionsPatchTest {
         assertEquals("$what: in the count's local", count, (code[start + 4] as OneRegisterInstruction).registerA)
         val back = code[start + 5] as TwoRegisterInstruction
         assertEquals("$what: written back", Opcode.MOVE_FROM16, code[start + 5].opcode)
-        assertEquals("$what: over the range's count", found.lines, back.registerA)
+        assertEquals("$what: over the count", counted, back.registerA)
         assertEquals("$what: from the answer", count, back.registerB)
-        // 460's cut is a method of a single instance, 459's a static one.
-        assertTrue("$what: the cut follows", code[start + 6].opcode in setOf(Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL_RANGE))
-        assertTrue("$what: the cut follows", code[start + 6].method()?.isTrim() == true)
+        val settle = found.settle
+        if (settle == null) {
+            // 460's cut is a method of a single instance, 459's a static one.
+            assertTrue("$what: the cut follows", code[start + 6].opcode in setOf(Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL_RANGE))
+            assertTrue("$what: the cut follows", code[start + 6].method()?.isTrim() == true)
+        } else {
+            // On the real builds the hashtag hooks (#771) above it move the place down by theirs.
+            assertEquals("$what: at the place the count settles", settle, start - (0 until start).count { isHashtagHook(code, it) })
+            assertEquals("$what: Instagram's instruction from there follows", stock[settle].opcode.kind(), code[start + 6].opcode.kind())
+            assertTrue("$what: nothing lands past the question", (start + 1..start + 6).none { it in branchTargets(code) })
+        }
         assertTrue("$what: low locals, as the invoke and the iget need", holder <= 15 && count <= 15 && holder != count)
         // The hashtag hooks (#771) sit in the same builder once the whole patch ran; assertTextHooked holds them to their places.
         assertStockKept(what, stock, code.filterIndexed { index, _ -> index !in start..start + 5 && !isHashtagHook(code, index) })
@@ -687,7 +731,7 @@ class ExpandCaptionsPatchTest {
     }
 
     private fun refusedLines(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findReelCaptionLines() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findReelCaptionLines() } }
         assertTrue(failure.message!!, failure.message!!.startsWith("Expand captions: the reel caption's lines: ") && failure.message!!.contains(why))
     }
 
@@ -696,14 +740,14 @@ class ExpandCaptionsPatchTest {
         mutableClassDefBy(type).methods.single { it.name == name }
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findCaptionTrim() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findCaptionTrim() } }
         assertTrue(failure.message!!, failure.message!!.startsWith("Expand captions: ") && failure.message!!.contains(why))
     }
 
     private fun refusedText(why: String, classes: List<ClassDef>) {
         val failure = assertThrows(PatchException::class.java) {
             val context = PatchContexts.of(classes)
-            context.findCaptionText(context.findCaptionTrim())
+            findCaptionText(findCaptionTrim())
         }
         assertTrue(failure.message!!, failure.message!!.startsWith("Expand captions: the caption's text: ") && failure.message!!.contains(why))
     }
@@ -769,7 +813,7 @@ class ExpandCaptionsPatchTest {
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali)
+            method.addInstructions(0, smali)
             return ImmutableMethod.of(method)
         }
 
@@ -805,6 +849,13 @@ class ExpandCaptionsPatchTest {
          */
         fun builder(owner: String, variant: String, text: String = "ok"): Method {
             val jump = if (variant == "jump") "if-eqz v6, :cut" else ""
+            // #1138: one line or two meet, and a cut of Instagram's own reads the count first.
+            val settled = if (variant == "settled") {
+                "iget-boolean v1, v6, $PROPS->translated:Z\nif-eqz v1, :counted\nconst/4 v7, 0x1\n:counted\nconst/4 v2, 0x2\nif-eq v7, v2, :ownCut"
+            } else {
+                ""
+            }
+            val ownCut = if (variant == "settled") ":ownCut\nconst/4 v0, 0x0\nreturn-object v0" else ""
             val spoil = when (variant) {
                 "reused" -> "move-object/from16 v31, v0"
                 "spoiled" -> "move-object/from16 v31, v0\nmove-object v6, v0"
@@ -829,6 +880,7 @@ class ExpandCaptionsPatchTest {
                 const/4 v0, 0x0
                 $spoil
                 $jump
+                $settled
                 move-object/from16 v24, v0
                 move-object/from16 v25, v32
                 move-object/from16 v26, v32
@@ -877,6 +929,7 @@ class ExpandCaptionsPatchTest {
                 move-result-object v0
                 $second
                 goto :merge
+                $ownCut
             """.trimIndent())
         }
 

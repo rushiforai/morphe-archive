@@ -1,5 +1,6 @@
 package app.jumpjump.patches.ui
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP_365
 import app.jumpjump.patches.shared.hexToBytes
 import app.jumpjump.patches.shared.patchBytesChecked
@@ -12,7 +13,7 @@ private const val SHRINK_STUB_HEX = "60974091004844f9c0035fd6"
 @Suppress("unused")
 val cleanUiPatch = patch(
     name = "Clean Home & Settings UI",
-    description = "Hides the Home Mail button, Settings SECURITY section, and trims APP to Languages and Versions in libapp.so. Keeps ACCOUNT visible for free login.",
+    description = "Remove Mail from Home and Security from Settings. Keep Languages and Versions under App.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP_365)
@@ -53,13 +54,14 @@ val cleanUiPatch = patch(
         )
 
         soFile.writeBytes(data)
+        recordFeature("clean")
     }
 }
 
 @Suppress("unused")
 val hideAccountSectionPatch = patch(
     name = "Hide Account section",
-    description = "Optionally hides the Settings ACCOUNT section in libapp.so. Leave disabled if you want to register or sign in to a free account.",
+    description = "Hide the Account section in Settings. Leave this off to keep sign-in and registration.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP_365)
@@ -77,5 +79,6 @@ val hideAccountSectionPatch = patch(
         )
 
         soFile.writeBytes(data)
+        recordFeature("account")
     }
 }

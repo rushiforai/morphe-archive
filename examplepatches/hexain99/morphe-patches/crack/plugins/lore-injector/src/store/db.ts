@@ -17,8 +17,7 @@ import type { Write, Writer } from './sql.ts';
 type Key = string | number;
 
 /** A row to store. Without a key, a numbered table gives it the next one. */
-export type Unsaved<Row, K extends keyof Row = keyof Row & 'id'> = Omit<Row, K> &
-  Partial<Pick<Row, K>>;
+export type Unsaved<Row extends { id: number }> = Omit<Row, 'id'> & Partial<Pick<Row, 'id'>>;
 
 export interface Table<Row, New = Row> {
   /** Every row. Rows are the stored objects: change one only through put or update. */
@@ -27,8 +26,8 @@ export interface Table<Row, New = Row> {
   filter(predicate: (row: Row) => boolean): Array<Row>;
   /** Inserts a copy of the row, or replaces the row with the same key, and returns what is stored. */
   put(row: New): Row;
-  update(key: Key, changes: Partial<Row>): boolean;
-  delete(key: Key): boolean;
+  update(key: Key, changes: Partial<Row>): void;
+  delete(key: Key): void;
   deleteWhere(predicate: (row: Row) => boolean): number;
   /** The rows put or updated since the last save took its changes. */
   unsaved(): Array<Row>;
@@ -166,23 +165,19 @@ function createTable<
 
     update(key, changes) {
       const row = byKey.get(key);
-      if (!row) {
-        return false;
+      if (row) {
+        Object.assign(row, changes);
+        touch(key);
       }
-      Object.assign(row, changes);
-      touch(key);
-      return true;
     },
 
     delete(key) {
       const row = byKey.get(key);
-      if (!row) {
-        return false;
+      if (row) {
+        rows.splice(rows.indexOf(row), 1);
+        byKey.delete(key);
+        touch(key);
       }
-      rows.splice(rows.indexOf(row), 1);
-      byKey.delete(key);
-      touch(key);
-      return true;
     },
 
     deleteWhere(predicate) {

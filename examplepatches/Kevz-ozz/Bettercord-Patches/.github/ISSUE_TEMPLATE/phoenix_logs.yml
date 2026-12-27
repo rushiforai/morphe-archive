@@ -1,7 +1,7 @@
 name: Phoenix diagnostic logs (temporary)
 description: Share a read-only Project Phoenix snapshot from Bettercord's Troubleshooting report (no adb needed).
 title: "[Phoenix Logs]: "
-labels: ["bug"]
+labels: ["phoenix", "needs-logs"]
 body:
   - type: markdown
     attributes:

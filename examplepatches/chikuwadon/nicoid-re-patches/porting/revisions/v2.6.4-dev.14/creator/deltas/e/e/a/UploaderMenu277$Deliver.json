@@ -1,0 +1,107 @@
+[
+  [
+    2,
+    3,
+    []
+  ],
+  [
+    21,
+    21,
+    [
+      "\n",
+      ".field private final epoch:J\n"
+    ]
+  ],
+  [
+    32,
+    32,
+    [
+      ".field private final serial:J\n",
+      "\n"
+    ]
+  ],
+  [
+    34,
+    38,
+    [
+      ".method constructor <init>(Landroid/app/Activity;Landroid/os/Bundle;JJ)V\n",
+      "    .registers 8\n",
+      "\n"
+    ]
+  ],
+  [
+    40,
+    41,
+    []
+  ],
+  [
+    47,
+    48,
+    []
+  ],
+  [
+    50,
+    51,
+    [
+      "    iput-wide p3, p0, Le/e/a/UploaderMenu277$Deliver;->serial:J\n",
+      "\n",
+      "    iput-wide p5, p0, Le/e/a/UploaderMenu277$Deliver;->epoch:J\n",
+      "\n"
+    ]
+  ],
+  [
+    57,
+    60,
+    [
+      "    .registers 6\n",
+      "\n"
+    ]
+  ],
+  [
+    68,
+    71,
+    [
+      "    iget-wide v1, p0, Le/e/a/UploaderMenu277$Deliver;->serial:J\n",
+      "\n",
+      "    iget-wide v3, p0, Le/e/a/UploaderMenu277$Deliver;->epoch:J\n",
+      "\n",
+      "    # invokes: Le/e/a/UploaderMenu277;->legacyValid314(Landroid/app/Activity;JJ)Z\n",
+      "    invoke-static {v0, v1, v2, v3, v4}, Le/e/a/UploaderMenu277;->access$0(Landroid/app/Activity;JJ)Z\n"
+    ]
+  ],
+  [
+    74,
+    75,
+    [
+      "    if-eqz v1, :cond_29\n",
+      "\n",
+      "    sget-object v1, Le/e/a/TabRoutes228;->foreground:Ljava/lang/ref/WeakReference;\n",
+      "\n",
+      "    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;\n",
+      "\n",
+      "    move-result-object v1\n",
+      "\n",
+      "    if-ne v1, v0, :cond_29\n",
+      "\n",
+      "    iget-object v1, p0, Le/e/a/UploaderMenu277$Deliver;->data:Landroid/os/Bundle;\n",
+      "\n",
+      "    invoke-static {v0, v1}, Le/e/a/UploaderMenu277;->openBundle(Landroid/app/Activity;Landroid/os/Bundle;)Z\n",
+      "\n",
+      "    move-result v1\n",
+      "\n",
+      "    if-eqz v1, :cond_26\n",
+      "\n",
+      "    invoke-virtual {v0}, Landroid/app/Activity;->finish()V\n"
+    ]
+  ],
+  [
+    78,
+    100,
+    [
+      "    :cond_26\n",
+      "    invoke-static {v0}, Le/e/a/UploaderMenu277;->unavailable(Landroid/app/Activity;)V\n",
+      "\n",
+      "    :cond_29\n"
+    ]
+  ]
+]

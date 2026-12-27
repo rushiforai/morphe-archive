@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Prism's video gate for the music-video canvas (canvas.md §5 rules 7-11, ClipFinder and ClipGate):
+ * The video gate for the music-video canvas (canvas.md §5 rules 7-11; adapted from Prism's ClipFinder and ClipGate):
  * not a song is never looked up; the video found must be YouTube Music's official type and its
  * title must not say it is something else; refused for type or title, a second search tries up to
  * 2 more; none passing, the first video as it is, refused only when it can't make a loop.

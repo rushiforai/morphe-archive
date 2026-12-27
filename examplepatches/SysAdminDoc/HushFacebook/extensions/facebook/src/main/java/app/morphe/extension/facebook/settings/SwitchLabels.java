@@ -35,6 +35,7 @@ final class SwitchLabels {
         if (setting == Settings.DELETE_OWN_POSTS) return L10n.t("Delete your posts in bulk");
         if (setting == Settings.DELETE_OLD_POSTS) return L10n.t("Delete old posts on a schedule");
         if (setting == Settings.POST_SAVE_BUTTON) return L10n.t("Save button under posts");
+        if (setting == Settings.POST_SAVE_COUNT) return L10n.t("Save count on the Save button");
         if (setting == Settings.POST_DOWNLOAD_BUTTON) return L10n.t("Download button under posts");
         if (setting == Settings.HIDE_POST_LIKE_BUTTON) return L10n.t("Hide Like under posts");
         if (setting == Settings.HIDE_POST_COMMENT_BUTTON) return L10n.t("Hide Comment under posts");
@@ -83,6 +84,7 @@ final class SwitchLabels {
         if (setting == Settings.SHORT_POST_COUNTS) return L10n.t("Short counts on posts");
         if (setting == Settings.SHORT_POST_COUNTS_WHOLE) return L10n.t("Leave out the decimal on posts");
         if (setting == Settings.HIDE_POST_REACTIONS) return L10n.t("Hide the reaction preview on posts");
+        if (setting == Settings.KEEP_REACTION_COUNT) return L10n.t("Keep the reaction count");
         if (setting == Settings.HIDE_COMMENT_REACTIONS) return L10n.t("Hide the reaction preview on comments");
         if (setting == Settings.HIDE_COMMENT_REACTION_COUNTS) return L10n.t("Hide reaction counts on comments");
         if (setting == Settings.REACTIONS_ON_LIKE_BUTTON) return L10n.t("Show reactions on the Like button");

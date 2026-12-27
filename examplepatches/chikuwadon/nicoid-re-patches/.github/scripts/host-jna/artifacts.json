@@ -1,0 +1,37 @@
+[
+  [
+    "jna-5.6.0.jar",
+    "https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.6.0/jna-5.6.0.jar",
+    "5557e235a8aa2f9766d5dc609d67948f2a8832c2d796cea9ef1d6cbe0b3b7eaf"
+  ],
+  [
+    "jna-5.19.1.jar",
+    "https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.19.1/jna-5.19.1.jar",
+    "4fb141dd8ef6b0585ffceea4bc49602fbc6312fa977e2c488794ea3e6aafecae"
+  ],
+  [
+    "jna-platform-5.6.0.jar",
+    "https://repo.maven.apache.org/maven2/net/java/dev/jna/jna-platform/5.6.0/jna-platform-5.6.0.jar",
+    "9ecea8bf2b1b39963939d18b70464eef60c508fed8820f9dcaba0c35518eabf7"
+  ],
+  [
+    "jna-platform-5.19.1.jar",
+    "https://repo.maven.apache.org/maven2/net/java/dev/jna/jna-platform/5.19.1/jna-platform-5.19.1.jar",
+    "3b3864f5b449e9c3c24b16861524b622b086563f44e0cd8384c8efc5a6052f82"
+  ],
+  [
+    "common-32.5.3.jar",
+    "https://dl.google.com/dl/android/maven2/com/android/tools/common/32.5.3/common-32.5.3.jar",
+    "5afc610d5f939fd47204da82a45974c38c6c72ce697059c1418ec65077236aea"
+  ],
+  [
+    "shared-32.5.3.jar",
+    "https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/shared/32.5.3/shared-32.5.3.jar",
+    "242df9109de08aeb36fbc77ab26db2ee46b9b022ac4ef53f1ab9cb08f7f4178e"
+  ],
+  [
+    "kotlin-stdlib-2.4.21.jar",
+    "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.21/kotlin-stdlib-2.4.21.jar",
+    "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3"
+  ]
+]

@@ -11,6 +11,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearStoryViewers;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyViewersRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyViewsHiddenFromRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.priorityAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.sharedPostShadowRow;
@@ -37,6 +38,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.slowsOlderPhones;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.trayBadgeRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.turnsHdrOff;
 
 import android.content.Context;
 import android.preference.Preference;
@@ -214,8 +216,8 @@ final class StoriesCategory {
         }
         if (build.contains(PatchFamily.AMBIENT_LIGHT)) {
             stories.add(onFlip(toggle(context, Settings.AMBIENT_LIGHT_STORIES, L10n.t("Ambient light in stories"),
-                    slowsOlderPhones(L10n.t("Fills the bands above and below a story that doesn't fill the screen with a soft glow in "
-                            + "its own colors. Glow spread and Glow speed, under Feed, set it too."))),
+                    slowsOlderPhones(turnsHdrOff(L10n.t("Fills the bands above and below a story that doesn't fill the screen "
+                            + "with a soft glow in its own colors. Glow spread and Glow speed, under Feed, set it too.")))),
                     AmbientLight::switchChanged));
         }
         if (build.contains(PatchFamily.STORY_AUTO_ADVANCE)) {
@@ -262,6 +264,12 @@ final class StoriesCategory {
                         L10n.t("Puts a button on the left and right edges of a story that moves to the story before "
                                 + "or after. They work with Stop story side taps on too.")));
             }
+            // The row goes in the story menu of Download stories (#1067).
+            if (build.contains(PatchFamily.STORY_DOWNLOAD)) {
+                stories.add(toggle(context, Settings.STORY_FULL_REEL_MENU, L10n.t("Watch full reel in the menu"),
+                        L10n.t("Takes the Watch full reel line off a story that shares a reel and puts Watch full "
+                                + "reel in the story's three-dot menu instead.")));
+            }
         }
         if (build.contains(PatchFamily.STORY_REPLY_BOX)) {
             stories.add(onFlip(toggle(context, Settings.HIDE_STORY_REPLY_BOX, L10n.t("Hide the reply box on stories"),
@@ -280,6 +288,10 @@ final class StoriesCategory {
                     L10n.t("Takes the comments floating over stories off them, along with the faces of the people "
                             + "who wrote them. The Comment button still opens them.")), StoryReplyBox::switchChanged));
             stories.add(onFlip(storyCommentLineRow(context), StoryReplyBox::switchChanged));
+            stories.add(onFlip(toggle(context, Settings.SLIM_STORY_REPLY_BAR, L10n.t("Slimmer reply bar on stories"),
+                    L10n.t("Takes the outline off the Send message box at the bottom of other people's stories, makes "
+                            + "its words a little bigger and grayer and puts a message icon in front of them. The like "
+                            + "and share buttons stay as they are.")), StoryReplyBox::switchChanged));
         }
         if (build.contains(PatchFamily.STORY_BUTTONS_ROOM)) {
             stories.add(toggle(context, Settings.KEEP_STORY_BUTTONS_BELOW, L10n.t("Keep story buttons below the story"),
@@ -299,6 +311,12 @@ final class StoriesCategory {
                     L10n.t("A story's header shows its time the way the choice below says, instead of how long ago. "
                             + "It follows your phone's language and 12 or 24-hour setting.")));
             stories.add(storyTimeModeRow(context));
+            // The header hooks Show a story's exact time can go in without (#1052).
+            if (PatchFamily.storyTimeAboveNameInBuild()) {
+                stories.add(toggle(context, Settings.STORY_TIME_ABOVE_NAME, L10n.t("Time above the name"),
+                        L10n.t("Puts a story's time on its own line above the name instead of beside it. "
+                                + "Restart Instagram to see the change.")));
+            }
         }
         if (build.contains(PatchFamily.STORY_MENTIONS)) {
             stories.add(toggle(context, Settings.SHOW_STORY_MENTIONS, L10n.t("See who a story mentions"),
@@ -322,6 +340,12 @@ final class StoriesCategory {
                     L10n.t("Takes the See translation line out from under a story's name. The story stays as it was "
                             + "posted.")));
         }
+        // Rides on Ask before a like's patch, which holds the sticker handlers too.
+        if (build.contains(PatchFamily.ASK_BEFORE_LIKE)) {
+            stories.add(toggle(context, Settings.ASK_BEFORE_STICKER, L10n.t("Ask before answering a sticker"),
+                    L10n.t("A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray "
+                            + "tap doesn't answer for you. Send sends it, Cancel sends nothing.")));
+        }
         if (build.contains(PatchFamily.STORY_SEEN)) {
             stories.add(toggle(context, Settings.VIEW_STORIES_ANONYMOUSLY, L10n.t("View stories anonymously"),
                     L10n.t("Instagram isn't told which stories you watch, so you stay off their viewer lists. "
@@ -335,6 +359,8 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.GRAY_OUT_WATCHED_STORIES, L10n.t("Gray out stories you've watched"),
                     L10n.t("While you view anonymously, a story you've watched turns gray and moves to the end of the row, "
                             + "on this phone only. Instagram still isn't told you watched it.")));
+            // The list names people by username, read off a story through Download any story's reads (#1217).
+            if (build.contains(PatchFamily.STORY_DOWNLOAD)) stories.add(storyViewsHiddenFromRow(context));
         }
         if (build.contains(PatchFamily.LIVE_SEEN)) {
             stories.add(toggle(context, Settings.VIEW_LIVE_ANONYMOUSLY, L10n.t("View live anonymously"),
@@ -354,7 +380,8 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.STORY_HIGHLIGHT_COVER, L10n.t("Highlight cover and details"),
                     L10n.t("On a highlight, press and hold the Download button for View the cover, which opens "
                             + "its cover full screen to save, and lines with how many stories it holds and when "
-                            + "it was made. It shows only what Instagram already sent.")));
+                            + "it was made. The menu a highlight's three dots open has View the cover too, so the "
+                            + "button can stay off. It shows only what Instagram already sent.")));
             stories.add(toggle(context, Settings.TEXT_BUTTON_ON_STORIES, L10n.t("Copy text button on stories"),
                     L10n.t("Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens "
                             + "opens on what's showing, so you can select and copy its text.")));
@@ -362,6 +389,10 @@ final class StoriesCategory {
                     L10n.t("Adds Copy text to the menu a story's three dots open. It copies the words Instagram "
                             + "found in the picture, and when it found none, Google Lens opens on the story so you "
                             + "can copy them there.")));
+            stories.add(toggle(context, Settings.STORY_LINKS_IN_MENU, L10n.t("Links in the story menu"),
+                    L10n.t("Adds Links to the menu a story's three dots open when the story has a link sticker. It "
+                            + "lists each link with its tracking tags taken off. Tap one to open it, or press and hold "
+                            + "to copy it.")));
         }
         if (build.contains(PatchFamily.STORY_SEEN) || build.contains(PatchFamily.STORY_DOWNLOAD)) {
             stories.add(storyButtonsPlaceRow(context));
@@ -415,9 +446,13 @@ final class StoriesCategory {
                             + "the way it looks on an iPhone.")));
             stories.add(sharedPostShadowRow(context));
             if (build.contains(PatchFamily.STORY_FONTS)) {
-                stories.add(toggle(context, Settings.IOS_SHARED_POST_FONT, L10n.t("Your font on shared posts"),
-                        L10n.t("The name on a post you share to your story uses the first font in Your story fonts. "
-                                + "Your phone draws it into the story, so viewers see that font too.")));
+                stories.add(page.sharedPostFontRow(context));
+            }
+            // The sticker's picture draws the patch can go in without (#1064).
+            if (PatchFamily.sharedPostAvatarInBuild()) {
+                stories.add(toggle(context, Settings.HIDE_SHARED_POST_AVATAR, L10n.t("Hide the picture on shared posts"),
+                        L10n.t("A post you share to your story leaves out the profile picture beside the name on "
+                                + "its card. The name stays where it was.")));
             }
         }
         if (!stories.isEmpty()) {

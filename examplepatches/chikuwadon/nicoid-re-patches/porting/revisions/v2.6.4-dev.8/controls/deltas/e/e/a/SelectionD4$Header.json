@@ -1,0 +1,9 @@
+[
+  [
+    476,
+    477,
+    [
+      "    invoke-static {v0, v1}, Le/e/a/ListSignal264;->changed(Landroid/widget/TextView;Ljava/lang/CharSequence;)V\n"
+    ]
+  ]
+]

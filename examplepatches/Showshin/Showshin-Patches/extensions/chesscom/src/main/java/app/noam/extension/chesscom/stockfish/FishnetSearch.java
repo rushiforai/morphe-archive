@@ -33,7 +33,18 @@ public final class FishnetSearch {
         void searched(float fraction) throws Throwable;
     }
 
+    /** Optional fast follow-up pass run on worker 0's already-warm engine after all chunks finish. */
+    public interface PostPass {
+        void run(Engine engine, Engine.Result[] results, AtomicBoolean stop) throws Throwable;
+    }
+
     private FishnetSearch() {}
+
+    public static Engine.Result[] search(Context context, String startFen, List<String> moves, String[] fens,
+                                         long nodesPerMove, int lines, int engines, boolean remote, Progress progress)
+        throws Throwable {
+        return search(context, startFen, moves, fens, nodesPerMove, lines, engines, remote, progress, null);
+    }
 
     /**
      * Every position of a game: {@code fens[0]} is the start and {@code fens[i]} the position
@@ -44,7 +55,8 @@ public final class FishnetSearch {
      * A {@code remote} review searches on the computer through sf-bridge instead of on the phone.
      */
     public static Engine.Result[] search(Context context, String startFen, List<String> moves, String[] fens,
-                                         long nodesPerMove, int lines, int engines, boolean remote, Progress progress)
+                                         long nodesPerMove, int lines, int engines, boolean remote, Progress progress,
+                                         PostPass postPass)
         throws Throwable {
         // fishnet's NodeLimit.get spreads the budget over the repeated positions too.
         long nodes = nodesPerMove * CHUNK / (CHUNK + 1);
@@ -72,22 +84,24 @@ public final class FishnetSearch {
         NetEngine firstRemote = remote ? new NetEngine(chunks.size() >= 4 && nodesPerMove == 300_000) : null;
         CountDownLatch connected = new CountDownLatch(1);
         int count = remote ? (firstRemote.canStartSecondary() ? 2 : 1) : Math.max(1, Math.min(engines, chunks.size()));
+        CountDownLatch chunksDone = new CountDownLatch(count);
         Thread[] workers = new Thread[count];
         for (int w = 0; w < workers.length; w++) {
+            final int workerIndex = w;
             boolean secondRemote = remote && w == 1;
             workers[w] = new Thread(() -> {
                 Engine engine = remote ? firstRemote : new Engine(THREADS, HASH_MB);
-                if (secondRemote) {
-                    try {
-                        connected.await();
-                    } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
-                        return;
-                    }
-                    engine = firstRemote.secondary();
-                }
-                if (engine == null || stop.get()) return;
                 try {
+                    if (secondRemote) {
+                        try {
+                            connected.await();
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                        engine = firstRemote.secondary();
+                    }
+                    if (engine == null || stop.get()) return;
                     if (!engine.start(context)) return;
                     if (engine == firstRemote) connected.countDown();
                     for (int c; !stop.get() && (c = next.getAndIncrement()) < chunks.size(); ) {
@@ -125,9 +139,28 @@ public final class FishnetSearch {
                         }
                     }
                 } finally {
+                    chunksDone.countDown();
                     if (engine == firstRemote) connected.countDown();
-                    engine.quit();
                 }
+                if (workerIndex == 0 && postPass != null && !stop.get() && engine != null && engine.ready()) {
+                    try {
+                        chunksDone.await();
+                        if (!stop.get()) {
+                            Engine.Result[] snapshot = new Engine.Result[last + 1];
+                            boolean complete = true;
+                            for (int i = 0; i <= last; i++) {
+                                snapshot[i] = results.get(i);
+                                if (snapshot[i] == null) { complete = false; break; }
+                            }
+                            if (complete) postPass.run(engine, snapshot, stop);
+                        }
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    } catch (Throwable ignored) {
+                        // Best-effort post-pass: never fail a completed review.
+                    }
+                }
+                if (engine != null) engine.quit();
             }, "MorpheFishnet" + w);
             workers[w].start();
         }

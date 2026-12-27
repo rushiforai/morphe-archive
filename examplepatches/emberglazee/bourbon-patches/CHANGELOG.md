@@ -1,3 +1,9 @@
+## 1.6.0 (2026-12-26)
+
+### ✨ New Features
+
+* add Material Capsule 20.8/20.9 unlock-pro and PairIP bypass patches ([934aaa6](https://github.com/emberglazee/bourbon-patches/commit/934aaa60207a51c922126d19539b216b4f512576))
+
 ## 1.5.0 (2026-12-19)
 
 ### ✨ New Features

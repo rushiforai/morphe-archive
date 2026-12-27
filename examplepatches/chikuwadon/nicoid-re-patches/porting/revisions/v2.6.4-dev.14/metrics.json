@@ -1,0 +1,182 @@
+{
+  "sizes": [
+    {
+      "reference": "dev.13",
+      "mpp_bytes": 11841440,
+      "mpp_sha256": "b38febaa9dec333c40d988fc9caacbcc33336f86f0112c3673d94d762cda5782",
+      "apk_bytes": 15477457,
+      "apk_sha256": "c26e400cbb838b22e689a639d5f14ae81a087d38dbb42cbcb2430a31983c134b",
+      "payload_dex": {
+        "classes.dex": {
+          "bytes": 575156,
+          "types": 31,
+          "method_refs": 752,
+          "free_method_refs": 64784,
+          "format": "dex\n038"
+        },
+        "nicoid/helpers.mpe": {
+          "bytes": 9109576,
+          "types": 6915,
+          "method_refs": 56044,
+          "free_method_refs": 9492,
+          "format": "dex\n039"
+        },
+        "nicoid/method-delta.dex": {
+          "bytes": 497372,
+          "types": 259,
+          "method_refs": 4038,
+          "free_method_refs": 61498,
+          "format": "dex\n039"
+        },
+        "nicoid/material-slider.mpe": {
+          "bytes": 903464,
+          "types": 659,
+          "method_refs": 5966,
+          "free_method_refs": 59570,
+          "format": "dex\n039"
+        },
+        "nicoid/helpers-media3.mpe": {
+          "bytes": 3058948,
+          "types": 2718,
+          "method_refs": 21212,
+          "free_method_refs": 44324,
+          "format": "dex\n039"
+        }
+      },
+      "applied_dex": {
+        "classes.dex": {
+          "bytes": 10520472,
+          "types": 8561,
+          "method_refs": 65534,
+          "free_method_refs": 2,
+          "format": "dex\n035"
+        },
+        "classes2.dex": {
+          "bytes": 2665384,
+          "types": 2063,
+          "method_refs": 18666,
+          "free_method_refs": 46870,
+          "format": "dex\n035"
+        },
+        "classes3.dex": {
+          "bytes": 9967176,
+          "types": 7304,
+          "method_refs": 65496,
+          "free_method_refs": 40,
+          "format": "dex\n035"
+        },
+        "classes4.dex": {
+          "bytes": 3761680,
+          "types": 3320,
+          "method_refs": 28673,
+          "free_method_refs": 36863,
+          "format": "dex\n035"
+        }
+      },
+      "applied_dex_bytes": 26914712,
+      "applied_types": 21248
+    },
+    {
+      "reference": "dev.14",
+      "mpp_bytes": 11850150,
+      "mpp_sha256": "8e9213f5b40a15ec24f7309e529d6acbc5f021f86692cec5d0f283b7ba7363aa",
+      "apk_bytes": 15485297,
+      "apk_sha256": "e3ea898cb28da910900aea80d1f639e236f300d50ccdc49b932fbedcea27c1b0",
+      "payload_dex": {
+        "classes.dex": {
+          "bytes": 575236,
+          "types": 31,
+          "method_refs": 752,
+          "free_method_refs": 64784,
+          "format": "dex\n038"
+        },
+        "nicoid/helpers.mpe": {
+          "bytes": 9123716,
+          "types": 6917,
+          "method_refs": 56155,
+          "free_method_refs": 9381,
+          "format": "dex\n039"
+        },
+        "nicoid/method-delta.dex": {
+          "bytes": 497920,
+          "types": 259,
+          "method_refs": 4049,
+          "free_method_refs": 61487,
+          "format": "dex\n039"
+        },
+        "nicoid/material-slider.mpe": {
+          "bytes": 902384,
+          "types": 659,
+          "method_refs": 5968,
+          "free_method_refs": 59568,
+          "format": "dex\n039"
+        },
+        "nicoid/helpers-media3.mpe": {
+          "bytes": 3058948,
+          "types": 2718,
+          "method_refs": 21212,
+          "free_method_refs": 44324,
+          "format": "dex\n039"
+        }
+      },
+      "applied_dex": {
+        "classes.dex": {
+          "bytes": 10512356,
+          "types": 8542,
+          "method_refs": 65533,
+          "free_method_refs": 3,
+          "format": "dex\n035"
+        },
+        "classes2.dex": {
+          "bytes": 2686244,
+          "types": 2083,
+          "method_refs": 18756,
+          "free_method_refs": 46780,
+          "format": "dex\n035"
+        },
+        "classes3.dex": {
+          "bytes": 9966172,
+          "types": 7305,
+          "method_refs": 65500,
+          "free_method_refs": 36,
+          "format": "dex\n035"
+        },
+        "classes4.dex": {
+          "bytes": 3761744,
+          "types": 3320,
+          "method_refs": 28674,
+          "free_method_refs": 36862,
+          "format": "dex\n035"
+        }
+      },
+      "applied_dex_bytes": 26926516,
+      "applied_types": 21250
+    }
+  ],
+  "delta_B": {
+    "mpp_bytes": 8710,
+    "apk_bytes": 7840,
+    "applied_dex_bytes": 11804,
+    "applied_types": 2
+  },
+  "host_comparison": {
+    "stored_session_restore": {
+      "before": 100,
+      "after": 1,
+      "requests": 100,
+      "network_before": 0,
+      "network_after": 0
+    },
+    "creator_cold_intermediate_activity": {
+      "before": 1,
+      "after": 0
+    },
+    "creator_cold_public_metadata_requests": {
+      "after": 1
+    },
+    "creator_cache_hit_extra_requests": {
+      "after": 0
+    }
+  },
+  "scope": "Host execution counters and fixed build inputs; not measured device time/FPS/Jank."
+}

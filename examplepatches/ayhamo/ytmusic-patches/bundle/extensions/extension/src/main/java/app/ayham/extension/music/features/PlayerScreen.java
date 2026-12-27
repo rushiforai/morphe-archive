@@ -354,7 +354,7 @@ final class PlayerScreen {
             gArt += extra - lift;
         }
         int y = artBottom + gArt;
-        // Metrolist's fade bounds for an animated cover: from above the title to the artist's line
+        // the fade bounds for an animated cover: from above the title to the artist's line
         int[] so = new int[2], vo = new int[2];
         song.getLocationInWindow(so);
         float titleTop = y, artistBottom = y + hSong;
@@ -2774,7 +2774,7 @@ final class PlayerScreen {
         @Override
         protected void onDraw(Canvas c) {
             c.drawColor(0xFF121212);
-            // Metrolist's bleed (or an animated cover's backdrop); the colour mesh until there is one
+            // the cover's (or an animated cover's) backdrop; the colour mesh until there is one
             int extra = ArtBackdrop.glare();
             if (!ArtBackdrop.draw(c, this, bannerTop, e)) {
                 if (now == null) return;

@@ -1,0 +1,12 @@
+[
+  [
+    1612,
+    1612,
+    [
+      "\n",
+      "    invoke-static {v5}, Le/e/a/NavigationEntrance264;->controls(Landroid/view/View;)V\n",
+      "\n",
+      "    invoke-static {v1}, Le/e/a/NavigationEntrance264;->controls(Landroid/view/View;)V\n"
+    ]
+  ]
+]

@@ -25,7 +25,6 @@ final class StereoAndReverbStage implements DspStage {
     private final SmoothRamp reverbWetRamp = new SmoothRamp(0.0);
     private final SmoothRamp roomSizeRamp = new SmoothRamp(0.5);
 
-    // Pre-allocated reverb lines sized for MAX_ROOM_SCALE (never allocated on Room Size changes!)
     private float[][][] combBuf;
     private int[][] combWritePos;
     private float[][] combDamped;
@@ -73,6 +72,11 @@ final class StereoAndReverbStage implements DspStage {
     }
 
     @Override
+    public void onSeekFlush() {
+        clearReverb();
+    }
+
+    @Override
     public void onNewTrack() {
         clearReverb();
     }
@@ -103,7 +107,6 @@ final class StereoAndReverbStage implements DspStage {
 
             int base = f * channels;
 
-            // ---- Stereo Width + Mono + Balance ----
             if (channels >= 2) {
                 double l = interleaved[base];
                 double r = interleaved[base + 1];
@@ -123,16 +126,14 @@ final class StereoAndReverbStage implements DspStage {
                 interleaved[base + 1] = r * rg;
             }
 
-            // ---- Reverb + Continuous Room Size ----
             if (wet > 1e-4 && combBuf != null) {
-                double roomScale = (0.42 + 0.92 * room) * srRatio; // 0.42x .. 1.34x
-                float fb = (float) (0.64 + 0.25 * room);           // 0.64 .. 0.89
-                float damp = (float) (0.50 - 0.32 * room);         // larger room = brighter tail
+                double roomScale = (0.42 + 0.92 * room) * srRatio;
+                float fb = (float) (0.64 + 0.25 * room);
+                float damp = (float) (0.50 - 0.32 * room);
 
                 float wetMix = (float) (wet * 0.60);
                 float dryMix = (float) (1.0 - wet * 0.22);
 
-                // Stereo input sum fed gently into stereo comb network
                 float inputSum = 0f;
                 for (int c = 0; c < channels; c++) {
                     inputSum += (float) interleaved[base + c];

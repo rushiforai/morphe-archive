@@ -12,10 +12,13 @@ import java.util.Calendar;
  * Messenger's formatter returns, and with the switch on the row shows the clock time instead: the time alone for today,
  * the weekday and time for the last six days, the date and time for earlier this year, and the date with its year for
  * older chats. Android's own date formats write it, so it follows the phone's language and its 12 or 24 hour setting.
+ * [FULL] under it writes the numeric date with its year and the time for every chat instead.
  * Public, since the call comes from Messenger's own class in another package.
  */
 public final class ExactTime {
     static final String KEY = "exact_time";
+    /** Always show the date and time: every chat gets its full date and time, however recent (#372). */
+    static final String FULL = "exact_time_full";
     /** Chats from this many days back show the weekday instead of the date. */
     static final int WEEKDAY_DAYS = 6;
     private static final String TAG = "HushMessenger";
@@ -34,7 +37,7 @@ public final class ExactTime {
             if (!Settings.wouldUse(KEY)) return stock;
             Context context = Settings.appContext;
             if (context == null) return stock;
-            String exact = clockText(context, millis, System.currentTimeMillis());
+            String exact = clockText(context, millis, System.currentTimeMillis(), Settings.preferences.getBoolean(FULL, false));
             Settings.enabled(KEY);
             if (!logged) {
                 logged = true;
@@ -49,6 +52,13 @@ public final class ExactTime {
 
     /** The clock text for [millis] as it reads at [now]. */
     static String clockText(Context context, long millis, long now) {
+        return clockText(context, millis, now, false);
+    }
+
+    /** The clock text for [millis] as it reads at [now], or with [full] its numeric date, year and time whenever it was. */
+    static String clockText(Context context, long millis, long now, boolean full) {
+        if (full) return DateUtils.formatDateTime(context, millis,
+            DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_NUMERIC_DATE | DateUtils.FORMAT_SHOW_TIME);
         Calendar then = Calendar.getInstance();
         then.setTimeInMillis(millis);
         Calendar today = Calendar.getInstance();

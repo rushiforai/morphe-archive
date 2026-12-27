@@ -75,11 +75,7 @@ function fitted(source: Source, room: number, minimum: Block | undefined): Block
  * that gets space first. A text that is too long by itself goes out as it is when no pick reserves
  * space, for Crack to refuse as it would without plugins.
  */
-export function compose(
-  original: string,
-  priority: ReadonlyArray<Source>,
-  limit = MESSAGE_LIMIT,
-): Composition {
+export function compose(original: string, priority: ReadonlyArray<Source>): Composition {
   const layout = [...priority].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const chosen = new Map<string, Block>();
   const side = (position: Source['position']): Array<Placed> =>
@@ -96,7 +92,7 @@ export function compose(
       chosen.set(source.id, minimum);
     }
   }
-  const over = render().length - limit;
+  const over = render().length - MESSAGE_LIMIT;
   if (chosen.size && over > 0) {
     return { held: true, over, required: blocks().map((placed) => placed.id) };
   }
@@ -105,7 +101,7 @@ export function compose(
     const minimum = chosen.get(source.id);
     chosen.delete(source.id);
     const rest = render();
-    const room = limit - rest.length - (rest ? SEPARATOR.length : 0);
+    const room = MESSAGE_LIMIT - rest.length - (rest ? SEPARATOR.length : 0);
     const block = fitted(source, room, minimum) ?? minimum;
     if (block) {
       chosen.set(source.id, block);

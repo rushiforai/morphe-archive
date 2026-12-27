@@ -22,7 +22,7 @@ public final class VerifyThreadKeyword242 {
             Object coroutine=ctor.newInstance(new Object[]{null});List<String> keywords=empty?Collections.emptyList():Arrays.asList("test-keyword");
             list.set(coroutine,keywords);sort.setInt(coroutine,id);index.setInt(coroutine,position);
             Object result=invoke.invoke(coroutine,unit.get(null));
-            boolean expected=!empty&&position<2&&(patched||id!=200);
+            boolean expected=!empty&&(patched&&id==200||position<2&&id!=200);
             if((result==keywords)!=expected)throw new AssertionError("id="+id+" index="+position+" empty="+empty+" patched="+patched);
             checks++;
         }

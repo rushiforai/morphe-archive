@@ -6,7 +6,7 @@
 Patches for the [stats.fm](https://play.google.com/store/apps/details?id=dev.netlob.spotistats) Android app, applied with
 [Morphe](https://morphe.software).
 
-Works with stats.fm <!-- VERSIONS_START -->2.18.0<!-- VERSIONS_END --> on Android 8 or newer, without root.
+Works with stats.fm <!-- VERSIONS_START -->2.19.0 and 2.18.0<!-- VERSIONS_END --> on Android 8 or newer, without root.
 
 ## Before you install
 
@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 4 patches. Supported stats.fm versions: 2.18.0.
+Version 1.18.0, 4 patches. Supported stats.fm versions: 2.19.0, 2.18.0.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

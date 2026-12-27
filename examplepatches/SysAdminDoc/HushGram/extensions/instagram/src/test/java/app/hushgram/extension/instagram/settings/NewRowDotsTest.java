@@ -184,9 +184,52 @@ public class NewRowDotsTest {
         ShadowLooper.idleMainLooper();
     }
 
+    /**
+     * What's new (#1176): the rows that are new as an update's settings first open, listed from a
+     * row under Search. The row stays until its list is opened, then leaves until the patches change.
+     */
+    @Test public void whatsNewListsTheRowsAnUpdateAddedAndLeavesOnceOpened() {
+        open();
+        anUpdateAddedTheRow();
+        assertEquals(Collections.singleton(key()), store().getStringSet(NewRowDots.WHATS_NEW, null));
+        Preference news = page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY);
+        assertNotNull("the row shows on the home page", news);
+        open();
+        news = page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY);
+        assertNotNull("still there on the next visit while it hasn't been opened", news);
+        assertTrue(news.getOnPreferenceClickListener().onPreferenceClick(news));
+        ShadowLooper.idleMainLooper();
+        Preference row = page.findPreference(key());
+        assertNotNull(row);
+        assertEquals("listed on the What's new page", HushgramPreferenceFragment.META_SECTION_KEY,
+                row.getParent().getKey());
+        assertEquals("What's new", String.valueOf(row.getParent().getTitle()));
+
+        assertTrue("Back leaves the page", page.closeCategory());
+        ShadowLooper.idleMainLooper();
+        assertNull("the row left once opened", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
+        open();
+        assertNull("and stays gone on the next visit", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
+
+        anUpdateAddedTheRow();
+        assertNotNull("the next update brings it back", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
+    }
+
+    /** As after an update that added [key]'s row: the settings open again with it unseen and a new version. */
+    private void anUpdateAddedTheRow() {
+        controller.close();
+        controller = null;
+        Set<String> seen = new HashSet<>(store().getStringSet(NewRowDots.SEEN, new HashSet<>()));
+        seen.remove(key());
+        assertTrue(store().edit().putStringSet(NewRowDots.SEEN, seen)
+                .putString(NewRowDots.WHATS_NEW_FOR, "an older version").commit());
+        open();
+    }
+
     @Test public void aFirstOpenShowsNoDotAnywhere() {
         open();
         assertTrue(store().getStringSet(NewRowDots.SEEN, null).contains(key()));
+        assertNull("nothing for What's new to list", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
         assertEquals(new ArrayList<String>(), dottedTitles());
         enter();
         assertEquals(new ArrayList<String>(), dottedTitles());
@@ -321,7 +364,10 @@ public class NewRowDotsTest {
             assertNotNull("the dot is not after the title", sides[2]);
             assertNull(sides[0]);
             int size = Math.round(8 * controller.get().getResources().getDisplayMetrics().density);
-            assertEquals(size, sides[2].getBounds().width());
+            // A row with help behind its "?" draws the dot first and the mark after it (#1146).
+            Drawable dot = sides[2] instanceof DescriptionInfo.Beside
+                    ? ((DescriptionInfo.Beside) sides[2]).first : sides[2];
+            assertEquals(size, dot.getBounds().width());
             checked++;
         }
         assertEquals(1, checked);

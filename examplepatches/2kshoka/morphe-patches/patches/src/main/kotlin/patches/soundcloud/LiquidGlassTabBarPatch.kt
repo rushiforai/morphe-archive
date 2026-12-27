@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -22,6 +23,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import patches.shared.uniqueMatch
 
 private const val LIQUID_GLASS_HOOK = "Lnl/johninnl/soundcloud/LiquidGlassTabBar;"
+private const val LIQUID_GLASS_CFG = "Lnl/johninnl/soundcloud/LiquidGlassConfig;"
+private const val NAV_TARGETS_PROVIDER =
+    "Lcom/soundcloud/android/listeners/navigation/NavigationTargetsProvider;"
 private const val PLAY_PAUSE_BTN = "Lcom/soundcloud/android/player/ui/PlayPauseButton;"
 private const val PLAY_STATE_PLAYING =
     "Lcom/soundcloud/android/ui/components/compose/buttons/PlayButtonState\$Playing;"
@@ -36,6 +40,9 @@ private const val TRACK_URN_ARRAY = "[$TRACK_URN"
 private fun Instruction.methodRefOrNull(): MethodReference? =
     (this as? ReferenceInstruction)?.reference as? MethodReference
 
+private fun Instruction.fieldRefOrNull(): FieldReference? =
+    (this as? ReferenceInstruction)?.reference as? FieldReference
+
 @Suppress("unused")
 val liquidGlassTabBarPatch = bytecodePatch(
     name = "Liquid glass tab bar",
@@ -44,10 +51,12 @@ val liquidGlassTabBarPatch = bytecodePatch(
 ) {
     compatibleWith(soundcloud)
     category(INTERFACE)
-    dependsOn(originalInput)
+    dependsOn(originalInput, morpheSettingsPatch)
     extendWith("extensions/soundcloud.mpe")
 
     execute {
+        enableSettingsFeature("isLiquidGlassEnabled")
+
         listOf(
             "Lcom/soundcloud/android/ui/components/navigations/BottomTabBarRestyle;",
             "Lcom/soundcloud/android/ui/components/navigations/BottomTabBar;",
@@ -67,7 +76,62 @@ val liquidGlassTabBarPatch = bytecodePatch(
             }
         }
 
-        // Capture ordered NavigationModel targets so tab icons match regardless of language or hidden items.
+        // Optional runtime toggle for Hide Plus (+) button (skipped if standalone HidePlusIconPatch already patched it).
+        val navCls = mutableClassDefByOrNull(NAV_TARGETS_PROVIDER)
+        val navMethod = navCls?.methods?.singleOrNull { m ->
+            m.returnType == "Ljava/io/Serializable;" &&
+                m.parameterTypes.map(CharSequence::toString) ==
+                listOf("Lkotlin/coroutines/jvm/internal/ContinuationImpl;")
+        }
+        if (navMethod != null && navMethod.implementation != null) {
+            val insns = navMethod.instructions.toList()
+            val listField = insns.firstNotNullOfOrNull { insn ->
+                if (insn.opcode == Opcode.IGET_OBJECT) {
+                    insn.fieldRefOrNull()?.takeIf {
+                        it.definingClass == NAV_TARGETS_PROVIDER && it.type == "Ljava/util/List;"
+                    }
+                } else null
+            }
+            val providerIdx = insns.indexOfFirst { insn ->
+                insn.opcode == Opcode.IGET_OBJECT &&
+                    insn.fieldRefOrNull()?.let {
+                        it.definingClass == NAV_TARGETS_PROVIDER && it.type == "Ljavax/inject/Provider;"
+                    } == true
+            }
+            if (listField != null && providerIdx >= 0) {
+                val provInsn = insns[providerIdx] as TwoRegisterInstruction
+                val provRef = insns[providerIdx].fieldRefOrNull()!!
+                val origA = provInsn.registerA
+                val thisReg = provInsn.registerB
+                val impl = navMethod.implementation!!
+                val paramWords = (if (AccessFlags.STATIC.isSet(navMethod.accessFlags)) 0 else 1) +
+                    navMethod.parameterTypes.sumOf { p -> if (p.toString() == "J" || p.toString() == "D") 2 else 1 }
+                val localCount = impl.registerCount - paramWords
+                if (localCount >= 2 && origA <= 15 && thisReg <= 15 && thisReg != 0 && thisReg != 1) {
+                    // Replace in place so any branch target (:cond_4) stays attached to our first instruction.
+                    // origA is dead at providerIdx until the original iget-object executes at :show_plus.
+                    navMethod.replaceInstruction(
+                        providerIdx,
+                        "invoke-static {}, $LIQUID_GLASS_CFG->shouldHidePlusIcon()Z",
+                    )
+                    navMethod.addInstructionsWithLabels(
+                        providerIdx + 1,
+                        """
+                            move-result v$origA
+                            if-eqz v$origA, :show_plus
+                            iget-object v0, v$thisReg, ${listField.definingClass}->${listField.name}:${listField.type}
+                            new-instance v1, Ljava/util/ArrayList;
+                            check-cast v0, Ljava/util/Collection;
+                            invoke-direct {v1, v0}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+                            return-object v1
+                            :show_plus
+                            iget-object v$origA, v$thisReg, ${provRef.definingClass}->${provRef.name}:${provRef.type}
+                        """.trimIndent(),
+                    )
+                }
+            }
+        }
+
         Fingerprint(
             definingClass = "Lcom/soundcloud/android/foundation/navigation/NavigationModel;",
             name = "<init>",
@@ -81,7 +145,6 @@ val liquidGlassTabBarPatch = bytecodePatch(
             )
         }
 
-        // Bridge PlayPauseButton state, enabled flag and progress to the native Liquid Glass morph drawable.
         val playPauseClass = mutableClassDefBy(PLAY_PAUSE_BTN)
         val playStateMethod = playPauseClass.methods.singleOrNull { m ->
             m.returnType == "V" &&
@@ -116,7 +179,6 @@ val liquidGlassTabBarPatch = bytecodePatch(
             "invoke-static/range {p0 .. p1}, $LIQUID_GLASS_HOOK->onMiniPlayPauseProgress(Landroid/view/View;F)V",
         )
 
-        // Capture PlayQueueManager singleton and wire swipe-down "Play Next" stub dynamically (zero R8 hardcode).
         val queueMgrClass = mutableClassDefBy(PLAY_QUEUE_MGR)
         val queueCtor = queueMgrClass.methods.singleOrNull { it.name == "<init>" && it.implementation != null }
             ?: throw PatchException("PlayQueueManager.<init> not found")

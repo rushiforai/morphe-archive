@@ -61,7 +61,7 @@ public final class DarkPanels {
         long[] last = {0};
         decor.getViewTreeObserver().addOnPreDrawListener(() -> {
             long now = SystemClock.uptimeMillis();
-            if (now - last[0] >= WALK_MS) {
+            if (last[0] == 0 || now - last[0] >= WALK_MS) {
                 last[0] = now;
                 walk(decor, decor, decor.getWidth() * LARGE);
             }
@@ -84,12 +84,21 @@ public final class DarkPanels {
      * backdrop of a section. A device photo has no text over it and keeps its colors.
      */
     private static void walk(View view, View decor, float large) {
-        if (view.getWidth() >= large && view.getHeight() > 0 && isPicture(view) && view.getTag(TAG) == null) {
+        if (view.getWidth() >= large && view.getHeight() > 0 && isPicture(view) && !Boolean.TRUE.equals(view.getTag(TAG))) {
             float lightness = lightness(view);
             // A picture still loading draws nothing; it is measured again on a later walk.
             if (lightness >= 0) {
-                view.setTag(TAG, Boolean.TRUE);
-                if (lightness > LIGHT && textOver(view, decor)) darken(view);
+                // Labels and the light backdrop can arrive on different frames.
+                if (lightness > LIGHT && textOver(view, decor)) {
+                    darken(view);
+                    view.setTag(TAG, Boolean.TRUE);
+                } else {
+                    Object first = view.getTag(TAG);
+                    if (lightness <= LIGHT || (first instanceof Long &&
+                            SystemClock.uptimeMillis() - (Long)first >= SETTLE_MS))
+                        view.setTag(TAG, Boolean.TRUE);
+                    else if (first == null) view.setTag(TAG, SystemClock.uptimeMillis());
+                }
             }
         }
         if (view instanceof ViewGroup) {

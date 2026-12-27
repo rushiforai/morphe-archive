@@ -5,11 +5,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * `jnd.<init>(Landroid/content/SharedPreferences;L…;)V` — `UserDataSharedPreferences`.
+ * `wde.<init>(Landroid/content/SharedPreferences;L…;)V` — `UserDataSharedPreferences`.
  *
  * The class is matched by the `remotePremiumActive` preference key, which only this class
  * references (the key is also the delegated property's name). The constructor signature pins
- * the `SharedPreferences` parameter, so the obfuscated class name (`jnd` in 2.34.0.8791,
+ * the `SharedPreferences` parameter, so the obfuscated class name (`wde` in 2.34.1.8988,
  * `up.h` in 2.33.7) does not matter.
  */
 object UserDataSharedPreferencesFingerprint : Fingerprint(
@@ -19,7 +19,7 @@ object UserDataSharedPreferencesFingerprint : Fingerprint(
 )
 
 /**
- * `jnd.a()Lm87;` — `getRemotePremiumExpirationDate()`.
+ * `wde.a()Lij7;` — `getRemotePremiumExpirationDate()`.
  *
  * The class has two no-argument reference-returning methods (`a()` for the expiry date and
  * `m()` for the preferences snapshot), so the accessor is pinned by its body: the expiry
@@ -40,7 +40,7 @@ object RemotePremiumExpirationGetterFingerprint : Fingerprint(
 )
 
 /**
- * `kub.<init>(ZZZZZZLm87;Ljava/lang/String;Z)V` — the `SnoreLabPremiumStatus` data class.
+ * `igc.<init>(ZZZZZZLm87;Ljava/lang/String;Z)V` — the `SnoreLabPremiumStatus` data class.
  *
  * 2.34.0.8791 restructured the premium path. In 2.33.x the status was the merge done inside
  * `pl.c` (`BasePremiumRepository`), and the patch forced its two local inputs (`up.h.q()` for

@@ -1,16 +1,16 @@
 package app.sjshb57.patches.baidumap.taxi
 
-import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.getMutableMethod
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.registersUsed
+import app.sjshb57.patches.baidumap.referenceAt
+import app.sjshb57.patches.baidumap.references
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -25,90 +25,34 @@ val hideTaxiFloatingAdPatch = patch(
 
     execute {
         val component = "Lmap/android/baidu/rentcaraar/newhome/mid/MidMapUICoponent;"
-        val presenter = "Lmap/android/baidu/rentcaraar/newhome/mid/MidMapPresenter;"
+        val controller = classDefBy(component).fields.single { it.name == "dragViewController" }.type
         val info = "Lmap/android/baidu/rentcaraar/detail/model/OperationDraggingInfo;"
         val view = "Lmap/android/baidu/rentcaraar/common/view/widget/OperationDraggingView;"
-        val controller = classDefBy(component).fields.single { it.name == "dragViewController" }.type
-        val methods = classDefBy(controller).methods
-
-        fun Instruction.methodReference() = getReference<MethodReference>()?.toString()
-        fun Instruction.fieldReference() = getReference<FieldReference>()?.toString()
-        fun Instruction.referencesFieldType(type: String) =
-            getReference<FieldReference>()?.type == type
-        fun Instruction.isControllerBooleanField() =
-            getReference<FieldReference>()?.let { it.definingClass == controller && it.type == "Z" } == true
-        fun Instruction.isControllerNoArgVoidCall() =
-            getReference<MethodReference>()?.let {
-                it.definingClass == controller && it.parameterTypes.isEmpty() && it.returnType == "V"
-            } == true
-        fun Method.signature() =
-            "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-
-        val display = methods.single { method ->
-            val instructions = method.instructionsOrNull ?: return@single false
-            method.returnType == "V" && method.parameterTypes.isEmpty() &&
-                instructions.any { it.referencesFieldType(info) } &&
-                instructions.any { it.referencesFieldType(view) } &&
-                instructions.any { it.opcode == Opcode.IGET_BOOLEAN && it.isControllerBooleanField() }
-        }
-        val displayInstructions = checkNotNull(display.instructionsOrNull)
-        val enabledField = displayInstructions.single {
-            it.opcode == Opcode.IGET_BOOLEAN && it.isControllerBooleanField()
-        }.fieldReference()!!
-        val hide = displayInstructions.single {
-            it.opcode == Opcode.INVOKE_VIRTUAL && it.isControllerNoArgVoidCall()
-        }.methodReference()!!
-
-        val disable = methods.single { method ->
-            val instructions = method.instructionsOrNull ?: return@single false
-            method.returnType == "V" && method.parameterTypes.isEmpty() &&
-                instructions.any {
-                    it.opcode == Opcode.IPUT_BOOLEAN && it.fieldReference() == enabledField
-                } &&
-                instructions.count {
-                    it.opcode == Opcode.INVOKE_VIRTUAL && it.methodReference() == hide
-                } == 1
+        val icon = "$info->icon:Ljava/lang/String;"
+        val display = mutableClassDefBy(controller).methods.single {
+            it.returnType == "V" && it.parameterTypes.isEmpty() && it.references(icon) &&
+                it.references("$view->getDraggingImageView()Landroid/widget/ImageView;")
         }
 
-        val displayReference = display.signature()
-        val disableReference = disable.signature()
-        val target = classDefBy(presenter).methods.single { method ->
-            val instructions = method.instructionsOrNull ?: return@single false
-            method.name == "onEvent" && method.returnType == "V" &&
-                method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") &&
-                instructions.any {
-                    it.opcode == Opcode.INVOKE_VIRTUAL && it.methodReference() == displayReference
-                } &&
-                instructions.any {
-                    it.opcode == Opcode.INVOKE_VIRTUAL && it.methodReference() == hide
-                } &&
-                instructions.any { it.referencesFieldType(info) }
-        }.getMutableMethod()
-
-        val instructions = checkNotNull((target as Method).instructionsOrNull)
-        val hideMatch = instructions.withIndex().single { (_, instruction) ->
-            instruction.opcode == Opcode.INVOKE_VIRTUAL && instruction.methodReference() == hide
+        val instructions = checkNotNull(display.implementation).instructions
+        val index = instructions.indices.single { i ->
+            val field = instructions[i].getReference<FieldReference>() ?: return@single false
+            instructions[i].opcode == Opcode.IGET_OBJECT && field.definingClass == controller &&
+                field.type == info && instructions.getOrNull(i + 1)?.opcode == Opcode.IF_EQZ &&
+                instructions.referenceAt(i + 2).toString() == icon
         }
-        val displayMatch = instructions.withIndex().single { (_, instruction) ->
-            instruction.opcode == Opcode.INVOKE_VIRTUAL && instruction.methodReference() == displayReference
-        }
-        val hideIndex = hideMatch.index
-        val displayIndex = displayMatch.index
-        check(hideIndex < displayIndex) { "Unexpected taxi floating promotion event flow" }
+        val (data, receiver) = instructions[index].registersUsed
+        val branch = instructions[index + 1] as BuilderOffsetInstruction
+        val target = branch.target.location.index
+        val hide = instructions.referenceAt(target) as? MethodReference
+        check(data != receiver && branch.registersUsed.single() == data &&
+            instructions[index + 2].registersUsed.last() == data &&
+            instructions[target].opcode == Opcode.INVOKE_VIRTUAL &&
+            hide != null && hide.definingClass == controller &&
+            hide.parameterTypes.isEmpty() && hide.returnType == "V" &&
+            instructions[target].registersUsed.single() == receiver &&
+            instructions[target + 1].opcode == Opcode.RETURN_VOID) { "Unexpected taxi floating promotion flow" }
 
-        val hideRegister = hideMatch.value.registersUsed.single()
-        val displayRegister = displayMatch.value.registersUsed.single()
-        check(hideRegister == displayRegister) { "Controller receiver mismatch" }
-
-        target.replaceInstruction(
-            displayIndex,
-            "invoke-virtual { v$displayRegister }, $disableReference"
-        )
-
-        val updatedInstructions = checkNotNull((target as Method).instructionsOrNull)
-        check(
-            updatedInstructions.none { it.methodReference() == displayReference } &&
-                updatedInstructions.any { it.methodReference() == disableReference }
-        )
+        display.replaceInstruction(index, "const/4 v$data, 0x0")
     }
 }

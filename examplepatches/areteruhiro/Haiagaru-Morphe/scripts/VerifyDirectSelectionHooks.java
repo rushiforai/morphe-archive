@@ -29,7 +29,7 @@ public final class VerifyDirectSelectionHooks {
         String owner=switch(args[1]){case "191"->"Lo/r8lambda1VMNzQcdpAFQ0ukC0aRPi4Owdo;";case "226"->"Lo/PAGClientBidding;";case "242"->"Lo/zzbhr;";default->throw new AssertionError();};
         check(calls(owner,"dispatchTouchEvent",TARGET,"prepare"),"Opt-in gate connected");
         check(calls(owner,"setOnLongClickListener",TARGET,"longClickListener"),"Native listener gate connected");
-        check(calls(owner,"showContextMenu",TARGET,"prepare"),"Context menu suppressed only on opted-in bodies");
+        check(calls(owner,"showContextMenu",TARGET,"selectionContext"),"Context menu suppressed only on opted-in bodies");
         check(calls(TARGET,"dispatch","Landroid/view/ViewParent;","requestDisallowInterceptTouchEvent"),"Selection gesture protected from parent cancellation");
         long contextOverloads=0;
         for(Method m:classes.get(owner).getMethods())if(m.getName().equals("showContextMenu"))contextOverloads++;
@@ -39,8 +39,10 @@ public final class VerifyDirectSelectionHooks {
         check(calls(TARGET,"prepare","Landroid/widget/TextView;","setCustomSelectionActionModeCallback"),"Platform selection callback switch and restoration connected");
         String haiagaru="Lapp/morphe/extension/chmate/Haiagaru;";
         check(string(haiagaru,"addQuickFilterToolbarChoice","haiagaru_direct_copy"),"Response toolbar catalog contains long-press copy");
-        check(string(haiagaru,"handleEdgeArchiveToolbarClick","directBodySelection"),"Toolbar toggles shared direct selection preference");
-        check(calls(haiagaru,"handleEdgeArchiveToolbarClick","Lapp/morphe/extension/chmate/EmojiFontFallback;","refreshVisibleRows"),"Toolbar toggles refresh visible response bodies");
+        String copy="Lapp/morphe/extension/chmate/DirectCopyGesture;";
+        check(calls(haiagaru,"handleEdgeArchiveToolbarClick",copy,"toggle")
+            && string(copy,"toggle","directBodySelection"),"Toolbar toggles shared direct selection preference");
+        check(calls(copy,"toggle","Lapp/morphe/extension/chmate/EmojiFontFallback;","refreshVisibleRows"),"Toolbar toggles refresh visible response bodies");
         check(calls(owner,"haiagaruDirectSelectionNativeDispatch","Lapp/morphe/extension/chmate/XPostPreviewTouch;","onTouch"),"Existing X-preview dispatch retained");
         check(calls("Lapp/morphe/extension/chmate/XPostPreview;","onBound",TARGET,"prepare"),"Recycled body gate connected");
         check(calls("Lapp/morphe/extension/chmate/EmojiFontFallback;","applyToRow",TARGET,"prepare"),"Setting refresh connected");

@@ -22,3 +22,14 @@ internal fun braveCompatibility() = Compatibility(
     apkFileType = ApkFileType.APK,
     targets = BRAVE_VERSIONS.map { AppTarget(version = it) },
 )
+
+/** The supported releases that are [first] or newer. */
+internal fun braveVersionsFrom(first: String): List<String> {
+    fun parts(version: String) = version.split('.').map(String::toInt)
+    val minimum = parts(first)
+    return BRAVE_VERSIONS.filter { version ->
+        val candidate = parts(version)
+        val difference = candidate.indices.firstOrNull { candidate[it] != minimum.getOrElse(it) { 0 } }
+        difference == null || candidate[difference] > minimum.getOrElse(difference) { 0 }
+    }
+}

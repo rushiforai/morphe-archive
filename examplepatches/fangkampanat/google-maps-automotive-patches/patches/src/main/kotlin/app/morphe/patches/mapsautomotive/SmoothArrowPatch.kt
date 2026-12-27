@@ -24,8 +24,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 import java.util.logging.Logger
 
-// Smooth arrow. Maps' navigation arrow renderer (oky in 26.10.120003.E, method j(oca)Z) starts a new 1-second cubic
-// curve (ugu) when a location arrives, at the arrival time, aimed at the fix plus 1 s of travel. Locations arrive
+// Smooth arrow. Maps' navigation arrow renderer (oag in 26.11.300005.E, method k(nqy)Z) starts a new 1-second cubic
+// curve (tzy) when a location arrives, at the arrival time, aimed at the fix plus 1 s of travel. Locations arrive
 // 0.3-4 s after their own timestamp, so the target can be behind the drawn arrow and the curve bends backwards.
 // The patch passes the curve's end value through SmoothArrow:
 // - on the route (the smooth path: no jump, a previous route): the along-route distance end of
@@ -172,10 +172,10 @@ private fun elapsedField(location: ClassDef): FieldReference {
 }
 
 /**
- * The smooth route path: add-double end, fix, speed; move-wide/from16 endVelocity, speed; move-object/from16 curve, x;
+ * The smooth route path: add-double end, fix, speed; move-object/from16 curve, x; move-wide/from16 endVelocity, speed;
  * invoke-virtual/range {curve .. curve+8} g(start, velocity, end, endVelocity), after a projection of the drawn position
  * (new-instance and a (D, object, D)D call). Inserts after the add: endVelocity = speed, the fix's Duration in curve,
- * units per meter in curve-2, then routeEnd over curve-2 .. curve+8 into end.
+ * units per meter in curve-2, then routeEnd over curve-2 .. curve+8 into end; before the call: the end velocity.
  */
 private fun BytecodePatchContext.routeHook(
     method: Method, code: List<Instruction>, flow: Flow, curveCalls: List<Int>, locationRegister: Int, elapsed: FieldReference,
@@ -183,8 +183,8 @@ private fun BytecodePatchContext.routeHook(
     val matches = curveCalls.filter { call ->
         if (call < 3) return@filter false
         val add = code[call - 3] as? ThreeRegisterInstruction ?: return@filter false
-        val moveVelocity = code[call - 2]
-        val moveCurve = code[call - 1]
+        val moveCurve = code[call - 2]
+        val moveVelocity = code[call - 1]
         val invoke = code[call] as RegisterRangeInstruction
         val curve = invoke.startRegister
         add.opcode == Opcode.ADD_DOUBLE && invoke.registerCount == 9 &&
@@ -200,7 +200,7 @@ private fun BytecodePatchContext.routeHook(
         ?: throw PatchException("Smooth arrow: expected one smooth route curve end in $method, found at $matches")
     val add = code[call - 3] as ThreeRegisterInstruction
     val curve = (code[call] as RegisterRangeInstruction).startRegister
-    val curveSource = (code[call - 1] as TwoRegisterInstruction).registerB
+    val curveSource = (code[call - 2] as TwoRegisterInstruction).registerB
     val speed = add.registerC
 
     // The renderer state: the object the curve was read from (iget-object curveSource, state, field).
@@ -212,21 +212,22 @@ private fun BytecodePatchContext.routeHook(
     val stateType = ((curveReadInstruction as ReferenceInstruction).reference as FieldReference).definingClass
     if (state > 15) throw PatchException("Smooth arrow: renderer state in v$state, not a 4-bit register")
 
-    // Units per meter: the speed register's last writer before the add is speed *= factor; the factor is stored
-    // in a double field of the renderer state before the add.
+    // Units per meter: the speed register's last writer before the add is speed = metres per second * factor; of the two,
+    // the factor is the one stored in a double field of the renderer state before the add.
     val scale = (call - 4 downTo 0).firstOrNull { speed in flow.writes(it) }
         ?: throw PatchException("Smooth arrow: no write of the speed v$speed")
     val scaleInstruction = code[scale]
-    if (scaleInstruction.opcode != Opcode.MUL_DOUBLE_2ADDR || (scaleInstruction as TwoRegisterInstruction).registerA != speed) {
-        throw PatchException("Smooth arrow: speed v$speed not scaled by mul-double/2addr ($scale: ${scaleInstruction.opcode})")
+    if (scaleInstruction.opcode != Opcode.MUL_DOUBLE || (scaleInstruction as ThreeRegisterInstruction).registerA != speed) {
+        throw PatchException("Smooth arrow: speed v$speed not scaled by mul-double ($scale: ${scaleInstruction.opcode})")
     }
-    val factor = scaleInstruction.registerB
+    val factors = listOf(scaleInstruction.registerB, scaleInstruction.registerC)
     val stores = (scale + 1 until call - 3).filter { i ->
-        code[i].opcode == Opcode.IPUT_WIDE && (code[i] as TwoRegisterInstruction).registerA == factor &&
+        code[i].opcode == Opcode.IPUT_WIDE && (code[i] as TwoRegisterInstruction).registerA in factors &&
             (code[i] as TwoRegisterInstruction).registerB == state &&
             ((code[i] as ReferenceInstruction).reference as FieldReference).let { it.type == "D" && it.definingClass == stateType }
     }
     val store = stores.singleOrNull() ?: throw PatchException("Smooth arrow: expected one store of the speed factor, found at $stores")
+    val factor = (code[store] as TwoRegisterInstruction).registerA
     val unitsPerMeter = (code[store] as ReferenceInstruction).reference as FieldReference
     if ((scale + 1 until store).any { factor in flow.writes(it) || factor + 1 in flow.writes(it) }) {
         throw PatchException("Smooth arrow: speed factor v$factor changes before its store")
@@ -262,15 +263,15 @@ private fun BytecodePatchContext.routeHook(
         invoke-static/range { v${curve - 2} .. v${curve + 8} }, $SMOOTH_ARROW->routeEnd(DLjava/lang/Object;DDDD)D
         move-result-wide v${curve + 5}
     """.trimIndent()
-    // After Maps' own endVelocity = speed (call - 2): the end velocity from the car speed, when routeEnd used it.
-    if (call - 1 in flow.targets) throw PatchException("Smooth arrow: the route end velocity point ${call - 1} is a branch target")
+    // After Maps' own endVelocity = speed (call - 1): the end velocity from the car speed, when routeEnd used it.
+    if (call in flow.targets) throw PatchException("Smooth arrow: the route curve call $call is a branch target")
     // Its call can throw with the route end's registers still written: the same rule at its handlers.
-    flow.requireDeadAtHandlers(call - 1, written, "route end velocity")
+    flow.requireDeadAtHandlers(call, written, "route end velocity")
     val velocitySmali = """
         invoke-static/range { v${curve + 7} .. v${curve + 8} }, $SMOOTH_ARROW->routeEndVelocity(D)D
         move-result-wide v${curve + 7}
     """.trimIndent()
-    return listOf(at to smali, call - 1 to velocitySmali)
+    return listOf(at to smali, call to velocitySmali)
 }
 
 /**

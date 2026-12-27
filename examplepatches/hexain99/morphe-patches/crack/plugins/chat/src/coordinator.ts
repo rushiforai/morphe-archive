@@ -59,7 +59,6 @@ export interface CoordinatorDeps {
   /** A promise while the rooms' switches cannot be read yet, which a message going out waits for. Null once they can. */
   loading?(): Promise<unknown> | null;
   warn(message: string): void;
-  prepareMs?: number;
 }
 
 export interface Coordinator extends Omit<Chat, 'holds' | 'typed' | 'shown' | 'onEvent' | 'hold'> {
@@ -92,7 +91,7 @@ export interface Coordinator extends Omit<Chat, 'holds' | 'typed' | 'shown' | 'o
   settling(room: Room): Promise<void> | null;
   /** What the plugins that support the room do for it in the background now, each named in a few words. */
   busy(room: Room): ReadonlyArray<string>;
-  /** The contributors registered now that support the room, by plugin ID. */
+  /** The contributors registered now that support the room. */
   contributors(room: Room): ReadonlyArray<{ pluginId: string; contributor: Contributor }>;
   /** Whether a plugin is on in the room when its player never set the plugin's switch there. */
   defaultOn(room: Room): (pluginId: string) => boolean;
@@ -100,8 +99,6 @@ export interface Coordinator extends Omit<Chat, 'holds' | 'typed' | 'shown' | 'o
   stop(): void;
   /** The room's switches or priority changed, or every room's for null. */
   invalidate(room: Room | null): void;
-  /** Calls back with the room whose plans changed, or null for every room. Returns the undo. */
-  onChange(listener: (room: Room | null) => void): () => void;
 }
 
 type Controller = InstanceType<typeof AbortController>;
@@ -263,7 +260,7 @@ export function createCoordinator(deps: CoordinatorDeps): Coordinator {
       }
       return [
         new Promise<void>((resolve) => {
-          const timer = setTimeout(() => controller.abort(), wait ?? deps.prepareMs ?? PREPARE_MS);
+          const timer = setTimeout(() => controller.abort(), wait ?? PREPARE_MS);
           const done = () => {
             clearTimeout(timer);
             registration.working.delete(controller);
@@ -388,10 +385,7 @@ export function createCoordinator(deps: CoordinatorDeps): Coordinator {
       const loading = deps.loading?.();
       return loading ? loading.then(plan, plan) : plan();
     },
-    reroll(draft, base, asked) {
-      const plan = () => planned(draft, base, asked);
-      return Promise.resolve(deps.loading?.()).then(plan, plan);
-    },
+    reroll: async (draft, base, asked) => planned(draft, base, asked),
     rerolling: (room, by) =>
       supporting(room).flatMap(({ id, contributor }) => {
         try {
@@ -463,9 +457,7 @@ export function createCoordinator(deps: CoordinatorDeps): Coordinator {
     defaultOn,
     enabled: switchedOn,
     contributors: (room) =>
-      supporting(room)
-        .map(({ id, contributor }) => ({ pluginId: id, contributor }))
-        .sort((a, b) => (a.pluginId < b.pluginId ? -1 : a.pluginId > b.pluginId ? 1 : 0)),
+      supporting(room).map(({ id, contributor }) => ({ pluginId: id, contributor })),
     invalidate: notify,
     onChange(listener) {
       listeners.add(listener);

@@ -42,7 +42,7 @@ public class FullArtTest {
     }
 
     @Test
-    public void animatedCoverFadeBoundsFollowMetrolist() {
+    public void animatedCoverFadeBounds() {
         // fallback-free bounds on the S21 FE: title at 1250, artist ending at 1400 (px from the top)
         float H = 2340;
         float start = (1250 - H * FullArt.TITLE_OFFSET) / H;

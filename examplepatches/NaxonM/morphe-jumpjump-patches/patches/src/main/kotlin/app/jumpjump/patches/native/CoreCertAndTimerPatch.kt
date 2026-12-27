@@ -1,5 +1,6 @@
 package app.jumpjump.patches.native
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP_365
 import app.jumpjump.patches.shared.encodeAdrp
 import app.jumpjump.patches.shared.hexToBytes
@@ -37,7 +38,7 @@ private val GO_TELEMETRY_STUBS = listOf(
 @Suppress("unused")
 val coreCertAndTimerPatch = patch(
     name = "Verify bypass & no timeout",
-    description = "Returns the original Play Store signing cert summary inside libgojni.so (fixes server upgrade/52004 errors), removes the 90-minute runtime cutoff, and disables native Go telemetry, pprof, and Prometheus endpoints.",
+    description = "Remove the native 90-minute cutoff, change how the app reports its signing certificate and disable native telemetry.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP_365)
@@ -87,5 +88,6 @@ val coreCertAndTimerPatch = patch(
         patchBytesChecked(so, 0x43A3D68, hexToBytes("0bfaff54"), hexToBytes("d0ffff17"), "checkRunTimeRoutine loop")
 
         soFile.writeBytes(so)
+        recordFeature("core")
     }
 }

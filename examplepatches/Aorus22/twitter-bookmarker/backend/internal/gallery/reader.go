@@ -341,14 +341,14 @@ func (r *Reader) Collections() ([]Collection, error) {
 		return nil, err
 	}
 
+	groupedRows, err := r.readAllRowsBySlug(conn)
+	if err != nil {
+		return nil, err
+	}
+
 	summaries := make([]collectionSummary, 0, len(entries))
 	for _, entry := range entries {
-		rows, err := r.readRows(conn, entry.slug)
-		if err != nil {
-			r.warn("gallery: skipping unreadable collection", "slug", entry.slug, "error", err)
-			continue
-		}
-		summaries = append(summaries, summarize(entry, rows))
+		summaries = append(summaries, summarize(entry, groupedRows[entry.slug]))
 	}
 	sortSummaries(summaries)
 
@@ -357,4 +357,44 @@ func (r *Reader) Collections() ([]Collection, error) {
 		collections = append(collections, summary.collection)
 	}
 	return collections, nil
+}
+
+// readAllRowsBySlug fetches every bookmark across all collections in a single
+// query and groups the valid rows by collection slug. This avoids N+1 round-trips
+// when reading from a remote SQLite/libSQL database.
+func (r *Reader) readAllRowsBySlug(conn *sql.DB) (map[string][]parsedRow, error) {
+	rows, err := conn.Query(
+		`SELECT c.slug, b.tweet_id, b.url, b.media, b.author, b.username, b.tweet_date, b.saved_at, b.text
+		   FROM bookmarks b
+		   JOIN collections c ON c.id = b.collection_id
+		  ORDER BY b.saved_at, b.tweet_id`,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("gallery: read all bookmarks: %w", err)
+	}
+	defer rows.Close()
+
+	grouped := make(map[string][]parsedRow, 16)
+	for rows.Next() {
+		var slug string
+		var raw bookmarkRow
+		if err := rows.Scan(&slug, &raw.tweetID, &raw.url, &raw.media, &raw.author,
+			&raw.username, &raw.tweetDate, &raw.savedAt, &raw.text); err != nil {
+			return nil, fmt.Errorf("gallery: read all bookmarks: %w", err)
+		}
+		if err := storage.ValidateSlug(slug); err != nil {
+			continue
+		}
+		row, reason := r.parseRow(slug, raw)
+		if reason != "" {
+			r.warn("gallery: skipping malformed bookmark",
+				"slug", slug, "tweet_id", raw.tweetID, "reason", reason)
+			continue
+		}
+		grouped[slug] = append(grouped[slug], row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("gallery: read all bookmarks: %w", err)
+	}
+	return grouped, nil
 }

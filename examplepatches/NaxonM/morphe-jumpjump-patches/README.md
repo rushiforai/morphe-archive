@@ -1,68 +1,54 @@
-**English** | [فارسی](README.fa.md)
+**English** · [فارسی](README.fa.md)
 
-# JumpJump VPN Patches
+# JumpJump VPN patches
 
-Modular patch bundle for **JumpJump VPN 3.6.5** (`app.jumpjumpvpn.jumpjumpvpn`, `arm64-v8a`), designed for use with [Morphe Manager](https://morphe.software).
+Choose which apps use the VPN, connect from Quick Settings and keep sessions running past 90 minutes. These [Morphe](https://morphe.software) patches target **JumpJump VPN 3.6.5** on **arm64-v8a · Android 7+**.
 
-> Independent community patch repository by **NaxonM** — not affiliated with or authored by the Morphe project. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
+[What's new](CHANGELOG.md) · [All 16 patches and defaults](PATCHES.md) · [Build and verify](CONTRIBUTING.md)
 
-## Add to Morphe Manager
+> **Check your routing before patching.** By default, 48 Iranian apps on first setup, Iranian domains and IP addresses, and private IPs can connect **outside the VPN**. Those connections use your regular network. See [routing choices](#routing-choices) to change this.
 
-Tap the button below or add `https://github.com/NaxonM/morphe-jumpjump-patches` manually in Morphe Manager:
+## Install
 
-<a href="https://morphe.software/add-source?github=NaxonM/morphe-jumpjump-patches">
-  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
-</a>
+1. Add this repository to Morphe Manager using the button below or paste `https://github.com/NaxonM/morphe-jumpjump-patches` as a source.
 
-## Target App Download
+   <a href="https://morphe.software/add-source?github=NaxonM/morphe-jumpjump-patches"><img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48"></a>
 
-Download **JumpJumpVPN 3.6.5** (`app.jumpjumpvpn.jumpjumpvpn`, universal `.apkm` bundle, version code `365`, Android 7.0+) from APKMirror:
+2. Select the original [JumpJump VPN 3.6.5 APKM on APKMirror](https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/) (version code `365`, package `app.jumpjumpvpn.jumpjumpvpn`). Use this link if Manager suggests another version.
+3. Review the selections in Manager, patch the bundle and install the result. **Custom package name** defaults to `app.jumpjumpvpn.mod` so both apps can coexist. Both use the same launcher name unless you change it. Look for the navy **J** icon.
 
-- [JumpJumpVPN: Fast & Secure 3.6.5 on APKMirror](https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/)
+## Choose your setup
 
-> Note: Morphe Manager resolves its automatic download button via `api.morphe.software/v2/web-search` (patch bundles cannot override that redirect URL directly). If the automatic link lands on the wrong APKMirror sub-page, use the release page above.
+15 patches are on by default. **Hide Account section** is off so you can sign in.
 
-## Highlights
+| Goal | What changes |
+|---|---|
+| Longer sessions | Remove the native 90-minute cutoff, reduce VIP and invite prompts, and hide locked server groups. Hiding groups does not grant paid access. |
+| Routing | Choose direct access for local services, edit the app list and set two DNS servers. |
+| Fewer ads and trackers | Remove ad and billing components, reduce analytics, replace device identifiers and strip unused libraries. |
+| Everyday controls | Get a persistent **VPN status notification** (v2rayNG-style) with localized location, real exit IP, protocol, elapsed timer, and **Stop / Restart** actions, plus a **JumpJump MOD** Quick Settings tile. Disable **Skip onboarding screens** if you want to review language and data collection prompts yourself. |
+| Appearance | Simplify Home and Settings, choose the launcher name and icon, and show `3.6.5 MOD` in Versions. |
 
-- **Centered Mod Info & Updates Dialog**: Opens a clean JumpJump-native centered dialog on launch (`fa`/`ar` RTL with Android 13+ per-app `LocaleManager` isolated for Android 12 ART safety, `ru`, `tr`, `zh`, `en`) with an inline GitHub Releases update status (`BuildConfig.PATCH_VERSION`, opens **Morphe Manager**).
-- **Home-Only `MOD` Pill**: Appears solely on the Home screen beside the Split Tunneling icon (detected via `PixelCopy` on `FlutterSurfaceView`), turning green when a newer patch release is available. Dynamic launcher shortcuts (**Mod Info** / **GitHub Repo**) are also available.
-- **No False Fresh-Install Error**: Fixes the `sawEndTimeKey` override bug in `isVpnUnexpectedlyDisconnected` (`XvpnCorePlugin$m1`) that previously triggered a false `"oops / network fluctuations"` dialog on fresh installs.
+### Routing choices
 
-## Patches Included (15)
+| Patch | Default behavior | To change it |
+|---|---|---|
+| Preset Iran bypass list | Seeds 48 apps on first setup and safely merges newly added defaults on upgrade when in Bypass VPN mode. | Edit **Split Tunneling → Bypass VPN**. Disabling the patch won't erase a saved list. |
+| Bypass Iran domains & IPs | Routes `.ir`, listed Iranian domains, Iranian IPs and private IPs directly. Blocks listed ad domains using [Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules). | Toggle **Block ad domains** or add comma-separated **Extra direct/blocked domains** before patching. |
+| Custom DNS & LAN bypass | Uses AdGuard `94.140.14.14` and Cloudflare `1.1.1.1` in the tunnel. Marks the VPN unmetered on Android 10+ and excludes private LAN, CGNAT/Tailscale (`100.64/10`), link-local (`169.254/16`) and multicast (`224/4`) on Android 13+. | Edit **Primary DNS** and **Secondary DNS** before patching. Turn off the patch to omit these exclusions. |
 
-| Patch | Target | Default | Description |
-|---|---|---|---|
-| **Verify bypass & no timeout** | `3.6.5` (`libgojni.so`) | On | Returns the original Play Store signing cert summary inside `libgojni.so` (fixes server upgrade/52004 errors), removes the 90-minute runtime cutoff, and disables native Go telemetry, `pprof`, and Prometheus endpoints. |
-| **Unlock features & strip prompts** | `3.6.5` | On | Rewrites API responses to hide VIP banners, invite prompts, ads, and forced updates; unlocks Split Tunneling; overrides the VPN end-time check strictly in `queryVpnEndTime`; and disables traffic/rating timers and disk loggers. |
-| **Remove ads & telemetry** | `3.6.5` | On | Strips ad, billing, Age Signals, and analytics components/permissions from the manifest (incl. Sessions/DataTransport Firebase registrars), spoofs device IDs, disables AppMetrica/Play Integrity/DataTransport/Firebase/Tencent Beacon collection, removes dead plugin registrations from `GeneratedPluginRegistrant`, and deletes dead ad/media/compose/billing SDK assets, drawables, unused PAG libs, and 57.9k+ classes (leaving only ~25k classes; ~32 MB smaller APK total with Iran rules). |
-| **Skip onboarding screens** | `3.6.5` | On | Pre-populates preferences on first launch so language and data-collection consent screens are skipped straight to the Home screen. |
-| **Preset Iran bypass list** | `3.6.5` | On | Sets Split Tunneling to `Bypass VPN` mode with 48 Iranian banking, messenger, map, transport, shopping, streaming, telecom, and government apps pre-selected on first launch. |
-| **Bypass Iran domains & IPs** | `3.6.5` | On | Replaces bundled `geoip.dat`/`geosite.dat` (~27 MB → 8.3 MB) with [Chocolate4U/Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules) (`geoip-lite` + `geosite`), routing Iranian domains (`.ir`, `geosite:ir`) and Iranian/private IPs (`geoip:ir`, `geoip:private`) directly outside the tunnel while blocking `geosite:ads` (PersianBlocker + AdGuard). |
-| **Custom DNS & LAN bypass** | `3.6.5` | On | Configures customizable primary/secondary DNS inside the VPN tunnel (default: AdGuard `94.140.14.14` + Cloudflare `1.1.1.1`), marks the tunnel unmetered (Android 10+), bypasses private LAN subnets (Android 13+), and labels the session `JumpJump MOD`. |
-| **Quick Settings tile** | `3.6.5` | On | Adds a monochrome `J` Quick Settings tile (`JumpJump MOD`) that reflects real VPN state and connects/disconnects even when the app is closed. |
-| **MOD version label** | `3.6.5` | On | Appends `MOD` to the app version reported by `PackageInfoPlugin` so the Home/Settings corner and `Versions` row show `3.6.5 MOD`. |
-| **Hide locked VIP servers** | `3.6.5` | On | Filters paid VIP groups (`memberLevel > 0`) out of the server picker so only the 13 free server groups are shown. |
-| **Clean Home & Settings UI** | `3.6.5` (`libapp.so`) | On | Hides the Home Mail button, Settings `SECURITY` section, and trims `APP` to `Languages` and `Versions`. Keeps `ACCOUNT` visible for free login. |
-| **Mod info, changelog & updates** | `3.6.5` | On | Shows a centered Mod Info dialog on launch, adds a Home-only `MOD` pill, dynamic launcher shortcuts, and a GitHub Releases update checker that opens Morphe Manager. |
-| **Custom package name** | `3.6.5` (`libgojni.so`) | On | Renames the app package (default: `app.jumpjumpvpn.mod`) for side-by-side install while keeping the original launcher label (`JumpJumpVPN`) unless customized, updates authorities/intents, and returns the original package name in `libgojni.so` for backend compatibility. |
-| **Custom app icon** | `3.6.5` | On | Replaces legacy, round, and adaptive launcher icons with the custom dark-navy glowing `J` icon. |
-| **Hide Account section** | `3.6.5` (`libapp.so`) | Off | Optionally hides the Settings `ACCOUNT` section in `libapp.so`. Leave disabled if you want to register or sign in to a free account. |
+To avoid all three sets of exceptions, disable all three patches and review any saved Split Tunneling settings.
 
-## Build Locally
+## Mod Info and updates
 
-Requires JDK 21 and an Android SDK (`local.properties` with `sdk.dir=...`).
+Tap **MOD** on Home or long-press the launcher icon and choose **Mod info** on supported launchers. The pill uses a visual Home check and may be hidden if the layout changes.
 
-```powershell
-.\gradlew.bat generatePatchesList :patches:checkAndroidApi
-```
+| Indicator | Meaning |
+|---|---|
+| **MOD** | Open release notes and the list of installed patches. |
+| **MOD •** | You haven't read this version's notes yet. |
+| **MOD ↑** | A newer patch bundle is available. Open Mod Info to update in Morphe or view GitHub Releases. |
 
-Outputs `patches/build/libs/patches-<version>.mpp` and `patches-list.json`, verified with D8 desugaring and AnimalSniffer against Android API 26.
+Notes open once per patch version. Turn off **Show notes after updates** to open them manually. The update check uses GitHub Releases, caches successful results for 24 hours and can be retried manually. Reapply your selections to the original APKM when updating.
 
-## Notes
-
-- **Native offset lock**: `Verify bypass & no timeout` (`libgojni.so`) and `Clean Home & Settings UI` (`libapp.so`) verify exact original bytes before patching and are locked to JumpJump VPN `3.6.5` (`arm64-v8a`).
-- **Releases**: Managed automatically via `.github/workflows/release.yml` (`semantic-release`), updating `patches-bundle.json`, `patches-list.json`, `PATCHES.md`, and `CHANGELOG.md` on each release.
-
-## License
-
-Licensed under the [GNU General Public License v3.0](LICENSE).
+Independent community project by **NaxonM**, unaffiliated with Morphe. [Notice](NOTICE) · [GPLv3](LICENSE)

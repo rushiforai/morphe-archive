@@ -1,0 +1,46 @@
+[
+  [
+    2036,
+    2036,
+    [
+      "    const/4 p1, 0x0\n",
+      "\n",
+      "    invoke-static {p0, p1}, Le/e/a/NavigationEntrance264;->playlist(Le/e/a/LocalPlaylists$Page;Z)V\n",
+      "\n"
+    ]
+  ],
+  [
+    2063,
+    2063,
+    [
+      "    const/4 v0, 0x0\n",
+      "\n",
+      "    invoke-static {p0, v0}, Le/e/a/NavigationEntrance264;->playlist(Le/e/a/LocalPlaylists$Page;Z)V\n",
+      "\n"
+    ]
+  ],
+  [
+    2083,
+    2083,
+    [
+      "\n",
+      "    const/4 p1, 0x0\n",
+      "\n",
+      "    invoke-static {p0, p1}, Le/e/a/NavigationEntrance264;->playlist(Le/e/a/LocalPlaylists$Page;Z)V\n"
+    ]
+  ],
+  [
+    2637,
+    2637,
+    [
+      "\n",
+      "    move-result v0\n",
+      "\n",
+      "    if-eqz v0, :nav_done\n",
+      "\n",
+      "    invoke-static {p0, v0}, Le/e/a/NavigationEntrance264;->playlist(Le/e/a/LocalPlaylists$Page;Z)V\n",
+      "\n",
+      "    :nav_done\n"
+    ]
+  ]
+]

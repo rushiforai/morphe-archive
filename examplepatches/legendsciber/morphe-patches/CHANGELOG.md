@@ -1,3 +1,9 @@
+## [1.64.0](https://github.com/legendsciber/morphe-patches/compare/v1.63.0...v1.64.0) (2026-12-26)
+
+### ✨ New Features
+
+* **subwaysurf:** add 1 key revive patch ([33f3290](https://github.com/legendsciber/morphe-patches/commit/33f32909e021f64d664f2aed82f9925d7bb3466b))
+
 ## [1.63.0](https://github.com/legendsciber/morphe-patches/compare/v1.62.0...v1.63.0) (2026-12-22)
 
 ### ✨ New Features

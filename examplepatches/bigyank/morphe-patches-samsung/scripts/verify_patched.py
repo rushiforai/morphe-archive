@@ -18,6 +18,9 @@ level:
      anchors are absent).
   6. Every sharing-gate method's device-maker check reads Samsung (or the
      sharing log-line anchor is absent).
+  7. The browser sign-in's redirect receiver brings the waiting sign-in
+     screen back to the front after handing it the result (or the build has
+     no browser sign-in hand-off).
 
 A stock method whose body already has a stub shape counts as stubbed — this
 check cannot tell it from a landed stub.
@@ -32,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -40,6 +44,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from preflight_fingerprints import (  # noqa: E402
     DexMethod,
     Fingerprint,
+    FUNCTION1_INVOKE,
+    RESPONSE_ACTIVITY,
+    SIGNIN_ACTIVITY,
     has_six_x_account_redirect,
     load_dex_index,
     make_console_safe,
@@ -48,6 +55,8 @@ from preflight_fingerprints import (  # noqa: E402
     method_strings,
     parse_descriptor,
     parse_fingerprints,
+    registers,
+    registers_before_ref,
     STATIC,
 )
 
@@ -64,6 +73,28 @@ DIAGMON_AUTHORITY = "com.sec.android.log.diagmonagent"
 # HealthSharingPatch.kt anchors.
 SHARE_LOG = "isHealthSharingAvailable: Not Samsung Device"
 BUILD_MANUFACTURER = "Landroid/os/Build;->MANUFACTURER"
+# SignInReturnPatch.kt: the block it injects after the redirect receiver's
+# callback dispatch — (opcode, text the rendering must contain). androguard
+# separates parameters with ", ".
+RETURN_FLAGS = 0x64000000  # FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP
+REFRONT_BLOCK = [
+    ("instance-of", None),  # the function's base class, which declares the accessor
+    ("if-eqz", None),
+    ("invoke-virtual", "()Ljava/lang/Object;"),  # the accessor for the bound sign-in screen
+    ("move-result-object", None),
+    ("instance-of", SIGNIN_ACTIVITY),
+    ("if-eqz", None),
+    ("new-instance", "Landroid/content/Intent;"),
+    ("const-class", SIGNIN_ACTIVITY),
+    ("invoke-direct", f"Landroid/content/Intent;-><init>(Landroid/content/Context; Ljava/lang/Class;)V"),
+    ("const/high16", None),
+    ("invoke-virtual", "Landroid/content/Intent;->addFlags(I)"),
+    ("invoke-virtual", "Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V"),
+    ("invoke-virtual", "->finish()V"),  # the block's own finish — the stock one follows
+    ("return-void", None),
+]
+FINISH = ("invoke-virtual", "->finish()V")
+RETURN = ("return-void", None)
 
 
 def instructions_of(meth: DexMethod) -> list:
@@ -318,6 +349,114 @@ def health_sharing_forced(index: dict) -> tuple[bool, str]:
     return False, f"sharing gates present but no maker check call sites found ({len(makers)} maker methods)"
 
 
+def _literal(out: str) -> int | None:
+    """The numeric literal of a const rendering: decimal (`1677721600`) or hex (`0x64000000`)."""
+    token = out.split(",")[-1].strip()
+    try:
+        return int(token, 16) if token.lower().startswith(("0x", "-0x")) else int(token)
+    except ValueError:
+        return None
+
+
+def _branch_offset(out: str) -> int | None:
+    """The relative code-unit offset of an `if` rendering (`+0012h`), or None."""
+    m = re.search(r"([+-]?)([0-9a-f]+)h\s*$", out)
+    return (-1 if m.group(1) == "-" else 1) * int(m.group(2), 16) if m else None
+
+
+def _matches(ins, want) -> bool:
+    name, needle = want
+    return ins.get_name() == name and (not needle or needle in (ins.get_output() or ""))
+
+
+def _regs(out: str, invoke: bool) -> list[int]:
+    return registers(out) if invoke else registers_before_ref(out)
+
+
+def signin_return_refront(index: dict) -> tuple[bool, str]:
+    """returnToAppAfterWebSignInPatch: after the redirect receiver's callback
+    dispatch must sit the injected block that brings the sign-in screen back to
+    the front, then the stock finish(). Checked: opcodes in order; each
+    register keeps one category (ints in one, references in the others) and
+    the roles line up; CLEAR_TOP | SINGLE_TOP; and the three branches land
+    where they must (both skips on the block's own finish, the stock
+    no-callback skip on the stock finish). A build without the browser
+    sign-in hand-off is OK: the patch no-ops there."""
+    on_create = next(
+        (
+            m
+            for m in index.get(RESPONSE_ACTIVITY, [])
+            if m.name == "onCreate" and m.descriptor == "(Landroid/os/Bundle;)V"
+        ),
+        None,
+    )
+    ins_list = instructions_of(on_create) if on_create else []
+    dispatch = next(
+        (
+            i
+            for i, ins in enumerate(ins_list)
+            if ins.get_name() == "invoke-interface" and FUNCTION1_INVOKE in (ins.get_output() or "")
+        ),
+        None,
+    )
+    if dispatch is None:
+        return True, "no browser sign-in hand-off (patch no-ops)"
+
+    names = [i.get_name() for i in ins_list]
+    outs = [i.get_output() or "" for i in ins_list]
+    start, own_finish, stock_finish = dispatch + 1, dispatch + 1 + 12, dispatch + 1 + 14
+    if (
+        len(ins_list) < stock_finish + 2
+        or names[stock_finish] != FINISH[0]
+        or FINISH[1] not in outs[stock_finish]
+        or names[stock_finish + 1] != RETURN[0]
+    ):
+        return False, "the redirect receiver still only finishes after the callback"
+    block = ins_list[start:stock_finish]
+    for k, want in enumerate(REFRONT_BLOCK):
+        if not _matches(block[k], want):
+            return False, f"the re-front block differs at instruction {k} ({names[start + k]})"
+
+    def one(k: int, invoke: bool, position: int = 0) -> int:
+        return _regs(outs[start + k], invoke)[position]
+
+    accessor_out = outs[start + 2].split(", ", 1)[-1]
+    function = registers(outs[dispatch])[0]
+    int_register = one(0, False)  # instance-of destination
+    reference_roles = {function, one(2, True), one(3, False), one(4, False, 1), one(7, False)}
+    int_roles = {int_register, one(1, False), one(4, False), one(5, False), one(9, False), one(10, True, 1)}
+    owner = registers(outs[stock_finish])[0]
+    intent = one(6, False)
+    owner_roles = {owner, one(8, True, 1), one(11, True), one(12, True)}
+    intent_roles = {intent, one(8, True), one(10, True), one(11, True, 1)}
+    if len(reference_roles) != 1 or len(int_roles) != 1 or len(owner_roles) != 1 or len(intent_roles) != 1:
+        return False, "the re-front block's registers do not keep their roles"
+    if len({next(iter(reference_roles)), next(iter(int_roles)), next(iter(owner_roles)), next(iter(intent_roles))}) != 4:
+        return False, "the re-front block's register roles overlap"
+    if _literal(outs[start + 9]) != RETURN_FLAGS:
+        return False, "the re-front flags are not CLEAR_TOP | SINGLE_TOP"
+
+    # Where the branches land. Real dex carries instruction lengths; the tests'
+    # fakes do not and skip this part.
+    lengths = [getattr(ins, "get_length", lambda: None)() for ins in ins_list]
+    if all(isinstance(n, int) for n in lengths):
+        offsets = [sum(lengths[:i]) // 2 for i in range(len(ins_list))]
+        for k in (1, 5):  # both skips → the block's own finish
+            rel = _branch_offset(outs[start + k])
+            if rel is None or offsets[start + k] + rel != offsets[own_finish]:
+                return False, "a skip in the re-front block does not jump to the block's finish()"
+        stock_skips = [
+            i
+            for i in range(dispatch)
+            if names[i] == "if-eqz"
+            and (rel := _branch_offset(outs[i])) is not None
+            and offsets[i] + rel == offsets[stock_finish]
+        ]
+        if not stock_skips:
+            return False, "the stock no-callback skip no longer lands on the stock finish()"
+    return True, f"re-front block in place ({accessor_out})"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--original", required=True, type=Path)
@@ -410,6 +549,15 @@ def main() -> int:
         {"check": "health_sharing_forced", "status": "OK" if share_ok else "FAIL", "detail": share_detail}
     )
 
+    # 7. Sign-in return — returnToAppAfterWebSignInPatch.
+    return_ok, return_detail = signin_return_refront(patched_index)
+    print(f"Sign-in return: {'OK' if return_ok else 'FAIL'} — {return_detail}")
+    if not return_ok:
+        hard_fail.append("signin_return_refront")
+    results.append(
+        {"check": "signin_return_refront", "status": "OK" if return_ok else "FAIL", "detail": return_detail}
+    )
+
     report = {
         "original": str(args.original),
         "patched": str(args.patched),
@@ -420,6 +568,7 @@ def main() -> int:
         "promotion_display_path": {"ok": promo_ok, "detail": promo_detail},
         "diagnostics_null_route": {"ok": diagnostics_ok, "sa": atlas_detail, "diagmon": diag_detail},
         "health_sharing_forced": {"ok": share_ok, "detail": share_detail},
+        "signin_return_refront": {"ok": return_ok, "detail": return_detail},
         "hard_failures": hard_fail,
     }
     if args.json_out:
@@ -431,7 +580,7 @@ def main() -> int:
         print(f"RESULT: FAIL — {', '.join(hard_fail)}")
         return 1
     print("RESULT: PASS — Knox stubs, account fetch stub, signin replacement, promotion stub,")
-    print("          diagnostics null-route, and health sharing checks all landed")
+    print("          diagnostics null-route, health sharing checks, and sign-in return all landed")
     return 0
 
 

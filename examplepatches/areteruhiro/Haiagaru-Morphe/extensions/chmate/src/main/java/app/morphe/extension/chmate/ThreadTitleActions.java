@@ -11,6 +11,84 @@ import java.lang.reflect.Field;
 public final class ThreadTitleActions {
     static final String SHOW_REFRESH="titleMenuShowRefresh",SHOW_WATCH="titleMenuShowWatch",SHOW_AUTH="titleMenuShowAuth",SHOW_REPORTER="titleMenuShowReporterCopy";
     private static java.lang.ref.WeakReference<Object> pending=new java.lang.ref.WeakReference<>(null);
+    /** 242 renders the dialog through a Compose callback, before its view is attached. */
+    public static void bindModern(Object fragment){pending=new java.lang.ref.WeakReference<>(fragment);}
+
+    private static Object threadInfo(Object fragment)throws Exception{
+        Bundle args=(Bundle)fragment.getClass().getMethod("getArguments").invoke(fragment);
+        if(args==null)return null;
+        Object info=args.get("threadUrl");
+        if(info!=null)return info;
+        Object packed=args.get("args");
+        if(packed!=null)for(Field field:packed.getClass().getDeclaredFields())
+            if(field.getType().getName().equals("jp.syoboi.a2chMate.client.BBSUrlInfo")){
+                field.setAccessible(true);return field.get(packed);
+            }
+        return null;
+    }
+
+    private static Object nativeActionIcon(java.util.List<?> groups,Class<?> row,Field iconField)throws Exception{
+        java.util.ArrayDeque<Object> pendingGroups=new java.util.ArrayDeque<>();
+        java.util.IdentityHashMap<Object,Boolean> visited=new java.util.IdentityHashMap<>();
+        pendingGroups.add(groups);
+        while(!pendingGroups.isEmpty()){
+            Object current=pendingGroups.removeFirst();
+            if(visited.put(current,Boolean.TRUE)!=null)continue;
+            if(current instanceof Iterable){
+                for(Object item:(Iterable<?>)current){
+                    if(item==null)continue;
+                    if(row.isInstance(item)){
+                        Object icon=iconField.get(item);
+                        if(icon!=null)return icon;
+                    }else if(item instanceof Iterable)pendingGroups.addLast(item);
+                }
+            }
+        }
+        // The native menu can be empty when optional actions are disabled.
+        // Use ChMate's built-in vector in that case, without requiring a menu row.
+        Class<?> vectors=row.getClassLoader().loadClass("o.doDumpMemInfo$write");
+        java.lang.reflect.Method factory=vectors.getDeclaredMethod("e");
+        factory.setAccessible(true);
+        Object icon=factory.invoke(null);
+        return iconField.getType().isInstance(icon)?icon:null;
+    }
+
+    /** Add the visibility action independently of optional title actions. */
+    public static java.util.List<?> appendVisibility242(java.util.List<?> original){
+        Object fragment=pending.get();if(fragment==null||original==null)return original;
+        try{
+            Activity activity=Haiagaru.toolbarActivity(fragment);if(activity==null)return original;
+            Object info=threadInfo(fragment);if(info==null)return original;
+            String version="0.8.10.242 dev";
+            String server=(String)NativeFields.find(info.getClass(),"f").get(info);
+            String board=(String)NativeFields.find(info.getClass(),"g").get(info);
+            Object id=NativeFields.find(info.getClass(),"e").get(info);
+            ThreadWatchRules.Target target=ThreadWatchRules.fromParts(server,board,id);
+            Runnable action=UnreadThreadVisibility.screenAction(activity,info,target==null?null:target.url,
+                    DisplayNames.nativeThreadTitle(fragment));
+            if(action==null)return original;
+            ClassLoader loader=fragment.getClass().getClassLoader();
+            Class<?> row=loader.loadClass("o.zzbbs$RemoteActionCompatParcelizer");
+            Class<?> fn=loader.loadClass("o.zzcbx");
+            Field iconField=NativeFields.find(row,"d");
+            Object icon=nativeActionIcon(original,row,iconField);
+            if(icon==null){android.util.Log.w("Haiagaru","242 thread visibility action has no native icon source");return original;}
+            Object unit=NativeFields.find(loader.loadClass("o.zzbwq"),"INSTANCE").get(null);
+            Object callback=java.lang.reflect.Proxy.newProxyInstance(loader,new Class<?>[]{fn},(self,method,args)->{
+                switch(method.getName()){
+                    case "invoke": if(!activity.isFinishing()&&!activity.isDestroyed())action.run();return unit;
+                    case "hashCode": return System.identityHashCode(self);
+                    case "equals": return self==args[0];
+                    default: return "Haiagaru thread visibility";
+                }
+            });
+            java.lang.reflect.Constructor<?> ctor=row.getDeclaredConstructor(String.class,iconField.getType(),fn,boolean.class,boolean.class);
+            ctor.setAccessible(true);
+            java.util.ArrayList<Object> groups=new java.util.ArrayList<>(original);
+            groups.add(java.util.Collections.singletonList(ctor.newInstance("このスレを非表示",icon,callback,false,true)));
+            return groups;
+        }catch(Exception error){android.util.Log.w("Haiagaru","242 thread visibility action unavailable",error);return original;}
+    }
     public static View wrap(Object fragment,View original){
         if(original==null)return null;
         try{
@@ -209,8 +287,10 @@ public final class ThreadTitleActions {
                 labels.add(drop.label());
                 actions.add(drop);
             }
-            Runnable screens = UnreadThreadVisibility.screenAction(a, menu.info, menu.postingUrl, DisplayNames.nativeThreadTitle(fragment));
-            if (screens != null) { labels.add("このスレを非表示にする"); actions.add(screens); }
+            if(!fragment.getClass().getName().equals("o.zzbbk")){
+                Runnable screens = UnreadThreadVisibility.screenAction(a, menu.info, menu.postingUrl, DisplayNames.nativeThreadTitle(fragment));
+                if (screens != null) { labels.add("このスレを非表示"); actions.add(screens); }
+            }
             if(labels.isEmpty())return middle?twoNativeColumns(original):original;
             ClassLoader loader=fragment.getClass().getClassLoader();
             Class<?> row=loader.loadClass(middle?"o.getTtAdContainer$IconCompatParcelizer":"o.zzbbs$RemoteActionCompatParcelizer");
@@ -223,6 +303,7 @@ public final class ThreadTitleActions {
                     for(Object item:(java.util.List<?>)group)if(row.isInstance(item)){icon=field.get(item);if(icon!=null)break;}
                     if(icon!=null)break;
                 }
+                if(icon==null)icon=nativeActionIcon(original,row,field);
                 if(icon==null)return original;
             }
             java.lang.reflect.Constructor<?> ctor=middle?row.getDeclaredConstructor(String.class,fn):
@@ -342,7 +423,7 @@ public final class ThreadTitleActions {
         ManualDroppedThreads.Action drop = manualDrop(a, menu);
         if (drop != null) entries.add(legacyItem(template, drop.label(), drop));
         Runnable screens = UnreadThreadVisibility.screenAction(a, menu.info, menu.postingUrl, DisplayNames.nativeThreadTitle(fragment));
-        if (screens != null) entries.add(legacyItem(template, "このスレを非表示にする", screens));
+        if (screens != null) entries.add(legacyItem(template, "このスレを非表示", screens));
         int leftCount=visibleItems(left),rightCount=visibleItems(right);
         for(Button entry:entries){
             LinearLayout column=leftCount<=rightCount?left:right;

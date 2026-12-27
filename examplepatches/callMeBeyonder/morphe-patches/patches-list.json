@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.46.0",
+  "version": "1.47.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -1513,6 +1513,39 @@
             {
               "version": "8.61.0",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks premium features by forcing every `isPremiumUser` / `isPremiumFromProfile` check in the Hermes bundle to return true. Content generated server-side for premium accounts is not affected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.themovementathlete.app",
+          "name": "The Movement Athlete",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#111111",
+          "signatures": [
+            "cd1d98ed1d4de8e3650f810324f10645c229e484dd668d64de02b9495e808464"
+          ],
+          "targets": [
+            {
+              "version": "1.70.64",
+              "versionCodes": {
+                "ARM64_V8A": 50,
+                "ARMEABI_V7A": 50,
+                "X86_64": 50,
+                "X86": 50
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null

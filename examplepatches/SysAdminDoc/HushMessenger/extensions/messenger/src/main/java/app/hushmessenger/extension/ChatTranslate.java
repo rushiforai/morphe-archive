@@ -190,6 +190,7 @@ final class ChatTranslate {
 
     /** The phone's guess at the language, when it's sure enough of it. */
     private static String detect(Context context, String text) {
+        if (Build.VERSION.SDK_INT < 29) return null;
         TextClassificationManager manager = context.getSystemService(TextClassificationManager.class);
         if (manager == null) return null;
         TextLanguage found = manager.getTextClassifier().detectLanguage(new TextLanguage.Request.Builder(text).build());

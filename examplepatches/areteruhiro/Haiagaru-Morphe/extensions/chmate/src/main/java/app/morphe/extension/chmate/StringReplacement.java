@@ -33,7 +33,7 @@ public final class StringReplacement {
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
     public static boolean supported(Context c) {
         try {
-            String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+            String v = RuntimeVersion.get(c);
             return "0.8.10.191 dev".equals(v) || "0.8.10.226 dev".equals(v)
                     || "0.8.10.241".equals(v) || "0.8.10.242 dev".equals(v);
         } catch (Exception ignored) { return false; }
@@ -66,6 +66,7 @@ public final class StringReplacement {
         cleanupOptions(c);
         if (!supported(c)) return;
         enabled = prefs(c).getBoolean("enabled", false);
+        if (!enabled && !force) return;
         if (!force && System.currentTimeMillis() - lastReload < 2000) return;
         if (!force && !loading.compareAndSet(false, true)) return;
         if (force) loading.set(true);

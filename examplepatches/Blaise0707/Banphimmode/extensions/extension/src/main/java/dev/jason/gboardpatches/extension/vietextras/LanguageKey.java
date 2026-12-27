@@ -57,6 +57,7 @@ final class LanguageKey {
     private static final Map<View, Object> BOUND = new WeakHashMap<>();
     private static int switched;
     private static WeakReference<Object> changedView = new WeakReference<>(null);
+    private static String changedHint;
 
     /** What a key was turned into. The key itself stands for "nothing to change here". */
     private static final class Change {
@@ -115,7 +116,10 @@ final class LanguageKey {
             CHANGES[next] = new Change(key, wanted, changed);
             next = (next + 1) % CHANGES.length;
         }
-        if (changed != key && wanted == LANGUAGE) changedView = new WeakReference<>(view);
+        if (changed != key) {
+            changedView = new WeakReference<>(view);
+            changedHint = wanted == LANGUAGE ? PanelIcons.GLOBE : PanelIcons.STICKER;
+        }
         return changed;
     }
 
@@ -166,7 +170,7 @@ final class LanguageKey {
                 int color = colorOf(old);
                 if (color == 0) continue;
                 image.setImageDrawable(PanelIcons.glyph(
-                        PanelIcons.GLOBE, color, old.getIntrinsicWidth()));
+                        changedHint, color, old.getIntrinsicWidth()));
             }
         }
     }
@@ -342,9 +346,11 @@ final class LanguageKey {
             for (int i = 0; i < size; i++) {
                 if (newLabels[i] != null && newLabels[i].isEmpty()) newLabels[i] = null;
             }
-            // The smiley that is there already fits stickers as well.
-            boolean label = language || added;
+            // Gboard has a picture for stickers. Without it, the smiley that is there will do.
+            int picture = language ? 0 : StickerAccessPoint.googleIcon();
+            boolean label = language || added && picture == 0;
             if (label) newLabels[place] = language ? GLOBE_LABEL : SMILEY_LABEL;
+            else if (picture != 0) newLabels[place] = null;
             Object icons = popupIcons.get(held);
             int[] newIcons = new int[size];
             if (icons instanceof int[]) {
@@ -354,7 +360,7 @@ final class LanguageKey {
                     else if (i < known.length) newIcons[i] = known[i];
                 }
             }
-            if (label) newIcons[place] = 0;
+            if (label || picture != 0) newIcons[place] = picture;
 
             Object action = newAction.newInstance();
             copyAction.invoke(action, held);

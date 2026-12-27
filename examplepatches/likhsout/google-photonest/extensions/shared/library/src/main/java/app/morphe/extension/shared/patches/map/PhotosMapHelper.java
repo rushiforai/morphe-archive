@@ -17,13 +17,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.SafeLog;
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 
 /** Maps, MicroG location-source bridge, and CurrentLocationMixin runtime support. */
 @SuppressLint({"MissingPermission", "NewApi"})
 @SuppressWarnings("unused")
 public class PhotosMapHelper {
-    private static final String TAG = "MorpheLocation", GMS_CORE_PACKAGE_NAME = "app.revanced.android.gms",
+    private static final String TAG = "MorpheLocation",
             IFACE_MAP_DELEGATE = "com.google.android.gms.maps.internal.IGoogleMapDelegate",
             IFACE_LOC_SRC = "com.google.android.gms.maps.internal.ILocationSourceDelegate",
             IFACE_LOC_LISTENER = "com.google.android.gms.maps.internal.IOnLocationChangeListener";
@@ -142,7 +143,7 @@ public class PhotosMapHelper {
         Context ctx = context != null ? context : Utils.getContext();
         if (ctx == null) return false;
         try {
-            Context gmsCtx = ctx.createPackageContext(GMS_CORE_PACKAGE_NAME, Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
+            Context gmsCtx = ctx.createPackageContext(GmsCoreSupportPatch.getGmsCorePackageName(), Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
             if (gmsCtx != null) {
                 for (String asset : new String[]{"style-microg-normal-mapbox.json", "style-microg-normal-openfreemap.json", "style-microg-normal-stadia.json"}) {
                     try (InputStream ignored = gmsCtx.getAssets().open(asset)) { return sMapStyleAvailable = true; }

@@ -128,6 +128,62 @@ final class StockUserService implements BackendServices.UserService {
     }
 
     @Override
+    public void setFollowRetweets(String userId, boolean show,
+                                  BackendTypes.Callback<Boolean> callback) {
+        // FollowRetweets/UnfollowRetweets: union Success/Failure, no GraphQL errors on failure.
+        runFollowRetweetsMutation(show ? "followRetweets" : "unfollowRetweets",
+                show ? "follow_retweets" : "unfollow_retweets", userId, callback);
+    }
+
+    private void runFollowRetweetsMutation(final String opKey, final String dataField,
+                                           final String targetUserId,
+                                           final BackendTypes.Callback<Boolean> callback) {
+        final long uid = env.getActiveUserId();
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                JSONObject vars = new JSONObject();
+                try {
+                    vars.put("target_user_id", targetUserId != null ? targetUserId : "");
+                } catch (Throwable ignored) {
+                }
+                StockHttpJsonEngine.HttpJsonResult res =
+                        StockHttpJsonEngine.executeGraphqlPost(uid, opKey, vars);
+                if (!res.ok || StockHarpyBackend.hasGraphqlErrors(res.json)) {
+                    StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
+                    return;
+                }
+                JSONObject data = res.json != null ? res.json.optJSONObject("data") : null;
+                JSONObject union = data != null ? data.optJSONObject(dataField) : null;
+                if (union == null) {
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                    opKey + " returned no result"));
+                    return;
+                }
+                String typename = StockHarpyBackend.jsonString(union, "__typename");
+                if (typename.contains("Success")) {
+                    StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                    return;
+                }
+                String reason = StockHarpyBackend.firstNonEmpty(
+                        StockHarpyBackend.jsonString(union, "failure_reason"),
+                        typename);
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                opKey + " failed" + (reason.isEmpty() ? "" : ": " + reason)));
+                } catch (Throwable t) {
+                    Log.w(StockHarpyBackend.TAG, "backend task failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                    t.getMessage()));
+                }
+            }
+        });
+    }
+
+    @Override
     public void setMuting(String userId, boolean mute, BackendTypes.Callback<Boolean> callback) {
         runUserMutation(mute ? "muteUser" : "unmuteUser", userId, callback);
     }

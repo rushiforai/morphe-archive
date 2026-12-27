@@ -4,11 +4,11 @@
  */
 package app.morphe.patches.instagram.misc.heartbeat
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -42,7 +42,7 @@ private const val SKIP_LEAVE_PREFETCH = "$EXTENSION_PACKAGE/misc/Heartbeat;->ski
  * through the package manager as Instagram starts (#341). In the default selection with every switch off.
  */
 @Suppress("unused")
-val stopHeartbeatPatch = bytecodePatch(
+val stopHeartbeatPatch = patch(
     name = "Stop background wake-ups",
     description = "Stops seven things that keep Instagram busy while it's in the background. One alarm goes off " +
         "every minute or two only to note that Instagram is still running, another wakes it five minutes later to " +
@@ -61,7 +61,7 @@ val stopHeartbeatPatch = bytecodePatch(
         requireStatusMethod("stopHeartbeat")
         uniqueMethod("Stop background wake-ups", "heartbeat alarm", HeartbeatAlarmFingerprint).apply {
             requireLocals("Stop background wake-ups", 1)
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $STOP
@@ -115,7 +115,7 @@ val stopHeartbeatPatch = bytecodePatch(
 internal fun answerAccountChecks(hasFeatures: MutableMethod) {
     hasFeatures.apply {
         requireLocals("Stop background wake-ups", 1)
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $ANSWER_ACCOUNT_FEATURES
@@ -137,7 +137,7 @@ internal fun stopBackgroundFetch(scheduler: MutableMethod, start: MutableMethod)
     scheduler.apply {
         requireLocals("Stop background wake-ups", 1)
         val service = implementation!!.registerCount - 2
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static/range { v$service .. v$service }, $STOP_BACKGROUND_FETCH
@@ -150,7 +150,7 @@ internal fun stopBackgroundFetch(scheduler: MutableMethod, start: MutableMethod)
     }
     start.apply {
         requireLocals("Stop background wake-ups", 1)
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $SKIP_BACKGROUND_FETCH
@@ -172,7 +172,7 @@ internal fun stopBackgroundFetch(scheduler: MutableMethod, start: MutableMethod)
 internal fun stopGalleryScans(schedule: MutableMethod, start: MutableMethod) {
     schedule.apply {
         requireLocals("Stop background wake-ups", 1)
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $STOP_GALLERY_SCAN
@@ -185,7 +185,7 @@ internal fun stopGalleryScans(schedule: MutableMethod, start: MutableMethod) {
     }
     start.apply {
         requireLocals("Stop background wake-ups", 1)
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $SKIP_GALLERY_SCAN
@@ -208,7 +208,7 @@ internal fun stopGalleryScans(schedule: MutableMethod, start: MutableMethod) {
 internal fun stopLeavePrefetch(schedule: MutableMethod, start: MutableMethod) {
     schedule.apply {
         requireLocals("Stop background wake-ups", 1)
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $STOP_LEAVE_PREFETCH
@@ -221,7 +221,7 @@ internal fun stopLeavePrefetch(schedule: MutableMethod, start: MutableMethod) {
     }
     start.apply {
         requireLocals("Stop background wake-ups", 1)
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $SKIP_LEAVE_PREFETCH

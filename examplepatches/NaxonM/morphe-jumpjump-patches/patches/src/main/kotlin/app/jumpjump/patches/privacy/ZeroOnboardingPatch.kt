@@ -1,5 +1,6 @@
 package app.jumpjump.patches.privacy
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -12,7 +13,7 @@ private const val STARTUP_HELPER = "$EXTENSION_PACKAGE/StartupHelper;"
 @Suppress("unused")
 val zeroOnboardingPatch = patch(
     name = "Skip onboarding screens",
-    description = "Pre-populates preferences on first launch so language and data-collection consent screens are skipped straight to the Home screen.",
+    description = "Skip the language and data collection prompts by setting first-launch preferences automatically.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -29,5 +30,6 @@ val zeroOnboardingPatch = patch(
             0,
             "invoke-static {p0}, $STARTUP_HELPER->initOnboardingSkip(Landroid/content/Context;)V"
         )
+        recordFeature("setup")
     }
 }

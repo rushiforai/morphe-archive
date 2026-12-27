@@ -84,7 +84,7 @@ public final class TwitterJsonParser {
         if (createdMs > 0L) {
             m.joinedText = formatJoined(createdMs);
         } else if (!legacyCreated.isEmpty()) {
-            m.joinedText = "joined " + legacyCreated;
+            m.joinedText = trf1("parser.joined_fallback", "joined %s", legacyCreated);
         }
 
         JSONObject website = u.optJSONObject("website");
@@ -131,6 +131,10 @@ public final class TwitterJsonParser {
             m.muting = persp.optBoolean("muting", false);
             m.blocking = persp.optBoolean("blocking", false);
             m.blockedBy = persp.optBoolean("blocked_by", false);
+        }
+        // GraphqlUser legacy.want_retweets (host default true when absent).
+        if (legacy != null && legacy.has("want_retweets")) {
+            m.wantRetweets = legacy.optBoolean("want_retweets", true);
         }
         m.followingRequested = u.optBoolean("follow_request_sent", false);
         return m;
@@ -606,6 +610,7 @@ public final class TwitterJsonParser {
     public static BackendTypes.PageResult<TweetModel> parseTweetPage(JSONObject root, boolean hidePromoted) {
         List<TweetModel> out = new ArrayList<>();
         Set<Long> seenIds = new HashSet<>();
+        Set<String> seenNotifIds = new HashSet<>();
         String[] cursors = new String[]{"", ""}; // [0]=bottom, [1]=top
         List<JSONArray> instructionArrays = new ArrayList<>();
         collectInstructionArrays(root, instructionArrays, 0);
@@ -618,14 +623,14 @@ public final class TwitterJsonParser {
                         optStringSafe(ins, "__typename"),
                         optStringSafe(ins, "type"));
                 if ("TimelinePinEntry".equals(type)) {
-                    extractTweetEntry(ins.optJSONObject("entry"), true, hidePromoted, out, seenIds, cursors);
+                    extractTweetEntry(ins.optJSONObject("entry"), true, hidePromoted, out, seenIds, seenNotifIds, cursors);
                 } else if ("TimelineReplaceEntry".equals(type)) {
-                    extractTweetEntry(ins.optJSONObject("entry"), false, hidePromoted, out, seenIds, cursors);
+                    extractTweetEntry(ins.optJSONObject("entry"), false, hidePromoted, out, seenIds, seenNotifIds, cursors);
                 } else if ("TimelineAddEntries".equals(type)) {
                     JSONArray entries = ins.optJSONArray("entries");
                     if (entries != null) {
                         for (int j = 0; j < entries.length(); j++) {
-                            extractTweetEntry(entries.optJSONObject(j), false, hidePromoted, out, seenIds, cursors);
+                            extractTweetEntry(entries.optJSONObject(j), false, hidePromoted, out, seenIds, seenNotifIds, cursors);
                         }
                     }
                 } else if ("TimelineAddToModule".equals(type)) {
@@ -633,7 +638,7 @@ public final class TwitterJsonParser {
                     if (items == null) items = ins.optJSONArray("module_items");
                     if (items != null) {
                         for (int j = 0; j < items.length(); j++) {
-                            extractTweetEntry(items.optJSONObject(j), false, hidePromoted, out, seenIds, cursors);
+                            extractTweetEntry(items.optJSONObject(j), false, hidePromoted, out, seenIds, seenNotifIds, cursors);
                         }
                     }
                 }
@@ -643,7 +648,8 @@ public final class TwitterJsonParser {
     }
 
     private static void extractTweetEntry(JSONObject entry, boolean pinned, boolean hidePromoted,
-                                          List<TweetModel> out, Set<Long> seenIds, String[] cursors) {
+                                          List<TweetModel> out, Set<Long> seenIds,
+                                          Set<String> seenNotifIds, String[] cursors) {
         if (entry == null) return;
         String entryId = firstNonEmpty(
                 optStringSafe(entry, "entryId"),
@@ -661,7 +667,7 @@ public final class TwitterJsonParser {
             JSONArray items = content.optJSONArray("items");
             if (items != null) {
                 for (int i = 0; i < items.length(); i++) {
-                    extractTweetEntry(items.optJSONObject(i), false, hidePromoted, out, seenIds, cursors);
+                    extractTweetEntry(items.optJSONObject(i), false, hidePromoted, out, seenIds, seenNotifIds, cursors);
                 }
             }
             return;
@@ -685,7 +691,7 @@ public final class TwitterJsonParser {
         if ("TimelineNotificationFragment".equals(icType)
                 || itemContent.has("rich_message")
                 || (itemContent.has("icon") && itemContent.has("template"))) {
-            parseNotificationEntry(itemContent, entryId, pinned, out, seenIds);
+            parseNotificationEntry(itemContent, entryId, pinned, out, seenIds, seenNotifIds);
             return;
         }
 
@@ -712,7 +718,7 @@ public final class TwitterJsonParser {
 
     private static void parseNotificationEntry(JSONObject itemContent, String entryId,
                                                boolean pinned, List<TweetModel> out,
-                                               Set<Long> seenIds) {
+                                               Set<Long> seenIds, Set<String> seenNotifIds) {
         if (itemContent == null) return;
         String notifId = firstNonEmpty(optStringSafe(itemContent, "id"), entryId);
         String message = "";
@@ -752,6 +758,12 @@ public final class TwitterJsonParser {
         }
         ts = normalizeEpochMs(ts);
 
+        // Dedup by notification id, not target tweet id: distinct notifications
+        // may reference the same tweet and must all survive.
+        String notifKey = !notifId.isEmpty() ? notifId
+                : (!entryId.isEmpty() ? ("entry:" + entryId) : "");
+        if (!notifKey.isEmpty() && !seenNotifIds.add(notifKey)) return;
+
         TweetModel target = null;
         JSONArray targetTweets = itemContent.optJSONArray("target_tweets_results");
         if (targetTweets != null) {
@@ -764,19 +776,20 @@ public final class TwitterJsonParser {
                 }
             }
         }
+        // Keep icon/url/target-only entries; only drop fully-empty rows.
+        if (target == null && message.isEmpty() && context.isEmpty()
+                && icon.isEmpty() && url.isEmpty()) {
+            return;
+        }
         if (target == null) {
-            if (message.isEmpty() && context.isEmpty()) return;
-            for (TweetModel existing : out) {
-                if (existing != null && existing.isNotification
-                        && !notifId.isEmpty()
-                        && notifId.equals(existing.notificationId)) {
-                    return;
-                }
-            }
             target = new TweetModel();
             target.entryId = !entryId.isEmpty() ? entryId : ("notif-" + notifId);
-        } else if (target.tweetId > 0L && !seenIds.add(target.tweetId)) {
-            return;
+        } else {
+            // Record only: a plain copy of this tweet must not reappear later.
+            seenIds.add(target.tweetId);
+        }
+        if (message.isEmpty() && context.isEmpty()) {
+            message = tr1("notif.new_activity", "new activity");
         }
         target.isNotification = true;
         target.notificationId = notifId;
@@ -888,7 +901,12 @@ public final class TwitterJsonParser {
         ListModel m = new ListModel();
         m.id = id;
         String name = optStringSafe(obj, "name");
-        m.name = name.isEmpty() ? "list" : name;
+        m.name = name.isEmpty() ? tr1("parser.list_fallback", "list") : name;
+        // XListFragment banners: banner_media_results, then custom/default.
+        m.bannerUrl = firstNonEmpty(
+                extractCommunityBannerUrl(obj.optJSONObject("banner_media_results")),
+                extractCommunityBannerUrl(obj.optJSONObject("custom_banner_media_results")),
+                extractCommunityBannerUrl(obj.optJSONObject("default_banner_media_results")));
         m.description = optStringSafe(obj, "description");
         m.memberCount = obj.optInt("member_count", -1);
         m.subscriberCount = obj.optInt("subscriber_count", -1);
@@ -1012,7 +1030,8 @@ public final class TwitterJsonParser {
         if (node instanceof JSONObject) {
             JSONObject obj = (JSONObject) node;
             String type = optStringSafe(obj, "__typename");
-            if ("TimelineTrend".equals(type) || (obj.has("name") && obj.has("trend_url"))
+            if ("TimelineTrend".equals(type) || obj.has("is_ai_trend")
+                    || (obj.has("name") && obj.has("trend_url"))
                     || (obj.has("name") && obj.has("rank") && obj.has("url"))) {
                 String name = optStringSafe(obj, "name").trim();
                 if (!name.isEmpty() && seen.add(name.toLowerCase(Locale.ROOT))) {
@@ -1020,8 +1039,13 @@ public final class TwitterJsonParser {
                     String domain = firstNonEmpty(
                             optStringSafe(meta, "domain_context"),
                             optStringSafe(obj, "domain_context"));
-                    String metaDesc = optStringSafe(meta, "meta_description");
-                    out.add(new BackendTypes.TrendItem(name, name, domain, metaDesc));
+                    String metaDesc = firstNonEmpty(
+                            optStringSafe(meta, "meta_description"),
+                            optStringSafe(obj, "description"));
+                    BackendTypes.TrendItem item =
+                            new BackendTypes.TrendItem(name, name, domain, metaDesc);
+                    fillTrendIds(item, obj);
+                    out.add(item);
                 }
             }
             Iterator<String> keys = obj.keys();
@@ -1034,6 +1058,105 @@ public final class TwitterJsonParser {
                 collectTrendsRecursive(arr.opt(i), out, seen, depth + 1);
             }
         }
+    }
+
+    // TimelineTrendFragment (host 12.53): is_ai_trend plus url.apiTimelineUrl
+    // .urt_endpoint_options { timeline { id } request_params { key value } }.
+    private static void fillTrendIds(BackendTypes.TrendItem item, JSONObject obj) {
+        if (item == null || obj == null) return;
+        item.aiTrend = obj.optBoolean("is_ai_trend", false)
+                || obj.optBoolean("isAiTrend", false);
+
+        JSONObject apiUrl = trendApiUrl(obj);
+        JSONObject urt = apiUrl != null ? apiUrl.optJSONObject("urt_endpoint_options") : null;
+        if (urt == null) urt = obj.optJSONObject("urt_endpoint_options");
+
+        String landingId = "";
+        String trendId = "";
+        if (urt != null) {
+            JSONObject timeline = urt.optJSONObject("timeline");
+            if (timeline != null) landingId = optStringSafe(timeline, "id");
+            if (landingId.isEmpty()) {
+                landingId = trendRequestParam(urt, "timeline_id", "timelineId");
+            }
+            trendId = trendRequestParam(urt,
+                    "trend_id", "trendId", "rest_id", "topic_id");
+        }
+        if (landingId.isEmpty()) {
+            landingId = firstNonEmpty(
+                    optStringSafe(obj, "landing_timeline_id"),
+                    optStringSafe(obj, "landingTimelineId"));
+        }
+        String trendUrl = trendUrlString(apiUrl, obj);
+        if (trendId.isEmpty()) {
+            trendId = trendUrlParam(trendUrl,
+                    "trend_id", "trendId", "rest_id", "topic_id");
+        }
+        if (trendId.isEmpty()) {
+            trendId = firstNonEmpty(
+                    optStringSafe(obj, "trend_id"),
+                    optStringSafe(obj, "trendId"),
+                    optStringSafe(obj, "rest_id"));
+        }
+        item.landingTimelineId = landingId;
+        item.trendId = trendId;
+    }
+
+    private static JSONObject trendApiUrl(JSONObject obj) {
+        Object urlObj = obj.opt("url");
+        if (!(urlObj instanceof JSONObject)) return null;
+        JSONObject url = (JSONObject) urlObj;
+        JSONObject nested = url.optJSONObject("api_timeline_url");
+        if (nested == null) nested = url.optJSONObject("apiTimelineUrl");
+        return nested != null ? nested : url;
+    }
+
+    private static String trendUrlString(JSONObject apiUrl, JSONObject obj) {
+        String value = firstNonEmpty(
+                optStringSafe(apiUrl, "expanded_url"),
+                optStringSafe(apiUrl, "url"),
+                optStringSafe(obj, "trend_url"));
+        if (!value.isEmpty()) return value;
+        Object urlObj = obj.opt("url");
+        return urlObj instanceof String ? (String) urlObj : "";
+    }
+
+    private static String trendRequestParam(JSONObject urt, String... keys) {
+        JSONArray params = urt.optJSONArray("request_params");
+        if (params == null) return "";
+        for (int i = 0; i < params.length(); i++) {
+            JSONObject param = params.optJSONObject(i);
+            if (param == null) continue;
+            String key = optStringSafe(param, "key");
+            for (int j = 0; j < keys.length; j++) {
+                if (keys[j].equals(key)) {
+                    String value = optStringSafe(param, "value");
+                    if (!value.isEmpty()) return value;
+                }
+            }
+        }
+        return "";
+    }
+
+    private static String trendUrlParam(String url, String... keys) {
+        if (url == null || url.isEmpty()) return "";
+        for (int j = 0; j < keys.length; j++) {
+            String marker = keys[j] + "=";
+            int at = url.indexOf(marker);
+            if (at < 0) continue;
+            int start = at + marker.length();
+            int end = url.length();
+            for (int i = start; i < url.length(); i++) {
+                char c = url.charAt(i);
+                if (c == '&' || c == '#' || c == ' ' || c == '"') {
+                    end = i;
+                    break;
+                }
+            }
+            String value = url.substring(start, end).trim();
+            if (!value.isEmpty()) return decodeQueryComponent(value);
+        }
+        return "";
     }
 
     // ---- Account Settings & Translation ----
@@ -1552,6 +1675,19 @@ public final class TwitterJsonParser {
             if (mediaNode == null && tcr != null) mediaNode = tcr.opt("media_entities");
             collectMediaUrls(mediaNode, urls, 0);
             item.mediaUrls = urls;
+
+            JSONObject reqBody = tcr != null ? createRequestBody(tcr) : null;
+            List<String> mediaIds = new ArrayList<>();
+            collectMediaIds(mediaNode, mediaIds, 0);
+            addMediaIdsFromArray(reqBody, mediaIds);
+            item.mediaIds = mediaIds;
+            item.cardUri = optCardUriValue(reqBody, entry);
+            item.placeId = optPlaceIdValue(reqBody, entry);
+            item.conversationControl = optConversationControlValue(reqBody, entry);
+            item.possiblySensitive = optPossiblySensitiveValue(reqBody, entry);
+            item.replyToTweetId = optReplyToTweetId(reqBody, entry);
+            item.quoteUrl = optQuoteUrlValue(reqBody, entry);
+
             item.rawJson = entry.toString();
 
             if (id.isEmpty() && restId.isEmpty() && text.isEmpty()) continue;
@@ -1681,6 +1817,13 @@ public final class TwitterJsonParser {
                 if (quoteId > 0L) quoteUrl = "https://x.com/i/status/" + quoteId;
             }
             item.quoteUrl = quoteUrl;
+
+            JSONObject reqBody = tcr != null ? createRequestBody(tcr) : null;
+            item.cardUri = optCardUriValue(reqBody, entry);
+            item.placeId = optPlaceIdValue(reqBody, entry);
+            item.conversationControl = optConversationControlValue(reqBody, entry);
+            item.possiblySensitive = optPossiblySensitiveValue(reqBody, entry);
+
             item.rawJson = entry.toString();
 
             if (id.isEmpty() && restId.isEmpty() && text.isEmpty()) continue;
@@ -1688,6 +1831,136 @@ public final class TwitterJsonParser {
             if (seen.add(key)) out.add(item);
         }
         return out;
+    }
+
+    // PostTweetRequest fragment (host 12.53) flattened onto tweet_create_request;
+    // tolerate a nested on_post_tweet_request wrapper when present.
+    private static JSONObject createRequestBody(JSONObject tcr) {
+        if (tcr == null) return null;
+        JSONObject nested = tcr.optJSONObject("on_post_tweet_request");
+        if (nested == null) nested = tcr.optJSONObject("onPostTweetRequest");
+        return nested != null ? nested : tcr;
+    }
+
+    private static void addMediaIdsFromArray(JSONObject reqBody, List<String> out) {
+        if (reqBody == null) return;
+        String[] keys = new String[]{"media_ids", "mediaIds"};
+        for (int i = 0; i < keys.length; i++) {
+            JSONArray arr = reqBody.optJSONArray(keys[i]);
+            if (arr == null) continue;
+            for (int j = 0; j < arr.length(); j++) {
+                if (arr.isNull(j)) continue;
+                String mid = arr.optString(j, "").trim();
+                if (!mid.isEmpty() && !"null".equals(mid) && !out.contains(mid)) out.add(mid);
+            }
+        }
+    }
+
+    private static String optCardUriValue(JSONObject reqBody, JSONObject entry) {
+        return firstNonEmpty(
+                optStringSafe(reqBody, "card_uri"),
+                optStringSafe(reqBody, "cardUri"),
+                optStringSafe(entry, "card_uri"),
+                optStringSafe(entry, "cardUri"));
+    }
+
+    private static String optPlaceIdValue(JSONObject reqBody, JSONObject entry) {
+        String value = firstNonEmpty(
+                optStringSafe(reqBody, "place_id"),
+                optStringSafe(reqBody, "placeId"),
+                optStringSafe(entry, "place_id"),
+                optStringSafe(entry, "placeId"));
+        if (!value.isEmpty()) return value;
+        JSONObject place = reqBody != null ? reqBody.optJSONObject("place") : null;
+        if (place == null) place = entry != null ? entry.optJSONObject("place") : null;
+        if (place == null) return "";
+        return firstNonEmpty(
+                optStringSafe(place, "rest_id"),
+                optStringSafe(place, "id_str"),
+                optStringSafe(place, "id"));
+    }
+
+    // Conversation control wire shapes: string, {policy}/{mode}, or {_details.mode}.
+    private static String optConversationControlValue(JSONObject reqBody, JSONObject entry) {
+        JSONObject[] sources = new JSONObject[]{reqBody, entry};
+        for (int i = 0; i < sources.length; i++) {
+            JSONObject src = sources[i];
+            if (src == null) continue;
+            String direct = optStringSafe(src, "conversationControl");
+            if (!direct.isEmpty()) return direct;
+            direct = optStringSafe(src, "conversation_control");
+            if (!direct.isEmpty()) return direct;
+            JSONObject control = src.optJSONObject("conversation_control");
+            String value = control != null ? firstNonEmpty(
+                    optStringSafe(control, "policy"),
+                    optStringSafe(control, "mode")) : "";
+            if (!value.isEmpty()) return value;
+            JSONObject details = src.optJSONObject("conversation_control_details");
+            value = details != null ? optStringSafe(details, "mode") : "";
+            if (!value.isEmpty()) return value;
+        }
+        return "";
+    }
+
+    // Direct possibly_sensitive flag; content_disclosure_options has no sensitivity field.
+    private static boolean optPossiblySensitiveValue(JSONObject reqBody, JSONObject entry) {
+        JSONObject[] sources = new JSONObject[]{reqBody, entry};
+        for (int i = 0; i < sources.length; i++) {
+            JSONObject src = sources[i];
+            if (src == null) continue;
+            if (src.has("possibly_sensitive")) {
+                return src.optBoolean("possibly_sensitive", false);
+            }
+            if (src.has("possiblySensitive")) {
+                return src.optBoolean("possiblySensitive", false);
+            }
+            JSONObject disclosure = src.optJSONObject("content_disclosure_options");
+            if (disclosure != null && disclosure.has("possibly_sensitive")) {
+                return disclosure.optBoolean("possibly_sensitive", false);
+            }
+        }
+        return false;
+    }
+
+    private static long optReplyToTweetId(JSONObject reqBody, JSONObject entry) {
+        String[] keys = new String[]{
+                "in_reply_to_status_id", "in_reply_to_status_id_str",
+                "in_reply_to_tweet_id", "reply_to_tweet_id", "reply_to_status_id"};
+        JSONObject[] sources = new JSONObject[]{reqBody, entry};
+        for (int i = 0; i < sources.length; i++) {
+            JSONObject src = sources[i];
+            if (src == null) continue;
+            for (int j = 0; j < keys.length; j++) {
+                long value = optLongAny(src, keys[j]);
+                if (value <= 0L) value = parseLongSafe(optStringSafe(src, keys[j]));
+                if (value > 0L) return value;
+            }
+        }
+        return 0L;
+    }
+
+    private static String optQuoteUrlValue(JSONObject reqBody, JSONObject entry) {
+        String[] keys = new String[]{"attachment_url", "quote_url", "quoted_tweet_url"};
+        JSONObject[] sources = new JSONObject[]{reqBody, entry};
+        for (int i = 0; i < sources.length; i++) {
+            JSONObject src = sources[i];
+            if (src == null) continue;
+            for (int j = 0; j < keys.length; j++) {
+                String value = optStringSafe(src, keys[j]).trim();
+                if (!value.isEmpty()) return value;
+            }
+        }
+        String[] idKeys = new String[]{
+                "quote_tweet_id", "quoted_tweet_id", "quote_status_id"};
+        for (int i = 0; i < sources.length; i++) {
+            JSONObject src = sources[i];
+            if (src == null) continue;
+            for (int j = 0; j < idKeys.length; j++) {
+                long quoteId = parseLongSafe(optStringSafe(src, idKeys[j]));
+                if (quoteId > 0L) return "https://x.com/i/status/" + quoteId;
+            }
+        }
+        return "";
     }
 
     private static JSONArray findArrayUnderKeys(Object node, String[] keys, int depth) {
@@ -1987,7 +2260,58 @@ public final class TwitterJsonParser {
     private static String formatJoined(long ms) {
         if (ms <= 0L) return "";
         if (ms < 1000000000000L) ms *= 1000L;
-        return "joined " + new SimpleDateFormat("MMMM yyyy", Locale.US).format(new Date(ms));
+        String date = new SimpleDateFormat("MMMM yyyy", Locale.US).format(new Date(ms));
+        return trf1("parser.joined_fallback", "joined %s", date);
+    }
+
+    // HarpyI18n is package-private in the parent package; reach it reflectively.
+    // Extension keep rules preserve these names; fall back to English on failure.
+    private static final java.lang.reflect.Method I18N_T = findI18nMethod("t",
+            new Class<?>[]{String.class, String.class});
+    private static final java.lang.reflect.Method I18N_TF = findI18nMethod("tf",
+            new Class<?>[]{String.class, String.class, Object[].class});
+
+    private static java.lang.reflect.Method findI18nMethod(String name, Class<?>[] signature) {
+        try {
+            Class<?> clazz = Class.forName(
+                    "app.ra1nify.f4t.extension.twitter.HarpyI18n");
+            java.lang.reflect.Method method = clazz.getDeclaredMethod(name, signature);
+            method.setAccessible(true);
+            return method;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String tr1(String key, String fallback) {
+        if (I18N_T != null) {
+            try {
+                Object value = I18N_T.invoke(null, key, fallback);
+                if (value instanceof String && !((String) value).isEmpty()) {
+                    return (String) value;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return fallback != null ? fallback : "";
+    }
+
+    private static String trf1(String key, String fallback, Object... args) {
+        if (I18N_TF != null) {
+            try {
+                Object value = I18N_TF.invoke(null, key, fallback, args);
+                if (value instanceof String && !((String) value).isEmpty()) {
+                    return (String) value;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (fallback == null) return "";
+        try {
+            return String.format(Locale.US, fallback, args);
+        } catch (Throwable ignored) {
+            return fallback;
+        }
     }
 
     private static String firstNonEmpty(String... values) {

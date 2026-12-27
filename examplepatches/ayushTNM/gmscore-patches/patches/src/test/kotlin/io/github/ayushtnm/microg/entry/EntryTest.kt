@@ -16,6 +16,7 @@ import io.github.ayushtnm.microg.core.elementsAt
 import io.github.ayushtnm.microg.core.readDocument
 import io.github.ayushtnm.microg.core.validateInput
 import io.github.ayushtnm.microg.core.validateResources
+import io.github.ayushtnm.microg.dex.DexHarness
 import io.github.ayushtnm.microg.dex.isolateCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,36 +25,44 @@ import org.junit.Test
 
 class EntryTest {
     @Test
-    fun `accounts pull in the whole companion and every stage runs once`() {
+    fun `every stage of the companion runs once, and the other patches finish after it`() {
         val executed = mutableListOf<Patch>()
         val results = StandardInput.run(accounts, microgCompanion) { executed.add(it) }
         results.forEach { assertNull(it.exception) }
         assertEquals(setOf(accounts, microgCompanion), results.map { it.patch }.toSet())
-        assertEquals(listOf(validateInput, validateResources, isolateCode, companion), executed.take(4))
-        assertEquals(7, executed.size)
-        assertEquals(setOf(microgCompanion, shareAccounts, accounts), executed.drop(4).toSet())
-        assertEquals(accounts, executed.last())
+        // The patcher names a patch again when it finalizes it.
+        assertEquals(listOf(validateInput, accounts, validateResources, isolateCode, companion, microgCompanion, accounts), executed)
     }
 
     @Test
-    fun `huawei sign-in adds two defaults to the finished manifest once`() {
-        val probe =
-            patch {
-                dependsOn(huaweiSignIn)
-                execute {
-                    val manifest = readDocument(MANIFEST)
-                    val added = manifest.elementsAt("manifest/application/meta-data").takeLast(2)
-                    assertEquals(
-                        listOf(
-                            "org.microg.gms.settings.auth_include_android_id" to "false",
-                            "org.microg.gms.settings.auth_strip_device_name" to "true",
-                        ),
-                        added.map { it.getAttribute("android:name") to it.getAttribute("android:value") },
-                    )
-                    assertTrue(runCatching { addHuaweiDefaults(manifest) }.exceptionOrNull() is IllegalArgumentException)
+    fun `without the companion the accounts patch changes nothing`() {
+        val output = DexHarness.run(accounts)
+        assertEquals(emptyList<String>(), output.dexNames)
+    }
+
+    @Test
+    fun `huawei sign-in adds two defaults to the finished manifest once, with and without the companion`() {
+        for (others in listOf(emptyList(), listOf(microgCompanion))) {
+            // An unnamed patch runs first, so its finalize runs last.
+            val probe =
+                patch {
+                    finalize {
+                        val manifest = readDocument(MANIFEST)
+                        val renamed = if (others.isEmpty()) "com.google.android.gms" else "app.revanced.android.gms"
+                        assertEquals(renamed, manifest.documentElement.getAttribute("package"))
+                        val added = manifest.elementsAt("manifest/application/meta-data").takeLast(2)
+                        assertEquals(
+                            listOf(
+                                "org.microg.gms.settings.auth_include_android_id" to "false",
+                                "org.microg.gms.settings.auth_strip_device_name" to "true",
+                            ),
+                            added.map { it.getAttribute("android:name") to it.getAttribute("android:value") },
+                        )
+                        assertTrue(runCatching { addHuaweiDefaults(manifest) }.exceptionOrNull() is IllegalArgumentException)
+                    }
                 }
-            }
-        StandardInput.run(probe).forEach { assertNull(it.exception) }
+            StandardInput.run(probe, huaweiSignIn, *others.toTypedArray()).forEach { assertNull(it.exception) }
+        }
     }
 
     @Test
@@ -66,8 +75,7 @@ class EntryTest {
             chain += current
         }
         assertEquals(listOf(companion, isolateCode, validateResources, validateInput), chain)
-        assertEquals(setOf(companion), shareAccounts.dependencies)
-        (chain + shareAccounts).forEach { stage ->
+        chain.forEach { stage ->
             assertNull(stage.name)
             assertNull(stage.description)
             assertNull(stage.compatibility)
@@ -76,21 +84,26 @@ class EntryTest {
     }
 
     @Test
-    fun `users see one required patch and two choices`() {
+    fun `users see four choices, one with an option`() {
         assertEquals("microG companion", microgCompanion.name)
         assertEquals("Accounts in YouTube and YouTube Music", accounts.name)
         for (architecture in ApkArchitecture.entries) {
-            val expected = mapOf(InstallerType.MOUNT to PatchAvailability.UNAVAILABLE).withDefault { PatchAvailability.REQUIRED }
-            InstallerType.entries.forEach { assertEquals(expected.getValue(it), microgCompanion.availability!!.resolve(it, architecture)) }
+            val expected = mapOf(InstallerType.MOUNT to PatchAvailability.UNAVAILABLE).withDefault { PatchAvailability.ENABLED }
+            for (patch in listOf(microgCompanion, accounts, signInTheme)) {
+                InstallerType.entries.forEach { assertEquals(expected.getValue(it), patch.availability!!.resolve(it, architecture)) }
+            }
         }
-        assertNull(accounts.availability)
-        assertEquals(setOf(microgCompanion, shareAccounts), accounts.dependencies)
         assertEquals("Huawei sign-in", huaweiSignIn.name)
-        assertNull(huaweiSignIn.availability)
-        assertEquals(setOf<Patch>(microgCompanion), huaweiSignIn.dependencies)
-        for (patch in listOf(microgCompanion, accounts, huaweiSignIn)) {
+        assertEquals("Sign-in page theme", signInTheme.name)
+        val extras = listOf(huaweiSignIn, signInTheme)
+        assertEquals(false, signInTheme.options[DARK_PAGE].default)
+        for (patch in extras + accounts) {
+            assertEquals(PatchAvailability.UNAVAILABLE, patch.availability!!.resolve(InstallerType.MOUNT, ApkArchitecture.entries.first()))
+            assertEquals(setOf<Patch>(validateInput), patch.dependencies)
+        }
+        for (patch in extras + microgCompanion + accounts) {
             assertEquals(patch != huaweiSignIn, patch.default)
-            assertTrue(patch.options.isEmpty())
+            assertEquals(if (patch == signInTheme) setOf(DARK_PAGE) else emptySet(), patch.options.keys)
             assertEquals(
                 listOf(
                     Compatibility(

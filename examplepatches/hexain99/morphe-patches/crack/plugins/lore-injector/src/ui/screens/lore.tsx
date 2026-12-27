@@ -14,9 +14,6 @@ import { entryHistoryScreen } from './entry-history.tsx';
 
 const EMBEDDING_LABELS = { ready: '준비됨', stale: '갱신 필요', none: '미준비' };
 
-const embeddingModel = (ui: Ui): string =>
-  ui.app.store.settings.config.embeddingModel || 'gemini-embedding-001';
-
 /** One entry: its JSON to edit, and what can be done with it. */
 function entryScreen(entryId: number): Screen {
   function Entry(props: { ui: Ui }) {
@@ -45,12 +42,10 @@ function entryScreen(entryId: number): Screen {
       try {
         await app.embeddings.ensure(
           target,
-          buildEmbeddingOpts(
-            store.settings.config,
-            app.ai.resolve,
-            { model: embeddingModel(ui) },
-            { feature: 'embed', chatKey: 'global' },
-          ),
+          buildEmbeddingOpts(store.settings.config, app.ai.resolve, {
+            feature: 'embed',
+            chatKey: 'global',
+          }),
         );
       } catch (error) {
         ui.alert(`검색 준비 실패: ${errorMessage(error)}`);
@@ -61,10 +56,9 @@ function entryScreen(entryId: number): Screen {
     return (
       <Section title={`[${entry.type}] ${entry.name}`}>
         <Note
-          text={`${entry.packName} · 검색 준비: ${EMBEDDING_LABELS[embeddingState(store, entry, embeddingModel(ui))]}`}
+          text={`${entry.packName} · 검색 준비: ${EMBEDDING_LABELS[embeddingState(store, entry)]}`}
         />
         <Switch
-          accessibilityLabel="앵커"
           label="앵커"
           description="summary/state/detail/call/inject 자동 덮어쓰기 차단, 재주입 우선도 최대"
           value={!!entry.anchor}
@@ -144,7 +138,6 @@ function PackEntries(props: { ui: Ui; packName: string; entries: Array<LoreEntry
       />
       {expanded ? (
         <Switch
-          accessibilityLabel="이 팩의 로어 모두 사용"
           label="이 팩의 로어 모두 사용"
           value={entries.every((entry) => !disabled.includes(entry.id))}
           onValueChange={(enabled) => {
@@ -168,7 +161,7 @@ function PackEntries(props: { ui: Ui; packName: string; entries: Array<LoreEntry
                 >
                   <Typo size="sm" weight="medium">{`[${entry.type}] ${entry.name}`}</Typo>
                   <Note
-                    text={`${entry.anchor ? '앵커 · ' : ''}${EMBEDDING_LABELS[embeddingState(app.store, entry, embeddingModel(ui))]}`}
+                    text={`${entry.anchor ? '앵커 · ' : ''}${EMBEDDING_LABELS[embeddingState(app.store, entry)]}`}
                   />
                 </Pressable>
                 <Switch

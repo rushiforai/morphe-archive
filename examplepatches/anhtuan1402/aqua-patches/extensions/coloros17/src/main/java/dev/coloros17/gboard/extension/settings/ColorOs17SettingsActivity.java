@@ -1,6 +1,7 @@
 package dev.coloros17.gboard.extension.settings;
 
 import android.app.Activity;
+import dev.coloros17.gboard.extension.runtime.AquaClipboardRuntime;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -59,6 +60,8 @@ public final class ColorOs17SettingsActivity extends Activity {
 
     private LinearLayout rootLayout;
     private LinearLayout contentColumn;
+    private ScrollView options;
+    private EditText testInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -158,7 +161,7 @@ public final class ColorOs17SettingsActivity extends Activity {
         rootLayout.addView(topBarWrap);
 
         // Pinned live keyboard test field so it stays visible while scrolling options below
-        EditText testInput = new EditText(this);
+        testInput = new EditText(this);
         testInput.setHint("Tap here to test your live keyboard...");
         testInput.setHintTextColor(uiDark ? 0x66FFFFFF : 0x66000000);
         testInput.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
@@ -178,6 +181,7 @@ public final class ColorOs17SettingsActivity extends Activity {
 
         // Scrollable Settings list
         ScrollView scroll = new ScrollView(this);
+        options = scroll;
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
 
@@ -197,7 +201,24 @@ public final class ColorOs17SettingsActivity extends Activity {
     }
 
     private void rebuildUi() {
+        int offset = options.getScrollY();
+        CharSequence sample = testInput.getText().toString();
+        int start = testInput.getSelectionStart();
+        int end = testInput.getSelectionEnd();
+        boolean editing = testInput.hasFocus();
         buildUi();
+        testInput.setText(sample);
+        if (start >= 0 && end >= 0) testInput.setSelection(start, end);
+        if (editing) testInput.requestFocus();
+        // Wait until the new content has a measured height so ScrollView can clamp the offset.
+        options.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (bottom <= top) return;
+                view.removeOnLayoutChangeListener(this);
+                view.scrollTo(0, offset);
+            }
+        });
     }
 
     private void populateSections(ColorOs17Prefs.Config cfg) {
@@ -355,26 +376,33 @@ public final class ColorOs17SettingsActivity extends Activity {
         // 7. Aqua Features (Clipboard, Theme & Compatibility)
         addSectionHeader("Aqua features");
         LinearLayout aquaCard = addGroupCard();
-        addSwitchRow(aquaCard, "Custom clipboard character limit",
-                "Override Gboard's text_clip_item_char_limit flag dynamically",
-                cfg.clipboardLimitEnabled, v -> saveBool(ColorOs17Prefs.KEY_CLIPBOARD_LIMIT_ENABLED, v, true));
-        if (cfg.clipboardLimitEnabled) {
+        boolean retention = AquaClipboardRuntime.hasRetention();
+        boolean preview = AquaClipboardRuntime.hasPreview();
+        if (AquaClipboardRuntime.hasLength()) {
+            addSwitchRow(aquaCard, "Custom clipboard character limit",
+                    "Changes the size of each text clip only. Requires the Clipboard Custom Character Limit patch.",
+                    cfg.clipboardLimitEnabled, v -> saveBool(ColorOs17Prefs.KEY_CLIPBOARD_LIMIT_ENABLED, v, true));
+            if (cfg.clipboardLimitEnabled) {
+                addDivider(aquaCard);
+                int limitSeg = cfg.clipboardCharLimit <= 5000 ? 0
+                        : (cfg.clipboardCharLimit <= 20000 ? 1
+                        : (cfg.clipboardCharLimit <= 50000 ? 2 : 3));
+                addSegmentRow(aquaCard, "Max characters per clip",
+                        new String[]{"5K", "20K", "50K", "100K"},
+                        limitSeg, idx -> {
+                            int[] values = {5000, 20000, 50000, 100000};
+                            saveInt(ColorOs17Prefs.KEY_CLIPBOARD_CHAR_LIMIT, values[idx], false);
+                        });
+            }
             addDivider(aquaCard);
-            int limitSeg = cfg.clipboardCharLimit <= 5000 ? 0
-                    : (cfg.clipboardCharLimit <= 20000 ? 1
-                    : (cfg.clipboardCharLimit <= 50000 ? 2 : 3));
-            addSegmentRow(aquaCard, "Max characters per clip",
-                    new String[]{"5K", "20K", "50K", "100K"},
-                    limitSeg, idx -> {
-                        int[] values = {5000, 20000, 50000, 100000};
-                        saveInt(ColorOs17Prefs.KEY_CLIPBOARD_CHAR_LIMIT, values[idx], false);
-                    });
         }
-        addDivider(aquaCard);
-        addSwitchRow(aquaCard, "Clipboard enhancements (beta)",
-                "Saved preferences for preview lines and retention (requires Gboard 18.8.3 APK hooks)",
-                cfg.clipboardEnhanceEnabled, v -> saveBool(ColorOs17Prefs.KEY_CLIPBOARD_ENHANCE_ENABLED, v, true));
-        if (cfg.clipboardEnhanceEnabled) {
+        if (retention || preview) {
+            addSwitchRow(aquaCard, "Clipboard enhancements (beta)",
+                    retention ? "Longer history may keep sensitive text. Capacity limits still apply."
+                            : "Customize preview lines only.",
+                    cfg.clipboardEnhanceEnabled, v -> saveBool(ColorOs17Prefs.KEY_CLIPBOARD_ENHANCE_ENABLED, v, true));
+        }
+        if (cfg.clipboardEnhanceEnabled && preview) {
             addDivider(aquaCard);
             int lineSeg = cfg.clipboardPreviewLines <= 5 ? 0
                     : (cfg.clipboardPreviewLines <= 8 ? 1 : 2);
@@ -384,6 +412,8 @@ public final class ColorOs17SettingsActivity extends Activity {
                         int[] values = {5, 8, 12};
                         saveInt(ColorOs17Prefs.KEY_CLIPBOARD_PREVIEW_LINES, values[idx], false);
                     });
+        }
+        if (cfg.clipboardEnhanceEnabled && retention) {
             addDivider(aquaCard);
             int retSeg;
             if (cfg.clipboardRetentionHours == 0) {
@@ -399,12 +429,26 @@ public final class ColorOs17SettingsActivity extends Activity {
             } else {
                 retSeg = 4;
             }
-            addSegmentRow(aquaCard, "History retention",
+            addSegmentRow(aquaCard, "History expiry (∞ = no age limit)",
                     new String[]{"24h", "7d", "30d", "90d", "1y", "∞"},
                     retSeg, idx -> {
                         int[] values = {24, 168, 720, 2160, 8760, 0};
                         saveInt(ColorOs17Prefs.KEY_CLIPBOARD_RETENTION_HOURS, values[idx], false);
                     });
+        }
+        if (!retention || !preview || !AquaClipboardRuntime.hasLength()) {
+            TextView note = new TextView(this);
+            note.setText(!AquaClipboardRuntime.isInstalled()
+                    ? "Enable Clipboard Custom Character Limit in Morphe and patch Gboard again."
+                    : "Unsupported on this Gboard build:"
+                    + (!retention ? " history expiry." : "")
+                    + (!preview ? " preview lines." : "")
+                    + (!AquaClipboardRuntime.hasLength() ? " character limit." : "")
+                    + " Pin important clips in Gboard.");
+            note.setTextColor(uiDark ? 0xCCFFFFFF : 0xCC000000);
+            note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            note.setPadding(dp(20), dp(16), dp(20), dp(16));
+            aquaCard.addView(note);
         }
         addDivider(aquaCard);
         addSwitchRow(aquaCard, "Custom theme mode (beta)",

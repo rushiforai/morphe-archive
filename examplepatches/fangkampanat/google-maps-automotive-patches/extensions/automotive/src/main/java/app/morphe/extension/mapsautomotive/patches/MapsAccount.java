@@ -36,9 +36,9 @@ import app.morphe.extension.shared.Utils;
  * have 0 or 1 accounts" in LoginControllerImpl.chooseAccount) and has no account switcher. Two hooks:
  * <ul>
  *   <li>The login controller registers itself when it is created ({@link #setController}), so a switch
- *   can call its own "sign in with this account" method (the phone build's switch path).</li>
- *   <li>The startup choice asks {@link #preferredFirst} or {@link #preferredOf} for the chosen account
- *   instead of the first, so the choice holds at every start; without a choice the list is unchanged.</li>
+ *   can call its own sign-in-by-name method (in 26.11.300005.E nyl's makes the startup choice again).</li>
+ *   <li>The startup choice asks {@link #preferredOf} for the chosen account instead of the first, so the choice
+ *   holds at every start.</li>
  * </ul>
  * The "Google account" row in Maps' Settings lists the accounts and switches at once. The broadcast {@link #ACTION}
  * to Maps' package (am broadcast -p, or Intent.setPackage: Android 8 and newer deliver no implicit broadcast to a
@@ -88,40 +88,7 @@ public final class MapsAccount {
         ReportLog.i(TAG, "login controller " + (loginController == null ? "null" : loginController.getClass().getName()));
     }
 
-    /**
-     * Injection point: the startup choice, the account list with the chosen account first when it is in the list.
-     * Never throws; returns the list unchanged on any doubt.
-     */
-    public static List<?> preferredFirst(List<?> accounts) {
-        try {
-            remember(accounts);
-            if (accounts != null && !accounts.isEmpty()) naturalFirst = accountName(accounts.get(0));
-            String preferred = on() ? preferred(null) : null;
-            if (preferred == null || preferred.isEmpty() || accounts == null || accounts.size() < 2) {
-                noteInUse(accounts != null && !accounts.isEmpty() ? accounts.get(0) : null);
-                return accounts;
-            }
-            for (int i = 0; i < accounts.size(); i++) {
-                if (preferred.equalsIgnoreCase(accountName(accounts.get(i)))) {
-                    noteInUse(accounts.get(i));
-                    if (i == 0) return accounts;
-                    List<Object> out = new ArrayList<>(accounts);
-                    out.add(0, out.remove(i));
-                    startupChoices++;
-                    ReportLog.i(TAG, "startup account: the chosen one (" + (i + 1) + " of " + accounts.size() + ")");
-                    return out;
-                }
-            }
-            missing++;
-            noteInUse(accounts.get(0));
-            ReportLog.w(TAG, "the chosen account is not in MicroG-RE; first account kept");
-        } catch (Throwable t) {
-            ReportLog.w(TAG, "preferredFirst failed: " + errorNames(t));
-        }
-        return accounts;
-    }
-
-    /** Injection point: the startup choice for a concrete list type, the chosen entry instead of element 0. */
+    /** Injection point: the startup choice, the chosen entry of [accounts] instead of its element 0 ([first]). Never throws. */
     public static Object preferredOf(List<?> accounts, Object first) {
         try {
             remember(accounts);
@@ -250,8 +217,8 @@ public final class MapsAccount {
     }
 
     /**
-     * The controller's one public (String, callback)V method, the callback an interface of ()V and (Z)V (H in ojf and
-     * oji in 26.10.120003.E); null when there is none or more than one.
+     * The controller's one public (String, callback)V method, the callback an interface of ()V and (Z)V (G in nyl and
+     * nyq in 26.11.300005.E); null when there is none or more than one.
      */
     static Method signInMethod(Class<?> type) {
         Method found = null;
@@ -348,7 +315,7 @@ public final class MapsAccount {
             // Switched to another account, then back to "the first account" without a live switch.
             return thai ? "บัญชีแรก เมื่อเปิด Maps ครั้งถัดไป" : "The first account from the next start";
         }
-        return thai ? "บัญชีแรกใน MicroG-RE" : "The first account in MicroG-RE";
+        return thai ? "บัญชีแรกใน Morphe MicroG" : "The first account in Morphe MicroG";
     }
 
     /** Injection point: the row's click action. */
@@ -368,8 +335,8 @@ public final class MapsAccount {
         if (!on()) {
             new M3.Builder(host)
                     .setTitle(getSettingsTitle(host))
-                    .setMessage(thai ? "ปิดอยู่ใน " + ReportPatch.reportPlace(host, true) + " Maps ใช้บัญชีแรกใน MicroG-RE"
-                            : "Switched off in " + ReportPatch.reportPlace(host, false) + ". Maps uses the first account in MicroG-RE.")
+                    .setMessage(thai ? "ปิดอยู่ใน " + ReportPatch.reportPlace(host, true) + " Maps ใช้บัญชีแรกใน Morphe MicroG"
+                            : "Switched off in " + ReportPatch.reportPlace(host, false) + ". Maps uses the first account in Morphe MicroG.")
                     .setPositiveButton(thai ? "ตกลง" : "OK", null)
                     .show();
             return;
@@ -386,10 +353,10 @@ public final class MapsAccount {
         }
         M3.Builder builder = new M3.Builder(host).setTitle(getSettingsTitle(host));
         if (accounts.isEmpty()) {
-            builder.setMessage(thai ? "ไม่พบบัญชี Google ใน MicroG-RE" : "No Google account found in MicroG-RE.");
+            builder.setMessage(thai ? "ไม่พบบัญชี Google ใน Morphe MicroG" : "No Google account found in Morphe MicroG.");
         } else if (accounts.size() < 2) {
-            builder.setMessage(thai ? "MicroG-RE มีบัญชีเดียว เพิ่มบัญชีใน MicroG-RE ก่อน แล้วเลือกที่นี่"
-                    : "MicroG-RE has one account. Add another in MicroG-RE, then choose it here.");
+            builder.setMessage(thai ? "Morphe MicroG มีบัญชีเดียว เพิ่มบัญชีในนั้นก่อน แล้วเลือกที่นี่"
+                    : "Morphe MicroG has one account. Add another there, then choose it here.");
         }
         int current = checked;
         builder.setSingleChoiceItems(labels.toArray(new String[0]), checked, (dialog, which) -> {
@@ -475,7 +442,7 @@ public final class MapsAccount {
             return thai ? "Maps: จะใช้บัญชี Google แรกเมื่อเปิด Maps ครั้งหน้า" : "Maps: the first Google account applies at the next start";
         }
         if (result.startsWith("saved; not in MicroG-RE")) {
-            return thai ? "Maps: ไม่มีบัญชี Google นี้ใน MicroG-RE" : "Maps: that Google account is not in MicroG-RE";
+            return thai ? "Maps: ไม่มีบัญชี Google นี้ใน Morphe MicroG" : "Maps: that Google account is not in Morphe MicroG";
         }
         if (result.startsWith("saved; switch failed") || result.startsWith("saved; sign-in method not found")) {
             return thai ? "Maps: สลับบัญชีไม่สำเร็จ จะใช้เมื่อเปิด Maps ครั้งหน้า" : "Maps: Google account switch failed, applies at the next start";

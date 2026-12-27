@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
@@ -43,6 +44,47 @@ internal fun BytecodePatchContext.methodOf(
     val methods = methodsOf(classType, name, parameters)
     if (methods.size != 1) throw PatchException("Expected one $classType->$name, found ${methods.size}")
     return methods.single()
+}
+
+/** Whether the app has a class [classType] (as "Lcom/example/...;"), without making it mutable. */
+internal fun BytecodePatchContext.hasClass(classType: String): Boolean {
+    var found = false
+    classDefForEach { if (it.type == classType) found = true }
+    return found
+}
+
+/**
+ * The first of [classTypes] that the app has: for a class that a newer app version moved to another
+ * package. Throws unless the app has one of them.
+ */
+internal fun BytecodePatchContext.firstClassOf(vararg classTypes: String): String {
+    val present = mutableSetOf<String>()
+    classDefForEach { if (it.type in classTypes) present += it.type }
+    return classTypes.firstOrNull { it in present }
+        ?: throw PatchException("Couldn't find any of the classes ${classTypes.joinToString()}")
+}
+
+/**
+ * The one method [name] with these [parameters] of [classType], or, when R8 merged that class into
+ * another one in a newer app version, the one method with this name and these parameters anywhere
+ * in the app. Throws unless exactly one is found.
+ */
+internal fun BytecodePatchContext.methodOfOrMoved(
+    classType: String,
+    name: String,
+    parameters: List<String>,
+): MutableMethod {
+    if (hasClass(classType)) return methodOf(classType, name, parameters)
+    val owners = mutableListOf<ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.methods.any { it.name == name && it.parameterTypes.map { p -> p.toString() } == parameters }) {
+            owners += classDef
+        }
+    }
+    if (owners.size != 1) {
+        throw PatchException("Couldn't find $classType, and ${owners.size} classes have $name instead of one")
+    }
+    return methodOf(owners.single().type, name, parameters)
 }
 
 /**

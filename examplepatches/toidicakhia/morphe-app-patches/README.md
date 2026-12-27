@@ -81,10 +81,6 @@ This bundle currently contains **301 patches** across **21 apps**. Only the **ex
 
 ## Known limitations
 
-### 1.1.1.1 — Custom SNI applies after restart
-
-**Bypass SNI censorship** adds **WARP Settings → Advanced → Custom SNI** with Save and Reset. Changes take effect the next time WARP starts, or immediately from **Save & restart** in the same dialog: a custom hostname loads a patched copy of `libwarp_mobile.so` from the app's private files, while blank or **Reset** uses the default hostname built into the APK. Pinned gateway certificate checks stay intact.
-
 ### Claude — sign-in needs Play Integrity app recognition
 
 Sign-in does not work on a re-signed build of `com.anthropic.claude`. Anthropic's backend (`/auth/verify_google_mobile`, `/auth/verify_magic_link`) requires a Play Integrity verdict carrying `appRecognitionVerdict: PLAY_RECOGNIZED`, and that verdict is bound to the APK's signing certificate. A re-signed APK always reports `UNRECOGNIZED_APP` / `UNRECOGNIZED_VERSION`, so every path — Google sign-in, email code, magic link — is refused with *"sign-in could not be completed because the app could not be verified with Google Play"*. The token is signed by Google and the decision is made on Anthropic's servers, so no client-side patch can produce it. This is not specific to modified builds: stock installs on rooted, de-Googled or emulated devices are refused the same way when their device verdict is insufficient.

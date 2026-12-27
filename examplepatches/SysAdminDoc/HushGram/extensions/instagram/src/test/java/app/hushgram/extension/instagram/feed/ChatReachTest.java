@@ -61,6 +61,8 @@ public class ChatReachTest {
     private static final int ENDS = 66;
     private static final int NAV = 48;
     private static final int KEYBOARD = 600;
+    /** The id of the pinned message's bar. */
+    private static final int PINNED = 0x7f0b0001;
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
@@ -168,7 +170,7 @@ public class ChatReachTest {
     }
 
     private void glaze() {
-        GlassTopBar.glazeChat(header, messages.getId(), list.getId(), on::get);
+        GlassTopBar.glazeChat(header, messages.getId(), list.getId(), PINNED, on::get);
         frame();
     }
 
@@ -476,6 +478,75 @@ public class ChatReachTest {
         assertEquals(PADDING, list.getPaddingTop());
         assertNull(messages.getForeground());
         assertArrayEquals(new int[] {0, 0}, GlassTopBar.reach(header));
+        String report = HookStatus.report().toString();
+        assertTrue("the report says why (D#1204): " + report, report.contains(ChatReach.NOT_UNDER + "not right below the header"));
+    }
+
+    /**
+     * #1249: under Instagram's floating header Instagram runs the list on up under the header itself, by a margin and
+     * padding of its own. The list stays where Instagram put it and the glass records it, with the soft edge below.
+     * Off, Instagram's margin, padding and clip are as it set them.
+     */
+    @Test
+    public void aListInstagramRunsUnderTheHeaderItselfStaysPut() {
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) list.getLayoutParams();
+        params.topMargin = -HEADER;
+        list.setLayoutParams(params);
+        list.setPadding(0, PADDING + HEADER, 0, 0);
+        Rect instagrams = new Rect(-100000, -HEADER, 100000, 100000);
+        messages.setClipBounds(instagrams);
+        layout();
+        assertEquals("Instagram's list starts at the header's top", windowTop(header), windowTop(list));
+
+        glaze();
+        assertTrue(GlassTopBar.showing(header));
+        assertEquals("Instagram's margin stays", -HEADER, margin(list));
+        assertEquals("and its padding", PADDING + HEADER, list.getPaddingTop());
+        assertEquals(windowTop(header), windowTop(list));
+        assertFalse(list.getClipToPadding());
+        assertTrue("the soft edge", messages.getForeground() instanceof GlassTopBar.Edge);
+        assertEquals("clipped below the header on screen",
+                new Rect(0, 0, messages.getWidth(), messages.getHeight()), messages.getClipBounds());
+        assertArrayEquals("the glass stays off the status bar", new int[] {0, 0}, GlassTopBar.reach(header));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ChatReach.UNDER));
+        assertFalse(report, report.contains(ChatReach.NOT_UNDER));
+
+        on.set(false);
+        frame();
+        assertEquals(-HEADER, margin(list));
+        assertEquals(PADDING + HEADER, list.getPaddingTop());
+        assertTrue(list.getClipToPadding());
+        assertEquals("Instagram's own clip comes back", instagrams, messages.getClipBounds());
+        assertNull(messages.getForeground());
+    }
+
+    /**
+     * #1210: Instagram 460 draws some chats' messages in a Compose list and hides the older one. The Compose list runs
+     * on under the header and behind the status bar, unpadded, since padding a ComposeView shrinks what it draws in.
+     */
+    @Test
+    public void aComposeListRunsOnUnderTheHeaderUnpadded() {
+        list.setVisibility(View.GONE);
+        FrameLayout lazy = new FrameLayout(activity);
+        lazy.setId(View.generateViewId());
+        lazy.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, 400));
+        refresh.addView(lazy, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        GlassTopBar.glazeChat(header, messages.getId(), list.getId(), lazy.getId(), PINNED, on::get);
+        frame();
+        assertEquals("up to the window's top", 0, windowTop(lazy));
+        assertEquals("not padded", 0, lazy.getPaddingTop());
+        assertEquals("the hidden list is left alone", 0, margin(list));
+        assertEquals(PADDING, list.getPaddingTop());
+        assertTrue("the soft edge", messages.getForeground() instanceof GlassTopBar.Edge);
+        assertArrayEquals(new int[] {STATUS, 0}, GlassTopBar.reach(header));
+
+        on.set(false);
+        frame();
+        assertEquals("off, back below the header", STATUS + HEADER, windowTop(lazy));
+        assertNull(messages.getForeground());
     }
 
     @Test
@@ -637,6 +708,49 @@ public class ChatReachTest {
         assertEquals("the oldest message's end", 0, Color.alpha(glass.getPixel(WIDE / 2, STATUS + HEADER + 150)));
         String report = HookStatus.report().toString();
         assertFalse(report, report.contains(GlassTopBar.HOOK));
+    }
+
+    /**
+     * A pinned message's bar right below the header stays out of the glass, which shows the messages behind it, and
+     * the soft edge leaves the bar's top alone until the bar goes (#900).
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void aPinnedMessagesBarStaysOutOfTheGlass() {
+        View row = new View(activity);
+        row.setBackgroundColor(Color.RED);
+        list.addView(row, new FrameLayout.LayoutParams(MATCH, MATCH));
+        View pinned = new View(activity);
+        pinned.setId(PINNED);
+        pinned.setBackgroundColor(Color.GREEN);
+        refresh.addView(pinned, new FrameLayout.LayoutParams(MATCH, 120));
+        glaze();
+        assertEquals("the bar stays below the header", STATUS + HEADER, windowTop(pinned));
+
+        Bitmap glass = Bitmap.createBitmap(WIDE, TALL, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(glass);
+        canvas.translate(0, windowTop(source));
+        assertTrue(GlassTopBar.recordMessages(header, canvas));
+        assertEquals("the messages behind the bar", Color.RED, glass.getPixel(WIDE / 2, STATUS + HEADER + 20));
+
+        int draws = GlassTopBar.edgeDraws(messages);
+        drawMessages();
+        assertEquals("no edge over the bar", draws, GlassTopBar.edgeDraws(messages));
+        pinned.setVisibility(View.GONE);
+        drawMessages();
+        assertEquals("the edge is back once the bar goes", draws + 1, GlassTopBar.edgeDraws(messages));
+    }
+
+    private void drawMessages() {
+        RenderNode target = new RenderNode("messages");
+        target.setPosition(0, 0, messages.getWidth(), messages.getHeight());
+        Canvas recording = target.beginRecording(messages.getWidth(), messages.getHeight());
+        try {
+            messages.draw(recording);
+        } finally {
+            target.endRecording();
+        }
     }
 
     @Test

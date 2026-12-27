@@ -17,13 +17,14 @@ val qolPatch = patch(
         "downloads from the developer's server; makes the puzzle list, Settings and " +
         "Game Services pages follow the dark theme; makes Instructions text fully " +
         "visible instead of truncated lines with a toast; removes the empty ad-slot " +
-        "border on board pages; and adds an in-app \"Hint wait\" setting (minutes " +
-        "between hints; it shares its value with the tap-sound selection, which " +
-        "uses the same cycle control), and updates the first-hint pop-up wording to " +
-        "reference that setting instead of the original fixed 2 minutes.",
+        "border on board pages; adds \"Hint wait\" and \"Counters\" settings; lets boards " +
+        "open without downloaded configuration; fixes buttons that ignored the first tap " +
+        "after an app update; and stops offering Resume for solved levels.",
     default = true,
 ) {
     compatibleWith(*COMPATIBILITY_LOGICGAMES_FAMILY)
+
+    dependsOn(unfinishedResume)
 
     execute {
         val blobFile = resourceFile(ASSEMBLIES_BLOB_PATH)
@@ -35,19 +36,19 @@ val qolPatch = patch(
         }
         val profile = detectLogicGamesProfile(blob, manifestText)
 
+        enable("hints")
+
         blobFile.writeBytes(
             editLogicGamesDll(blob) { logicGamesDll ->
                 profile.qolStubs.forEach { patchIlMethod(logicGamesDll, it) }
                 if (profile.openSwitch != null) {
                     patchOpenGamePuzzleSwitch(logicGamesDll, profile)
                 }
-                patchMoreGamesPromoButton(logicGamesDll, profile)
                 patchPuzzleListMoreApps(logicGamesDll, profile)
                 patchTileRevealAnimation(logicGamesDll, profile)
-                patchGiveHintRuntime(logicGamesDll, profile)
                 patchSettingsRows(logicGamesDll, profile)
-                patchCycleTextPositionChecks(logicGamesDll, profile)
-                patchHintWaitRow(logicGamesDll, profile)
+                patchUpgradeRow(logicGamesDll, profile)
+                patchFamilyFixes(logicGamesDll)
                 patchHintPopupWording(logicGamesDll, profile)
                 patchInstructionsCells(logicGamesDll, profile)
                 patchDownloadConfig(logicGamesDll, profile)
@@ -81,29 +82,6 @@ private fun patchOpenGamePuzzleSwitch(dll: ByteArray, profile: LogicGamesProfile
     val replacement = byteArrayOf(0x26, 0x38) + ByteArray(4) { (relOperand ushr (it * 8)).toByte() }
     System.arraycopy(replacement, 0, dll, switchOffset, replacement.size)
     dll.fill(0, switchOffset + replacement.size, switchOffset + switch.size)
-}
-
-// MainActivity.StartButtonsAnimation fades the roundButtons[4] promo button in.
-// Replace its Alpha animation call segment with set_Visibility(GONE) on the same
-// button (the segment starts ldarg.0, ldfld roundButtons, ldc.i4.4, ldelem.ref).
-private fun patchMoreGamesPromoButton(dll: ByteArray, profile: LogicGamesProfile) {
-    val promo = profile.promo
-    val segmentOffset = promo.fileOffset
-    val original = hexToBytes(promo.segmentHex)
-    check(original.size >= 15 && original[0].toInt() == 0x02 && original[6].toInt() == 0x1A &&
-        (original[7].toInt() and 0xFF) == 0x9A) {
-        "Unexpected promo button segment in ${profile.assemblyName}"
-    }
-    check(
-        dll.copyOfRange(segmentOffset, segmentOffset + original.size).contentEquals(original),
-    ) {
-        "StartButtonsAnimation promo segment does not match the supported build of ${profile.assemblyName}"
-    }
-    val replacement = original.copyOfRange(0, 8) +
-        byteArrayOf(0x1F, 0x08) + hexToBytes(promo.setVisibilityHex) +
-        ByteArray(original.size - 15)
-    check(replacement.size == original.size) { "Replacement segment length mismatch" }
-    System.arraycopy(replacement, 0, dll, segmentOffset, replacement.size)
 }
 
 // PuzzleListPage.OnCreate appends a "More free apps/games" header and one
@@ -172,208 +150,11 @@ private fun patchTileRevealAnimation(dll: ByteArray, profile: LogicGamesProfile)
     )
 }
 
-// In-app Hint wait setting: a dead settings row becomes a CycleText item cycling
-// 0..8 minutes ("no", "1" ... "8", the same values array the tap-sound row
-// uses). Tapping either cycle row stores the selected index in
-// AppDelegate.ClickSound (the shared CycleText handler), so the hint wait and
-// the tap-sound selection share one value — changing one changes the other.
-// GiveHint (or its get_SecondsBeforeNextHint helper) reads that value at
-// runtime instead of the baked 2-minute constant. The fresh-install default
-// ClickSound is changed 3 -> 0 so new installs start with instant hints
-// (existing installs keep their stored value, which becomes their hint wait).
-private fun patchGiveHintRuntime(dll: ByteArray, profile: LogicGamesProfile) {
-    val site = profile.giveHint
-    when (site.variant) {
-        GiveHintVariant.LG1 -> patchGiveHintLg1(dll)
-        GiveHintVariant.HELPER -> {
-            // get_SecondsBeforeNextHint at IL 0x36: brtrue.s (bonanza -> 1 min),
-            // ldc.i4.2, br.s, ldc.i4.1, stloc.2, ldloc.2. Replace with the
-            // configured ClickSound minutes (the bonanza 1-minute case is
-            // superseded by the user's setting, as in LogicGames 1.2.4.2).
-            val segmentOffset = site.segmentFile
-            val expectedSegment = hexToBytes("2d03182b01170c08")
-            check(
-                dll.copyOfRange(segmentOffset, segmentOffset + expectedSegment.size)
-                    .contentEquals(expectedSegment),
-            ) {
-                "SecondsBeforeNextHint bonanza segment does not match the supported build of ${profile.assemblyName}"
-            }
-            // pop the bonanza bool first (the original brtrue.s consumed it).
-            val newSegment = byteArrayOf(0x26) + hexToBytes(site.getClickSoundHex) +
-                byteArrayOf(0x0C, 0x08) // pop, call get_ClickSound, stloc.2, ldloc.2
-            check(newSegment.size == expectedSegment.size) {
-                "SecondsBeforeNextHint replacement length mismatch"
-            }
-            System.arraycopy(newSegment, 0, dll, segmentOffset, newSegment.size)
-
-            // The helper resets the timer when the remaining time exceeds 420s
-            // (a clock-skew guard); with waits up to 8 minutes remaining can
-            // legitimately reach 480s, so raise the guard to 600s.
-            val expectedGuard = hexToBytes(site.guardExpectedHex)
-            check(
-                dll.copyOfRange(site.guardFile, site.guardFile + expectedGuard.size)
-                    .contentEquals(expectedGuard),
-            ) {
-                "SecondsBeforeNextHint skew guard does not match the supported build of ${profile.assemblyName}"
-            }
-            System.arraycopy(hexToBytes("2058020000"), 0, dll, site.guardFile, 5) // ldc.i4 600
-            patchClickSoundDefault(dll, profile)
-        }
-        GiveHintVariant.PREFS -> {
-            // GiveHint threshold compare (IL 0x33.., 15 bytes): ldloc.1
-            // elapsedMin, ldc.r8 2.0, bge.un -> ldloc.1, call get_ClickSound,
-            // conv.r8, bge.un (recomputed relative offset), NOPs.
-            val getClickSound = hexToBytes(site.getClickSoundHex)
-            val expectedThreshold = hexToBytes(site.thresholdExpectedHex)
-            check(expectedThreshold.size == 15) { "Unexpected GiveHint threshold segment length" }
-            check(
-                dll.copyOfRange(site.thresholdFile, site.thresholdFile + expectedThreshold.size)
-                    .contentEquals(expectedThreshold),
-            ) {
-                "GiveHint threshold compare does not match the supported build of ${profile.assemblyName}"
-            }
-            // bge.un sits at IL 0x3A in the new layout (segment start 0x33 + 7).
-            val relOperand = site.thresholdTargetIl - (0x3A + 5)
-            val newThreshold = byteArrayOf(0x07) + getClickSound +
-                byteArrayOf(0x6C, 0x41) + ByteArray(4) { (relOperand ushr (it * 8)).toByte() } +
-                ByteArray(3)
-            check(newThreshold.size == expectedThreshold.size) {
-                "Threshold segment length mismatch"
-            }
-            System.arraycopy(newThreshold, 0, dll, site.thresholdFile, newThreshold.size)
-
-            // Remaining seconds (IL 0x65.., 15 bytes): ldc.r8 120, ldloc.s 4
-            // (elapsed seconds), sub, conv.i4, stloc.s 5 -> integer compute
-            // ClickSound * 60 - (int)elapsedSec.
-            val expectedRemaining = hexToBytes(site.remainingExpectedHex)
-            check(expectedRemaining.size == 15) { "Unexpected GiveHint remaining segment length" }
-            check(
-                dll.copyOfRange(site.remainingFile, site.remainingFile + expectedRemaining.size)
-                    .contentEquals(expectedRemaining),
-            ) {
-                "GiveHint remaining-seconds segment does not match the supported build of ${profile.assemblyName}"
-            }
-            val newRemaining = getClickSound +
-                byteArrayOf(0x1F, 0x3C, 0x5A, 0x11, 0x04, 0x69, 0x59, 0x13, 0x05, 0x00)
-            check(newRemaining.size == expectedRemaining.size) {
-                "Remaining segment length mismatch"
-            }
-            System.arraycopy(newRemaining, 0, dll, site.remainingFile, newRemaining.size)
-            patchClickSoundDefault(dll, profile)
-        }
-    }
-}
-
-private fun patchClickSoundDefault(dll: ByteArray, profile: LogicGamesProfile) {
-    val site = profile.giveHint
-    val expectedDefault = hexToBytes(site.clickSoundDefaultHex)
-    check(
-        dll.copyOfRange(site.clickSoundDefaultFile, site.clickSoundDefaultFile + expectedDefault.size)
-            .contentEquals(expectedDefault),
-    ) {
-        "InitializeSettingsDefaults ClickSound default does not match the supported build of ${profile.assemblyName}"
-    }
-    dll[site.clickSoundDefaultFile] = 0x16 // ldc.i4.0
-}
-
-// LogicGames 1.2.4.2's GiveHint layout (handled separately from the other apps):
-//  - threshold compare (IL 0x33..0x41): ldloc.1 elapsedMin, call
-//    get_ClickSound, conv.r8, bge.un (recomputed relative offset), NOPs.
-//  - remaining-seconds (IL 0x5B..0x6F): integer compute ClickSound*60 -
-//    (int)elapsedSec, store, then br.s over the clock-skew guard body (its 120s
-//    check would misfire for waits over 2 minutes and reset the timer on every
-//    early tap; the body becomes dead code).
-//  - skew-recompute remaining (IL 0x9F..0xAD): same integer compute.
-private fun patchGiveHintLg1(dll: ByteArray) {
-    val base = 0x293B4
-    val getClickSound = hexToBytes("28cc020006")
-
-    // Threshold compare.
-    val thresholdOffset = base + 0x33
-    val expectedThreshold = hexToBytes("0723000000000000004041b2010000")
-    check(expectedThreshold.size == 15) { "Unexpected GiveHint threshold segment length" }
-    check(
-        dll.copyOfRange(thresholdOffset, thresholdOffset + expectedThreshold.size)
-            .contentEquals(expectedThreshold),
-    ) {
-        "GiveHint threshold compare does not match supported version 1.2.4.2"
-    }
-    val newThreshold = byteArrayOf(0x07) + getClickSound +
-        byteArrayOf(0x6C, 0x41, 0xB5.toByte(), 0x01, 0x00, 0x00, 0x00, 0x00, 0x00)
-    check(newThreshold.size == expectedThreshold.size) { "Threshold segment length mismatch" }
-    System.arraycopy(newThreshold, 0, dll, thresholdOffset, newThreshold.size)
-
-    // Remaining seconds, first computation + guard skip.
-    val remainingOffset = base + 0x5B
-    val expectedRemaining = hexToBytes("230000000000005e4011045969130511051f78313e")
-    check(expectedRemaining.size == 21) { "Unexpected GiveHint remaining segment length" }
-    check(
-        dll.copyOfRange(remainingOffset, remainingOffset + expectedRemaining.size)
-            .contentEquals(expectedRemaining),
-    ) {
-        "GiveHint remaining-seconds segment does not match supported version 1.2.4.2"
-    }
-    val newRemaining = getClickSound +
-        byteArrayOf(0x1F, 0x3C, 0x5A, 0x11, 0x04, 0x69, 0x59, 0x13, 0x05, 0x2B, 0x43, 0x00, 0x00, 0x00, 0x00, 0x00)
-    check(newRemaining.size == expectedRemaining.size) { "Remaining segment length mismatch" }
-    System.arraycopy(newRemaining, 0, dll, remainingOffset, newRemaining.size)
-
-    // Remaining seconds, clock-skew recomputation.
-    val skewOffset = base + 0x9F
-    val expectedSkew = hexToBytes("230000000000005e40110459691305")
-    check(expectedSkew.size == 15) { "Unexpected GiveHint skew segment length" }
-    check(
-        dll.copyOfRange(skewOffset, skewOffset + expectedSkew.size)
-            .contentEquals(expectedSkew),
-    ) {
-        "GiveHint skew segment does not match supported version 1.2.4.2"
-    }
-    val newSkew = getClickSound +
-        byteArrayOf(0x1F, 0x3C, 0x5A, 0x11, 0x04, 0x69, 0x59, 0x13, 0x05, 0x00)
-    check(newSkew.size == expectedSkew.size) { "Skew segment length mismatch" }
-    System.arraycopy(newSkew, 0, dll, skewOffset, newSkew.size)
-
-    // Fresh-install default ClickSound 3 -> 0 (instant hints by default):
-    // AppDelegate.InitializeSettingsDefaults ldc.i4.3 before set_ClickSound.
-    val defaultOffset = 0x1C8F2
-    val expectedDefault = hexToBytes("1928cd020006")
-    check(
-        dll.copyOfRange(defaultOffset, defaultOffset + expectedDefault.size)
-            .contentEquals(expectedDefault),
-    ) {
-        "InitializeSettingsDefaults ClickSound default does not match supported version 1.2.4.2"
-    }
-    dll[defaultOffset] = 0x16 // ldc.i4.0
-}
-
-// Parks: Seasons and Town and Country hard-code their CycleText rows by
-// position in SettingsAdapter.GetView (position 3 = tap sound, position 4 =
-// Parks theme): creation and setup both test `position != 3` (bne.un.s) to
-// pick the tap-sound branch. Our Hint wait row sits at position 0, so it fell
-// through with no view created and crashed in Setup. Widen both tests to
-// `position > 3` (bgt.un.s, one opcode byte): positions 0 and 3 take the
-// tap-sound branch, position 4 still takes the theme branch. Other apps'
-// GetView is generic and has no such sites.
-private fun patchCycleTextPositionChecks(dll: ByteArray, profile: LogicGamesProfile) {
-    profile.cycleTextFix.opcodeFileOffsets.forEach { offset ->
-        check(
-            dll[offset - 2].toInt() == 0x03 && // ldarg.1 (position)
-                dll[offset - 1].toInt() == 0x19 && // ldc.i4.3
-                dll[offset].toInt() == 0x33, // bne.un.s
-        ) {
-            "CycleText position check does not match the supported build of ${profile.assemblyName}"
-        }
-        dll[offset] = 0x35 // bgt.un.s
-    }
-}
-
 // Settings rows: dead rows (Play Games Services, "More Free Logic Games" and the
 // other-games links) become Separator entries in the embedded types array with
 // their title/description strings blanked, matching the existing blank
-// separator rows. One dead row (the former "Upgrade to Remove Ads" row where
-// present, otherwise the Play Games row) is repurposed as the Hint wait
-// CycleText row: its title and description are shortened in place in the #US
-// heap and its icon is blanked.
+// separator rows. The former "Upgrade to Remove Ads" row (or the Play Games row
+// where that is missing) loses its title, description and icon the same way.
 private fun patchSettingsRows(dll: ByteArray, profile: LogicGamesProfile) {
     val site = profile.settings
     val actualTypes = site.expectedTypes.indices.map {
@@ -385,7 +166,9 @@ private fun patchSettingsRows(dll: ByteArray, profile: LogicGamesProfile) {
     site.separatorRows.forEach { row ->
         dll.putU32le(site.typesFileOffset + row * 4, site.separatorValue)
     }
-    dll.putU32le(site.typesFileOffset + site.hintRow * 4, site.cycleValue)
+    // Hint wait is a native Android selector above the list (Play.hints), because the
+    // game's own cycle rows all store the same value as Tap sound.
+    dll.putU32le(site.typesFileOffset + site.upgradeRow * 4, site.separatorValue)
 
     // The token for "" in this app's #US heap (varies per app; token 1 is not
     // the empty string in most of them).
@@ -401,19 +184,19 @@ private fun patchSettingsRows(dll: ByteArray, profile: LogicGamesProfile) {
     }
 }
 
-private fun patchHintWaitRow(dll: ByteArray, profile: LogicGamesProfile) {
+private fun patchUpgradeRow(dll: ByteArray, profile: LogicGamesProfile) {
     val site = profile.settings
-    overwriteHeapString(dll, site.hintTitleHeapOffset, site.hintTitleExpected, "Hint wait")
-    overwriteHeapString(dll, site.hintDescHeapOffset, site.hintDescExpected, site.hintDescReplacement)
+    overwriteHeapString(dll, site.upgradeTitleHeapOffset, site.upgradeTitleExpected, "")
+    overwriteHeapString(dll, site.upgradeDescHeapOffset, site.upgradeDescExpected, "")
 
-    val expectedImage = hexToBytes(site.hintImageHex)
+    val expectedImage = hexToBytes(site.upgradeImageHex)
     check(
-        dll.copyOfRange(site.hintImageFileOffset, site.hintImageFileOffset + expectedImage.size)
+        dll.copyOfRange(site.upgradeImageFileOffset, site.upgradeImageFileOffset + expectedImage.size)
             .contentEquals(expectedImage),
     ) {
         "Settings hint-row image ldstr does not match the supported build of ${profile.assemblyName}"
     }
-    System.arraycopy(hexToBytes(site.emptyStringTokenHex), 0, dll, site.hintImageFileOffset + 1, 4)
+    System.arraycopy(hexToBytes(site.emptyStringTokenHex), 0, dll, site.upgradeImageFileOffset + 1, 4)
 }
 
 // The first-hint pop-up ("Quick note: this button can give you hints every
@@ -426,19 +209,12 @@ private const val HINT_POPUP_OLD =
         "earn the super 'hint-less' achievement, you should disable hints in the settings. " +
         "Do you still want a hint ?"
 private const val HINT_POPUP_NEW =
-    "Quick note: hints follow the 'Hint wait' interval in Settings. If you are trying to " +
-        "earn the super 'hint-less' achievement, disable hints in Settings. " +
-        "Do you still want a hint ?"
+    "Change Hint wait in Settings to choose how often you can get a hint. Would you like a hint now?"
 
-private fun patchHintPopupWording(dll: ByteArray, profile: LogicGamesProfile) {
-    check(HINT_POPUP_NEW.toByteArray(Charsets.UTF_16LE).size + 1 <=
-        HINT_POPUP_OLD.toByteArray(Charsets.UTF_16LE).size + 1) {
-        "Hint pop-up replacement does not fit the original heap allocation"
-    }
+private fun patchHintPopupWording(dll: ByteArray, profile: LogicGamesProfile) =
     overwriteHeapString(dll, profile.hintPopupHeapOffset, HINT_POPUP_OLD, HINT_POPUP_NEW)
-}
 
-private fun overwriteHeapString(dll: ByteArray, fileOffset: Int, expected: String, replacement: String) {
+internal fun overwriteHeapString(dll: ByteArray, fileOffset: Int, expected: String, replacement: String) {
     val oldBytes = expected.toByteArray(Charsets.UTF_16LE)
     // #US heap lengths are ECMA compressed unsigned integers (value = text bytes
     // + terminator): 1 byte if < 0x80, 2 bytes (0x80 marker) if < 0x4000, else 4.

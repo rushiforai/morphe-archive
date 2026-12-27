@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.0",
+  "version": "1.0.2",
   "patches": [
     {
       "name": "Change character",
@@ -634,8 +634,49 @@
       "options": []
     },
     {
+      "name": "Reward choice multiplier",
+      "description": "Experimental. Multiplies the reward you pick on the \"Choose your reward\" screen by a whole number you choose: stars of an activity, creatures, login cards, seasons, friendship and romance.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "multiplier",
+          "title": "Multiplier",
+          "description": "Whole number from 1, with no upper limit. With 10, 1 courage point becomes 10. 1 keeps the original rewards.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 10,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Save export and import",
-      "description": "Lets the companion app HM Sauvegarde export the game's account to a file and import it back, without root.",
+      "description": "Lets the companion app HM Save Tool export the game's account to a file and import it back, without root.",
       "default": false,
       "dependencies": [
         "ResourcePatch"
@@ -691,47 +732,6 @@
         }
       ],
       "options": []
-    },
-    {
-      "name": "Star rewards multiplier",
-      "description": "Experimental. Multiplies the reward you choose after each star of an activity by a whole number you choose, on the choice screen and when it is granted.",
-      "default": false,
-      "dependencies": [
-        "RawResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.tinyco.potter",
-          "name": "Harry Potter: Hogwarts Mystery",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#709CA0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "7.4.2",
-              "versionCodes": {
-                "ARM64_V8A": 7040200,
-                "X86_64": 7040200
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "multiplier",
-          "title": "Multiplier",
-          "description": "Whole number from 1, with no upper limit. With 10, 1 courage point becomes 10. 1 keeps the original rewards.",
-          "required": true,
-          "type": "kotlin.Int",
-          "default": 10,
-          "values": null
-        }
-      ]
     },
     {
       "name": "Unlimited timer toffees",

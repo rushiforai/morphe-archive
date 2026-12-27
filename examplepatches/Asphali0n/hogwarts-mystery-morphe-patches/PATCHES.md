@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` - **v1.19.0** (`main`) - **19 patches** across **1 app** - back to [README](README.md)
+> Generated from `patches-list.json` - **v1.0.2** (`main`) - **19 patches** across **1 app** - back to [README](README.md)
 
 ---
 
@@ -25,9 +25,9 @@
 | **No page consumption** | Experimental. Keeps your pages when you replay an event in the Memory Book or exchange pages for notebooks. Memory Book events can be started at any balance. |
 | **Quicker outfit previews** | Shortens avatar preview camera transitions when changing clothing categories or slots. |
 | **Quicker reward reveals** | Shortens three pauses in the reward reveal screen while keeping the original reward and collection flow. |
-| **Save export and import** | Lets the companion app HM Sauvegarde export the game's account to a file and import it back, without root. |
+| **Reward choice multiplier** | Experimental. Multiplies the reward you pick on the "Choose your reward" screen by a whole number you choose: stars of an activity, creatures, login cards, seasons, friendship and romance.<br><sub>Options: Multiplier</sub> |
+| **Save export and import** | Lets the companion app HM Save Tool export the game's account to a file and import it back, without root. |
 | **Skip local quest waits** | Experimental. Finishes the local countdown for an already eligible quest through its normal expiry path. Objective cooldowns and event schedules still apply. |
-| **Star rewards multiplier** | Experimental. Multiplies the reward you choose after each star of an activity by a whole number you choose, on the choice screen and when it is granted.<br><sub>Options: Multiplier</sub> |
 | **Unlimited timer toffees** | Experimental. Regular, premium and add-time toffees are not used up. Opening a toffee screen tops up each kind to a minimum you choose.<br><sub>Options: Minimum stock</sub> |
 
 ---

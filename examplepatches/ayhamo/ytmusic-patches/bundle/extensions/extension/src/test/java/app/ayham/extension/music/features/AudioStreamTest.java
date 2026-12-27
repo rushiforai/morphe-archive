@@ -32,6 +32,13 @@ public class AudioStreamTest {
     }
 
     @Test
+    public void anIdDroppedSinceTheRequestIsNotDroppedAgain() {
+        assertEquals(false, AudioStream.droppedSince(null, 100));
+        assertEquals(false, AudioStream.droppedSince(50L, 100)); // the source has the id that came after
+        assertEquals(true, AudioStream.droppedSince(150L, 100));
+    }
+
+    @Test
     public void noAudioNoPick() {
         assertNull(AudioStream.best(response(format(137, "video/mp4", "v", 4_000_000, 9_000_000))));
         assertNull(AudioStream.best(response(format(140, "audio/mp4", "a", 130_000, 0)))); // no length

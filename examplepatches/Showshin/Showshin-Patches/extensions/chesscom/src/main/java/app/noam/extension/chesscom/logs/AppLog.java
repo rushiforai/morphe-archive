@@ -18,6 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.noam.extension.chesscom.Features;
+import app.noam.extension.chesscom.settings.Strings;
 
 /**
  * Keeps this app's own logcat entries in a small rotating file, so the lines from before a restart
@@ -162,13 +163,13 @@ public final class AppLog {
 
     /** The newest lines kept on this phone, oldest first, or a note when there are none yet. */
     public static String text() {
-        if (context == null) return EMPTY;
+        if (context == null) return Strings.t(EMPTY);
         try {
             StringBuilder kept = new StringBuilder();
             kept.append(tail(new File(context.getFilesDir(), OLD_FILE), SHOW_CHARS / 6));
             kept.append(tail(file(), SHOW_CHARS));
             String text = kept.toString();
-            if (text.trim().isEmpty()) return EMPTY;
+            if (text.trim().isEmpty()) return Strings.t(EMPTY);
             if (text.length() > SHOW_CHARS) {
                 text = text.substring(text.length() - SHOW_CHARS);
                 int firstLine = text.indexOf('\n');
@@ -182,13 +183,13 @@ public final class AppLog {
 
     /** How much is kept, for the settings row. */
     public static String describe() {
-        if (context == null) return "Nothing yet.";
+        if (context == null) return Strings.t("Nothing yet.");
         try {
             long size = file().length() + new File(context.getFilesDir(), OLD_FILE).length();
-            if (size <= 0) return "Nothing yet.";
-            return (size + 1023) / 1024 + " KB of about " + (MAX_BYTES * 2) / (1024 * 1024) + " MB kept.";
+            if (size <= 0) return Strings.t("Nothing yet.");
+            return (size + 1023) / 1024 + " KB / " + (MAX_BYTES * 2) / (1024 * 1024) + " MB " + Strings.t("kept");
         } catch (Throwable throwable) {
-            return "Unknown.";
+            return Strings.t("Unknown.");
         }
     }
 

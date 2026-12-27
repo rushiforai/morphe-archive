@@ -432,6 +432,7 @@ final class ChatPage implements HarpyPage {
                 HarpyIcons.Icon.BACK_CHEVRON, dp(20), theme.accent);
         back.setPadding(dp(10), dp(10), dp(10), dp(10));
         back.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
+        HarpyA11y.button(back, HarpyI18n.t("common.back", "back"));
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -533,6 +534,7 @@ final class ChatPage implements HarpyPage {
                 HarpyIcons.Icon.ELLIPSIS_VERTICAL, dp(20), theme.text);
         more.setPadding(dp(10), dp(10), dp(10), dp(10));
         more.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
+        HarpyA11y.button(more, HarpyI18n.t("chat.more_actions", "more actions"));
         more.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -620,6 +622,7 @@ final class ChatPage implements HarpyPage {
 
         ImageView clear = HarpyIcons.create(activity, HarpyIcons.Icon.CLOSE, dp(16), theme.subtext);
         clear.setPadding(dp(8), dp(8), dp(8), dp(8));
+        HarpyA11y.button(clear, HarpyI18n.t("chat.clear_staged_media", "remove staged media"));
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -690,6 +693,7 @@ final class ChatPage implements HarpyPage {
         FrameLayout.LayoutParams pip = new FrameLayout.LayoutParams(dp(20), dp(20));
         pip.gravity = Gravity.CENTER;
         mediaBtn.addView(photoIcon, pip);
+        HarpyA11y.button(mediaBtn, HarpyI18n.t("chat.attach_media", "attach media"));
         mediaBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -773,6 +777,7 @@ final class ChatPage implements HarpyPage {
         FrameLayout.LayoutParams sendIconParams = new FrameLayout.LayoutParams(
                 dp(20), dp(20), Gravity.CENTER);
         sendButton.addView(sendIcon, sendIconParams);
+        HarpyA11y.button(sendButton, HarpyI18n.t("chat.send_message", "send message"));
         sendButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -841,6 +846,7 @@ final class ChatPage implements HarpyPage {
         final String text = rawText;
         final Uri mediaUri = stagedMediaUri;
         final String mediaMime = stagedMediaMime;
+        final String mediaLabel = stagedMediaLabel;
         if (text.isEmpty() && mediaUri == null) return;
 
         final String convId = conversation.conversationId;
@@ -888,17 +894,34 @@ final class ChatPage implements HarpyPage {
 
                     @Override
                     public void onError(BackendTypes.Error err) {
-                        if (destroyed) return;
-                        sending = false;
-                        updateSendState();
-                        if (inputField != null && inputField.getText().length() == 0 && !text.isEmpty()) {
-                            inputField.setText(text);
-                            inputField.setSelection(text.length());
-                        }
-                        HarpyToast.show(activity, theme,
-                                HarpyI18n.t("chat.send_failed", "failed to send message"),
-                                false);
-                        HarpyBackend.get().dm().refresh(activity);
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                sending = false;
+                                // Restore the full draft (text, staged media, reply
+                                // target) so a failed send loses nothing typed.
+                                if (inputField != null && inputField.getText().length() == 0
+                                        && !text.isEmpty()) {
+                                    inputField.setText(text);
+                                    inputField.setSelection(text.length());
+                                }
+                                if (stagedMediaUri == null && mediaUri != null) {
+                                    stagedMediaUri = mediaUri;
+                                    stagedMediaMime = mediaMime != null ? mediaMime : "";
+                                    stagedMediaLabel = mediaLabel != null ? mediaLabel : "";
+                                    updateStagedPreview();
+                                }
+                                if (replyingTo == null && replyTarget != null) {
+                                    setReplyTarget(replyTarget);
+                                }
+                                updateSendState();
+                                HarpyToast.show(activity, theme,
+                                        HarpyI18n.t("chat.send_failed", "failed to send message"),
+                                        false);
+                                HarpyBackend.get().dm().refresh(activity);
+                            }
+                        });
                     }
                 };
 
@@ -1124,13 +1147,19 @@ final class ChatPage implements HarpyPage {
 
     private final class MessageAdapter extends BaseAdapter {
         private final List<MessagesModel.Message> messages = new ArrayList<>();
+        private Set<String> pinnedMessageIds = new HashSet<>();
 
         void setMessages(List<MessagesModel.Message> next) {
             messages.clear();
+            // Snapshot local sets once per pass instead of re-reading prefs per item.
+            Set<String> deletedIds = DmLocalPrefs.deletedMessageIdsSnapshot(
+                    activity, conversation.conversationId);
+            pinnedMessageIds = DmLocalPrefs.pinnedMessageIdsSnapshot(
+                    activity, conversation.conversationId);
             if (next != null) {
                 for (MessagesModel.Message m : next) {
                     if (m == null) continue;
-                    if (DmLocalPrefs.isMessageDeleted(activity, conversation.conversationId, m.id)) {
+                    if (deletedIds.contains(m.id)) {
                         continue;
                     }
                     messages.add(m);
@@ -1300,7 +1329,7 @@ final class ChatPage implements HarpyPage {
                 editedLbl.setTextColor(theme.subtext);
                 bubble.addView(editedLbl);
             }
-            if (DmLocalPrefs.isMessagePinned(activity, conversation.conversationId, msg.id)) {
+            if (adapter != null && adapter.pinnedMessageIds.contains(msg.id)) {
                 TextView pinLbl = new TextView(activity);
                 pinLbl.setText("📌 " + HarpyI18n.t("dm.pinned_label", "pinned"));
                 pinLbl.setTextSize(10);
@@ -2934,7 +2963,11 @@ final class ChatPage implements HarpyPage {
                             }
                         }
                         updatePinnedBanner();
-                        if (adapter != null) adapter.notifyDataSetChanged();
+                        if (adapter != null) {
+                            adapter.pinnedMessageIds = DmLocalPrefs.pinnedMessageIdsSnapshot(
+                                    activity, conversation.conversationId);
+                            adapter.notifyDataSetChanged();
+                        }
                     }
                 }));
         if (msg.outgoing && !currentText.isEmpty()) {

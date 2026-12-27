@@ -413,8 +413,18 @@ public class CallCaptionsTest {
             phone.installed = Collections.singletonList("en-US");
             heard.performClick();
             idle();
-            assertNull("One language has nothing to tell apart",
-                ShadowDialog.getLatestDialog().getWindow().getDecorView().findViewWithTag("call_captions_language_" + CallCaptions.DETECT));
+            View one = ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            assertNull("One language has nothing to tell apart", one.findViewWithTag("call_captions_language_" + CallCaptions.DETECT));
+            TextView hint = one.findViewWithTag("call_captions_detect_needs_two");
+            assertEquals("It says how to get it", new SettingsText(page.get()).get("call_captions_detect_needs_two"), hint.getText().toString());
+
+            ShadowDialog.getLatestDialog().dismiss();
+            idle();
+            phone.more = Collections.emptyList();
+            heard.performClick();
+            idle();
+            assertNull("Nothing to download, so no pointer to one",
+                ShadowDialog.getLatestDialog().getWindow().getDecorView().findViewWithTag("call_captions_detect_needs_two"));
         }
     }
 

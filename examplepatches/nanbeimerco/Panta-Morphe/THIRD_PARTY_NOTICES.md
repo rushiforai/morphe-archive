@@ -2,7 +2,8 @@
 
 Panta-Morphe is an unofficial Morphe patch source for Google Keyboard (Gboard)
 that combines PixelBoard patches with the Mozkey Japanese IME engine, Zenz
-neural conversion support, Sumire glide typing and Meltype Japanese/English detection.
+neural conversion support, Sumire glide typing, Meltype Japanese/English detection and a
+liquid glass look.
 
 - This project is **not** affiliated with, endorsed by, or supported by Google LLC.
 - **No Google/Gboard APK binaries or proprietary assets are distributed in this
@@ -969,7 +970,69 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ---
 
-## 8. Build & Patching Tooling Dependencies
+## 8. Liquid glass look (「液体ガラス」, `dev.mozkey.bridge.Glass*`)
+
+The shaders and the motion of 「液体ガラス」 are written for Panta in AGSL and Java. No file of another
+project is included, but formulas and numbers were taken from the projects below, all under the MIT
+License. The changes: only the parts named here, rewritten for Android's `RuntimeShader` and for
+Gboard's keys, with other numbers except where noted.
+
+| Project | What was taken | Where it is |
+|---|---|---|
+| [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) | The model for the look as a whole: a picture bent at the rim of the glass, the colors parting along the bend, light where the glass is pressed, glass that gives towards the finger, a lens that slides. The parts of it that come from others are listed below. | `Glass`, `GlassLayer`, `GlassLens` |
+| [0kzh/glisse](https://github.com/0kzh/glisse) (through bilalgursen/liquid-glass) | How far the rim bends what lies under it: `bend * (1 - sqrt((2 - x) * x))` for a point a share `x` of the rim's width inside, with red and blue read a little further and nearer than green | `Glass` (`BODY`) |
+| [unzoid/liquid-glass](https://github.com/unzoid/liquid-glass) (through `GlassTabBar` of bilalgursen/liquid-glass) | The ways of the sliding lens: it rises under a press, follows the finger on a spring (the period of 0.2 s and the damping of 0.85 are that project's), magnifies, and grows longer and thinner with its speed | `GlassLens` |
+| [Glass-HQ/liquid-glass](https://github.com/Glass-HQ/liquid-glass) (through bilalgursen/liquid-glass) | A pressed glass lit from the point of the press, pulled after the finger less and less, thinner across the pull, and springing back | `Glass` (`BODY`), `GlassLayer` |
+| [QmDeve/AndroidLiquidGlassView](https://github.com/QmDeve/AndroidLiquidGlassView) | Read while the shader was planned; it has the same curve for the bend, `1 - sqrt(1 - x * x)`, in AGSL | `Glass` (`BODY`) |
+
+The five pictures (`assets/mozkey/glass/*.webp`) were drawn by a program written for Panta. They contain
+no photographs and nothing by others.
+
+```text
+MIT License
+
+bilalgursen/liquid-glass:
+Copyright (c) 2026 Bilal Abdullah Gürşen
+
+0kzh/glisse:
+Copyright (c) 2026 Kelvin Zhang
+
+unzoid/liquid-glass:
+Copyright (c) 2026 Glass HQ
+Copyright (c) 2026 unzoid
+Copyright (c) 2026 ktiays (UiUi)
+Copyright (c) 2025-2026 ktiays (IPR)
+Copyright (c) 2024-Present ktiays (Respring)
+
+Glass-HQ/liquid-glass:
+Copyright (c) 2026 Glass HQ
+
+QmDeve/AndroidLiquidGlassView:
+Copyright (c) 2025 QmDeve
+Copyright (c) 2025-2026 Donny Yang
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## 9. Build & Patching Tooling Dependencies
 
 - **Morphe (`app.morphe.patches` / `morphe-patcher`)**: https://github.com/MorpheApp — GNU General Public License v3.0
 - **Google Gson (`com.google.code.gson:gson`)**: https://github.com/google/gson — Apache License 2.0

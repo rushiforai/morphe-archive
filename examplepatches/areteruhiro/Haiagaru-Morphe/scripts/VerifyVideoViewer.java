@@ -19,8 +19,10 @@ public final class VerifyVideoViewer {
                 for (var cls : new DexBackedDexFile(Opcodes.getDefault(), ByteBuffer.wrap(bytes)).getClasses()) {
                     boolean viewer = cls.getType().equals("Lapp/morphe/extension/chmate/VideoViewerActivity;");
                     boolean controller = cls.getType().startsWith("Lapp/morphe/extension/chmate/VideoViewerActivity$")
-                            && "Landroid/widget/MediaController;".equals(cls.getSuperclass());
-                    if (viewer) player = "Landroid/app/Activity;".equals(cls.getSuperclass());
+                            && Set.of("Landroid/widget/MediaController;",
+                                "Lapp/morphe/extension/chmate/HaiagaruMediaController;").contains(cls.getSuperclass());
+                    if (viewer) player = Set.of("Landroid/app/Activity;",
+                            "Lapp/morphe/extension/chmate/HaiagaruComposeActivity;").contains(cls.getSuperclass());
                     for (var method : cls.getMethods()) {
                         if (method.getImplementation() == null) continue;
                         var body = new ArrayList<com.android.tools.smali.dexlib2.iface.instruction.Instruction>();
@@ -33,7 +35,9 @@ public final class VerifyVideoViewer {
                                     && cls.getType().equals("Lapp/morphe/extension/chmate/Haiagaru;")) setting = true;
                             if (!(r.getReference() instanceof MethodReference m)) continue;
                             if (controller && method.getName().equals("show")
-                                    && m.getDefiningClass().equals("Landroid/widget/MediaController;") && m.getName().equals("show")
+                                    && Set.of("Landroid/widget/MediaController;",
+                                        "Lapp/morphe/extension/chmate/HaiagaruMediaController;").contains(m.getDefiningClass())
+                                    && m.getName().equals("show")
                                     && i > 0 && body.get(i - 1) instanceof com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction literal
                                     && literal.getNarrowLiteral() == 0
                                     && body.get(i - 1) instanceof com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction constant
@@ -64,7 +68,9 @@ public final class VerifyVideoViewer {
                 }
             }
             if (!player || !external || !setting || !manualControls || !transparentButtons || hooks == 0 || forResult == 0)
-                throw new AssertionError("Incomplete viewer " + apk);
+                throw new AssertionError("Incomplete viewer " + apk + " player=" + player
+                        + " external=" + external + " setting=" + setting + " manualControls=" + manualControls
+                        + " transparentButtons=" + transparentButtons + " hooks=" + hooks + " forResult=" + forResult);
             System.out.println("PASS " + apk + " player/setting/external-menu launchHooks=" + hooks + " forResult=" + forResult);
         }
     }

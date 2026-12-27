@@ -64,7 +64,7 @@ internal object AppCompatibilities {
         packageName = "com.baidu.BaiduMap",
         apkFileType = ApkFileType.APK,
         targets = listOf(
-            AppTarget(version = "22.3.0", versionCode = 1680),
+            AppTarget(version = "22.4.0", versionCode = 1685),
         ),
     )
 

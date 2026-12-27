@@ -21,6 +21,7 @@ class GmsCoreSupportTests(unittest.TestCase):
         for rel in (
             "patches/src/main/kotlin/app/badfella/patches/brams/GmsCoreSupportPatch.kt",
             "patches/src/main/kotlin/app/badfella/patches/linkedin/misc/GmsCoreSupportPatch.kt",
+            "patches/src/main/kotlin/app/badfella/patches/tickbase/GmsCoreSupportPatch.kt",
             "patches/src/main/kotlin/app/badfella/patches/ticktick/misc/GmsCoreSupportPatch.kt",
         ):
             src = (ROOT / rel).read_text(encoding="utf-8")
@@ -40,7 +41,7 @@ class GmsCoreSupportTests(unittest.TestCase):
     def test_catalog_gmscore_options_advertise_morphe_default(self):
         catalog = json.loads((ROOT / "patches-list.json").read_text(encoding="utf-8"))
         gmscore_patches = [p for p in catalog["patches"] if "GmsCore support" in p["name"]]
-        self.assertEqual(len(gmscore_patches), 3)
+        self.assertEqual(len(gmscore_patches), 4)
         for patch in gmscore_patches:
             opts = {o["key"]: o for o in patch.get("options", [])}
             self.assertIn("gmsCoreVendor", opts, f"Missing gmsCoreVendor in catalog for {patch['name']}")

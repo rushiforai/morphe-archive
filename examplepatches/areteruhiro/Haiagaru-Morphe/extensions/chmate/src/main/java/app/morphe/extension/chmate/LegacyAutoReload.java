@@ -30,6 +30,7 @@ public final class LegacyAutoReload {
     static final String NO_FOLLOW = "legacyAutoReloadNoFollow242";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final WeakHashMap<Object, Session> SESSIONS = new WeakHashMap<>();
+    private static final WeakHashMap<Object, Long> LAST_COMPLETIONS = new WeakHashMap<>();
     private static final WeakHashMap<Object, TitleState> TITLES = new WeakHashMap<>();
     private LegacyAutoReload() {}
 
@@ -54,6 +55,13 @@ public final class LegacyAutoReload {
     }
 
     public static int intervalSeconds() { return Haiagaru.autoReloadIntervalSeconds(); }
+
+    /** Raise the native timer minimum without weakening the board or native limits. */
+    public static long nativeMinimumMillis(long nativeMillis) {
+        int seconds = intervalSeconds();
+        return seconds <= 10 || nativeMillis < 10000 ? nativeMillis : Math.max(nativeMillis, seconds * 1000L);
+    }
+
 
     public static String soundLabel(Context context) {
         String saved = SettingsProfiles.prefs(context).getString(SOUND_URI, "");
@@ -120,6 +128,8 @@ public final class LegacyAutoReload {
             Session session = new Session(fragment, activity,
                     LegacyAutoReloadTiming.durationMillis(encodedMinimum));
             SESSIONS.put(fragment, session);
+            Long last = LAST_COMPLETIONS.get(fragment);
+            session.timing.start(SystemClock.elapsedRealtime(), last == null ? -1 : last);
             session.startScrolling(false);
             session.updateTitle();
             MAIN.postDelayed(session, 250);
@@ -194,9 +204,15 @@ public final class LegacyAutoReload {
     }
 
     public static void event(Object fragment, Object event) {
-        Session session = SESSIONS.get(fragment);
-        if (session == null || event == null) return;
+        if (event == null) return;
         String kind = event.getClass().getName();
+        // The native timer records completed loads even before auto reload is
+        // enabled. Reuse that time when the user starts the long press action.
+        if (kind.equals("o.zzacz$r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ")
+                || kind.equals("o.zzacz$read") || kind.equals("o.zzacz$write"))
+            LAST_COMPLETIONS.put(fragment, SystemClock.elapsedRealtime());
+        Session session = SESSIONS.get(fragment);
+        if (session == null) return;
         if (kind.equals(session.startEvent)) {
             session.timing.loading();
             session.loadingSince = SystemClock.elapsedRealtime();
@@ -246,6 +262,9 @@ public final class LegacyAutoReload {
         final Object busyFlow;
         final Object responseFlow;
         final Method responseValue;
+        final Object threadInfoFlow;
+        final Method threadInfoValue;
+        final Method boardLimit;
         final WeakReference<Object> model;
         final LegacyAutoReloadTiming timing;
         final String startEvent, successEvent, emptyEvent, errorEvent, finishedEvent, invalidEvent;
@@ -289,13 +308,26 @@ public final class LegacyAutoReload {
             busyValue = method(busyFlow.getClass(), v241 ? "b" : "d");
             responseFlow = v241 ? null : field(nativeModel, "l");
             responseValue = v241 ? null : method(responseFlow.getClass(), "d");
+            if (v241) {
+                threadInfoFlow = null;
+                threadInfoValue = null;
+                boardLimit = null;
+            } else {
+                // The stock long-press reads the current thread from the ViewModel's af flow.
+                threadInfoFlow = field(nativeModel, "af");
+                threadInfoValue = method(threadInfoFlow.getClass(), "d");
+                Class<?> limits = Class.forName("o.kUGNk$write", false, target.getClass().getClassLoader());
+                Class<?> boardType = Class.forName("jp.syoboi.a2chMate.client.BBSUrlInfo", false,
+                        target.getClass().getClassLoader());
+                boardLimit = method(limits, "b", Context.class, boardType);
+            }
             adapter = method(recycler.getClass(), "getAdapter");
             Object nativeAdapter = adapter.invoke(recycler);
             if (nativeAdapter == null) throw new IllegalStateException("Response adapter is not ready");
             itemCount = method(nativeAdapter.getClass(), "getItemCount");
             resumed = target.getClass().getMethod("isResumed");
             visible = target.getClass().getMethod("isVisible");
-            timing = new LegacyAutoReloadTiming(minimumMillis);
+            timing = new LegacyAutoReloadTiming(minimumMillis, v241);
             String root = v241 ? "o.honorsDebugCertificates$" : "o.zzacz$";
             startEvent = root + (v241 ? "write" : "RemoteActionCompatParcelizer");
             successEvent = root + (v241 ? "_init_lambda2" : "r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ");
@@ -327,7 +359,7 @@ public final class LegacyAutoReload {
 
         void completed(boolean hasNew, boolean refreshLayout) {
             if (!timing.isLoading()) return;
-            timing.completed(hasNew);
+            timing.completed(hasNew, SystemClock.elapsedRealtime());
             settleUntil = SystemClock.elapsedRealtime() + 500;
             awaitingLayout = !v241 && refreshLayout;
             if (!awaitingLayout) cancelViewportGuard();
@@ -351,6 +383,16 @@ public final class LegacyAutoReload {
             View view = list.get();
             Object currentAdapter = view == null ? null : adapter.invoke(view);
             return currentAdapter == null ? 0 : ((Number) itemCount.invoke(currentAdapter)).intValue();
+        }
+
+        // 191/226 stop polling when the native board response limit is reached.
+        private boolean atBoardLimit(Object target, View view) throws Exception {
+            if (boardLimit == null) return false;
+            Object board = threadInfoValue.invoke(threadInfoFlow);
+            List<?> rows = responses();
+            if (board == null || rows == null) return false;
+            int limit = ((Number) boardLimit.invoke(null, view.getContext(), board)).intValue();
+            return rows.size() >= limit;
         }
 
         private void captureBeforeReload() throws Exception {
@@ -492,7 +534,7 @@ public final class LegacyAutoReload {
                     if (pendingNetworkSuccess) {
                         pendingNetworkSuccess = false;
                         if (hasNewReplies()) {
-                            timing.completed(true);
+                            timing.correctLastCompletion();
                             awaitingLayout = !v241;
                             playAfterLayout = polling;
                         }
@@ -529,7 +571,13 @@ public final class LegacyAutoReload {
                         }
                         view.setKeepScreenOn(true);
                         timing.bottom(now);
-                        if (timing.due(now)) {
+                    }
+                    // Like 191/226, reload on the timer even while scrolling.
+                    if (timing.due(now)) {
+                            if (atBoardLimit(target, view)) {
+                                stop(target);
+                                return;
+                            }
                             Object nativeModel = model.get();
                             if (nativeModel == null) { stop(target); return; }
                             captureBeforeReload();
@@ -546,7 +594,6 @@ public final class LegacyAutoReload {
                             if (!accepted) {
                                 completed(false, false);
                             }
-                        }
                     }
                 }
                 updateTitle();

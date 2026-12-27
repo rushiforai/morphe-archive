@@ -8,10 +8,17 @@ Use a disposable Android test environment. Install JDK 21, Bash, jq, curl, unzip
 
 - Run `scripts/build.sh` to build `build/antigravity.mpp`. Check `build/list.txt` for the default **Antigravity microG support** patch and the supported Antigravity version.
 - The build uses the Kotlin compiler and D8 pinned in `tools.lock.json`. Antigravity obfuscates its Kotlin runtime, so `scripts/CheckRuntimeDex.kt` uses dexlib2 to reject Kotlin runtime references in `extensions/accounts.bin`. Only the `kotlin.Metadata` annotation is allowed.
-- With Android SDK platform 34 installed, run `scripts/test-native-binding.sh --build-only` after the first build to compile `tests/native-binding/BindingTest.kt` and run the same DEX check. This mode needs no device and removes its temporary files on exit.
-- Morphe Manager allows only versions explicitly listed in `AppTarget` in `src/Antigravity.kt`. For v0.3.0, the only target is `2026.12.18.1048586977` on Android 14 or later (`minSdk = 34`). Leave `versionCodes` unset to accept all ABIs and `versionCode` variants of that version.
+- Run `scripts/test-native-binding.sh --build-only` after the first build to compile `tests/native-binding/BindingTest.kt` and run the same DEX check. It uses platform 34 when installed and falls back to platform 36. This mode needs no device and removes its temporary files on exit.
+- Morphe Manager allows only versions explicitly listed in `AppTarget` in `src/Antigravity.kt`. The only target is `2026.12.18.1048586977` on Android 13 or later (`minSdk = 33`). Leave `versionCodes` unset to accept all ABIs and `versionCode` variants of that version.
 - Put one unmodified standalone APK or a complete split set from a single installation in `local/apk/`. Run `scripts/patch.sh` to check the signer and package name of every APK, merge splits if present, build the bundle and produce `build/unsigned.apk`. The patch stops if the required DEX structures are missing or ambiguous.
 - With Info-ZIP `zip` installed, `scripts/patch.sh` stores the DEX files uncompressed and runs `zipalign -p 4` on the local unsigned APK. This step leaves the MPP unchanged. If `zip` is unavailable, align the APK manually before signing. Sign locally with your own test key. The clone uses `com.google.android.apps.antigravity.morphe`. Do not upload the APKs, account information or keys.
+
+After `scripts/patch.sh` verifies the package name and minimum SDK, run the compatibility test with `ANDROID_HOME` set. It compares the original and patched `aapt2 dump resources` output for all 74 system colors and checks DEX color constants, argument registers, range instructions and the guarded `TextView` super call. It also verifies the five API 34 field getters, their destination registers and the Camera2 branches for unavailable keys. The patcher and runtime both compile the mapping in `extension/SystemColors.kt`.
+
+```sh
+tools/kotlinc/bin/kotlinc scripts/TestApi33Compat.kt -cp tools/morphe-desktop-api.jar -d build/api33-test.jar
+java -cp build/api33-test.jar:tools/morphe-desktop-api.jar:tools/kotlinc/lib/kotlin-stdlib.jar TestApi33CompatKt
+```
 
 ## Packaging a stable release
 

@@ -5,7 +5,6 @@
 package app.morphe.patches.instagram.misc.comment
 
 import app.morphe.patches.instagram.misc.extension.heldGetter
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.MEDIA
@@ -44,13 +43,15 @@ internal const val SAVE_ACTION = "SaveMedia"
  * sends a comment's GIF back as a reply, when the comment screen's Reply and GIF send could be.
  * [gifName] reads a GIF's or sticker's title, when that getter could be told. [gifPick] sends a
  * saved GIF picked in the comment box's gallery through the GIF reply's send, when that pick could be.
+ * [gifInstagram] puts a favorite comment GIF in Instagram's own favorites too (#1136), when its save
+ * and the GIF's id, username and sizes could be told.
  */
 internal data class CommentPhotoPlan(
     val surface: CommentSurface, val gif: MethodReference, val info: MethodReference, val media: MethodReference,
     val kind: MethodReference, val mediaGif: MethodReference, val videoVersions: MethodReference,
     val videoDuration: MethodReference, val photo: Int, val icon: Int, val label: Int, val images: () -> Unit,
     val author: CommentAuthor? = null, val gifModel: CommentGifPlan? = null, val gifReply: GifReplyPlan? = null,
-    val gifName: MethodReference? = null, val gifPick: GifPickPlan? = null,
+    val gifName: MethodReference? = null, val gifPick: GifPickPlan? = null, val gifInstagram: GifInstagramPlan? = null,
 )
 
 /**
@@ -60,7 +61,7 @@ internal data class CommentPhotoPlan(
  */
 internal class CommentAuthor(val user: MethodReference, val createdAt: MethodReference, val username: () -> Unit)
 
-internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discovering(PHOTO_PATCH) {
+internal fun findCommentPhoto(): CommentPhotoPlan = discovering(PHOTO_PATCH) {
     val classes = classPool()
     val surface = commentSurface(classes)
     val readers = mutableMapOf<String, JsonReads>()
@@ -163,8 +164,10 @@ internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discove
     val author = commentAuthor(raw, pando, classes)
     val gifModel = commentGifOrNull(classes)
     val gifReply = gifReplyOrNull(surface, classes)
+    // Favorite comment GIFs takes the GIF reads and the GIF reply, and Instagram's favorites take its GIFs.
+    val gifInstagram = if (gifModel != null && gifReply != null) gifInstagramOrNull(classes) else null
     CommentPhotoPlan(surface, gif, info, media, kind, mediaGif, videoVersions, videoDuration, photo, icon, label, images,
-        author, gifModel, gifReply, commentGifNameOrNull(classes), gifReply?.let { gifPickOrNull(it, classes) })
+        author, gifModel, gifReply, commentGifNameOrNull(classes), gifReply?.let { gifPickOrNull(it, classes) }, gifInstagram)
 }
 
 /**
@@ -174,11 +177,11 @@ internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discove
  * The parsed class implements the same interface, so the same getters answer for it. Null, after
  * the patch log says why, when any of them or User's username can't be told.
  */
-private fun BytecodePatchContext.commentAuthor(raw: ClassDef, pando: ClassDef, classes: Map<String, ClassDef>): CommentAuthor? = try {
+private fun commentAuthor(raw: ClassDef, pando: ClassDef, classes: Map<String, ClassDef>): CommentAuthor? = try {
     val created = hashGetter(pando, "created_at", LONG, classes)
     CommentAuthor(commentUserGetter(raw, pando), onRaw(raw, created, "created_at"), usernameBridge(PHOTO_PATCH))
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in, and its saves keep their usual name.")
+    patchLog.info("${unknown.message}. Save comment photo goes in, and its saves keep their usual name.")
     null
 }
 
@@ -188,7 +191,7 @@ private fun BytecodePatchContext.commentAuthor(raw: ClassDef, pando: ClassDef, c
  * classes implement. Save comment photo names its saves with it and Copy comment's Copy username
  * copies its username. Refuses, naming the patch discovering, when it can't be told.
  */
-internal fun BytecodePatchContext.commentUserGetter(raw: ClassDef, pando: ClassDef): Method {
+internal fun commentUserGetter(raw: ClassDef, pando: ClassDef): Method {
     val userKey = "user".hashCode()
     val stored = pando.methods.flatMap { method ->
         val code = method.code()
@@ -211,7 +214,7 @@ private fun onRaw(raw: ClassDef, getter: Method, what: String) = raw.methods
 
 
 /** Only called after discovery and every accessibility/register/stub check succeeded. */
-internal fun BytecodePatchContext.applyCommentPhoto(plan: CommentPhotoPlan) = discovering(PHOTO_PATCH) {
+internal fun applyCommentPhoto(plan: CommentPhotoPlan) = discovering(PHOTO_PATCH) {
     val reads = PHOTO_READS.associate { (name, shape) -> name to stub(PHOTO_NATIVE, name, shape.first, shape.second) }
     val surface = plan.surface
     applyCommentHook(surface)
@@ -256,6 +259,7 @@ internal fun BytecodePatchContext.applyCommentPhoto(plan: CommentPhotoPlan) = di
     applyActionRow(surface, PHOTO_ROW, PHOTO_NATIVE, plan.icon, plan.label)
     plan.gifReply?.let { applyGifReply(surface, it) }
     plan.gifPick?.let { applyGifPick(it) }
+    plan.gifInstagram?.let { applyGifInstagram(it) }
     plan.images()
 }
 
@@ -316,7 +320,7 @@ private fun hashGetters(type: ClassDef, field: String, returns: String?, classes
  * [hashGetter] for a model that 458 may have moved into a holder object: with no getter holding the
  * hash, the one [heldGetter] writes for the held field.
  */
-internal fun BytecodePatchContext.modelGetter(type: ClassDef, field: String, returns: String?, classes: Map<String, ClassDef>): Method {
+internal fun modelGetter(type: ClassDef, field: String, returns: String?, classes: Map<String, ClassDef>): Method {
     val found = hashGetters(type, field, returns, classes)
     if (found.isEmpty()) heldGetter(type.type, field, returns)?.let { return it }
     return found.one("$field getter on ${type.type}")

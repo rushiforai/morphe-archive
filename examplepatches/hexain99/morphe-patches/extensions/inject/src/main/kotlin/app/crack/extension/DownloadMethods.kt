@@ -47,10 +47,7 @@ internal object DownloadMethods {
             values.clear()
             values.put(MediaStore.MediaColumns.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
-        } catch (e: IOException) {
-            resolver.delete(uri, null, null)
-            throw e
-        } catch (e: RuntimeException) {
+        } catch (e: Exception) {
             resolver.delete(uri, null, null)
             throw e
         }

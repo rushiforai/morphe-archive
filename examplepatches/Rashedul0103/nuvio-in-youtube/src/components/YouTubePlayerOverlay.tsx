@@ -669,7 +669,7 @@ export function YouTubePlayerOverlay({
         {/* Demo Subtitle Cue Overlay (Mirrors Android TextView subtitle layer) */}
         {activeDemoCue && !errorText && (
           <div
-            className={`pointer-events-none absolute inset-x-6 flex justify-center transition-all duration-200 ${
+            className={`pointer-events-none absolute inset-x-6 flex justify-center transition-[bottom] duration-150 ${
               controlsVisible && !isLocked
                 ? isLandscapeFrame
                   ? 'bottom-[104px]'
@@ -739,7 +739,7 @@ export function YouTubePlayerOverlay({
         {nextCountdown !== null && !errorText && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute right-4 bottom-[104px] z-20 max-w-[280px] rounded-2xl bg-[#0E1016]/92 backdrop-blur-md border border-white/15 px-4 py-3 flex items-center gap-3 shadow-2xl pointer-events-auto"
+            className="absolute right-4 bottom-[104px] z-20 max-w-[280px] rounded-2xl bg-[#0E1016]/94 border border-white/14 px-4 py-3 flex items-center gap-3 pointer-events-auto"
           >
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold text-white tabular-nums">
@@ -770,11 +770,15 @@ export function YouTubePlayerOverlay({
           </div>
         )}
 
-        {/* Nuvio Controls Overlay (Soft Gradients, Borderless Center Cluster, Bottom Dock) */}
+        {/* Nuvio Controls Overlay (Measured Multi-Stop Scrims, Zero Blur, Borderless Cluster) */}
         {!isLocked && (controlsVisible || errorText) && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute inset-0 flex flex-col justify-between bg-gradient-to-b from-black/80 via-transparent to-black/90 pointer-events-none"
+            className="absolute inset-0 flex flex-col justify-between pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(to bottom, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.42) 22%, rgba(0,0,0,0.08) 46%, rgba(0,0,0,0.16) 62%, rgba(0,0,0,0.68) 82%, rgba(0,0,0,0.92) 100%)',
+            }}
           >
             {/* Top Bar */}
             <div className="flex items-center justify-between gap-2 px-3 sm:px-4 pt-3 pb-4 pointer-events-auto">
@@ -787,15 +791,15 @@ export function YouTubePlayerOverlay({
                     onClose();
                   }}
                   aria-label="Close player"
-                  className="h-9 w-9 rounded-full bg-[#101218]/60 border border-white/15 flex items-center justify-center hover:bg-white/15 transition-colors shrink-0"
+                  className="h-9 w-9 rounded-full bg-[#101218]/78 border border-white/14 flex items-center justify-center hover:bg-white/16 transition-[background-color,transform] duration-150 active:scale-95 shrink-0"
                 >
                   <ArrowLeft className="h-4.5 w-4.5" />
                 </button>
                 <div className="min-w-0">
-                  <p className="text-[14px] sm:text-[15px] font-semibold tracking-tight truncate">
+                  <p className="text-[14px] sm:text-[15px] font-bold tracking-[-0.015em] truncate">
                     {title}
                   </p>
-                  <p className="text-[11px] text-[#C4C8D4] truncate">
+                  <p className="text-[11px] text-[#C8CCD6] truncate tabular-nums">
                     {subtitleLabel ? `${subtitleLabel} · ` : ''}
                     {stream.quality} · {stream.addonName}
                   </p>
@@ -811,7 +815,7 @@ export function YouTubePlayerOverlay({
                   }}
                   aria-label="Lock screen controls"
                   title="Lock screen"
-                  className="h-9 w-9 rounded-full bg-[#101218]/60 border border-white/15 flex items-center justify-center hover:bg-white/15 transition-colors"
+                  className="h-9 w-9 rounded-full bg-[#101218]/78 border border-white/14 flex items-center justify-center hover:bg-white/16 transition-[background-color,transform] duration-150 active:scale-95"
                 >
                   <Lock className="h-4 w-4" />
                 </button>
@@ -819,20 +823,20 @@ export function YouTubePlayerOverlay({
                   onClick={() => setActiveMenu(activeMenu === 'settings' ? 'none' : 'settings')}
                   aria-label="Player settings"
                   title="Player settings"
-                  className="h-9 w-9 rounded-full bg-[#101218]/60 border border-white/15 flex items-center justify-center hover:bg-white/15 transition-colors"
+                  className="h-9 w-9 rounded-full bg-[#101218]/78 border border-white/14 flex items-center justify-center hover:bg-white/16 transition-[background-color,transform] duration-150 active:scale-95"
                 >
                   <Settings className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* Center Transport Cluster — Pure Nuvio Glass + Hero White Play/Pause */}
+            {/* Center Transport Cluster — Zero-Blur High-Contrast Controls */}
             {!errorText && (
               <div className="flex items-center justify-center gap-5 sm:gap-7 pointer-events-auto">
                 <button
                   onClick={() => seekBy(-doubleTapSeekSec)}
                   aria-label={`Rewind ${doubleTapSeekSec} seconds`}
-                  className="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-[#101218]/60 border border-white/20 backdrop-blur-sm flex flex-col items-center justify-center hover:bg-white/15 active:scale-95 transition-all"
+                  className="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-[#101218]/78 border border-white/18 flex flex-col items-center justify-center hover:bg-white/18 active:scale-[0.94] transition-[background-color,transform] duration-150"
                 >
                   <RotateCcw className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                   <span className="text-[8px] font-semibold -mt-0.5 tabular-nums">{doubleTapSeekSec}</span>
@@ -841,7 +845,7 @@ export function YouTubePlayerOverlay({
                 <button
                   onClick={togglePlay}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="h-[60px] w-[60px] sm:h-16 sm:w-16 rounded-full bg-white/95 text-[#0B0D12] shadow-[0_8px_30px_rgba(0,0,0,0.55)] flex items-center justify-center hover:bg-white active:scale-95 transition-all"
+                  className="h-[60px] w-[60px] sm:h-16 sm:w-16 rounded-full bg-white text-[#0B0D12] flex items-center justify-center hover:bg-white/92 active:scale-[0.94] transition-[background-color,transform] duration-150"
                 >
                   {isPlaying ? (
                     <Pause className="h-6.5 w-6.5 fill-[#0B0D12]" />
@@ -853,7 +857,7 @@ export function YouTubePlayerOverlay({
                 <button
                   onClick={() => seekBy(doubleTapSeekSec)}
                   aria-label={`Forward ${doubleTapSeekSec} seconds`}
-                  className="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-[#101218]/60 border border-white/20 backdrop-blur-sm flex flex-col items-center justify-center hover:bg-white/15 active:scale-95 transition-all"
+                  className="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-[#101218]/78 border border-white/18 flex flex-col items-center justify-center hover:bg-white/18 active:scale-[0.94] transition-[background-color,transform] duration-150"
                 >
                   <RotateCw className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                   <span className="text-[8px] font-semibold -mt-0.5 tabular-nums">{doubleTapSeekSec}</span>
@@ -864,10 +868,10 @@ export function YouTubePlayerOverlay({
             {/* Bottom Nuvio Cinema Dock */}
             <div className="px-3.5 sm:px-5 pb-2.5 pt-3 pointer-events-auto space-y-1.5">
               {/* Crisp White Seekbar */}
-              <div className="group relative h-5 flex items-center">
-                <div className="relative w-full h-[3.5px] group-hover:h-[5px] rounded-full bg-white/22 overflow-hidden transition-all">
+              <div className="group relative h-6 flex items-center">
+                <div className="relative w-full h-[3.5px] group-hover:h-[5px] rounded-full bg-white/24 overflow-hidden transition-[height] duration-150">
                   <div
-                    className="absolute inset-y-0 left-0 bg-white/35"
+                    className="absolute inset-y-0 left-0 bg-white/38"
                     style={{ width: `${bufferedPct}%` }}
                   />
                   <div
@@ -876,7 +880,7 @@ export function YouTubePlayerOverlay({
                   />
                 </div>
                 <div
-                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-3.5 rounded-full bg-white shadow-md"
+                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-3.5 rounded-full bg-white"
                   style={{ left: `${progressPct}%` }}
                 />
                 <input
@@ -900,7 +904,7 @@ export function YouTubePlayerOverlay({
                 <span className="text-white">{formatTimeSec(currentTime)}</span>
                 <button
                   onClick={() => setShowRemaining((r) => !r)}
-                  className="text-[#C4C8D4] hover:text-white transition-colors"
+                  className="text-[#C8CCD6] hover:text-white transition-colors duration-150"
                   title="Toggle remaining / total duration"
                 >
                   {duration > 0
@@ -915,28 +919,28 @@ export function YouTubePlayerOverlay({
               <div className="grid grid-flow-col auto-cols-fr gap-1 pt-0.5">
                 <button
                   onClick={() => setActiveMenu(activeMenu === 'sources' ? 'none' : 'sources')}
-                  className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg hover:bg-white/10 transition-colors min-h-[40px]"
+                  className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition-[background-color,transform] duration-150 min-h-[44px]"
                 >
                   <ArrowLeftRight className="h-4 w-4 text-white" />
-                  <span className="text-[10px] text-[#C4C8D4] whitespace-nowrap">Sources</span>
+                  <span className="text-[10px] text-[#C8CCD6] whitespace-nowrap">Sources</span>
                 </button>
 
                 <button
                   onClick={() => setActiveMenu(activeMenu === 'audio' ? 'none' : 'audio')}
-                  className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg hover:bg-white/10 transition-colors min-h-[40px]"
+                  className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition-[background-color,transform] duration-150 min-h-[44px]"
                 >
                   <AudioLines className="h-4 w-4 text-white" />
-                  <span className="text-[10px] text-[#C4C8D4] whitespace-nowrap">Audio</span>
+                  <span className="text-[10px] text-[#C8CCD6] whitespace-nowrap">Audio</span>
                 </button>
 
                 <button
                   onClick={() => setActiveMenu(activeMenu === 'subs' ? 'none' : 'subs')}
-                  className="relative flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg hover:bg-white/10 transition-colors min-h-[40px]"
+                  className="relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition-[background-color,transform] duration-150 min-h-[44px]"
                 >
                   <Subtitles className="h-4 w-4 text-white" />
-                  <span className="text-[10px] text-[#C4C8D4] whitespace-nowrap">Subtitles</span>
+                  <span className="text-[10px] text-[#C8CCD6] whitespace-nowrap">Subtitles</span>
                   <span
-                    className={`absolute bottom-0.5 w-3.5 h-[2px] rounded-full transition-opacity ${
+                    className={`absolute bottom-1 w-3.5 h-[2px] rounded-full transition-opacity duration-150 ${
                       selectedSubId !== 'off' ? 'bg-white opacity-100' : 'opacity-0'
                     }`}
                   />
@@ -945,10 +949,10 @@ export function YouTubePlayerOverlay({
                 {(episodes.length > 0 || demoMode) && (
                   <button
                     onClick={() => setActiveMenu(activeMenu === 'episodes' ? 'none' : 'episodes')}
-                    className="flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg hover:bg-white/10 transition-colors min-h-[40px]"
+                    className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition-[background-color,transform] duration-150 min-h-[44px]"
                   >
                     <ListVideo className="h-4 w-4 text-white" />
-                    <span className="text-[10px] text-[#C4C8D4] whitespace-nowrap">Episodes</span>
+                    <span className="text-[10px] text-[#C8CCD6] whitespace-nowrap">Episodes</span>
                   </button>
                 )}
               </div>
@@ -999,7 +1003,7 @@ export function YouTubePlayerOverlay({
               onClick={(e) => e.stopPropagation()}
               className={`h-full ${
                 isLandscapeFrame ? 'w-[300px] sm:w-[320px]' : 'w-[82%] max-w-[300px]'
-              } bg-[#0D0F14]/95 backdrop-blur-md border-l border-white/12 flex flex-col shadow-2xl`}
+              } bg-[#0D0F14]/97 border-l border-white/12 flex flex-col`}
             >
               {/* Drawer Header */}
               <div className="px-4 py-3.5 border-b border-white/10 flex items-center gap-2">

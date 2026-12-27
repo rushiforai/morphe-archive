@@ -2,7 +2,9 @@ package app.ayham.extension.music.features;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
+import org.json.JSONObject;
 import org.junit.Test;
 
 import java.nio.ByteBuffer;
@@ -35,7 +37,7 @@ public class VideoCanvasTest {
 
     @Test
     public void withoutACurveThereIsNoPart() {
-        // Prism's BestPart: no curve, no part (the clip then takes the storyboard's choice)
+        // no curve, no part (the clip then takes the storyboard's choice)
         assertEquals(-1, VideoCanvas.partStart(null, 200), 1e-9);
     }
 
@@ -73,5 +75,129 @@ public class VideoCanvasTest {
         // fragments: 0-5 s (100 B), 5-10 s (200 B), 10-15 s (300 B), from byte 1000
         assertArrayEquals(new long[]{1100, 1299, 5_000_000}, s.range(6, 3, 1000));
         assertArrayEquals(new long[]{1100, 1599, 5_000_000}, s.range(6, 8, 1000));
+    }
+
+    /** YouTube with visitor ids id1, id2, ... handed out in turn; an answer names the id it was asked with. */
+    private static final class FakeVision implements VideoCanvas.Vision {
+        int handedOut;
+        boolean down;
+        final java.util.List<String> players = new java.util.ArrayList<>();
+
+        @Override
+        public JSONObject post(String endpoint, JSONObject body, String visitor) throws Exception {
+            if (endpoint.equals("visitor_id")) {
+                return new JSONObject().put("responseContext", new JSONObject().put("visitorData", "id" + ++handedOut));
+            }
+            if (down) throw new java.io.IOException("timeout");
+            players.add(visitor);
+            return new JSONObject().put("id", visitor);
+        }
+    }
+
+    private interface WithYouTube {
+        void run(FakeVision y) throws Exception;
+    }
+
+    private static void withYouTube(WithYouTube t) throws Exception {
+        VideoCanvas.Vision real = VideoCanvas.vision;
+        FakeVision y = new FakeVision();
+        VideoCanvas.vision = y;
+        VideoCanvas.resetVisitor();
+        try {
+            t.run(y);
+        } finally {
+            VideoCanvas.vision = real;
+            VideoCanvas.resetVisitor();
+        }
+    }
+
+    /** A part whose links are refused for the ids in [bad]; gives the number of the id that worked. */
+    private static VideoCanvas.Part refusedFor(String... bad) {
+        return p -> {
+            String id = p.getString("id");
+            if (java.util.Arrays.asList(bad).contains(id)) throw new AudioStream.Refused("HTTP 403");
+            return Integer.parseInt(id.substring(2));
+        };
+    }
+
+    @Test
+    public void aRefusedVisitorIdIsReplacedAndTheNewOneKept() throws Exception {
+        withYouTube(y -> {
+            assertEquals(2, new VideoCanvas.Links("a").fetch(refusedFor("id1")), 0);
+            // the next song asks with the id that worked
+            assertEquals(2, new VideoCanvas.Links("b").fetch(refusedFor("id1")), 0);
+            assertEquals(java.util.Arrays.asList("id1", "id2", "id2"), y.players);
+        });
+    }
+
+    @Test
+    public void threeVisitorIdsAtMostForAVideo() throws Exception {
+        withYouTube(y -> {
+            VideoCanvas.Links l = new VideoCanvas.Links("a");
+            assertThrows(AudioStream.Refused.class, () -> l.fetch(refusedFor("id1", "id2", "id3")));
+            assertEquals(java.util.Arrays.asList("id1", "id2", "id3"), y.players);
+            // the last refused id is not left for the next song
+            new VideoCanvas.Links("b");
+            assertEquals("id4", y.players.get(3));
+        });
+    }
+
+    @Test
+    public void anotherErrorKeepsTheVisitorId() throws Exception {
+        withYouTube(y -> {
+            VideoCanvas.Links l = new VideoCanvas.Links("a");
+            assertThrows(java.io.IOException.class, () -> l.fetch(p -> {
+                throw new java.io.IOException("HTTP 404");
+            }));
+            new VideoCanvas.Links("b");
+            assertEquals(java.util.Arrays.asList("id1", "id1"), y.players);
+        });
+    }
+
+    @Test
+    public void aNewerIdOfAnotherThreadIsNotDropped() throws Exception {
+        withYouTube(y -> {
+            VideoCanvas.Links a = new VideoCanvas.Links("a"), b = new VideoCanvas.Links("b"); // both with id1
+            assertEquals(2, a.fetch(refusedFor("id1")), 0);
+            assertEquals(2, b.fetch(refusedFor("id1")), 0);
+            assertEquals(2, y.handedOut);
+        });
+    }
+
+    @Test
+    public void aLostRequestKeepsTheNewId() throws Exception {
+        withYouTube(y -> {
+            VideoCanvas.Links l = new VideoCanvas.Links("a");
+            y.down = true;
+            assertThrows(java.io.IOException.class, () -> l.fetch(refusedFor("id1")));
+            y.down = false;
+            // the old links are refused again, and id2, never refused, is the one asked with
+            assertEquals(2, l.fetch(refusedFor("id1")), 0);
+            assertEquals(2, y.handedOut);
+        });
+    }
+
+    @Test
+    public void only403IsARefusal() throws Exception {
+        assertEquals(AudioStream.Refused.class, errorFor("403 Forbidden").getClass());
+        assertEquals(java.io.IOException.class, errorFor("404 Not Found").getClass());
+        assertEquals(java.io.IOException.class, errorFor("503 Service Unavailable").getClass());
+    }
+
+    /** What a part's request throws when the server answers [status]. */
+    private static Exception errorFor(String status) throws Exception {
+        try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
+            Thread t = new Thread(() -> {
+                try (java.net.Socket c = s.accept()) {
+                    java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()));
+                    for (String line; (line = r.readLine()) != null && !line.isEmpty(); ) ;
+                    c.getOutputStream().write(("HTTP/1.1 " + status + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+                } catch (java.io.IOException ignored) {
+                }
+            });
+            t.setDaemon(true);
+            t.start();
+            return assertThrows(Exception.class, () -> VideoCanvas.get("http://127.0.0.1:" + s.getLocalPort() + "/v?a=1", 0, 9, new java.io.ByteArrayOutputStream(), 100));
+        }
     }
 }

@@ -26,16 +26,18 @@ import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
-import app.morphe.patcher.util.returnLate
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.parseProtoWithRegistry
 import app.morphe.patches.shared.misc.litho.filter.addLithoFilter
+import app.morphe.patches.shared.misc.proto.hookElement
 import app.morphe.patches.shared.misc.settings.preference.PreferenceCategory
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.switchesDialogPreference
 import app.morphe.patches.shared.misc.textcomponent.hookLithoSpannableString
 import app.morphe.patches.shared.misc.textcomponent.lithoSpannableStringPatch
 import app.morphe.patches.youtube.layout.shortsactionbuttons.shortsActionButtonsLayoutPatch
+import app.morphe.patches.youtube.misc.commandrouter.CommandRouterExecuteCommandFingerprint
+import app.morphe.patches.youtube.misc.commandrouter.commandRouterHookPatch
 import app.morphe.patches.youtube.misc.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.misc.litho.filter.lithoFilterPatch
@@ -46,10 +48,12 @@ import app.morphe.patches.youtube.misc.playservice.is_20_51_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_02_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_05_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_17_or_greater
+import app.morphe.patches.youtube.misc.playservice.is_21_19_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_23_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_51_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
+import app.morphe.patches.youtube.misc.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.misc.settings.PreferenceScreen
 import app.morphe.patches.youtube.misc.settings.settingsPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
@@ -93,9 +97,18 @@ private val hideShortsComponentsResourcePatch = patch {
                 preferences = buildSet {
                     // 20.26 has no horizontal carousels of Shorts.
                     if (is_20_51_or_greater) {
-                        add(SwitchPreference("morphe_disable_shorts_horizontal_swiping"))
+                        add(
+                            switchesDialogPreference(
+                                key = "morphe_disable_shorts_swiping",
+                                preferences = setOf(
+                                    SwitchPreference("morphe_disable_shorts_horizontal_swiping"),
+                                    SwitchPreference("morphe_disable_shorts_vertical_swiping")
+                                )
+                            )
+                        )
+                    } else {
+                        add(SwitchPreference("morphe_disable_shorts_vertical_swiping"))
                     }
-                    add(SwitchPreference("morphe_disable_shorts_vertical_swiping"))
                     add(SwitchPreference("morphe_hide_shorts_live_streams", titleKey = "morphe_hide_live_streams_title"))
                     // 20.26 receives no content type, so posts cannot be found.
                     if (is_20_51_or_greater) {
@@ -142,7 +155,16 @@ private val hideShortsComponentsResourcePatch = patch {
         )
 
         PreferenceScreen.SHORTS_PLAYER_VIDEO_DETAILS.addPreferences(
-            SwitchPreference("morphe_hide_shorts_header", summary = true),
+            SwitchPreference("morphe_hide_shorts_header", summary = true)
+        )
+        // Older versions receive the top bar as toolbar buttons, which are only Search and More.
+        if (is_21_19_or_greater) {
+            PreferenceScreen.SHORTS_PLAYER_VIDEO_DETAILS.addPreferences(
+                SwitchPreference("morphe_hide_shorts_gemini_button"),
+                SwitchPreference("morphe_hide_shorts_chat_button", titleKey = "morphe_hide_toolbar_chat_button_title")
+            )
+        }
+        PreferenceScreen.SHORTS_PLAYER_VIDEO_DETAILS.addPreferences(
             SwitchPreference("morphe_hide_shorts_join_button", titleKey = "morphe_hide_join_button_title"),
             SwitchPreference("morphe_hide_shorts_subscribe_button", titleKey = "morphe_hide_subscribe_button_title"),
             SwitchPreference("morphe_hide_shorts_ai_button"),
@@ -198,6 +220,8 @@ val hideShortsComponentsPatch = patch(
     description = "Adds options to hide components related to Shorts."
 ) {
     dependsOn(
+        commandRouterHookPatch,
+        elementProtoParserHookPatch,
         engagementPanelHookPatch,
         fixProtoLibraryPatch,
         hideShortsComponentsResourcePatch,
@@ -230,11 +254,32 @@ val hideShortsComponentsPatch = patch(
                 addInstructions(
                     index + 1,
                     """
-                        invoke-static/range { v$register .. v$register }, $EXTENSION_FILTER->hideShortsHeader(Landroid/view/View;)Landroid/view/View;
+                        invoke-static { v$register }, $EXTENSION_FILTER->hideShortsHeader(Landroid/view/View;)Landroid/view/View;
                         move-result-object v$register
                     """
                 )
             }
+        }
+
+        // The header can also be an element, which the app adds to its own container.
+        ShortsHeaderElementContainerFingerprint.let {
+            it.method.apply {
+                val index = it.instructionMatches.last().index
+                val register = getInstruction<OneRegisterInstruction>(index).registerA
+
+                addInstruction(
+                    index + 1,
+                    "invoke-static { v$register }, $EXTENSION_FILTER->hideShortsHeaderElement(Landroid/view/View;)V"
+                )
+            }
+        }
+
+        // endregion
+
+        // region Hide the buttons of the top bar.
+
+        if (is_21_19_or_greater) {
+            hookElement("$EXTENSION_FILTER->hideTopBarButtons")
         }
 
         // endregion
@@ -378,28 +423,6 @@ val hideShortsComponentsPatch = patch(
 
         // endregion
 
-
-        // region Disable experimental Shorts flags.
-
-        // Flags might be present in earlier targets, but they are not found in 19.47.53.
-        // If these flags are forced on, the experimental layout is still not used, and
-        // it appears the features requires additional server side data to fully use.
-
-        // Experimental Shorts player uses Android native buttons and not Litho,
-        // and the layout is provided by the server.
-        //
-        // Since the buttons are native components and not Litho, it should be possible to
-        // fix the RYD Shorts loading delay by asynchronously loading RYD and updating
-        // the button text after RYD has loaded.
-        ShortsExperimentalPlayerFeatureFlagFingerprint.method.returnLate(false)
-
-        // Experimental UI renderer must also be disabled since it requires the
-        // experimental Shorts player. If this is enabled but Shorts player
-        // is disabled then the app crashes when the Shorts player is opened.
-        RenderNextUIFeatureFlagFingerprint.method.returnLate(false)
-
-        // endregion
-
         // region Disable double-tap to like.
 
         if (is_21_51_or_greater) {
@@ -436,6 +459,42 @@ val hideShortsComponentsPatch = patch(
                 }
             }
         }
+
+        // endregion
+
+        // region Double tap on the sound of a Short likes it instead of opening the page of the sound.
+
+        ShortsPlayerTouchEventFingerprint.matchAll().forEach {
+            it.classDef.apply {
+                addMethod(
+                    name = "dispatchTouchEvent",
+                    returnType = "Z",
+                    parameters = listOf("Landroid/view/MotionEvent;"),
+                    smali = """
+                        invoke-static { p0, p1 }, $EXTENSION_FILTER->onPlayerTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z
+                        move-result v0
+                        if-nez v0, :handled
+                        invoke-super { p0, p1 }, $superclass->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+                        move-result v0
+                        :handled
+                        return v0
+                    """
+                )
+            }
+        }
+
+        // Commands of Elements components, such as of the sound label, are run by the command router.
+        CommandRouterExecuteCommandFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static { p1, p2 }, $EXTENSION_FILTER->delaySoundPage(Lcom/google/protobuf/MessageLite;Ljava/util/Map;)Z
+                move-result t0
+                if-eqz t0, :run_command
+                return-void
+                :run_command
+                nop
+            """
+        )
 
         // endregion
 
@@ -570,6 +629,12 @@ val hideShortsComponentsPatch = patch(
                 nop
             """
         )
+
+        // endregion
+
+        // region Hide the components of the player overlay drawn with RenderNext.
+
+        hookElement("$EXTENSION_FILTER->hidePlayerOverlayComponents")
 
         // endregion
 

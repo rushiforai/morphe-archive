@@ -1,5 +1,6 @@
 package cv.nguoiquanli.nqlpatches.extension.soundcloud.audio;
 
+import cv.nguoiquanli.nqlpatches.extension.soundcloud.MorpheSettingsMenu;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -14,9 +15,10 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 
 import java.util.Locale;
 
+import cv.nguoiquanli.nqlpatches.extension.soundcloud.PatchStrings;
+
 /**
- * Full-height dual vertical sliders for Speed and Pitch (0.25x .. 4.00x, log center 1.00x),
- * with smooth animated tracking, snap-to-step on release, and merging thumbs when linked.
+ * Full-height dual vertical sliders for Speed and Pitch (0.25x .. 4.00x, log center 1.00x).
  */
 final class SpeedPitchDualSliderView extends View {
 
@@ -28,11 +30,11 @@ final class SpeedPitchDualSliderView extends View {
     private static final float MAX_MULT = 4.00f;
     private static final double LOG_MIN = -2.0;
     private static final double LOG_MAX = 2.0;
-    private static final int ACCENT = 0xFFFF6214;
+    private final int ACCENT;
 
     private final float density;
-    private final boolean dark;
-    private final boolean vi;
+    private final String speedLabel;
+    private final String pitchLabel;
     private Listener listener;
 
     private float speed = 1.0f;
@@ -109,10 +111,11 @@ final class SpeedPitchDualSliderView extends View {
         }
     };
 
-    SpeedPitchDualSliderView(Context context, boolean dark, boolean vi) {
+    SpeedPitchDualSliderView(Context context, boolean dark) {
         super(context);
-        this.dark = dark;
-        this.vi = vi;
+        ACCENT = MorpheSettingsMenu.resolveAccentColor(context);
+        this.speedLabel = PatchStrings.get(context, "morphe_audio_speed", "Speed");
+        this.pitchLabel = PatchStrings.get(context, "morphe_audio_pitch", "Pitch");
         this.density = context.getResources().getDisplayMetrics().density;
 
         trackPaint.setStrokeWidth(3.0f * density);
@@ -181,6 +184,7 @@ final class SpeedPitchDualSliderView extends View {
             targetPitchVis = speed;
             displayPitch = speed;
             if (listener != null) listener.onValuesChanged(speed, pitch);
+            PlaybackBridge.commitSpeedAndPitch();
         }
 
         linkAnimator = ValueAnimator.ofFloat(0f, 1f);
@@ -205,6 +209,10 @@ final class SpeedPitchDualSliderView extends View {
     protected void onDetachedFromWindow() {
         animating = false;
         removeCallbacks(animTick);
+        if (linkAnimator != null) {
+            linkAnimator.cancel();
+            linkAnimator = null;
+        }
         super.onDetachedFromWindow();
     }
 
@@ -258,8 +266,8 @@ final class SpeedPitchDualSliderView extends View {
         canvas.drawText(String.format(Locale.ROOT, "%.2fx", speed), xLeft, 15f * density, valPaint);
         canvas.drawText(String.format(Locale.ROOT, "%.2fx", pitch), xRight, 15f * density, valPaint);
 
-        canvas.drawText(vi ? "Tốc độ" : "Speed", xLeft, yBot + 18f * density, lblPaint);
-        canvas.drawText(vi ? "Cao độ" : "Pitch", xRight, yBot + 18f * density, lblPaint);
+        canvas.drawText(speedLabel, xLeft, yBot + 18f * density, lblPaint);
+        canvas.drawText(pitchLabel, xRight, yBot + 18f * density, lblPaint);
 
         float r = thumbR * (1.0f + 0.14f * pressFrac);
         if (mergeFrac <= 0.01f) {
@@ -358,6 +366,7 @@ final class SpeedPitchDualSliderView extends View {
                 }
                 targetSpeedVis = speed;
                 targetPitchVis = pitch;
+                PlaybackBridge.commitSpeedAndPitch();
                 startAnim();
                 return true;
 
@@ -369,12 +378,12 @@ final class SpeedPitchDualSliderView extends View {
     private void applyYContinuous(float y) {
         float continuous = yToMult(y);
         float val = snapStep(continuous);
-        if (Math.abs(val - 1.0f) <= 0.03f) {
+        if (Math.abs(val - 1.0f) <= 0.02f) {
             val = 1.0f;
             continuous = 1.0f;
-        } else if (Math.abs(val - 0.5f) <= 0.015f) {
+        } else if (Math.abs(val - 0.5f) <= 0.012f) {
             val = 0.5f;
-        } else if (Math.abs(val - 2.0f) <= 0.04f) {
+        } else if (Math.abs(val - 2.0f) <= 0.03f) {
             val = 2.0f;
         }
 

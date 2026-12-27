@@ -329,3 +329,8 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - logcat: `v12.43 player glass active; copy=640x360` in portrait and `copy=768x432` in full screen (16:9), and `v12.45 player glass follows the video; pictures/s=... copy=...ms`, with up to about 30 pictures a second. Before: 960x540, 29 pictures/s, 7 to 8 ms.
 - `v12.45 only buttons at the top are left; the video is not copied for them`: the app left a button such as cast alone. The video was copied all the time before that.
 - Slides or a still picture: the glass follows a change within a tenth of a second.
+
+## V12.46 less work for the glass of the Shorts buttons
+- The circles look and move as before: while swiping, after a like, with the clear screen, over image posts and with the added buttons. The buttons and the video below them still react to touch.
+- A video that hardly changes behind the buttons: the circles follow a cut within about 0.2 seconds.
+- logcat, twice for each start of the app after a minute of Shorts: `v12.46 Shorts video glass in 60 s: copied ..., drawn ...`. Before, both were about 600.

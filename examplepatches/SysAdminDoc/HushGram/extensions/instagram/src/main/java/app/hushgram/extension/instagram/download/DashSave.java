@@ -93,6 +93,26 @@ final class DashSave {
         return false;
     }
 
+    /** Whether this device has a decoder that takes [track]'s picture at its size. */
+    static boolean plays(DashManifest.Track track) {
+        String type = track.codecs.startsWith("vp09") ? MediaFormat.MIMETYPE_VIDEO_VP9
+            : track.codecs.startsWith("av01") ? "video/av01"
+            : track.codecs.startsWith("avc") ? MediaFormat.MIMETYPE_VIDEO_AVC : null;
+        if (type == null) return false;
+        try {
+            for (MediaCodecInfo codec : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (codec.isEncoder()) continue;
+                for (String supported : codec.getSupportedTypes()) {
+                    if (type.equalsIgnoreCase(supported) && codec.getCapabilitiesForType(supported)
+                            .getVideoCapabilities().isSizeSupported(track.width, track.height)) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // No codec list to ask, so no word that it plays.
+        }
+        return false;
+    }
+
     /**
      * The folder every save works in, created and cleared of what a stopped save left, or
      * {@code null} when the cache can't hold one.
@@ -178,11 +198,13 @@ final class DashSave {
             videoFile = File.createTempFile("video", ".mp4", folder);
             Downloader.Result result;
             if (soundUrl == null) {
-                result = fetchWork(video.url, Downloader.Kind.VIDEO, videoFile, policy, maxBytes, progress);
+                result = fetchWork(video.url, Downloader.Kind.VIDEO, videoFile, policy, maxBytes, progress,
+                    video.segments);
             } else {
                 audioFile = File.createTempFile("audio", ".mp4", folder);
-                result = fetchTogether(video.url, videoFile, soundUrl,
-                    audio != null ? Downloader.Kind.AUDIO : Downloader.Kind.VIDEO, audioFile, policy, maxBytes, progress);
+                result = fetchTogether(video.url, video.segments, videoFile, soundUrl,
+                    audio != null ? audio.segments : null, audio != null ? Downloader.Kind.AUDIO : Downloader.Kind.VIDEO,
+                    audioFile, policy, maxBytes, progress);
             }
             if (!result.ok()) return result;
 
@@ -192,7 +214,7 @@ final class DashSave {
                     return Downloader.Result.fail(Downloader.Status.CANCELLED, "cancelled before the conversion");
                 }
                 converted = File.createTempFile("converted", ".mp4", folder);
-                result = VideoConvert.convert(videoFile, converted, video.bandwidth, progress);
+                result = VideoConvert.convert(videoFile, converted, video.bandwidth, video.hdr, progress);
                 if (result.ok()) {
                     // The picture is in the converted file now, which grows no more.
                     videoFile = discard(videoFile);
@@ -357,6 +379,12 @@ final class DashSave {
      */
     static Downloader.Result fetchWork(String url, Downloader.Kind kind, File into, MediaUrlPolicy policy, long cap,
             Downloader.Progress progress) {
+        return fetchWork(url, kind, into, policy, cap, progress, null);
+    }
+
+    /** As above, for a DASH track: in the [segments] Instagram's player asks for, when there are any. */
+    static Downloader.Result fetchWork(String url, Downloader.Kind kind, File into, MediaUrlPolicy policy, long cap,
+            Downloader.Progress progress, Downloader.Segments segments) {
         long room = reserve(into, cap);
         if (room <= 0 && cap > 0) {
             return Downloader.Result.noRoom("not enough free space for a work file");
@@ -381,7 +409,7 @@ final class DashSave {
             public boolean cancelled() {
                 return progress.cancelled();
             }
-        });
+        }, segments);
         // Fetched, it grows no more, whatever size was announced or not.
         holdTo(into, into.length());
         if (result.status == Downloader.Status.TOO_LARGE && room < cap) {
@@ -397,14 +425,15 @@ final class DashSave {
      * length is fetched first, with the sound after it. The first track to fail ends the other and is
      * the answer. Both fetches are over when this returns, so the caller can discard their files.
      */
-    private static Downloader.Result fetchTogether(String pictureUrl, File pictureFile, String soundUrl,
-            Downloader.Kind soundKind, File soundFile, MediaUrlPolicy policy, long maxBytes,
-            Downloader.Progress progress) {
+    private static Downloader.Result fetchTogether(String pictureUrl, Downloader.Segments pictureSegments,
+            File pictureFile, String soundUrl, Downloader.Segments soundSegments, Downloader.Kind soundKind,
+            File soundFile, MediaUrlPolicy policy, long maxBytes, Downloader.Progress progress) {
         TwoTracks tracks = new TwoTracks(progress, (pictureSize, sound) ->
-            fetchWork(soundUrl, soundKind, soundFile, policy, maxBytes - pictureSize, sound));
+            fetchWork(soundUrl, soundKind, soundFile, policy, maxBytes - pictureSize, sound, soundSegments));
         Downloader.Result picture;
         try {
-            picture = fetchWork(pictureUrl, Downloader.Kind.VIDEO, pictureFile, policy, maxBytes, tracks.picture);
+            picture = fetchWork(pictureUrl, Downloader.Kind.VIDEO, pictureFile, policy, maxBytes, tracks.picture,
+                pictureSegments);
         } catch (Throwable failure) {
             picture = TwoTracks.failed(failure);
         }
@@ -433,7 +462,8 @@ final class DashSave {
 
         static Downloader.Result failed(Throwable failure) {
             return Downloader.Result.fail(Downloader.Status.NETWORK_ERROR,
-                "the fetch failed: " + failure.getClass().getSimpleName());
+                "the fetch failed: " + failure.getClass().getSimpleName()).because(Downloader.Trouble.of(failure))
+                .thrown(failure);
         }
 
         /** Waits for the sound, or fetches it now if it never started. Answers how the pair went. */

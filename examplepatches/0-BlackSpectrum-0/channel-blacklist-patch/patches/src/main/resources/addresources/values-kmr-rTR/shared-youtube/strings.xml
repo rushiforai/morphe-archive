@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Navê sepanê</string>
   <string name="morphe_custom_branding_name_ai_hint">Navê ku li bin îkona appê li ser launcherê tê nîşandan</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Paşxaneya temaya tarî</string>
+  <string name="morphe_theme_colors_title">Rengên temayeyê</string>
+  <string name="morphe_theme_colors_summary">Rengên paşzemîn, nivîs û aksentê yên sepanê</string>
+  <string name="morphe_theme_colors_dark">Temaya tarî</string>
+  <string name="morphe_theme_colors_light">Temaya ronahî</string>
+  <string name="morphe_theme_colors_background">Paşzemîn</string>
+  <string name="morphe_theme_colors_foreground">Nivîs û îkon</string>
+  <string name="morphe_theme_colors_accent">Aksent</string>
+  <string name="morphe_theme_colors_system">Rengê sîstemê</string>
   <string name="morphe_theme_color_dark_entry_2">Reş saf</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Reş saf)</string>
   <string name="morphe_theme_color_dark_entry_9">YouTube klasîk</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Zer tarî</string>
   <string name="morphe_theme_color_dark_entry_14">Porteqalî tarî</string>
   <string name="morphe_theme_color_dark_entry_15">Sor tarî</string>
-  <string name="morphe_theme_color_dark_custom_title">Paşxana tarî ya taybet</string>
   <string name="morphe_theme_color_entry_1">Xwerûya sepanê</string>
   <string name="morphe_theme_color_entry_4">Material You (Bêalî)</string>
   <string name="morphe_theme_color_entry_5">Material You (Seretayî)</string>
@@ -118,6 +124,8 @@ Ji bo guhertina îkonê li her derê, dîsa patch bikin û vebijarka patch-a 'Ap
   <string name="morphe_spoof_video_streams_summary">"Pirsgirêkên lîstinê ji bo piraniya bikarhêneran bi daxwazkirina streamek vîdyoyê ya lihevhatî çareser dike
 
 Heke hûn bikarhênerê YouTube Premium bin, dibe ku ev mîheng ne hewce be"</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Ji bo bikaranîna vê taybetmendiyê, \'Morphe MicroG xapandina streamê\' bigire</string>
   <string name="morphe_spoof_video_streams_ai_hint">Vîdyoyên ku nayên lîstkirin, berdewam dikin barkirin an buffering, yan jî şaşiyên lîstkirinê an \'naverok bernivîst nîn e\' nîşan didin çareser dike</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Ji klyenta streamên vîdyoyê tu stream nehat wergirtin</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,23 +188,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Scriptletên rûpela websaytê bi ser neketin: %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google ji ber trafîka neasayî rêya klîyentê veb (google.com/sorry). Ev ne kontrolkirina bota YouTube ye. Bikaranîna klîyentekî din</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Têketina \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' têketineke cuda dixwaze. Ji bo berdewamkirinê li vir bitikîne</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Niha li \'Android VR\' têketî ye</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Ji bo bikaranîna vê taybetmendiyê, \'Klyenta xwerû\' bike \'Android VR\'</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Ji hêla MicroG-RE ve tê kontrolkirin
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Ji hêla MicroG ve tê kontrolkirin
 
-Ji bo bikaranîna şêwaza têketina kevneşopî, 'Di aplikasyonên Google de têkeve' bêkar bike"</string>
+Ji bo bikaranîna şêwaza têketina kevin, 'Di sepanên Google de bikeve' bêkar bike"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Li \'Android VR\' têkeve</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Têketina 'Android VR' dikare ji bo hin bikarhêneran pirsgirêkên lîstinê çareser bike
 
 Ji bo têketinê, li jêr bitikîne 'Berdewam bike'"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Derkeve</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Rêberî</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Koda aktivasyonê: %s
 
 1. Li jêr 'Malperê veke' bitikîne da ku malpera 'Cihaz girêde' veke
@@ -249,9 +258,12 @@ Ji bo têketinê, li jêr li ser berdewam bikin"</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Bişkokên \"Berê\" û \"Piştê\" di agahdariya medyayê, şaşana qiflişandî û kontrolên headphone\'an veşerîne</string>
   <string name="morphe_disable_notification_media_seekbar_title">Seekbar bêkar bike</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Rê li kişandina seekbarê li ser şaşana qiflişandî û panela agahdariyê digire</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Bi butonên Berê &amp; Paşê bigere</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Bişîke ku butonên agahdariyê û şaşhiya şaşkirinê li şûma guhertina trackan, ber bi pêş û paş ve biparin</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Kontrolên agahdarîya medyayê, ekrana qiflkirî, û headphonean diguherîne da ku li şûna guhertina vîdyoyan, lê bigerin</string>
+  <string name="morphe_notification_media_prev_next_title">Bişkojkên berê &amp; paşê</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Bişkojkên agahdariyê û kilîdkirina ekranê bikin ku li şûna guhertina klîpan, bi paşve û pêşve biçin</string>
+  <string name="morphe_notification_media_prev_next_summary">Ji bo agahdariya medyayê, kontrolên kilîdkirina ekranê û guhgirê</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Vîdyoyan biguherîne</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Paşde û pêşde bibe</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Veşêre</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Dirêjiya paşvegerê</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Saniyan ku bi butona Berê ve bêne paşvegerandin</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Dirêjiya pêşvegerê</string>
@@ -361,29 +373,18 @@ Lê belî, ev her wiha hinek daneyên bikaran wekî navnîşana IP ya we log dik
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Dialoga hişyariya temaşevanan rake</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Ev sînorkirina temenê derbas nake. Tenê bixweber qebûl dike</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">Pêşkêşkerê PoToken</string>
-  <string name="morphe_potoken_provider_screen_summary">Pêşkêşkerê PoToken saz bikin ji bo pêşîlêgirtina pirsgirêkên lîstinê</string>
-  <string name="morphe_external_potoken_provider_title">Pêşkêşkerê PoToken ê derveyî</string>
-  <string name="morphe_external_potoken_provider_summary">"Pirsgirêkên lîstinê bi karanîna minterek PoToken a derve çareser dike (Ezmûnî)
-
-Heke hûn bikarhênerek YouTube Premium in, dibe ku ev mîheng ne pêwîst be."</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Pirsgirêkên lîstinê bi karanîna çêkerek PoToken a derveyî çareser dike (Ezmûnî)
-
-Ji bo bikaranîna vê taybetmendiyê, neçalak bike 'sextekirina streamên vîdyoyê'"</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Heke ew nexebite, hewl bidin ku MicroG bi zorê bigirin.</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Mîhengên PotHelper vekin.</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Ev taybetmendî niha di bin pêşveçûnê de ye û dibe ku nexebite
-
-Ji bo dakêşana PotHelper li vir bikirtînin."</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper êdî naxebite</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Morphe MicroG xapandina streamê</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Neçalak kirin</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Spoofinga yerî Morphe MicroG (pir tê pêşniyarkirin)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Spoofinga API ya Morphe MicroG</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">MicroG nû bike. Guhertoya sazkirî piştgirîya xapandina streamê nake</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Xapandina streamê ya Morphe MicroG kar nake</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"Tokenê ku di vê versiyona PotHelper de hatî avakirin êdî naxebite
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG nikarî tiştê ku ji bo lêdana vîdyoyan pêwîst e bistîne
 
-Ji bo rastkirina lîstkirinê 'Spoof video streams' veke"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Veke</string>
+Ji bo rastkirina lêdanê 'Xapandina streamên vîdyoyê' veke"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Vekirin</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Sextekirina guhertoya serlêdanê</string>
   <string name="morphe_spoof_app_version_ai_hint">Sînemayek û layoutekî kevin ê appê bîneve</string>
@@ -504,6 +505,10 @@ ID'ya vîdyoya ku hûn temaşe dikin ji bo Return YouTube Dislike API tê şandi
   <string name="morphe_glass_category_title">Şûşe</string>
   <string name="morphe_cancel">Betalkirin</string>
   <string name="morphe_comments_screen_summary">Hilbijêre kîjan pêkhate di beşa şîroveyan de xuya bibin</string>
+  <string name="morphe_comment_translate_title">Şîroveyan wergerîne</string>
+  <string name="morphe_comment_translate_summary">Dema ku şirove li ser ekranê xuya dibin, wan werdigerîne</string>
+  <string name="morphe_comment_translate_style_title">Şêwaza wergerê</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Orjînal (wergerandî)</string>
   <string name="morphe_copy_code">Koda kopî bike</string>
   <string name="morphe_corner_radius_title">Tîrêja qunyasê</string>
   <string name="morphe_do_not_show_again">Dîsa nîşan nede</string>
@@ -544,7 +549,9 @@ ID'ya vîdyoya ku hûn temaşe dikin ji bo Return YouTube Dislike API tê şandi
   <string name="morphe_private_user_id_title">ID-ya bikarhêner a taybet a te</string>
   <string name="morphe_rename">Nav biguherîne</string>
   <string name="morphe_show_settings_button_title">Bişkoja Settings nîşan bide</string>
-  <string name="morphe_show_settings_button_type_title">Çalakiya bişkoja Mîhengan</string>
+  <string name="morphe_settings_button_entry_off">Girtî</string>
+  <string name="morphe_settings_button_entry_morphe">Bi tikandinê mîhengên Morphe vedibe, bi pêl kirinê mîhengên sepanê vedibe</string>
+  <string name="morphe_settings_button_entry_app">Bi tikandinê mîhengên sepanê vedibe, bi pêl kirinê mîhengên Morphe vedibe</string>
   <string name="morphe_show_video_effect_menu_title">Menuyê bandora vîdyoyê nîşan bide</string>
   <string name="morphe_submit">Şandin</string>
   <string name="morphe_time_adjustment_step_title">Gava rastekirina demê</string>

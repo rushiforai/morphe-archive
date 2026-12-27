@@ -1,7 +1,6 @@
 package app.noam.extension.chesscom.arrows;
 
 import android.app.Activity;
-import android.content.Context;
 import android.view.View;
 
 import java.lang.reflect.Method;
@@ -9,6 +8,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 import app.noam.extension.chesscom.Utils;
+import app.noam.extension.chesscom.settings.Strings;
 import app.noam.extension.chesscom.theme.Accent;
 import kotlin.jvm.functions.Function0;
 
@@ -128,11 +128,11 @@ public final class ArrowsBar {
     }
 
     public static String arrowsLabel() {
-        return string("morphe_arrows", "Arrows");
+        return Strings.t("Arrows");
     }
 
     public static String clearLabel() {
-        return string("morphe_clear_arrows", "Clear");
+        return Strings.t("Clear");
     }
 
     public static Function0<Object> onArrows() {
@@ -159,12 +159,6 @@ public final class ArrowsBar {
 
     public static Function0<Object> onClear() {
         return CLEAR;
-    }
-
-    private static String string(String name, String fallback) {
-        Context context = Utils.context();
-        int id = Utils.resourceId(name, "string");
-        return context != null && id != 0 ? context.getString(id) : fallback;
     }
 
     private static View screen() {

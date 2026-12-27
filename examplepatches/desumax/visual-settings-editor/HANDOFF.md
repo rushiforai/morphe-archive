@@ -2,6 +2,30 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Four speed fixes (Dec 26)
+- **State and files:** STATUS.md, first section; L-33, L-34, L-35, L-38, L-40. Branch `claude/speed-fixes-dec26`, pushed, no pull request, no release asked. Contains the analysis branch.
+- **Checks:** `node tools/regress/regress.js --only dec26-` (`checks/31.js` to `34.js`).
+- **Watch out for:** `morpheSetValue` is now `morpheSetValues({key: json})`. With the menu open the cards of the screen behind it wait, up to about 108: not a fault.
+- **Next action:** Max tries it in a test release: a flick right after opening Feed, Reset and undo, a preview opened and left.
+
+## Performance analysis of 0.1.49 (Dec 26)
+- **State and files:** STATUS.md, first section; L-33 to L-43; prototypes in `docs/prototypes/dec26`. Branch `claude/perf-analysis-dec26`, no pull request.
+- **To measure:** one timed run at a time on the PC; old, new and old again in one run. Tap with a real finger event: a tap by function call missed the focus that spoils L-40.
+- **Watch out for:** bench.js's `after` is main-thread work in the second after its window, not a time until the page is quiet. A few screenshots did not show the two motions the
+  preview prototypes first broke; `equiv` and a look on the real clock did.
+- **Next action:** see the section above.
+
+## Emulator test: a change made in the editor is saved (Dec 26)
+- **State and files:** STATUS.md, first section. Branch `claude/emulator-save-test`, `editor/tools/device/saved.js`.
+- **Trap:** the page is drawn before it grows in, small and unseen, and stands still like that: a tap then misses its button or lands on Morphe's list underneath. `editor()` waits for the growth to end.
+- **Next action:** a YouTube version that Morphe 2.8 supports, then a run on it.
+
+## Tabs with one main switch (Dec 26)
+- **State and files:** STATUS.md, first section. Branch `claude/main-switch-designs`, pushed, no pull request, no release asked.
+- **Another such tab:** add it to `MAIN_SWITCH` in `list-layout.js`; the switch must be the parent of its settings and sit on that tab. `checks/30.js` counts five.
+- **Watch out for:** `.asleep` is neither `.dis` nor `inert` on purpose (L-32); a new kind of control is covered by the guard in `press.js` only for pointer, click and keys.
+- **Next action:** Max tries it in a test release (release thread).
+
 ## Morphe's Liquid glass pop-up (Dec 25)
 - **State and files:** STATUS.md, first section. Branch `claude/preview-pass-dec25`, pushed, no pull request. Preview: `scenes/nav.js` (`liquid`,
   `liquidTint`, `liquidPaint`, `searchOrb`), used by `scenes/miniplayer.js`, `scenes/feed.js`, `stories/nav.js`. Phone: `LiveSettings.java` `IN_POPUP`, `WebEditorDialog.java`.

@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.patches.ElementHostsPatch;
+import app.morphe.extension.shared.patches.LithoHostsPatch;
 
 /**
  * Finds the drawables Litho mounts on a host, such as the background and the text of a badge or the pill of a button.
@@ -125,13 +125,13 @@ public final class LithoMountedDrawables {
             return;
         }
         for (Class<?> type = value.getClass(); type != null
-                && (value == host ? ElementHostsPatch.LithoHostInterface.class.isAssignableFrom(type) : isSearchedClass(type));
+                && (value == host ? LithoHostsPatch.LithoHostInterface.class.isAssignableFrom(type) : isSearchedClass(type));
              type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) {
                     continue;
                 }
-                final Object fieldValue;
+                Object fieldValue;
                 try {
                     field.setAccessible(true);
                     fieldValue = field.get(value);
@@ -190,7 +190,7 @@ public final class LithoMountedDrawables {
         if (!field.getDeclaringClass().isInstance(value)) {
             return;
         }
-        final Object fieldValue;
+        Object fieldValue;
         try {
             fieldValue = field.get(value);
         } catch (Exception ex) {

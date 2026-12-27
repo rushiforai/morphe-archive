@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.swipecreate
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -273,7 +273,7 @@ class StopSwipeToCreateHookTest {
     private fun flingBuilds(bundle: File, label: String) {
         val what = label
         val classes = FixtureDex.classes(bundle, setOf(container, config)).values
-        val site = PatchContexts.of(classes).findSwipeToCreate()
+        val site = PatchContexts.of(classes).let { _ -> findSwipeToCreate() }
         val methods = classes.single { it.type == container }.methods
         val slot = classes.single { it.type == config }.methods.single { it.name == "<init>" }.parameterStoredIn(site.reasonField)
 
@@ -564,7 +564,7 @@ class StopSwipeToCreateHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

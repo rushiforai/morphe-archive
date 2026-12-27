@@ -108,12 +108,8 @@ function settingsSchema() {
       provider: v.fallback(v.custom<Provider>(isProvider), 'gemini'),
       /** The ID of the ai plugin's connection to use, among the provider's. Empty: the first. */
       credential: anyText,
-      compressionLevel: v.fallback(v.nullable(v.picklist(LEVELS)), null),
-      /** Upstream's switch before its levels: on was the strongest level. */
-      compressionEnabled: v.fallback(v.boolean(), false),
+      compressionLevel: oneOf(LEVELS, 'low'),
       additionalCompressionPrompt: anyText,
-      /** The additional prompt's name before upstream renamed it. */
-      compressionPrompt: anyText,
       geminiModel: oneOf(gemini, DEFAULT_GEMINI_MODEL.generate),
       geminiReviewModel: oneOf(gemini, DEFAULT_GEMINI_MODEL.review),
       deepSeekModel: oneOf(deepSeek, DEFAULT_DEEPSEEK_MODEL.generate),
@@ -134,19 +130,6 @@ function settingsSchema() {
       reasoningLevel: oneOf(REASONINGS, 'medium'),
       reviewReasoningLevel: oneOf(REASONINGS, 'medium'),
     }),
-    v.transform(
-      ({
-        compressionLevel,
-        compressionEnabled,
-        additionalCompressionPrompt,
-        compressionPrompt,
-        ...settings
-      }) => ({
-        ...settings,
-        compressionLevel: compressionLevel ?? (compressionEnabled ? 'maximum' : 'low'),
-        additionalCompressionPrompt: additionalCompressionPrompt || compressionPrompt,
-      }),
-    ),
   );
 }
 
@@ -299,9 +282,6 @@ export async function generate(
   settings: Settings,
   purpose: Purpose,
 ): Promise<AiGeneration> {
-  if (!prompt.trim()) {
-    throw new Error('AI에 보낼 내용이 비어 있음');
-  }
   const chosen = ai.resolve('generate', connectionChoice(settings));
   if (!chosen.ok) {
     throw new Error(chosen.reason);
@@ -314,11 +294,7 @@ export async function generate(
   if (!result.ok) {
     throw new Error(failure(PROVIDER_NAMES[settings.provider], result.error));
   }
-  const text = result.value.text.trim();
-  if (!text) {
-    throw new Error('AI 응답에서 텍스트를 찾지 못함');
-  }
-  return { ...result.value, text };
+  return { ...result.value, text: result.value.text.trim() };
 }
 
 /**

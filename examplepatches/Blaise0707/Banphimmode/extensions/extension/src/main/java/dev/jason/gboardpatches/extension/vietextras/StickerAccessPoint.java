@@ -115,6 +115,15 @@ public final class StickerAccessPoint {
         return googleStickers != null;
     }
 
+    /** Gboard's own picture for stickers, or 0. */
+    static int googleIcon() {
+        try {
+            return googleStickers == null ? 0 : binding.iconResId(googleStickers);
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
+    }
+
     static void openGoogleStickers() {
         InputMethodService service = KeyboardHost.lastService();
         if (service != null && googleStickers != null) {

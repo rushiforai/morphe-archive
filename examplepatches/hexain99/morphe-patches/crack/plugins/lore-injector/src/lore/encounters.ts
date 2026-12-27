@@ -1,30 +1,5 @@
 // Which characters have met, per chat, as extraction records them. Nothing here reads them: they travel in backups, for the userscript.
 import type { Database } from '../store/db.ts';
-import type { EncounterRow } from '../types.ts';
-
-/** A pair is stored once, in this order. */
-function orderedPair(char1: string, char2: string): [string, string] {
-  const [first, second] = [char1.trim(), char2.trim()].sort((a, b) => a.localeCompare(b));
-  return [first, second];
-}
-
-function findEncounter(
-  db: Database,
-  char1: string,
-  char2: string,
-  chatKey = '',
-): EncounterRow | null {
-  const [first, second] = orderedPair(char1, char2);
-  if (!first || !second) {
-    return null;
-  }
-  const match = (scope: string, a: string, b: string) =>
-    db.encounters
-      .all()
-      .find((row) => (row.chatKey || '') === scope && row.char1 === a && row.char2 === b);
-  // Rows from before encounters were per chat have no chat key and were stored in either order.
-  return match(chatKey, first, second) || (chatKey ? null : match('', second, first)) || null;
-}
 
 export function recordEncounter(
   db: Database,
@@ -32,13 +7,16 @@ export function recordEncounter(
   char2: string,
   chatKey: string,
   turn: number,
-  now: number = Date.now(),
+  now: number,
 ): void {
-  const [first, second] = orderedPair(char1, char2);
+  // A pair is stored once, in this order.
+  const [first, second] = [char1.trim(), char2.trim()].sort((a, b) => a.localeCompare(b));
   if (!first || !second) {
     return;
   }
-  const existing = findEncounter(db, first, second, chatKey);
+  const existing = db.encounters
+    .all()
+    .find((row) => row.chatKey === chatKey && row.char1 === first && row.char2 === second);
   if (existing) {
     db.encounters.update(existing.id, {
       lastSeenTurn: turn,

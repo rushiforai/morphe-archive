@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.bytecodePatch
 @Suppress("unused")
 val unlockProPatch = bytecodePatch(
     name = "Unlock Pro",
-    description = "Unlocks Pro and Smart Launcher Pro status flags and closes the paywall activity."
+    description = "Unlocks Pro and Smart Launcher Pro status flags and closes the paywall activity (always up to date with latest version!)"
 ) {
     compatibleWith(Constants.BEAKYNEWS_COMPATIBILITY)
 

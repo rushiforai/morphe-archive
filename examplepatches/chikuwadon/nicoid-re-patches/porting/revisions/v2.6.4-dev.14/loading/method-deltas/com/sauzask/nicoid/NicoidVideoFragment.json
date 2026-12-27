@@ -1,0 +1,18 @@
+[
+  [
+    937,
+    937,
+    [
+      "    invoke-static/range {v5 .. v5}, Le/e/a/LoadingMotion314;->nativeRole(Landroid/view/View;)V\n",
+      "\n"
+    ]
+  ],
+  [
+    986,
+    986,
+    [
+      "\n",
+      "    invoke-static/range {v5 .. v5}, Le/e/a/LoadingMotion314;->nativeRole(Landroid/view/View;)V\n"
+    ]
+  ]
+]

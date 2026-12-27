@@ -13,14 +13,14 @@ final class ReleaseHistoryText {
             development=version.contains("-dev.");
         }
     }
-    private static final Pattern HEADER=Pattern.compile("(?m)^(?:# )?Haiagaru ([0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.]+)?) \\(([^)]+)\\)\\s*$");
+    private static final Pattern HEADER=Pattern.compile("(?m)^(?:# )?Haiagaru v?([0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.]+)?)(?: \\(([^)]+)\\))?\\s*$");
     static List<Release> parse(String source) {
         List<Release> result=new ArrayList<>();
         Matcher headings=HEADER.matcher(source);int start=-1;String version=null,date=null;
         while(headings.find()) {
             if(start>=0)result.add(new Release(version,date,notes(source.substring(start,headings.start()))));
             if(headings.group(1).equals("1.24.1")) { start=-1;break; }
-            version=headings.group(1);date=headings.group(2);start=headings.end();
+            version=headings.group(1);date=headings.group(2)==null?"":headings.group(2);start=headings.end();
         }
         if(start>=0)result.add(new Release(version,date,notes(source.substring(start))));
         return result;

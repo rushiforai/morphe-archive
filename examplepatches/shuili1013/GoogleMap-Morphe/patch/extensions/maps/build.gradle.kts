@@ -24,6 +24,9 @@ configurations.configureEach {
     exclude(group = "org.jetbrains", module = "annotations")
 }
 
+// The tests read the data patched into Maps, which Gradle cannot see: without this it would skip them after an update.
+tasks.withType<Test>().configureEach { inputs.dir(rootProject.file("patches/src/main/resources")) }
+
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")

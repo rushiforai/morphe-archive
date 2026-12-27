@@ -1,0 +1,24 @@
+name: Theme / preset / plugin idea
+description: Suggest a theme, icon pack, Quick Setup preset, or QuickJS-NG plugin concept.
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target UI (optional)
+      options:
+        - Either / not sure
+        - Classic React Native (default)
+        - Project Phoenix (opt-in QuickJS-NG)
+  - type: textarea
+    id: details
+    attributes:
+      label: Describe the theme, preset, or plugin
+      description: What should it look like or do? Include source links if inspired by an existing Revenge/Vendetta/Sunbird item.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Links or screenshots (optional)

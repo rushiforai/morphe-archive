@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -1140,6 +1141,22 @@ public class FullScreenBarsTest {
         assertEquals(20, top.getLayoutParams().height);
     }
 
+    /**
+     * #1090: the Reels tab's viewer stays in the window, hidden, behind a reel opened from Saved,
+     * which fills the window. That reel counts as Reels all the same.
+     */
+    @Test public void aViewerFillingTheWindowOverAHiddenOneIsReels() {
+        FrameLayout tabPage = new FrameLayout(activity);
+        View hidden = new FrameLayout(activity);
+        hidden.setId(VIEWER);
+        tabPage.addView(hidden, new FrameLayout.LayoutParams(W, H));
+        tabPage.setVisibility(View.GONE);
+        root.addView(tabPage, 0, new FrameLayout.LayoutParams(W, H));
+        select(otherTab);
+        showViewer(W, H);
+        assertEquals(FullScreenBars.Screen.REELS, screen());
+    }
+
     @Test public void aViewerFillingTheWindowHidesTheBarsAndLeavingItBringsThemBack() {
         Settings.FULL_SCREEN_REELS.save(true);
         showViewer(W, H);
@@ -1251,6 +1268,35 @@ public class FullScreenBarsTest {
     }
 
     /**
+     * #1155: Instagram's older keyboard watcher works the keyboard out from the bars it sees, so it took a hidden
+     * bar for a keyboard, and a reel opened from a chat stayed dimmed under its reply bar's shade. With a bar
+     * hidden and no keyboard showing, a height up to a seventh of the screen is told as 0. A keyboard's own
+     * height, any height while one shows, and every height with the bars showing go through.
+     */
+    @Test public void aHiddenBarDoesntReadAsTheKeyboard() {
+        int screen = Resources.getSystem().getDisplayMetrics().heightPixels;
+        int bar = screen / 7;
+        boolean[] up = {false};
+        FullScreenBars.keyboardForTests(() -> up[0]);
+        HookStatus.clear();
+        assertEquals("the bars show", bar, FullScreenBars.keyboardHeight(bar));
+
+        Settings.FULL_SCREEN_REELS.save(true);
+        showViewer(W, H);
+        assertTrue(watch().isHidden());
+        assertEquals("a hidden bar read as the keyboard", 0, FullScreenBars.keyboardHeight(bar));
+        assertEquals("a keyboard's own height", screen / 3, FullScreenBars.keyboardHeight(screen / 3));
+        assertEquals("no keyboard stays none", 0, FullScreenBars.keyboardHeight(0));
+        assertEquals("a height below 0 changed", -1, FullScreenBars.keyboardHeight(-1));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(FullScreenBars.COUNT_NO_PHANTOM_KEYBOARD + " 1"));
+
+        up[0] = true;
+        assertEquals("a keyboard that shows keeps its height", bar, FullScreenBars.keyboardHeight(bar));
+        HookStatus.clear();
+    }
+
+    /**
      * #288: in a chat that opened with the bars hidden, Instagram offers back the 0 it kept as the
      * keyboard comes up, or isn't asked at all, so its message box sat a navigation bar's height
      * behind the keys. The height last offered goes through for a 0 offer while the keyboard shows,
@@ -1312,6 +1358,19 @@ public class FullScreenBarsTest {
         assertEquals(63, FullScreenBars.navBarHeight(63));
         up[0] = false;
         assertEquals(0, FullScreenBars.navBarHeight(0));
+    }
+
+    /**
+     * #1121: Android 9 and 10 have no keyboard in their insets, so the keyboard was never seen there and the 0 kept for a
+     * hidden bar or a floating pill left a message box behind the keys. The window's bottom inset holds the keyboard
+     * over the navigation bar's stable one: a gap that big is a keyboard, a bar's height or a sliver isn't.
+     */
+    @Test public void aKeyboardIsSeenOnAndroid9And10ByTheWindowsBottomInset() {
+        assertTrue("a keyboard over a gesture bar", FullScreenBars.keyboardBelow(980 + 63, 63, 2400));
+        assertTrue("a keyboard over three buttons", FullScreenBars.keyboardBelow(900 + 144, 144, 2400));
+        assertFalse("the bar alone", FullScreenBars.keyboardBelow(144, 144, 2400));
+        assertFalse("a bar's height more", FullScreenBars.keyboardBelow(144 + 144, 144, 2400));
+        assertFalse("no window yet", FullScreenBars.keyboardBelow(980, 63, 0));
     }
 
     /**
@@ -1554,6 +1613,37 @@ public class FullScreenBarsTest {
             FullScreenBars.navBarForTests(0);
             assertEquals("one that reports no bar keeps it too", 63, FullScreenBars.unreportedNavHeight());
         } finally {
+            FullScreenBars.resetHeightsForTests(null);
+        }
+    }
+
+    /**
+     * A window whose foot sits above the screen's foot, as the top half of a split screen or a pop-up window does,
+     * has no navigation bar under it, so a reel's seek bar keeps no room for one it doesn't report, with "Remove the
+     * empty space at the bottom" left out and with Instagram's guess kept under it. A window down to the screen's
+     * foot keeps the #633 room, and one that can't be read is taken to reach it.
+     */
+    @Test public void onlyAWindowDownToTheScreensFootKeepsRoomForABarItDoesntReport() {
+        try {
+            ReflectionHelpers.callStaticMethod(app.hushgram.extension.instagram.misc.BottomSpace.class, "forgetGuess");
+            Settings.FULL_SCREEN_REELS.save(true);
+            showViewer(W, H);
+            assertTrue(watch().isHidden());
+            assertEquals(0, FullScreenBars.navBarHeight(63));
+            FullScreenBars.navBarForTests(0);
+            assertEquals("the hidden bar's room", 63, FullScreenBars.unreportedNavHeight());
+            assertEquals("the top half of a split screen", 0, FullScreenBars.unreportedNavHeight(1150, 2340));
+            assertEquals("a window down to the screen's foot", 63, FullScreenBars.unreportedNavHeight(2340, 2340));
+            assertEquals("a foot that can't be read", 63, FullScreenBars.unreportedNavHeight(0, 2340));
+            assertEquals("a screen that can't be read", 63, FullScreenBars.unreportedNavHeight(1150, 0));
+            assertEquals("a view in no window", 63, FullScreenBars.unreportedNavHeight(new View(activity)));
+
+            // Instagram's own guess, which "Remove the empty space at the bottom" leaves out of its layout (#633).
+            app.hushgram.extension.instagram.misc.BottomSpace.navigationBarHeight(135);
+            assertEquals(135, FullScreenBars.unreportedNavHeight(2340, 2340));
+            assertEquals(0, FullScreenBars.unreportedNavHeight(1150, 2340));
+        } finally {
+            ReflectionHelpers.callStaticMethod(app.hushgram.extension.instagram.misc.BottomSpace.class, "forgetGuess");
             FullScreenBars.resetHeightsForTests(null);
         }
     }

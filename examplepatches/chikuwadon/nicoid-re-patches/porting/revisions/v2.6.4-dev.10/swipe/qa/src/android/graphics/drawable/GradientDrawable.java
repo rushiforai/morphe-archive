@@ -1,0 +1,1 @@
+package android.graphics.drawable;public class GradientDrawable extends Drawable{public void setCornerRadius(float r){}public void setColor(int c){}}

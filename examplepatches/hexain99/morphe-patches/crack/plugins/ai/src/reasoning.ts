@@ -84,10 +84,7 @@ function geminiKind(model: string, override?: ReasoningOverride | ''): GeminiKin
     .trim()
     .toLowerCase()
     .replace(/^models\//, '');
-  if (
-    /^gemini-(([3-9]|\d{2,})(\.|-)|[a-z]+$)/.test(name) ||
-    name.includes('gemini-2.0-flash-thinking')
-  ) {
+  if (/^gemini-(([3-9]|\d{2,})(\.|-)|[a-z]+$)/.test(name)) {
     return 'levels';
   }
   return name.includes('gemini-2.5') ? 'budget' : 'none';

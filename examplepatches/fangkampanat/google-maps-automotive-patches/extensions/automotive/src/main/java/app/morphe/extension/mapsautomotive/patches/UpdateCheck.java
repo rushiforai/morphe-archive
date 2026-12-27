@@ -13,7 +13,6 @@ import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
-import android.os.Build;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
@@ -67,9 +66,8 @@ import app.morphe.extension.shared.Utils;
  * offers (GET /v1/apk: version, direct link, size; the owner sets it in the server's viewer). When that APK is newer
  * than this build, the dialog has "Download and install": ApkInstaller downloads it, checks that it is this app signed
  * with the key in Gradle property apkUpdateSigner, and Android installs it over this app after the user confirms.
- * A "-dev" APK is offered to test builds only. The server is not asked for the APK on Android 9 (the APK is the
- * Android 10 build), by a build without a server or signer, or by an app signed with another key (Android would refuse
- * the APK); the dialog then says to patch with Morphe Desktop, as the project page shows (its QR code). From
+ * A "-dev" APK is offered to test builds only. The server is not asked for the APK by a build without a server or
+ * signer, or by an app signed with another key (Android would refuse the APK); the dialog then says to patch with Morphe Desktop, as the project page shows (its QR code). From
  * 0.2.2 each check (also "Check now") asks the report server which MicroG-RE versions break Maps
  * (GET /v1/microg, MicroGNotice) on every build with a server, and while "Check once a day" is on also between update
  * checks every 6 h or as soon as MicroG-RE's version changed. The state is a small JSON
@@ -318,12 +316,12 @@ public final class UpdateCheck {
     }
 
     /**
-     * Whether this build asks the report server for an APK: Android 10 or newer (the APK is the Android 10 build), a
-     * server and a signing key set when the bundle was built, and this app not signed with another key (Android would
-     * refuse the APK; an unreadable signer still asks, and Android decides).
+     * Whether this build asks the report server for an APK: a server and a signing key set when the bundle was built,
+     * and this app not signed with another key (Android would refuse the APK; an unreadable signer still asks, and
+     * Android decides).
      */
-    static boolean asksServer(int sdk, String serverUrl, String signer, Boolean sameSigner) {
-        return sdk >= 29 && serverUrl != null && !serverUrl.isEmpty() && signer != null && !signer.isEmpty()
+    static boolean asksServer(String serverUrl, String signer, Boolean sameSigner) {
+        return serverUrl != null && !serverUrl.isEmpty() && signer != null && !signer.isEmpty()
                 && !Boolean.FALSE.equals(sameSigner);
     }
 
@@ -379,7 +377,7 @@ public final class UpdateCheck {
     }
 
     static boolean asksServer(Boolean sameSigner) {
-        return asksServer(Build.VERSION.SDK_INT, ReportPatch.URL, BuildConfig.MAPS_CAR_APK_SIGNER, sameSigner);
+        return asksServer(ReportPatch.URL, BuildConfig.MAPS_CAR_APK_SIGNER, sameSigner);
     }
 
     /** Whether this app's one signing certificate has the SHA-256 [expected] (hex); null when it cannot be read. */

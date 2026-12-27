@@ -24,7 +24,6 @@ STRICT_NO_LAMBDA_NO_ANON_FILES = {
     "BlitzerApiClient.java",
     "CameraScreenProjector.java",
     "Chime.java",
-    "GpsSpoofer.java",
     "MapsCameraBridge.java",
     "MobileCameraOverlay.java",
     "MobileSpeedCameras.java",
@@ -366,16 +365,15 @@ def verify_kotlin_patch_contracts(modules):
 
     var_bindings = {
         "MOBILE_CAMERAS": "MobileSpeedCameras",
-        "GPS_SPOOFER": "GpsSpoofer",
         "steerType": "Steer",
         "savedOnMap": "SavedOnMap",
     }
 
     method_ref_re = re.compile(
-        r"(Lorg/ungoogled/ui/([A-Za-z0-9_]+);|\$(?:MOBILE_CAMERAS|GPS_SPOOFER|steerType|savedOnMap))->([A-Za-z0-9_]+)\(([^)]*)\)([\[A-Za-z0-9_/$;]+)"
+        r"(Lorg/ungoogled/ui/([A-Za-z0-9_]+);|\$(?:MOBILE_CAMERAS|steerType|savedOnMap))->([A-Za-z0-9_]+)\(([^)]*)\)([\[A-Za-z0-9_/$;]+)"
     )
     field_ref_re = re.compile(
-        r"(Lorg/ungoogled/ui/([A-Za-z0-9_]+);|\$(?:MOBILE_CAMERAS|GPS_SPOOFER|steerType|savedOnMap))->([A-Za-z0-9_]+):([\[A-Za-z0-9_/$;]+)"
+        r"(Lorg/ungoogled/ui/([A-Za-z0-9_]+);|\$(?:MOBILE_CAMERAS|steerType|savedOnMap))->([A-Za-z0-9_]+):([\[A-Za-z0-9_/$;]+)"
     )
 
     verified_refs = 0
@@ -466,23 +464,12 @@ def verify_kotlin_patch_contracts(modules):
     check("com.google.android.gms.car.application" in mpkt, "MobileSpeedCamerasPatch.kt missing Android Auto car metadata")
     check('<uses name="notification" />' in mpkt, "MobileSpeedCamerasPatch.kt missing Android Auto notification capability")
 
-    # Check LocationManager LmHookSpec targets against GpsSpoofer public static methods
-    lm_hooks = re.findall(r'LmHookSpec\(\s*"(lm[A-Za-z0-9_]+)"', mpkt)
-    check(len(lm_hooks) >= 12, f"Expected >=12 LocationManager hooks in MobileSpeedCamerasPatch.kt, found {len(lm_hooks)}")
-    spoofer_methods = modules["GpsSpoofer"]["methods"]
-    for h_name in lm_hooks:
-        cands = spoofer_methods.get(h_name, [])
-        check(
-            any(sig[0] and sig[1] for sig in cands),
-            f"MobileSpeedCamerasPatch.kt references GpsSpoofer.{h_name}, which must exist as public static",
-        )
-
 
 def verify_cross_module_java_references(modules):
     for cls_name, info in modules.items():
         stripped = info["stripped"]
         for target in ("BlitzerApiClient", "OsmRoadMatcher", "MapsCameraBridge", "CameraScreenProjector",
-                       "MobileSpeedCameras", "SavedOnMap", "Steer", "Chime", "NavMute", "Shapes", "GpsSpoofer"):
+                       "MobileSpeedCameras", "SavedOnMap", "Steer", "Chime", "NavMute", "Shapes"):
             for m in re.finditer(rf"\b{target}\.([A-Za-z_][A-Za-z0-9_]*)\b", stripped):
                 member = m.group(1)
                 if member == "class":
@@ -593,7 +580,7 @@ def verify_regression_invariants(modules):
         if os.path.join("src", "test", "java") in tf:
             name = os.path.basename(tf)
             for target in ("BlitzerApiClient", "OsmRoadMatcher", "MapsCameraBridge", "CameraScreenProjector",
-                           "MobileSpeedCameras", "SavedOnMap", "Steer", "Chime", "NavMute", "Shapes", "GpsSpoofer"):
+                           "MobileSpeedCameras", "SavedOnMap", "Steer", "Chime", "NavMute", "Shapes"):
                 for m in re.finditer(rf"\b{target}\.([A-Za-z_][A-Za-z0-9_]*)\b", stripped):
                     member = m.group(1)
                     if member == "class":
@@ -659,15 +646,19 @@ def verify_regression_invariants(modules):
     check("ICON_OVERRIDE_GEN" in msc_raw and "CUSTOM_ICON_OVERRIDES" in msc_raw,
           "MobileSpeedCameras custom icon override tracking missing")
 
-    # Ensure legacy synthetic test-drive symbols were completely removed in favor of GpsSpoofer
-    for mod_name in ("MobileSpeedCameras", "MobileCameraOverlay", "CustomizationActivity", "Steer", "SavedOnMap", "MapsCameraBridge"):
+    # Ensure all in-process test-drive / spoof / overlay symbols were completely removed from Maps
+    mpkt_src = open(
+        os.path.join(PATCH_KT_DIR, "org", "ungoogled", "patches", "maps", "ui", "speed", "MobileSpeedCamerasPatch.kt"),
+        encoding="utf-8",
+    ).read()
+    check("GpsSpoofer" not in modules, "GpsSpoofer.java must not exist inside Google Maps extension")
+    check("GpsSpoofer" not in mpkt_src and "LmHookSpec" not in mpkt_src,
+          "MobileSpeedCamerasPatch.kt must not contain GPS spoofing or LocationManager hook specs")
+    for mod_name in ("MobileSpeedCameras", "MobileCameraOverlay", "CustomizationActivity", "Steer", "SavedOnMap", "MapsCameraBridge", "Shapes"):
         mod_stripped = modules[mod_name]["stripped"]
-        for legacy in ("DebugSimRoadView", "DebugNavBarView", "debugNavActive", "isNavOrDebugActive", "stopDebugNav", "requestStartDebugNav"):
-            check(legacy not in mod_stripped, f"Legacy test-drive symbol '{legacy}' still present in {mod_name}.java")
-    check("SpoofControlBarView" in overlay and "GpsSpoofer" in overlay,
-          "MobileCameraOverlay must wire SpoofControlBarView to GpsSpoofer")
-    check("PAGE_SPOOF" in modules["CustomizationActivity"]["stripped"] and "GpsSpoofer" in modules["CustomizationActivity"]["stripped"],
-          "CustomizationActivity must provide PAGE_SPOOF configuration page for GpsSpoofer")
+        for legacy in ("DebugSimRoadView", "DebugNavBarView", "debugNavActive", "isNavOrDebugActive", "stopDebugNav", "requestStartDebugNav",
+                       "SpoofControlBarView", "PAGE_SPOOF", "GpsSpoofer"):
+            check(legacy not in mod_stripped, f"Legacy test-drive/spoof symbol '{legacy}' still present in {mod_name}.java")
 
 
 def main():

@@ -9,7 +9,6 @@ export interface SessionRow {
   id: number;
   name: string;
   type: string;
-  packName: string;
   /** Turns until the entry may be injected again; 0 when it may. */
   cooldownLeft: number;
   /** Turns since the entry was last injected, or since the chat began for one that never was. */
@@ -50,7 +49,6 @@ export function sessionRows(store: Store, state: ChatState, chatKey: string): Ar
       id: entry.id,
       name: entry.name,
       type: entry.type,
-      packName: entry.packName,
       cooldownLeft,
       turnsSince,
       score,

@@ -14,7 +14,7 @@ import app.morphe.patcher.Fingerprint
 /**
  * AppsFlyer's SDK implementation: the only class extending `AppsFlyerLib`.
  *
- * The implementation class is R8-renamed on every release (`AFa1tSDK` in 2.34.0.8791), so all
+ * The implementation class is R8-renamed on every release (`AFa1tSDK` in 2.34.1.8988), so all
  * AppsFlyer fingerprints anchor on the abstract SDK base class instead of the name.
  */
 private const val APPSFLYER_SDK = "Lcom/appsflyer/AppsFlyerLib;"
@@ -55,7 +55,7 @@ object AppsFlyerStartWithListenerFingerprint : Fingerprint(
 
 /**
  * `logEvent(Context, String, Map[, AppsFlyerRequestListener])` — the app's own event sink
- * (`nid.c`) forwards every analytics event to AppsFlyer through these two overloads.
+ * (`y8e.c`) forwards every analytics event to AppsFlyer through these two overloads.
  */
 object AppsFlyerLogEventFingerprint : Fingerprint(
     superclass = APPSFLYER_SDK,
@@ -79,7 +79,7 @@ object AppsFlyerLogEventListenerFingerprint : Fingerprint(
 )
 
 /**
- * `getAppsFlyerUID(Context)` — the AppsFlyer ID that `eq2` reads and the app forwards to its
+ * `getAppsFlyerUID(Context)` — the AppsFlyer ID that `dw2` reads and the app forwards to its
  * own analytics. With the SDK never initialised there is no real ID to return.
  */
 object AppsFlyerUidFingerprint : Fingerprint(
@@ -111,11 +111,11 @@ object CustomerIoDataPipelinesConfigFingerprint : Fingerprint(
 )
 
 /**
- * `und.<init>(…, Z permissionThirdPartyTracking, …)` — the user-data model behind
+ * `gee.<init>(…, Z permissionThirdPartyTracking, …)` — the user-data model behind
  * *Settings → Profile → Privacy → Third Party Tracking*.
  *
- * Unlike the SDK flags, this is the app's own consent toggle: `und.o` is what the privacy row
- * renders (`zl9`), what the audit payload reports to the backend (`bnd`:
+ * Unlike the SDK flags, this is the app's own consent toggle: `gee.o` is what the privacy row
+ * renders (`ky9`), what the audit payload reports to the backend (`nde`:
  * `"permissionThirdPartyTracking"`), and what the model copy keeps. It defaults to `true` in
  * both constructors, so the UI showed "on" even with every SDK disabled.
  *

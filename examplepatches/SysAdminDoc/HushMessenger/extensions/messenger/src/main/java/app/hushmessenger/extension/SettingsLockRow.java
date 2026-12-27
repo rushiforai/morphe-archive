@@ -287,6 +287,8 @@ final class SettingsLockRow {
     }
 
     /** Whether the phone can ask for a fingerprint or face. Android 11 and newer, through its own prompt. */
+    // Lint reads the extension's own manifest; Messenger's holds USE_BIOMETRIC, an install-time permission.
+    @android.annotation.SuppressLint("MissingPermission")
     static boolean biometricsReady(Context context) {
         if (Build.VERSION.SDK_INT < 30) return false;
         try {
@@ -298,6 +300,8 @@ final class SettingsLockRow {
         }
     }
 
+    // Lint reads the extension's own manifest; Messenger's holds USE_BIOMETRIC, an install-time permission.
+    @android.annotation.SuppressLint("MissingPermission")
     @TargetApi(30)
     private void askBiometrics(TextView message, Runnable opened) {
         try {

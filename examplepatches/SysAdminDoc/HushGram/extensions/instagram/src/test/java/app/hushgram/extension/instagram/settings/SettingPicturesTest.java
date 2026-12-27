@@ -239,7 +239,7 @@ public class SettingPicturesTest {
                     AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
                     assertNotNull(row.getTitle() + "'s ? opens the sheet", sheet);
                     assertSheet(sheet, row.getTitle().toString(),
-                            row instanceof TwoStatePreference ? row.getSummary().toString() : null);
+                            row instanceof TwoStatePreference ? row.getSummary().toString() : help(row));
                     sheet.dismiss();
                     ShadowAlertDialog.reset();
                     opened.add(key);
@@ -284,7 +284,7 @@ public class SettingPicturesTest {
                 AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
                 assertNotNull(name + "'s ? opens the sheet", sheet);
                 assertSheet(sheet, row.getTitle().toString(),
-                        row instanceof TwoStatePreference ? row.getSummary().toString() : null);
+                        row instanceof TwoStatePreference ? row.getSummary().toString() : help(row));
                 sheet.dismiss();
                 ShadowAlertDialog.reset();
                 greyed.add(key);
@@ -295,6 +295,12 @@ public class SettingPicturesTest {
     }
 
     /** The sheet [sheet] for a row titled [title]: its picture between the title and [text], or no text. */
+    /** What a row that holds a value has behind its "?" under its picture (#1146), or null for none. */
+    private static String help(Preference row) {
+        CharSequence help = ValueHelp.of(row);
+        return help == null ? null : help.toString();
+    }
+
     private static void assertSheet(AlertDialog sheet, String title, String text) {
         assertEquals(title, HelpSheet.title(sheet).getText().toString());
         View picture = HelpSheet.picture(sheet);
@@ -475,6 +481,18 @@ public class SettingPicturesTest {
                 }
             }
         }
+    }
+
+    /**
+     * Phone pass 15: three switches that change how the app looks opened their ? sheet with no picture. Each has one
+     * now, its own: Seek bar on stories isn't Scrub through stories' sketch.
+     */
+    @Test public void glassMenusSharedPostsAndTheStorySeekBarHavePictures() {
+        for (String key : new String[]{"hushgram_glass_menus", "hushgram_ios_shared_post_look", "hushgram_story_seek_bar"}) {
+            assertTrue(key + " has a picture", Sketches.keys().contains(key));
+        }
+        assertNotSame("the seek bar draws its own", Sketches.of("hushgram_story_scrubber").drawer,
+                Sketches.of("hushgram_story_seek_bar").drawer);
     }
 
     /** The changed part is the accent, and everything around it takes the look's own colors. */

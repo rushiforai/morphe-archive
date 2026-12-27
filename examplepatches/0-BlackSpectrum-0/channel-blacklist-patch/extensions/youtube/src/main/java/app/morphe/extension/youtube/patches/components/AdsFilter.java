@@ -22,7 +22,7 @@ import java.util.List;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.StringTrieSearch;
 import app.morphe.extension.shared.Utils;
-import app.morphe.extension.shared.patches.ElementHostsPatch;
+import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 import app.morphe.extension.shared.patches.components.BufferAsciiStrings;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.patches.components.ContextInterface;
@@ -39,6 +39,7 @@ import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.patches.spoof.SpoofOSNamePatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.whitelist.ChannelWhitelist;
 import app.morphe.extension.youtube.whitelist.WhitelistType;
 
@@ -53,9 +54,15 @@ public final class AdsFilter extends Filter {
             "jumpahead" // Premium promotion.
     };
     /**
+     * Help page opened by the paid promotion label of a Short.
+     * <a href="https://support.google.com/youtube?p=ppp">...</a>
+     */
+    static final String PAID_PROMOTION_HELP_PAGE = "/youtube?p=ppp";
+    /**
      * Style of the 'Premium' badge below the metadata of a video.
      */
     private static final int PREMIUM_BADGE_STYLE = 11;
+    private static final String PLAYLIST_BROWSE_ID_PREFIX = "VL";
     /**
      * Browse id of the Premium page, opened by the buttons of the Premium promotions.
      */
@@ -101,7 +108,7 @@ public final class AdsFilter extends Filter {
 
         // Identifiers.
 
-        final var carouselAd = new StringFilterGroup(
+        var carouselAd = new StringFilterGroup(
                 Settings.HIDE_GENERAL_ADS,
                 "carousel_ad"
         );
@@ -117,11 +124,12 @@ public final class AdsFilter extends Filter {
         buyMovieAdBuffer = new ByteArrayFilterGroup(
                 null,
                 "FEstorefront",
-                // Movies of the Primetime channels, such as 'Watch with MUBI', shown as videos in the search results.
-                "tvfilm_attachment.e"
+                // Button of the movies of the Primetime channels, such as 'Watch with MUBI', shown as videos in the
+                // search results. The free episodes of the show pages have the same attachment without the button.
+                "tvfilm_purchase_flow"
         );
 
-        final var generalAds = new StringFilterGroup(
+        var generalAds = new StringFilterGroup(
                 Settings.HIDE_GENERAL_ADS,
                 "_ad_with",
                 "_buttoned_layout",
@@ -155,13 +163,13 @@ public final class AdsFilter extends Filter {
                 "watch_metadata_app_promo"
         );
 
-        final var merchandise = new StringFilterGroup(
+        var merchandise = new StringFilterGroup(
                 Settings.HIDE_MERCHANDISE_BANNERS,
                 "product_carousel",
                 "shopping_carousel.e" // Channel profile shopping shelf.
         );
 
-        final var movieAds = new StringFilterGroup(
+        var movieAds = new StringFilterGroup(
                 Settings.HIDE_MOVIES_SECTION,
                 "browsy_bar",
                 "compact_movie",
@@ -171,7 +179,7 @@ public final class AdsFilter extends Filter {
                 "offer_module_root"
         );
 
-        final var paidPromotionLabel = new StringFilterGroup(
+        var paidPromotionLabel = new StringFilterGroup(
                 Settings.HIDE_PAID_PROMOTION_LABELS,
                 "paid_content_overlay",
                 "reel_player_disclosure.e",
@@ -219,18 +227,18 @@ public final class AdsFilter extends Filter {
                 STORE_BANNER_DOMAIN
         );
 
-        final var productSticker = new StringFilterGroup(
+        var productSticker = new StringFilterGroup(
                 Settings.HIDE_PLAYER_POPUP_ADS,
                 "product_sticker.e", // Product sticker that appears on Shorts.
                 "stickers_layer.e"
         );
 
-        final var selfSponsor = new StringFilterGroup(
+        var selfSponsor = new StringFilterGroup(
                 Settings.HIDE_SELF_SPONSOR,
                 "cta_shelf_card"
         );
 
-        final var shoppingLinks = new StringFilterGroup(
+        var shoppingLinks = new StringFilterGroup(
                 Settings.HIDE_SHOPPING_LINKS,
                 "shopping_description_item.e",
                 "shopping_description_shelf.e"
@@ -243,10 +251,10 @@ public final class AdsFilter extends Filter {
 
         shortsPaidPromotionLabelBuffer = new ByteArrayFilterGroup(
                 null,
-                "/youtube?p=ppp" // https://support.google.com/youtube?p=ppp
+                PAID_PROMOTION_HELP_PAGE
         );
 
-        final var viewProducts = new StringFilterGroup(
+        var viewProducts = new StringFilterGroup(
                 Settings.HIDE_PLAYER_POPUP_ADS,
                 "product_item",
                 "products_in_video",
@@ -285,14 +293,14 @@ public final class AdsFilter extends Filter {
         }
 
         if (matchedGroup == buyMovieAd) {
-            return contentIndex == 0 && buyMovieAdBuffer.check(buffer).isFiltered();
+            return contentIndex == 0 && !isPlaylistPage() && buyMovieAdBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == premiumShelf) {
             // The Premium page is not a promotion. Only the root of the shelf is checked: it holds
             // the whole shelf, including the header that marks the exceptions. The parts below it,
             // such as the list of videos, can hold the Premium browse id without the header.
-            if (ElementHostsPatch.isRenderNextContext(contextInterface)) {
+            if (RenderNextElementsPatch.isRenderNextContext(contextInterface)) {
                 // RenderNext only has the root, whose buffer is the whole shelf. The element is then
                 // drawn with Litho, and hidden there.
                 return !PREMIUM_BROWSE_ID.equals(LayoutComponentsFilter.browseId)
@@ -306,7 +314,7 @@ public final class AdsFilter extends Filter {
         }
 
         if (matchedGroup == premiumVideo) {
-            return contentIndex == 0 && isPremiumVideo(buffer);
+            return contentIndex == 0 && !isPlaylistPage() && isPremiumVideo(buffer);
         }
 
         if (matchedGroup == productCard) {
@@ -318,6 +326,19 @@ public final class AdsFilter extends Filter {
         }
 
         return !exceptions.matches(path);
+    }
+
+    /**
+     * The page of a show is the playlist of its episodes, and hiding them leaves the page empty
+     * while YouTube loads all the episodes (https://github.com/MorpheApp/morphe-patches/issues/7055).
+     * The browse id stays the one of the playlist while the watch page covers it,
+     * and the related videos below the player are not part of the playlist.
+     *
+     * @return If the page of a playlist or a show is shown, whose videos are not promotions.
+     */
+    private static boolean isPlaylistPage() {
+        return LayoutComponentsFilter.browseId.startsWith(PLAYLIST_BROWSE_ID_PREFIX)
+                && !PlayerType.getCurrent().isMaximizedOrFullscreen();
     }
 
     /**
@@ -463,7 +484,7 @@ public final class AdsFilter extends Filter {
      */
     public static byte[] hideStatementBanner(byte[] bytes) {
         try {
-            final String elementText = FeedVideoCardsPatch.getElementText(bytes);
+            String elementText = FeedVideoCardsPatch.getElementText(bytes);
             if (elementText.contains(PREMIUM_BROWSE_ID) && elementText.contains(PROMOTION_IMAGE_PATH)
                     && Settings.HIDE_YOUTUBE_PREMIUM_PROMOTIONS.get()) {
                 // The accounts of a newer A/B test of the feed cards get the Premium promotion as a card,

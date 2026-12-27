@@ -40,7 +40,7 @@ import java.io.File
  * aren't touched.
  */
 class SharedPostLookPatchTest {
-    private val hooks = setOf(CARD_WIDTH, CORNER_RADIUS, CARD_SHADOW, NAME_PAINT)
+    private val hooks = setOf(CARD_WIDTH, CORNER_RADIUS, CARD_SHADOW, NAME_PAINT, NAME_SIZE, NAME_BUILT)
     private val stickerParameters = listOf(
         "Lcom/instagram/common/typedurl/ImageUrl;",
         "Lcom/instagram/model/mediatype/MediaType;",
@@ -90,10 +90,13 @@ class SharedPostLookPatchTest {
             .filter { it.name == "<init>" && it.parameterTypes.map(Any::toString).containsAll(stickerParameters) }
             .map { it.definingClass }.toSet()
         val stickers = withSupers(bundle, stickerTypes)
-        val classes = (composers + stickers).distinctBy { it.type }
+        // The text drawables the sticker keeps in its fields, where the patch finds the name's own size setter.
+        val held = stickers.filter { it.type in stickerTypes }.flatMap { it.fields }.map { it.type }
+            .filter { it.startsWith("L") && !it.startsWith("Landroid/") && !it.startsWith("Ljava/") }.toSet()
+        val classes = (composers + stickers + FixtureDex.classes(bundle, held).values).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes))
 
-        val sites = context.findSharedPostSites()
+        val sites = findSharedPostSites()
 
         // What scripts/injected-mutation-contracts.txt picks the width's method by (static, the
         // composer's first four parameters, the error string and the 0.8) is that one method's alone,
@@ -107,7 +110,7 @@ class SharedPostLookPatchTest {
                 AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType.startsWith("L") &&
                     m.parameterTypes.map(Any::toString).take(4) == sizerShape &&
                     m.code().any { it.literal() == STOCK_WIDTH_BITS } &&
-                    context.loadsString(m, MEDIA_WIDTH_ERROR)
+                    loadsString(m, MEDIA_WIDTH_ERROR)
             }.map { "${it.definingClass}->${it.name}" }
         }
         assertEquals("$label: the width rule's method", listOf("${sites.composer}->${sites.sizer.name}"), picked)
@@ -119,7 +122,7 @@ class SharedPostLookPatchTest {
             c.methods.filter { m ->
                 !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
                     m.parameterTypes.map(Any::toString) == listOf("Landroid/graphics/Canvas;") &&
-                    m.code().any { it.method() == shaderAsk } && holding.loadsString(m, profilePicture)
+                    m.code().any { it.method() == shaderAsk } && loadsString(m, profilePicture)
             }.map { "${it.definingClass}->${it.name}" }
         }
         assertEquals("$label: the shadow rule's method", listOf("${sites.sticker}->draw"), drawn)
@@ -160,7 +163,7 @@ class SharedPostLookPatchTest {
         assertEquals("$label: four flat cards", CARD_DRAWS, sites.cardDraws.size)
         val stockDrawPaths = stockDraw.count { it.call()?.toString() == drawPath }
 
-        context.hookSharedPostLook(sites)
+        PatchContexts.on(context) { hookSharedPostLook(sites) }
 
         // The width hook goes right after the 0.8 loads and writes the answer back where Instagram reads it.
         val sizer = context.mutableClassDefBy(sites.composer).methods.single { it.named(sites.sizer) }.code()
@@ -181,7 +184,15 @@ class SharedPostLookPatchTest {
         assertEquals("$label: right before the sticker keeps it", Opcode.IPUT, build[sites.radiusAt + 2].opcode)
         assertEquals("$label: the name is still made fake bold", setFakeBold, build[sites.nameAt + 2].call().toString())
         assertRangeCall(label, build[sites.nameAt + 3], NAME_PAINT, sites.nameRegister)
-        assertEquals("$label: the constructor otherwise as it was", stockBuild.unpadded(), build.withoutHooks().unpadded())
+        val finish = sites.nameFinish ?: throw AssertionError("$label: no place to finish the name")
+        val returns = stockBuild.indices.filter { stockBuild[it].opcode == Opcode.RETURN_VOID }
+        assertEquals("$label: the name is finished at each return", returns, finish.returns)
+        assertEquals("$label: one size and one shadow per return", returns.size, build.count { it.method() == NAME_SIZE })
+        assertEquals("$label: one shadow per return", returns.size, build.count { it.method() == NAME_BUILT })
+        // Instagram calls the setter itself as it builds the sticker; the finish adds one per return.
+        val stockSizings = stockBuild.count { it.method() == finish.sizeSetter }
+        assertEquals("$label: through the name's own setter", stockSizings + returns.size, build.count { it.method() == finish.sizeSetter })
+        assertEquals("$label: the constructor otherwise as it was", stockBuild.unpadded(), build.withoutNameFinish(finish).withoutHooks().unpadded())
 
         val draw = patched.methods.single { it.key() == drawKey }.code()
         val shadows = draw.indices.filter { draw[it].method() == CARD_SHADOW }
@@ -253,6 +264,33 @@ class SharedPostLookPatchTest {
     private fun Instruction.method(): String? = call()?.toString()
 
     private fun Instruction.literal(): Int? = if (opcode == Opcode.CONST) (this as NarrowLiteralInstruction).narrowLiteral else null
+
+    /**
+     * The code without the blocks that finish the name before each return: from the copy of `this`
+     * to the nop the skip lands on, each checked for the shape the patch writes.
+     */
+    private fun List<Instruction>.withoutNameFinish(finish: NameFinish): List<Instruction> {
+        val kept = toMutableList()
+        while (true) {
+            val built = kept.indexOfFirst { it.method() == NAME_BUILT }
+            if (built < 0) return kept
+            val start = built - 8
+            val block = kept.subList(start, built + 2)
+            assertEquals(
+                listOf(
+                    Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+                    Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_STATIC, Opcode.NOP,
+                ),
+                block.map { it.opcode },
+            )
+            assertEquals(finish.nameField, block[1].field().toString())
+            assertEquals(finish.paintField, block[3].field().toString())
+            assertEquals(NAME_SIZE, block[5].method())
+            assertEquals(finish.sizeSetter, block[7].method())
+            assertEquals("the return right after", Opcode.RETURN_VOID, kept[built + 2].opcode)
+            block.clear()
+        }
+    }
 
     /** The code without the patch's calls and the move-result each answer goes through. */
     private fun List<Instruction>.withoutHooks(): List<Instruction> {

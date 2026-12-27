@@ -1,5 +1,6 @@
 package app.jumpjump.patches.unlock
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.jumpjump.patches.shared.methodRef
@@ -36,7 +37,7 @@ private val REWRITTEN_SDK_METHODS = setOf(
 @Suppress("unused")
 val bypassLimitsAndUnlocksPatch = patch(
     name = "Unlock features & strip prompts",
-    description = "Rewrites API responses to hide VIP banners, invite prompts, ads, and forced updates; unlocks Split Tunneling; overrides the VPN end-time check; and disables traffic/rating timers and disk loggers. Leaves disconnect detection intact.",
+    description = "Enable Split Tunneling, hide VIP, invite and forced update prompts, and disable app-side session timers.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -226,6 +227,7 @@ val bypassLimitsAndUnlocksPatch = patch(
                 it.parameterTypes == listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;")
         } ?: error("Failed to find vpn/util/d disk logger method")
         diskLogMethod.addInstructions(0, "return-void")
+        recordFeature("session")
     }
 }
 

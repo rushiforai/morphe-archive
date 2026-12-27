@@ -9,8 +9,9 @@ import android.widget.Toast;
 import java.util.Locale;
 
 /**
- * "Jump to the most replayed part" (Prism's BestPart): seeks the playing song to where YouTube's
+ * "Jump to the most replayed part": seeks the playing song to where YouTube's
  * "Most replayed" curve rises to its peak, the same pick the canvas makes for its loop.
+ * chorusMs, snap and shows are adapted from Prism's BestPart and BestPartButton.
  */
 final class BestPart {
     private static final String TAG = "Ayham";
@@ -25,7 +26,7 @@ final class BestPart {
     }
 
     /**
-     * The chorus from time-synced lyrics (canvas.md §6 rule 11, Prism's BestPart.chorusMs): the start
+     * The chorus from time-synced lyrics (canvas.md §6 rule 11): the start
      * of the first line holding the most repeated line (keys: lower case, letters and digits, 4 or
      * more), from 5000 on and not in the last 30 000, pulled back over up to 4 lines before it that
      * repeat at least twice and at least (most - 1) times. Null for a song under 60 s, fewer than 4
@@ -72,7 +73,7 @@ final class BestPart {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // canvas.md §14: Best part (Prism's BestParts)
+    // canvas.md §14: Best part
 
     /**
      * Rule 2, the snap: the lyric line starting within 4000 before to 1500 after the target that is

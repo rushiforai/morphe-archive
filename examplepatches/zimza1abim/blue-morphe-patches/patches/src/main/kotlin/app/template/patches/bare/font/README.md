@@ -3,8 +3,8 @@
 ARM64 port of the Brave webpage-font engine for `org.barebrowser`, first ported
 against Bare 1.0.0 (Chromium `156.0.8078.25`). Supported releases are the ones in the
 README version table. Bare is a Chromium fork
-with the same Java seams and `FontFallbackIterator::Next()` shape as Brave, so this
-directory mirrors `../../brave/font` with Bare's package, settings key and extension classes.
+with the same Java seams and `FontFallbackIterator::Next()` shape as Brave, so both use
+`../../shared/chromium`; this directory holds Bare's names and settings entry.
 
 Morphe entries:
 
@@ -12,9 +12,9 @@ Morphe entries:
 - **Bare font picker in settings**: Appearance > Look & feel > Custom font
   (last entry); includes the rendering patch as a dependency.
 
-Java runtime: `extensions/extension/src/main/java/app/fontism/extension/bare`.
-Native engine: the shared source in `native/brave/font`, built with Bare's JNI
-class and log tag:
+Java runtime: `extensions/extension/src/main/java/app/fontism/extension/chromium`.
+Native engine: the shared source in `native/brave/font`, built with Bare's options
+and log tag:
 
 ```sh
 sh native/brave/font/build-arm64.sh bare

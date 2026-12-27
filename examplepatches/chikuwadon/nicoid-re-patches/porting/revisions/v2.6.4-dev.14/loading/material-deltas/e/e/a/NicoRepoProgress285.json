@@ -1,0 +1,30 @@
+[
+  [
+    28,
+    64,
+    [
+      "    .registers 2\n",
+      "    invoke-static {p0}, Le/e/a/LoadingMotion314;->create(Landroid/content/Context;)Landroid/widget/ProgressBar;\n",
+      "    move-result-object v0\n",
+      "    return-object v0\n"
+    ]
+  ],
+  [
+    67,
+    104,
+    [
+      "    .registers 3\n",
+      "    invoke-static {p0,p1}, Le/e/a/LoadingMotion314;->create(Landroid/content/Context;I)Landroid/widget/ProgressBar;\n"
+    ]
+  ],
+  [
+    105,
+    469,
+    []
+  ],
+  [
+    470,
+    474,
+    []
+  ]
+]

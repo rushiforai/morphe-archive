@@ -10,6 +10,7 @@ import app.template.patches.brave.appearanceSettingsPath
 import app.template.patches.brave.braveCompatibility
 import app.template.patches.brave.ensureActivity
 import app.template.patches.brave.setAppearanceSummary
+import app.template.patches.shared.chromium.RESTART_ACTIVITY
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -23,7 +24,6 @@ import kotlin.math.min
 
 private const val RUNTIME = "Lapp/fontism/extension/brave/BravePureBlack;"
 private const val SETTINGS_ACTIVITY = "app.fontism.extension.brave.BraveThemeSettingsActivity"
-private const val RESTART_ACTIVITY = "app.fontism.extension.brave.BraveRestartActivity"
 private const val PREFERENCE_KEY = "fontism_pure_black"
 private const val ICON_NAME = "fontism_pure_black"
 private const val SURFACES = "fontism_pure_black_surfaces"

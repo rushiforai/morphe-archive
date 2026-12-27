@@ -44,7 +44,7 @@ The experimental QoL patches target Hogwarts Mystery 7.4.2 (7040200) on ARM64 an
 
 ### Not verified
 
-- The repository owner reports having tested every patch of v1.14.0 in the game on 7.4.2, except the gender change, now part of "Change character" (24 December 2026). No detailed results were recorded.
+- I tested every patch of v1.14.0 in the game on 7.4.2, except the gender change, now part of "Change character" (24 December 2026). No detailed results were recorded.
 - The two starter campaign IDs come from the server. They may no longer be served in 7.4.2.
 - The Gradle build was not run in the porting environment, because the Morphe plugin repositories were unreachable. The Kotlin changes only replace offsets and hex literals in the existing structure.
 
@@ -121,7 +121,7 @@ The default AVD is `Morphe_Hogwarts_QoL_API35`. Set `--avd` for another isolated
 
 ## Verification report
 
-| Patch or requested behavior | Status | Implementation | Tests | Limits |
+| Patch or behavior | Status | Implementation | Tests | Limits |
 |---|---|---|---|---|
 | Energy Freedom | TESTED AND WORKING | No energy consumption keeps the original prices and progress while retaining the local energy balance, including at zero. | In the x86-64 Charms lesson, the signed patch processed a price of 4 at a balance of 5 and kept 5. At zero, the earlier implementation gave a 5-energy action a progress step of 0. The revised instructions advanced all 5 points, retained the zero balance at debit time and led to the normal lesson reward. Both ABIs passed native execution tests from the built APK. | Covers the audited local energy pool. Linked-account synchronization and physical ARM64 gameplay remain unverified. |
 | Skip Waiting Timers | TESTED AND WORKING | Skip local quest waits uses natural expiry for a positive whole-goal countdown on an eligible quest. | The x86-64 control started a 3600-second wait for Stop Merula and still showed 56m 43s after a restart. A same-key update with the patch enabled preserved the save and made the quest playable. 192 instruction cases passed across both ABIs. | The live positive case covers one whole-goal timer on x86-64. Objective starts, repeat cooldowns, timed-event scheduling and synchronization are outside this result. |
@@ -211,19 +211,31 @@ python -m unittest discover -s scripts -p test_hogwarts_smoke.py -v
 
 `CombatEncounterProgress` stores the player's health at `+0x158` and the opponent's at `+0x15c`. `clampHealthValues` and its inlined copies in the status-effect helper and `chooseCombatAbility` bound both after each change. The patch makes the player's bound always return the maximum and stops the health bar preview from dropping.
 
-The three routines were emulated with Unicorn on ARM64 and x86-64: 1,600 random cases each, before and after patching. The original matched the expected clamp, the patched player health always equalled the maximum, and the opponent's health was unchanged by the patch. The repository owner plays with this patch enabled on 7.4.2.
+The three routines were emulated with Unicorn on ARM64 and x86-64: 1,600 random cases each, before and after patching. The original matched the expected clamp, the patched player health always equalled the maximum, and the opponent's health was unchanged by the patch. I play with this patch enabled on 7.4.2.
 
-## Star rewards multiplier
+## Reward choice multiplier
 
-After each star, `ScenarioHudView::showActivityCompleteRewards` opens an `ActivityRewardVC` with three rewards. The chosen one is appended to the granted `Reward` in `InteractionActionState::afterCompleteScript`. The patch scales that appended copy with the game's own `RewardInfo::multiplyRewardsUniform`, so the anti-tamper copies of each value stay consistent and the shared reward definition is never modified. The amounts on the three buttons are scaled the same way, on a temporary copy. All currencies are scaled, gems (`CURRENCY_PREMIUM`) included, since v1.6.0. The mailbox, creature, season and friendship screens that share the controller are left alone.
+The "Choose your reward" screen is `ActivityRewardVC`. Five places open it, found by searching both libraries for its constructor. Up to 1.0.0, only the first one was multiplied.
+
+| Place | Opened by | Granted by |
+| --- | --- | --- |
+| Stars of an activity | `ScenarioHudView::showActivityCompleteRewards` | `InteractionActionState::afterCompleteScript` |
+| Creatures, after a feeding | `CreatureInteractVC::showRewardPoolChoice` | `HPPlayer::applyReward` |
+| Login (stamp) cards, mystery reward | `MailboxVC::collectStampCardMysteryReward` | `MailboxVC::onStampCardCollectRewards` |
+| Season grand prize | `SeasonSetVC::showGrandPrizeChoice` | `SeasonSetState::applyPrizeOrPool` |
+| Friendship and romance after the maximum level | `RewardChooseWithSpecialtyVC` | `CompanionState` + 0x120 and + 0x190 |
+
+For stars, the chosen reward is appended to the granted `Reward`, and the patch scales that copy. Elsewhere the game builds a `Reward` that points to the shared definition. The patch builds one that holds its own copy instead, and scales the copy, so the definition is never modified and the reward keeps its identifier. Scaling uses the game's own `RewardInfo::multiplyRewardsUniform`, so the anti-tamper copies of each value stay consistent. All currencies are scaled, gems (`CURRENCY_PREMIUM`) included. Things without a number, such as an outfit, are given once.
+
+`HPPlayer::applyReward` and `MailboxVC::onStampCardCollectRewards` also grant rewards that were not picked on this screen. For these two, the patch reads the return address of the game's function and scales only when it was called by the callback of the screen.
+
+The three buttons, the icons that fly out for creatures and seasons, and the login card animation show the scaled amounts, computed on a temporary copy.
 
 The `multiplier` option accepts a whole number from 1 (default 10) and is written as the last four bytes of the added code. The patch sets no upper limit; the option itself stops at 2147483647. Two of the game's reward fields are 32-bit integers. When amount x multiplier exceeds 2147483647 in them, ARM64 stops at that value, while x86-64 overflows and fails the game's own memory check. Amounts above about 16 million can also be rounded, because the game multiplies with single-precision floats.
 
-The added code is `native/star_rewards.c`. It replaces the start of `duDebugDrawTileCachePolyMesh`, which has no reference in either library. `native/compiler_star_rewards.py` recompiles it and updates the patch.
+The added code is `native/star_rewards.c`. It replaces the start of `duDebugDrawTileCacheContours`, which has no reference in either library. `native/compiler_star_rewards.py` recompiles it and updates the patch.
 
-The v1.5.0 code, which kept gems at their original amount, was emulated with Unicorn inside the complete library, on ARM64 and x86-64: 360 random cases each before patching and for each of the multipliers 1, 2, 7, 10, 333, 999 and 1000. All matched. The code was recompiled for v1.6.0. The repository owner reports that v1.6.0 works. The server's long-term reaction to larger amounts is unknown.
-
-The v1.6.0 code, which also multiplies gems, was later emulated the same way: 360 cases per architecture before patching and for each of the multipliers 1, 10, 1000, 100000 and 5000000. All matched. With 2147483647 the overflow described above appears.
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, before patching and with the multipliers 1, 10 and 1000: 1,120 checks each, covering every redirected call, the rewards of the two shared functions that must stay unchanged, and rewards that do not exist. All matched. The multiplication of stars works in the game; the other places have not been run in it. The server's long-term reaction to larger amounts is unknown.
 
 ## Friendship and romance experience multiplier
 
@@ -245,7 +257,7 @@ A date can give a romance bonus, which the game grants separately after the rest
 
 ### Common
 
-The `friendship` and `romance` options accept a whole number from 1 (default 10) to 2147483647, which "No limit" stands for, and are written as the last eight bytes of the added code. "Star rewards multiplier" also multiplies any friendship experience in the star rewards; with both patches the two factors apply. The amounts sent to the game's analytics by these screens are the original ones.
+The `friendship` and `romance` options accept a whole number from 1 (default 10) to 2147483647, which "No limit" stands for, and are written as the last eight bytes of the added code. "Reward choice multiplier" also multiplies any friendship experience in the reward picked; with both patches the two factors apply. The amounts sent to the game's analytics by these screens are the original ones.
 
 The added code is `native/companion_xp.c`. It replaces the start of `btGjkEpaSolver2::SignedDistance` (sphere version), which has no reference in either library.
 
@@ -263,7 +275,7 @@ The three toffees share one inventory type, `HPPlayer::INV_TYPE_BOOSTER_TIMERTOF
 
 The added code is `native/timer_toffees.c`. It replaces the start of `duDebugDrawNavMeshPortals`, which has no reference in either library.
 
-The four modified call sites were emulated with Unicorn inside the complete library, on ARM64 and x86-64: 240 cases each before patching and 400 for each of the minimums 0, 1, 2, 10, 99, 100, 1000 and 2147483647, covering repeated use, other item types, and every screen with empty and non-empty stocks. All matched. The repository owner has since tested it in the game. The server's reaction has not been studied.
+The four modified call sites were emulated with Unicorn inside the complete library, on ARM64 and x86-64: 240 cases each before patching and 400 for each of the minimums 0, 1, 2, 10, 99, 100, 1000 and 2147483647, covering repeated use, other item types, and every screen with empty and non-empty stocks. All matched. I have since tested it in the game. The server's reaction has not been studied.
 
 ## Maximum energy
 
@@ -271,7 +283,7 @@ The four modified call sites were emulated with Unicorn inside the complete libr
 
 The option accepts a whole number from 1 (default 100). "No limit" is 2147483647. Energy above the maximum is kept but does not regenerate. Regeneration speed is unchanged. Level-ups and refills fill the energy to the maximum, so a very large maximum also gives that much energy at the next level-up.
 
-Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 200 random cases each for the maximums 1, 50, 500, 1000000 and 2147483647, checking the full state, percentage, time until full, energy gains and refills. All matched. The repository owner has since tested it in the game. The server's reaction has not been studied.
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 200 random cases each for the maximums 1, 50, 500, 1000000 and 2147483647, checking the full state, percentage, time until full, energy gains and refills. All matched. I have since tested it in the game. The server's reaction has not been studied.
 
 ## Change character
 
@@ -320,7 +332,7 @@ Pages are the inventory item `notebook_page`. Prices in pages go through `HPPlay
 
 The exchange screen turns pages into notebooks with a separate removal, which is skipped too. Its slider still depends on the pages owned. Turning notebooks into pages still uses the notebooks. Removals requested by the game's remote corrections (`ManipManager`) are not changed.
 
-The added code replaces the start of `duDebugDrawTileCacheLayerAreas`, which has no reference in either library. The three modified calls were emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 1800 random cases each, with a real inventory structure, pages and other items, sufficient, insufficient and missing balances. All matched. The repository owner has since tested it in the game. The server's reaction has not been studied.
+The added code replaces the start of `duDebugDrawTileCacheLayerAreas`, which has no reference in either library. The three modified calls were emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 1800 random cases each, with a real inventory structure, pages and other items, sufficient, insufficient and missing balances. All matched. I have since tested it in the game. The server's reaction has not been studied.
 
 ## Immediate spell skip
 
@@ -330,7 +342,7 @@ Setting the countdown to zero would be unsafe: the button would appear during th
 
 `showSkip` keeps the button hidden for graded traces (gesture type 1). This patch does not change that; "Easier lesson minigames" does.
 
-Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 360 cases each, covering the three gesture types, a missing tracing area, the countdown, and a tap on the button through the game's own handler. All matched. The view and the button were stand-ins. The repository owner has since tested it in the game.
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched: 360 cases each, covering the three gesture types, a missing tracing area, the countdown, and a tap on the button through the game's own handler. All matched. The view and the button were stand-ins. I have since tested it in the game.
 
 ## Easier lesson minigames
 
@@ -374,7 +386,7 @@ The code for graded traces, `native/easy_lessons.c`, sits 0x100 bytes into `duDe
 
 Emulated with Unicorn inside the complete library, on ARM64 and x86-64, original and patched. Graded traces: 400 cases each, covering the three gesture types, a tap on the button through the game's own handler, and grades of traces drawn by hand. Focus circle: 612 cases each, covering the drawing and the grade at every place that asks for it, with lists that start with a failing grade and with equal points, as the game's may; the dashes were also made with the game's own `drawSegment`. Questions: 700 cases each, 300 of `QuizVC`, and 400 friendship rounds compared with the result of the game's own `getChoiceResults` for every answer. All matched. The grade ranges, the views, the button, the tag points and the attribute levels were stand-ins.
 
-In the game, the repository owner has confirmed the speed of the Focus circle. The first two versions of its target were wrong: 1.13 to 1.16.0 made the moving line thicker, and 1.16.1 widened the failing zone inside the inner circle, because it took the grade with the most points for the zone. The current target has not been run in the game.
+In the game, I confirmed the speed of the Focus circle. The first two versions of its target were wrong: 1.13 to 1.16.0 made the moving line thicker, and 1.16.1 widened the failing zone inside the inner circle, because it took the grade with the most points for the zone. The current target has not been run in the game.
 
 ## Save export and import
 
@@ -382,6 +394,6 @@ The saved game lives on the server. The game finds a guest account with the `ide
 
 The patch accepts any game version: it edits no game code and does not check `libpotter.so`. It only relies on the preferences and `last_save` names above, which are the same in 7.3.4 and 7.4.2.
 
-The patch adds one exported content provider, `com.tinyco.potter.savetransfer`. It accepts only the package `io.github.asphali0n.hmsave` signed with the pinned certificate. `export` returns the default preferences. `import` replaces them, deletes `last_save` and stops the game.
+The patch adds one exported content provider, `com.tinyco.potter.savetransfer`. It accepts only the package `io.github.asphali0n.hmsave` ([HM Save Tool](https://github.com/Asphali0n/hm-save-tool)) signed with the pinned certificate. `export` returns the default preferences. `import` replaces them, deletes `last_save` and stops the game.
 
-Checks: the patch was applied to the original 7.4.2 APKM with Morphe CLI 2.8.0. Compared with the same build without it, the manifest gains only the provider and the libraries are identical. The provider logic was tested on a JVM with stand-in Android classes. Export and import were then confirmed in the real 7.4.2 game by the repository owner.
+Checks: the patch was applied to the original 7.4.2 APKM with Morphe CLI 2.8.0. Compared with the same build without it, the manifest gains only the provider and the libraries are identical. The provider logic was tested on a JVM with stand-in Android classes. Export and import were then confirmed in the real 7.4.2 game.

@@ -193,9 +193,6 @@ export function combineMerged(draft: EntryDraft, entries: Array<LoreEntry>): Ent
   const given: Fields = draft;
   const merged = mergeFields(base, given);
   merged.triggers = unique(base.triggers, given.triggers).slice(0, MAX_TRIGGERS);
-  ['entities', 'eventHistory', 'callHistory'].forEach(
-    (key) => (merged[key] = unique(base[key], given[key])),
-  );
   merged.summary = given.summary ? mergeSummaries(null, given.summary) : base.summary;
   const inject = given.inject || given.summary;
   merged.inject = inject ? mergeSummaries(null, inject) : base.inject;

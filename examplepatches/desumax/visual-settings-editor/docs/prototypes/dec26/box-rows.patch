@@ -1,0 +1,80 @@
+--- web/js/list.js
++++ web/js/list.js
+@@ -40,7 +40,22 @@
+ // Headings, notes and locked cards too (Dec 24: always new, 29 of the 30 cards one switch on Feed made): the steps
+ // that hide, fold and join them (hideLocked, syncHeads, applyFolds) set both ways, on a new card or a kept one.
+ // Returns the new cards: the steps that only measure what was just drawn (fitOpts, fitSums) go over those alone.
+-const listTouched = new Set();
++const listTouched = new Set(), rowTouched = new Set(); // (rowTouched: the rows changed, or the card itself where it was not inside one)
++const touchRow = (n, c) => { const e = n.nodeType === 1 ? n : n.parentElement, r = e && e.closest(".row"); rowTouched.add(r && c.contains(r) ? r : c); };
++const ROW_AT = /(?=<div class="row )/;
++// the card's rows that changed, new in place of the old; null: not possible, the card is made new whole
++function patchRows(cur, t, tpl) {
++  if (cur.__src === undefined || rowTouched.has(cur) || cur.classList.contains("row") || cur.querySelector(".row:is(.closing, .going, [data-ulk]), .tfit")) return null; // (locks and long titles are fitted with the whole card)
++  const a = cur.__src.split(ROW_AT), b = t.split(ROW_AT); if (a.length !== b.length || a.length < 3 || a[0] !== b[0]) return null;
++  const live = [...cur.querySelectorAll(".row")]; if (live.length !== a.length - 1) return null;
++  const out = [], one = h => { tpl.innerHTML = h; const f = tpl.content, r = f.firstElementChild; r.remove(); return [r, [...f.childNodes].map(n => n.outerHTML || n.nodeValue).join("")]; };
++  for (let i = 1; i < a.length; i++) {
++    const r = live[i - 1]; if (a[i] === b[i] && !rowTouched.has(r)) continue;
++    const [n, rest] = one(b[i]); if (n.matches(".dis, .hide") || r.matches(".dis, .hide")) return null; if (n.dataset.row !== r.dataset.row || a[i] !== b[i] && one(a[i])[1] !== rest) return null;
++    out.push([r, n]);
++  }
++  return out;
++}
+ const cardOf = n => { let e = n.nodeType === 1 ? n : n.parentElement; while (e && e.__src === undefined) e = e.parentElement; return e || null; };
+ // (an attribute that ends where it started is no change: classList.remove of a class the card does not have, or a
+ // grid reset and set to the same columns, still writes a record; counted, every card in a sub-option box was drawn
+@@ -48,11 +63,11 @@
+ const listNote = recs => { recs = recs.filter(r => !bandDraws(r));
+   const first = new Map();
+   recs.forEach(r => {
+-    if (r.type !== "attributes") { const c = cardOf(r.target); if (c) listTouched.add(c); return; }
++    if (r.type !== "attributes") { const c = cardOf(r.target); if (c) { listTouched.add(c); touchRow(r.target, c); } return; }
+     let m = first.get(r.target); if (!m) first.set(r.target, m = new Map());
+     if (!m.has(r.attributeName)) m.set(r.attributeName, r.oldValue);
+   });
+-  first.forEach((m, t) => { for (const [a, was] of m) if (t.getAttribute(a) !== was) { const c = cardOf(t); if (c) listTouched.add(c); return; } });
++  first.forEach((m, t) => { for (const [a, was] of m) if (t.getAttribute(a) !== was) { const c = cardOf(t); if (c) { listTouched.add(c); touchRow(t, c); } return; } });
+ };
+ // one-line titles are measured again a frame after anything in the list changed (a selection can change a
+ // card's width); only a title whose fit changed gets its class changed
+@@ -273,7 +288,7 @@
+   const same = list.__cards === true && list.dataset.view === section;
+   if (same) growRelease(); else discardPendingCards();
+   listNote(listSeen.takeRecords());
+-  if (same) list.getAnimations({ subtree: true }).forEach(a => { const t = a.effect && a.effect.target, c = t && cardOf(t); if (c) listTouched.add(c); });
++  if (same) list.getAnimations({ subtree: true }).forEach(a => { const t = a.effect && a.effect.target, c = t && cardOf(t); if (c) { listTouched.add(c); touchRow(t, c); } });
+   else list.textContent = "";
+   const fresh = [], tpl = document.createElement("template");
+   const make = t => { tpl.innerHTML = t; const n = tpl.content.firstElementChild; n.__src = t; fresh.push(n); return n; };
+@@ -290,6 +305,15 @@
+         continue;
+       }
+       if (cur && cur.__src === t && !listTouched.has(cur)) { cur = cur.nextElementSibling; continue; } // kept
++      const some = cur && !isGroup(cur) && cardKey(cur) === srcKey(t) ? patchRows(cur, t, tpl) : null;
++      if (some) {
++        some.forEach(([o, n]) => {
++          o.querySelectorAll(".lt7[style]").forEach(q => { const w = q.style.getPropertyValue("--lt-half"), g = w && n.querySelector(`.lt7[data-sw="${q.dataset.sw}"]`); if (g && !g.closest(".row.hide")) g.style.setProperty("--lt-half", w); });
++          if (o.style.order) n.style.order = o.style.order;
++          o.replaceWith(n); fresh.push(n); if (o.matches(".sel") && !n.matches(".sel")) selOut(n);
++        });
++        cur.__src = t; cur = cur.nextElementSibling; continue;
++      }
+       const n = make(t);
+       if (cur && !isGroup(cur) && cardKey(cur) === cardKey(n)) {
+         const nx = cur.nextElementSibling, was = (cur.matches(".row.sel") ? [cur] : [...cur.querySelectorAll(".row.sel")]).map(r => r.dataset.row);
+@@ -310,12 +334,12 @@
+   else if (held) growHold(list, held);
+   growArm = 0;
+   growTrimAt = growTarget ? 0 : held;
+-  list.__cards = true; listTouched.clear(); listSeen.takeRecords(); // the draw itself is not a change
++  list.__cards = true; listTouched.clear(), rowTouched.clear(); listSeen.takeRecords(); // the draw itself is not a change
+   return fresh;
+ }
+ // the list's part in screens drawn ahead (ready.js): what it notes of the screen on show, taken down and put back, and
+ // the parts of one drawn ahead taking the place of the last screen's
+-function growState(s) { if (s) { [growHeld, tabHeld] = s; listTouched.clear(); s[2].forEach(c => listTouched.add(c)); } else listNote(listSeen.takeRecords()); return [growHeld, tabHeld, [...listTouched]]; }
++function growState(s) { if (s) { [growHeld, tabHeld] = s; listTouched.clear(), rowTouched.clear(); s[2].forEach(c => listTouched.add(c)); } else listNote(listSeen.takeRecords()); return [growHeld, tabHeld, [...listTouched]]; }
+ function listTake(from) {
+   const list = $("list"); discardPendingCards();
+   list.replaceChildren(...from.childNodes); list.dataset.view = section; list.__cards = true; listSeen.takeRecords();

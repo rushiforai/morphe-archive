@@ -4,11 +4,12 @@
  */
 package app.morphe.patches.instagram.stories.swipereply
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -84,10 +85,13 @@ internal val GESTURE_PARAMETERS = listOf(MOTION_EVENT, MOTION_EVENT, "Ljava/lang
  * in the viewer's tap forward and tap back handlers and fill StoryTapsReader's stubs to call them
  * (StorySideTaps.kt). Tap a shared reel to pause (#1067) asks [REEL_SHARE_TAP] right before the
  * story's sticker controller opens a reel shared in the story (ReelShareTap.kt), and a build where
- * that call can't be told apart only skips that switch. Everything is found before anything changes.
+ * that call can't be told apart only skips that switch. Watch full reel in the menu (#1067) hides the
+ * Watch full reel line of a story's header and keeps its listener for the story menu's row
+ * (FullReelMenu.kt), and a build where those lines can't be told apart only skips that switch.
+ * Everything is found before anything changes.
  */
 @Suppress("unused")
-val stopSwipeReplyPatch = bytecodePatch(
+val stopSwipeReplyPatch = patch(
     name = "Stop swipe up to reply",
     description = "Stops a swipe up on someone's story from opening the reply box and its reactions. Tapping " +
         "Send message still replies. More switches stop a tap on the left or right of a story from moving to " +
@@ -105,15 +109,17 @@ val stopSwipeReplyPatch = bytecodePatch(
         val swipe = findSwipeReply()
         val taps = findTapHandlers()
         val sharedReel = findReelShareTap()
+        val fullReel = findFullReelLines()
         hookSwipeReply(swipe)
         stopSideTaps(taps)
         sharedReel?.let { pauseOnSharedReelTap(it) }
+        fullReel?.let { moveFullReelLines(it) }
         enableStatus("storySwipeReply")
     }
 }
 
 /** The swipe half alone: finds everything first, so a build missing any of it changes nothing, then puts both guards in. */
-internal fun BytecodePatchContext.stopSwipeReply() = hookSwipeReply(findSwipeReply())
+internal fun stopSwipeReply() = hookSwipeReply(findSwipeReply())
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
@@ -149,7 +155,7 @@ internal class SwipeReplySites(
  * Fails before anything changes when any of it isn't so, since that's an update this patch hasn't
  * seen, or when code the guards go in front of is something jumps to.
  */
-internal fun BytecodePatchContext.findSwipeReply(): SwipeReplySites {
+internal fun findSwipeReply(): SwipeReplySites {
     val gestures = classesLoadingString(LISTENER_MANAGER).filter { it.originalName() == ITEM_DELEGATE }.flatMap { classDef ->
         classDef.methods.filter {
             !it.isStatic() && it.parameters() == GESTURE_PARAMETERS && it.returnType == "Z" && loadsString(it, LISTENER_MANAGER)
@@ -259,12 +265,12 @@ internal fun BytecodePatchContext.findSwipeReply(): SwipeReplySites {
  * jumps to the listener block instead of the sheet. The one local it borrows there is one nothing
  * reads afterwards on either way on.
  */
-internal fun BytecodePatchContext.hookSwipeReply(sites: SwipeReplySites) {
+internal fun hookSwipeReply(sites: SwipeReplySites) {
     val composer = mutableClassDefBy(sites.composer).methods.single {
         it.name == sites.composerMethod && it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
     composer.requireLocals(PATCH, 1)
-    composer.addInstructionsWithLabels(
+    composer.addInstructions(
         0,
         """
             invoke-static { }, $KEEPS_SWIPE
@@ -280,7 +286,7 @@ internal fun BytecodePatchContext.hookSwipeReply(sites: SwipeReplySites) {
         it.name == sites.gesture && it.parameters() == GESTURE_PARAMETERS
     }
     val free = gesture.freeLocalsAt(PATCH, sites.sheet, 1, targets = listOf(sites.listeners), highest = 255).single()
-    gesture.addInstructionsWithLabels(
+    gesture.addInstructions(
         sites.sheet,
         """
             invoke-static { }, $KEEPS_SWIPE
@@ -296,7 +302,7 @@ internal fun BytecodePatchContext.hookSwipeReply(sites: SwipeReplySites) {
  * object of [target]'s class from a field of its own, asks it [target] and answers that, the four
  * instructions 455's composer listener is.
  */
-private fun BytecodePatchContext.forwardersTo(target: Method, listenerCall: MethodReference): List<Method> =
+private fun forwardersTo(target: Method, listenerCall: MethodReference): List<Method> =
     classesCalling(target.definingClass, target.name).filter { listenerCall.definingClass in it.interfaces }.flatMap { classDef ->
         classDef.methods.filter { method ->
             !method.isStatic() && method.name == listenerCall.name && method.parameterTypes.isEmpty() && method.returnType == "Z" &&

@@ -1,0 +1,1 @@
+package e.e.a;import java.util.*;class SavedTabs227{static class Tab{String id,label,url,item,screen="list";int type,folder;VideoTabHistory248 videoHistory248;}final Map<String,Tab> tabs=new HashMap<>();Tab find(String k){return tabs.get(k);}}

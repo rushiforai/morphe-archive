@@ -16,6 +16,8 @@ import android.graphics.Color;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
@@ -62,6 +64,8 @@ public class GlassScreensTest {
     private static final int INBOX_BAR_ID = 0x7f0c0008;
     private static final int EXPLORE_BAR_ID = 0x7f0c0009;
     private static final int PROFILE_BAR_ID = 0x7f0c000a;
+    private static final int SEARCH_TAB_ID = 0x7f0c000b;
+    private static final int FEED_TAB_ID = 0x7f0c000c;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     /** The switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static BooleanSetting[] switches() {
@@ -106,6 +110,8 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.INBOX_BAR, null);
         GlassTabBar.idForTests(GlassScreens.EXPLORE_BAR, null);
         GlassTabBar.idForTests(GlassScreens.PROFILE_BAR, null);
+        GlassTabBar.idForTests(GlassTabBar.SEARCH_TAB, null);
+        GlassTabBar.idForTests(GlassScreens.FEED_TAB, null);
         resetAll();
     }
 
@@ -274,13 +280,143 @@ public class GlassScreensTest {
     }
 
     /**
-     * #1070: with See-through top bar on, the Messages inbox, Explore and a profile get the frosted top band alone,
-     * starting under their own bar, counted once each time it goes there. It comes off with the switch, while paused,
-     * and with no such bar on screen; Frosted edges on Home and Search alone leaves the inbox be.
+     * #1158: with Frosted edges on Home and Search on, the Messages inbox's search box, Instagram's search box widget
+     * with no id of its own, takes the glass pill Search's box takes. Off, or with no inbox on screen, it's left be.
      */
     @Test
     @Config(qualifiers = "w1080dp-h2000dp")
-    public void messagesExploreAndProfilesGetAFrostedEdgeUnderTheirTopBarWithSeeThroughTopBar() {
+    public void theInboxSearchBoxTurnsToGlassWithFrostedEdges() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        screen.setId(0x7f0c00f1);
+        View inboxBar = new View(activity);
+        inboxBar.setId(INBOX_BAR_ID);
+        screen.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+        screen.addView(inboxBar, new FrameLayout.LayoutParams(MATCH, 160));
+        com.instagram.igds.components.search.IgdsInlineSearchBox box =
+                new com.instagram.igds.components.search.IgdsInlineSearchBox(activity);
+        box.setBackground(new android.graphics.drawable.ColorDrawable(Color.GRAY));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, 120);
+        under.topMargin = 170;
+        screen.addView(box, under);
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        assertSame("found by its class", box, GlassScreens.inboxSearchBox(decor()));
+        GlassScreens.check(decor());
+        assertFalse("off", HookStatus.report().toString().contains("message boxes glazed 1"));
+        Settings.GLASS_SCREEN_EDGES.save(true);
+        GlassScreens.check(decor());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("message boxes glazed 1"));
+    }
+
+    /**
+     * #1160: a profile's top bar moves as its page scrolls, and the band under it follows on every frame, not only on
+     * each search 400 ms apart, which made it jump after the bar in steps.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theBandUnderAProfilesTopBarFollowsItEveryFrame() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View profileBar = new View(activity);
+        profileBar.setId(PROFILE_BAR_ID);
+        screen.addView(profileBar, new FrameLayout.LayoutParams(MATCH, 160));
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+
+        GlassScreens.frame(activity);
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull(bands);
+        assertEquals(160, bands.topFrom);
+        int length = bands.topTo - bands.topFrom;
+        profileBar.setTranslationY(-60);
+        GlassScreens.frame(activity);
+        assertSame("no new search, the same band", bands, GlassScreens.bandsForTests());
+        assertEquals("the band follows the bar at once", 100, bands.topFrom);
+        assertEquals("and keeps its length", length, bands.topTo - bands.topFrom);
+    }
+
+    /**
+     * #1083: with Frosted edges on Home and Search on, Search's bar slides away as Explore scrolls, and the band under
+     * it follows on every frame, not only on each search 400 ms apart, which made the fade jump after the bar. Home's
+     * header, with See-through top bar off, slides away the same way and its band follows it too.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theBandUnderSearchsBarAndHomesHeaderFollowsThemEveryFrame() {
+        GlassTabBar.idForTests(GlassTabBar.SEARCH_TAB, SEARCH_TAB_ID);
+        GlassTabBar.idForTests(GlassScreens.FEED_TAB, FEED_TAB_ID);
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View searchBar = new View(activity);
+        searchBar.setId(EXPLORE_BAR_ID);
+        screen.addView(searchBar, new FrameLayout.LayoutParams(MATCH, 160));
+        View header = new View(activity);
+        header.setId(HOME_BAR_ID);
+        screen.addView(header, new FrameLayout.LayoutParams(MATCH, 150));
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setId(TAB_BAR_ID);
+        View feedTab = new View(activity);
+        feedTab.setId(FEED_TAB_ID);
+        View searchTab = new View(activity);
+        searchTab.setId(SEARCH_TAB_ID);
+        tabBar.addView(feedTab, new LinearLayout.LayoutParams(0, MATCH, 1f));
+        tabBar.addView(searchTab, new LinearLayout.LayoutParams(0, MATCH, 1f));
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        searchTab.setSelected(true);
+        layout();
+        Settings.GLASS_SCREEN_EDGES.save(true);
+
+        GlassScreens.frame(activity);
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull(bands);
+        assertEquals("under Search's bar", 160, bands.topFrom);
+        int length = bands.topTo - bands.topFrom;
+        searchBar.setTranslationY(-60);
+        GlassScreens.frame(activity);
+        assertSame("no new search, the same band", bands, GlassScreens.bandsForTests());
+        assertEquals("the band follows Search's bar at once", 100, bands.topFrom);
+        assertEquals("and keeps its length", length, bands.topTo - bands.topFrom);
+
+        searchBar.setTranslationY(0);
+        searchTab.setSelected(false);
+        feedTab.setSelected(true);
+        GlassScreens.check(decor());
+        assertEquals("under Home's header", 150, bands.topFrom);
+        header.setTranslationY(-50);
+        GlassScreens.frame(activity);
+        assertEquals("the band follows Home's header at once", 100, bands.topFrom);
+        assertEquals("and keeps its length", length, bands.topTo - bands.topFrom);
+    }
+
+    /**
+     * #1070: with See-through top bar on, the Messages inbox and a profile get the frosted top band alone, starting
+     * under their own bar, counted once each time it goes there. It comes off with the switch, while paused, and with
+     * no such bar on screen; Frosted edges on Home and Search alone leaves the inbox be. Search's bar over Explore
+     * gets none from it: that band is Frosted edges on Home and Search's (#1000).
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void messagesAndProfilesGetAFrostedEdgeUnderTheirTopBarWithSeeThroughTopBar() {
         FrameLayout parent = new FrameLayout(activity);
         FrameLayout screen = new FrameLayout(activity);
         View inboxBar = new View(activity);
@@ -341,8 +477,7 @@ public class GlassScreensTest {
         assertEquals(220, GlassScreens.bandsForTests().topFrom);
         inboxBar.setId(EXPLORE_BAR_ID);
         GlassScreens.check(decor());
-        assertNotNull("Explore's bar", GlassScreens.bandsForTests());
-        assertEquals(220, GlassScreens.bandsForTests().topFrom);
+        assertNull("Search's bar is Frosted edges on Home and Search's (#1000)", GlassScreens.bandsForTests());
 
         inboxBar.setId(View.NO_ID);
         GlassScreens.check(decor());
@@ -353,6 +488,70 @@ public class GlassScreensTest {
         Settings.SEE_THROUGH_HOME_TOP_BAR.save(false);
         GlassScreens.check(decor());
         assertNull("the switch off", GlassScreens.bandsForTests());
+    }
+
+    /**
+     * #1000: on Search, with Frosted edges on Home and Search off, no frosted band shows under Search's bar, See-through
+     * top bar on or not, and none is counted as a top bar's. Turning Frosted edges on Home and Search on puts it there
+     * and off takes it away again. A profile pushed on the Search tab keeps See-through top bar's band under its bar.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theBandUnderSearchsBarFollowsFrostedEdgesOnHomeAndSearchAlone() {
+        GlassTabBar.idForTests(GlassTabBar.SEARCH_TAB, SEARCH_TAB_ID);
+        GlassTabBar.idForTests(GlassScreens.FEED_TAB, FEED_TAB_ID);
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View searchBar = new View(activity);
+        searchBar.setId(EXPLORE_BAR_ID);
+        screen.addView(searchBar, new FrameLayout.LayoutParams(MATCH, 160));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, MATCH);
+        under.topMargin = 160;
+        screen.addView(new View(activity), under);
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setId(TAB_BAR_ID);
+        View feedTab = new View(activity);
+        feedTab.setId(FEED_TAB_ID);
+        View searchTab = new View(activity);
+        searchTab.setId(SEARCH_TAB_ID);
+        tabBar.addView(feedTab, new LinearLayout.LayoutParams(0, MATCH, 1f));
+        tabBar.addView(searchTab, new LinearLayout.LayoutParams(0, MATCH, 1f));
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        searchTab.setSelected(true);
+        layout();
+
+        GlassScreens.check(decor());
+        assertNull("every glass switch off", GlassScreens.bandsForTests());
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+        GlassScreens.check(decor());
+        assertNull("See-through top bar puts none under Search's bar", GlassScreens.bandsForTests());
+        String report = HookStatus.report().toString();
+        assertFalse(report, report.contains(GlassScreens.COUNT_TOP_BAR_BAND));
+
+        Settings.GLASS_SCREEN_EDGES.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull("Frosted edges on Home and Search's band", bands);
+        assertSame(screen, GlassScreens.bandsHostForTests());
+        assertEquals("under Search's bar", 160, bands.topFrom);
+        assertTrue("with the foot band too", bands.bottomTo > bands.bottomFrom);
+        Settings.GLASS_SCREEN_EDGES.save(false);
+        GlassScreens.check(decor());
+        assertNull("its switch off takes it away", GlassScreens.bandsForTests());
+
+        searchBar.setId(PROFILE_BAR_ID);
+        GlassScreens.check(decor());
+        assertNotNull("a profile pushed on Search keeps See-through top bar's band", GlassScreens.bandsForTests());
+        assertEquals(160, GlassScreens.bandsForTests().topFrom);
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_TOP_BAR_BAND + " 1"));
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(false);
+        GlassScreens.check(decor());
+        assertNull(GlassScreens.bandsForTests());
     }
 
     /**
@@ -488,6 +687,51 @@ public class GlassScreensTest {
         GlassScreens.check(decor());
         assertFalse("paused", GlassChat.hasDisc(likes));
         assertSame(likesOwn, likes.getBackground());
+    }
+
+    /**
+     * #1083: while Instagram floats Home's header buttons over the feed you scroll, each wears a round chip of its
+     * own, and the wider disc under it showed as a ring round the chip. The disc now takes the chip's place and its
+     * size, and the chip comes back with the switch off. A background that isn't such a chip stays under the disc.
+     */
+    @Test
+    public void aHomeButtonsRoundChipGivesWayToTheDiscAtItsSize() {
+        int chipPx = 40;
+        FrameLayout header = new FrameLayout(activity);
+        header.setId(HOME_BAR_ID);
+        LinearLayout right = new LinearLayout(activity);
+        right.setId(RIGHT_ROW_ID);
+        View likes = new View(activity);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(Color.WHITE);
+        LayerDrawable chip = new LayerDrawable(new Drawable[] {circle});
+        chip.setLayerSize(0, chipPx, chipPx);
+        chip.setLayerGravity(0, android.view.Gravity.CENTER);
+        likes.setBackground(chip);
+        View messages = new View(activity);
+        LayerDrawable square = new LayerDrawable(new Drawable[] {new GradientDrawable()});
+        square.setLayerSize(0, chipPx, chipPx);
+        messages.setBackground(square);
+        right.addView(likes, new LinearLayout.LayoutParams(136, 158));
+        right.addView(messages, new LinearLayout.LayoutParams(136, 158));
+        header.addView(right, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 158));
+        root.addView(header, new FrameLayout.LayoutParams(MATCH, 158));
+        layout();
+
+        Settings.GLASS_HOME_BUTTONS.save(true);
+        GlassScreens.check(decor());
+        assertTrue(GlassChat.hasDisc(likes));
+        assertEquals("the disc is the chip's size", chipPx, GlassChat.discDiameter(likes), 0.01f);
+        assertEquals("the chip isn't drawn under it", 1, ((LayerDrawable) likes.getBackground()).getNumberOfLayers());
+        assertTrue(GlassChat.hasDisc(messages));
+        assertEquals("a square stays under the disc", 2, ((LayerDrawable) messages.getBackground()).getNumberOfLayers());
+        assertTrue("and that disc keeps its own size", GlassChat.discDiameter(messages) > chipPx);
+
+        Settings.GLASS_HOME_BUTTONS.save(false);
+        GlassScreens.check(decor());
+        assertSame("the chip back", chip, likes.getBackground());
+        assertSame(square, messages.getBackground());
     }
 
     /**

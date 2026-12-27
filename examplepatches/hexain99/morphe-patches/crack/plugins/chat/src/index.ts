@@ -85,8 +85,7 @@ palace.plugin({
         return crack.fetchLogs(room.chatId, REROLL_READ);
       },
       rerolling: (room, by) => coordinator.rerolling(room, by),
-      plan: (draft, base, asked) =>
-        coordinator.reroll(draft, base, asked).then((plan) => coordinator.confirm(plan)),
+      plan: (draft, base, asked) => coordinator.reroll(draft, base, asked),
       tell: (pluginId, event) => coordinator.tell(pluginId, event),
       warn,
     });

@@ -24,6 +24,7 @@ For **Knox 0x1 + unrooted + Samsung phone + Health 6.32**, the Morphe bundle is 
 | Knox SDK stubs (`KnoxAdapter`, `IcccAdapter`, `KnoxControl`, SAK) | ✅ `.patch` + Python | ✅ 16 fingerprint stubs | Morphe adds `checkKnoxInitMigCondition`, `isLicenseActivated`, `requestKeyInitForKnox` |
 | OOBE Knox popups / root gates | ✅ Python content scan | ✅ `OobeKnoxStubber.kt` | Hardcoded `util/h` fingerprints failed on 6.32; v1.0.15 uses dex scan |
 | Samsung Account bypass | ⚠️ String replace only | ✅ Strings + provider stubs + null fetch stubs | Morphe fix for login after re-sign |
+| Return to Health after browser sign-in | ❌ Not addressed (same rename, same stock hand-off) | ✅ v1.8.0 | The browser tab sits in Health's task above the sign-in screen and nothing stock dismisses it; the redirect receiver now re-fronts that screen |
 | `$this$isRooted` file scan stub | ✅ Python scan | ✅ v1.0.16+ content scan | Defensive hardening |
 | Multi-user Health (`install_only_owner`) | ✅ manifest + smali | ❌ | `resourcePatch` → OOM on ~300 MB APK |
 | Custom cert allowlist (Health ↔ plugins) | ✅ `shealth_custom_cert.patch` | ❌ | Often unnecessary with stock Wearable + Morphe Health |
@@ -43,6 +44,8 @@ For **Knox 0x1 + unrooted + Samsung phone + Health 6.32**, the Morphe bundle is 
 2. **OOBE resilience** — v1.0.15 scans dex for Knox popup patterns (like `apply_shealth_knox_bypass.py`) instead of hardcoding obfuscated class names (`h`, `idc`, `h4d`, `j32`).
 
 3. **On-device constraints** — Dex-only design avoids resource decode OOM (v1.0.10 regression).
+
+4. **Browser sign-in return (v1.8.0)** — Both patchers rename `com.osp.app.signin`, which sends sign-in through the browser; on that stock path the browser tab stays on top of Health after the sign-in completes (Health finishes the login behind it). `SignInReturnPatch.kt` makes the redirect receiver bring the sign-in screen back to the front and dismiss the tab. The rename itself is not the cause and stays: it is what avoids the account app's certificate allowlist, which is independent of Knox.
 
 ---
 
@@ -86,13 +89,16 @@ Global sed (every patched APK): `Build.MANUFACTURER`/`BRAND` → dummy string; `
 
 ## morphe-patches-samsung inventory
 
-### Patches (3 default-on)
+### Patches (6 default-on)
 
 | Patch val | File | What it modifies |
 |-----------|------|------------------|
 | `disableKnoxIntegrityChecksPatch` | `KnoxBypassPatch.kt` | 16 SDK fingerprint stubs + `stubOobeKnoxGates()` |
 | `bypassSamsungAccountSignatureCheckPatch` | `AccountBypassPatch.kt` | Provider stubs + 7.x fetch null stub + dex string replace |
 | `hideHomePromotionPanelPatch` | `PromotionPatch.kt` | Content-scanned Discover+ ad card display-path stub |
+| `disableSamsungDiagnosticsPatch` | `DiagnosticsPatch.kt` | Null-routed Samsung Analytics collector host + stubbed DiagMon writers |
+| `enableHealthDataSharingPatch` | `HealthSharingPatch.kt` | Device-maker results forced inside the sharing screens |
+| `returnToAppAfterWebSignInPatch` | `SignInReturnPatch.kt` | Redirect receiver re-fronts the waiting sign-in screen (browser tab dismissed) |
 
 ### Support code
 
@@ -126,7 +132,8 @@ Global sed (every patched APK): `Build.MANUFACTURER`/`BRAND` → dummy string; `
 | **Hide home promotion (ad) panel** | Community request (#6) | ✅ v1.4.0 — `PromotionPanelStubber.kt` replicates the app's offline early-exit in `PromotionDiscoverCardViewModel`'s load coroutine (content-scanned on the stable `SHEALTH#PromotionDiscoverCardViewModel` log tag; 6.32 `j` / 7.00.6 `q`) |
 | **New Health version** | — | Add `AppTarget` + verify fingerprints when Samsung ships 6.33+ (an experimental catch-all target lets unlisted builds be patched unverified) |
 | **Disable Samsung diagnostics** | Port of smortthings' "Block Samsung telemetry" | ✅ v1.7.0 — `DiagnosticsPatch.kt` null-routes the `di.atlas.samsung.com` collector and no-ops the DiagMon writers (string-anchored; desktop-verified on 7.1.4.003) |
-| **Health data sharing on non-Samsung phones** | Port of bearinmindcat/morphe-patches | ✅ v1.7.0 — `HealthSharingPatch.kt` forces the maker-check result inside the sharing screens only (log-line anchored; desktop-verified on 7.1.4.003) |
+| **Health data sharing on non-Samsung phones** | Port of bearinmindcat/morphe-patches | ✅ v1.7.0 — `HealthSharingPatch.kt` forces the maker-check result inside the sharing screens only (log-line anchored; desktop-verified on 7.1.4.003, 7.00.6.011 and 7.00.0.107 — skips itself on 6.32.0.001 and 6.31.3.013, whose sharing gate set differs) |
+| **Return to Health after browser sign-in** | Community report (tab stays open after sign-in) | ✅ v1.8.0 — `SignInReturnPatch.kt` makes the `sasdk://` redirect receiver re-front the waiting sign-in screen with `CLEAR_TOP \| SINGLE_TOP` (shape-anchored through the callback's public accessor; desktop-verified on 7.1.4.003 and device-verified there — the tab closes; skips itself on the four older targets, so the tab stays open there) |
 
 Mining sweep (2026-10, 7.00.6.011 + 6.32.0.001 dex): every Knox-gate caller
 routes through the SDK methods already stubbed (no uncovered gates); the only

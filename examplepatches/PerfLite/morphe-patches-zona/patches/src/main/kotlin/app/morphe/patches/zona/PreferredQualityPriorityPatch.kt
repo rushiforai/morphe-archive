@@ -68,6 +68,12 @@ private object StreamSelectionFingerprint : Fingerprint(
                 parameters = listOf("Ljava/lang/String;"),
                 returnType = "Lkwb;",
             ),
+            methodCall(
+                definingClass = "Liyb\$a;",
+                name = "a",
+                parameters = listOf("Ljava/lang/String;"),
+                returnType = "Liyb;",
+            ),
         ),
         // The constructor that receives the quality from the app settings (3.0.75: Hg.o.<init>, 3.0.76: Bg.r.<init>, 3.0.77: LEg/r.<init>, 3.0.78: Lv5e.<init>).
         anyInstruction(
@@ -111,6 +117,12 @@ private object StreamSelectionFingerprint : Fingerprint(
                 definingClass = "Lcud;",
                 name = "<init>",
                 parameters = listOf("Lsib;", "Lkb7\$c;"),
+                returnType = "V",
+            ),
+            methodCall(
+                definingClass = "Lwwd;",
+                name = "<init>",
+                parameters = listOf("Lblb;", "Lkd7\$c;"),
                 returnType = "V",
             ),
         ),

@@ -83,6 +83,10 @@ jobs:
           script: |
             mkdir -p clip-artifacts
             adb wait-for-device
+            adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+            adb shell input keyevent 224
+            adb shell wm dismiss-keyguard
+            sleep 20
             adb install --no-streaming -r -t "$APK_PATH" | tee clip-artifacts/install.txt
             grep -F -q "Success" clip-artifacts/install.txt
             python3 scripts/clip_search_e2e.py

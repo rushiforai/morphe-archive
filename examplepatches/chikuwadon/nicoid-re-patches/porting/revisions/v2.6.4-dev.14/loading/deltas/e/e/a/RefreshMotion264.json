@@ -1,0 +1,20 @@
+[
+  [
+    567,
+    569,
+    [
+      "    move-object v0, p1\n",
+      "    iget-object v1, p0, Le/e/a/RefreshMotion264;->ink:Landroid/graphics/Paint;\n",
+      "    move v2,v9\n",
+      "    move v3,v10\n",
+      "    move v4,v8\n",
+      "    iget v5,p0,Le/e/a/RefreshMotion264;->phase:F\n",
+      "    invoke-static/range {v0 .. v5}, Le/e/a/LoadingMotion314;->glyph(Landroid/graphics/Canvas;Landroid/graphics/Paint;FFFF)V\n"
+    ]
+  ],
+  [
+    570,
+    649,
+    []
+  ]
+]

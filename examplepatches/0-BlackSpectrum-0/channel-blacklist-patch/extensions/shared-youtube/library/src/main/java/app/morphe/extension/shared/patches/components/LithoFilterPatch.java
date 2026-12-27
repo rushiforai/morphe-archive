@@ -10,22 +10,22 @@
 
 package app.morphe.extension.shared.patches.components;
 
+import android.os.SystemClock;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import com.google.protobuf.CodedInputStream;
-import com.google.protobuf.WireFormat;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.ThreadPoolExecutor;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.StringTrieSearch;
 import app.morphe.extension.shared.Utils;
-import app.morphe.extension.shared.patches.ElementHostsPatch;
-import app.morphe.extension.shared.patches.ElementProtoParserPatch;
+import app.morphe.extension.shared.innertube.utils.ProtoPath;
+import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 
 @SuppressWarnings("unused")
@@ -50,7 +50,7 @@ public final class LithoFilterPatch {
      * Simple wrapper to pass the litho parameters through the prefix search,
      * computing accessibility string and buffer ascii strings lazily only when needed.
      */
-    private static final class LithoFilterParameters {
+    static final class LithoFilterParameters {
         final ContextInterface contextInterface;
         final String identifier;
         final CharSequence path;
@@ -212,36 +212,23 @@ public final class LithoFilterPatch {
      * Using more than 1 thread causes layout issues such as the 'You' tab watch/playlist shelf
      * that is sometimes incorrectly hidden (Morphe is not hiding it), and seems to
      * fix a race issue if using the active navigation tab status with litho filtering.
+     * <p>
+     * Not used if {@link SharedYouTubeSettings#DISABLE_LITHO_THREAD_LIMIT} is on.
      */
     private static final int LITHO_LAYOUT_THREAD_POOL_SIZE = 1;
 
-    private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
+    /**
+     * Layouts that keep a layout thread busy for at least this long are logged,
+     * as the other layouts, such as a tapped filter chip, may have to wait for them.
+     */
+    private static final long SLOW_LAYOUT_MILLISECONDS = 500;
 
     /**
-     * If a filter hid the element of the last RenderNext check on the thread.
-     * The app checks the elements on several threads.
+     * When the current layout of a layout thread started.
      */
-    private static final ThreadLocal<Boolean> renderNextCheckFiltered = ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<Long> layoutStartTime = new ThreadLocal<>();
 
-    private static final ThreadLocal<byte[]> renderNextCheckElement = ThreadLocal.withInitial(() -> EMPTY_BYTE_ARRAY);
-
-    /**
-     * Protobuf key of the StyleSheet extension (484616221) of the element properties,
-     * the stylesheet the CSS classes of the element are resolved with.
-     */
-    private static final ByteArrayFilterGroup STYLE_SHEET = new ByteArrayFilterGroup(
-            null,
-            new byte[]{(byte) 0xEA, (byte) 0x81, (byte) 0xD5, (byte) 0xB8, 0x0E}
-    );
-
-    /**
-     * Protobuf key of the ClassProperties extension (503223997) of the element properties,
-     * the CSS classes of the element.
-     */
-    private static final ByteArrayFilterGroup CLASS_PROPERTIES = new ByteArrayFilterGroup(
-            null,
-            new byte[]{(byte) 0xEA, (byte) 0xEB, (byte) 0xD2, (byte) 0xFF, 0x0E}
-    );
+    static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
 
     /**
      * List item without the spacing of the list. The lists look up the spacing of an item by the item,
@@ -266,8 +253,8 @@ public final class LithoFilterPatch {
      */
     private static final int[] GRID_ITEM_POSITION_PATH = {1, 168777401, 5, 519005951, 17, 16};
 
-    private static final StringTrieSearch pathSearchTree = new StringTrieSearch();
-    private static final StringTrieSearch identifierSearchTree = new StringTrieSearch();
+    static final StringTrieSearch pathSearchTree = new StringTrieSearch();
+    static final StringTrieSearch identifierSearchTree = new StringTrieSearch();
 
     static {
 
@@ -373,79 +360,6 @@ public final class LithoFilterPatch {
 
     /**
      * Injection point.
-     * Called when the app checks if RenderNext draws an element of a list, such as the feed, instead of Litho.
-     * <p>
-     * The Litho filters don't see the elements that RenderNext draws, because RenderNext keeps the components
-     * of an element in its native code. An element that a filter hides as a whole, such as an ad, is drawn
-     * with Litho instead, and the filter then hides it as any other element.
-     * <p>
-     * Litho builds the whole element before the filter hides it, and crashes if the element is styled with CSS
-     * that it can't resolve. So such an element is never drawn with Litho, and its item is removed from the list.
-     * The other elements are not removed here, as the filters can decide otherwise once the element is shown,
-     * such as by the selected tab.
-     *
-     * @param element The bytes of the element, which the check reads.
-     * @return The element, or empty bytes to draw the element with Litho.
-     */
-    public static byte[] getRenderNextElement(byte[] element) {
-        byte[] checkedElement = getCheckedRenderNextElement(element);
-        renderNextCheckElement.set(element);
-        renderNextCheckFiltered.set(checkedElement != element);
-        return checkedElement;
-    }
-
-    public static byte[] getRenderNextCheckElement() {
-        return renderNextCheckElement.get();
-    }
-
-    /**
-     * @return If a filter hid the element of the last RenderNext check on this thread,
-     *         see {@link #getRenderNextElement(byte[])}. The element is then drawn with Litho, or removed.
-     */
-    public static boolean isRenderNextCheckFiltered() {
-        return renderNextCheckFiltered.get();
-    }
-
-    private static byte[] getCheckedRenderNextElement(byte[] element) {
-        try {
-            ContextInterface context = ElementHostsPatch.getElementContext(element);
-            if (context == null) {
-                return element;
-            }
-
-            // RenderNext only has the identifier of the element, which is also the path of its root component.
-            String identifier = context.patch_getIdentifier();
-            StringBuilder pathBuilder = context.patch_getPathBuilder();
-            LithoFilterParameters parameter = new LithoFilterParameters(
-                    context, identifier, pathBuilder, null, null, element);
-            if (SharedYouTubeSettings.DEBUG_LITHO.get() != LithoLogging.DISABLED) {
-                Logger.printDebug(() -> "Searching RenderNext element " + parameter);
-            }
-
-            if (identifierSearchTree.matches(identifier, parameter)
-                    || pathSearchTree.matches(pathBuilder, parameter)) {
-                if (STYLE_SHEET.check(element).isFiltered() && CLASS_PROPERTIES.check(element).isFiltered()) {
-                    if (ElementHostsPatch.isUnknownValueRead(context)
-                            || !ElementProtoParserPatch.hideCheckedElement(element)) {
-                        Logger.printDebug(() -> "Not hiding element styled with CSS: " + identifier);
-                        return element;
-                    }
-                    Logger.printDebug(() -> "Removing filtered element styled with CSS: " + identifier);
-                    return EMPTY_BYTE_ARRAY;
-                }
-
-                Logger.printDebug(() -> "Drawing filtered element with Litho: " + identifier);
-                return EMPTY_BYTE_ARRAY;
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "getRenderNextElement failure", ex);
-        }
-
-        return element;
-    }
-
-    /**
-     * Injection point.
      * Called when an observable list, which can hold the items of a list such as the feed, is created.
      */
     public static void addObservableList(List<?> list) {
@@ -507,6 +421,9 @@ public final class LithoFilterPatch {
                     if (item != null) {
                         setListItemFiltered(item);
                         removeListItem(item);
+                    } else {
+                        Logger.printDebug(() -> "Filtered element is shown by an item that is not removed: "
+                                + contextInterface.patch_getIdentifier());
                     }
                 }
             }
@@ -528,6 +445,10 @@ public final class LithoFilterPatch {
             if (element != null && element.length == 0) {
                 setListItemFiltered(item);
                 removeListItem(item);
+            } else if (element != null) {
+                // The order of the elements shows what is at the place of an empty space in a list.
+                Logger.printDebug(() -> "List item: " + item
+                        + " element: " + RenderNextElementsPatch.findElementIdentifier(element));
             }
         } catch (Exception ex) {
             Logger.printException(() -> "removeHiddenElementListItem failure", ex);
@@ -658,40 +579,16 @@ public final class LithoFilterPatch {
             return;
         }
         try {
-            int start = 0;
-            int end = element.length;
-            for (int depth = 0; depth < GRID_ITEM_POSITION_PATH.length; depth++) {
-                final int field = GRID_ITEM_POSITION_PATH[depth];
-                final boolean isPosition = depth == GRID_ITEM_POSITION_PATH.length - 1;
-                CodedInputStream input = CodedInputStream.newInstance(element, start, end - start);
-                int messageStart = -1;
-                while (!input.isAtEnd()) {
-                    final int tag = input.readTag();
-                    final int wireType = WireFormat.getTagWireType(tag);
-                    if (WireFormat.getTagFieldNumber(tag) != field) {
-                        input.skipField(tag);
-                    } else if (isPosition && wireType == WireFormat.WIRETYPE_VARINT) {
-                        final int positionStart = start + input.getTotalBytesRead();
-                        final long position = input.readRawVarint64();
-                        // Positions start at 0. A position of one byte stays one byte, so it's changed in place.
-                        if (position > 0 && start + input.getTotalBytesRead() == positionStart + 1) {
-                            element[positionStart] = (byte) (position - 1);
-                            Logger.printDebug(() -> "Moved grid item back to position: " + (position - 1));
-                        }
-                        return;
-                    } else if (!isPosition && wireType == WireFormat.WIRETYPE_LENGTH_DELIMITED) {
-                        final int length = input.readRawVarint32();
-                        messageStart = start + input.getTotalBytesRead();
-                        end = messageStart + length;
-                        break;
-                    } else {
-                        input.skipField(tag);
-                    }
-                }
-                if (messageStart < 0) {
-                    return;
-                }
-                start = messageStart;
+            final int index = ProtoPath.findVarint(element, GRID_ITEM_POSITION_PATH);
+            if (index < 0) {
+                return;
+            }
+            // Positions start at 0. A position of one byte stays one byte, so it's changed in place.
+            // The first byte of a longer position is negative.
+            final byte position = element[index];
+            if (position > 0) {
+                element[index] = (byte) (position - 1);
+                Logger.printDebug(() -> "Moved grid item back to position: " + (position - 1));
             }
         } catch (Exception ex) {
             Logger.printException(() -> "moveGridItemBack failure", ex);
@@ -702,6 +599,8 @@ public final class LithoFilterPatch {
      * Injection point.
      */
     public static int getExecutorCorePoolSize(int originalCorePoolSize) {
+        if (SharedYouTubeSettings.DISABLE_LITHO_THREAD_LIMIT.get()) return originalCorePoolSize;
+
         if (originalCorePoolSize != LITHO_LAYOUT_THREAD_POOL_SIZE) {
             Logger.printDebug(() -> "Overriding core thread pool size from: " + originalCorePoolSize
                     + " to: " + LITHO_LAYOUT_THREAD_POOL_SIZE);
@@ -714,11 +613,41 @@ public final class LithoFilterPatch {
      * Injection point.
      */
     public static int getExecutorMaxThreads(int originalMaxThreads) {
+        if (SharedYouTubeSettings.DISABLE_LITHO_THREAD_LIMIT.get()) return originalMaxThreads;
+
         if (originalMaxThreads != LITHO_LAYOUT_THREAD_POOL_SIZE) {
             Logger.printDebug(() -> "Overriding max thread pool size from: " + originalMaxThreads
                     + " to: " + LITHO_LAYOUT_THREAD_POOL_SIZE);
         }
 
         return LITHO_LAYOUT_THREAD_POOL_SIZE;
+    }
+
+    /**
+     * Injection point.
+     * Called on a layout thread before each layout.
+     */
+    public static void onLayoutStarted() {
+        if (Logger.isDebugEnabled()) {
+            layoutStartTime.set(SystemClock.elapsedRealtime());
+        }
+    }
+
+    /**
+     * Injection point.
+     * Called on a layout thread after each layout.
+     */
+    public static void onLayoutFinished(ThreadPoolExecutor executor) {
+        if (!Logger.isDebugEnabled()) return;
+
+        Long startTime = layoutStartTime.get();
+        if (startTime == null) return;
+
+        final long duration = SystemClock.elapsedRealtime() - startTime;
+        if (duration >= SLOW_LAYOUT_MILLISECONDS) {
+            Logger.printDebug(() -> "Slow layout kept " + Thread.currentThread().getName()
+                    + " busy for: " + duration + "ms, layouts waiting: " + executor.getQueue().size()
+                    + ", threads: " + executor.getPoolSize());
+        }
     }
 }

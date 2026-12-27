@@ -1,0 +1,166 @@
+[
+  [
+    20,
+    20,
+    [
+      ".field final entry310:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n"
+    ]
+  ],
+  [
+    97,
+    97,
+    [
+      "    invoke-static {p3}, Le/e/a/TabSwipe310;->route(Le/e/a/SavedTabs227$Tab;)Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    move-result-object p1\n",
+      "\n",
+      "    iput-object p1, p0, Le/e/a/TabPreview309$Entry;->entry310:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n"
+    ]
+  ],
+  [
+    142,
+    143,
+    [
+      "    if-nez p3, :cond_4d\n"
+    ]
+  ],
+  [
+    146,
+    149,
+    [
+      "    goto :goto_51\n",
+      "\n",
+      "    :cond_4d\n"
+    ]
+  ],
+  [
+    153,
+    154,
+    [
+      "    :goto_51\n"
+    ]
+  ],
+  [
+    156,
+    157,
+    [
+      "    if-nez p3, :cond_57\n"
+    ]
+  ],
+  [
+    160,
+    163,
+    [
+      "    goto :goto_5b\n",
+      "\n",
+      "    :cond_57\n"
+    ]
+  ],
+  [
+    167,
+    169,
+    [
+      "    :goto_5b\n",
+      "    if-eqz p4, :cond_62\n"
+    ]
+  ],
+  [
+    174,
+    177,
+    [
+      "    goto :goto_66\n",
+      "\n",
+      "    :cond_62\n"
+    ]
+  ],
+  [
+    181,
+    182,
+    [
+      "    :goto_66\n"
+    ]
+  ],
+  [
+    184,
+    185,
+    [
+      "    if-eqz p3, :cond_6e\n"
+    ]
+  ],
+  [
+    190,
+    191,
+    [
+      "    :cond_6e\n"
+    ]
+  ],
+  [
+    311,
+    311,
+    [
+      "    iget-object v0, p0, Le/e/a/TabPreview309$Entry;->entry310:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    invoke-static {p1}, Le/e/a/TabSwipe310;->route(Le/e/a/SavedTabs227$Tab;)Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    move-result-object v1\n",
+      "\n",
+      "    invoke-static {v0, v1}, Le/e/a/TabSwipe310;->sameRoute(Le/e/a/VideoTabHistory248$Entry;Le/e/a/VideoTabHistory248$Entry;)Z\n",
+      "\n",
+      "    move-result v0\n",
+      "\n",
+      "    if-eqz v0, :cond_40\n",
+      "\n"
+    ]
+  ],
+  [
+    317,
+    318,
+    [
+      "    if-ne v0, p1, :cond_40\n"
+    ]
+  ],
+  [
+    327,
+    328,
+    [
+      "    if-eqz v0, :cond_40\n"
+    ]
+  ],
+  [
+    337,
+    338,
+    [
+      "    if-eqz v0, :cond_40\n"
+    ]
+  ],
+  [
+    347,
+    348,
+    [
+      "    if-eqz v0, :cond_40\n"
+    ]
+  ],
+  [
+    353,
+    354,
+    [
+      "    if-ne v0, v1, :cond_40\n"
+    ]
+  ],
+  [
+    359,
+    360,
+    [
+      "    if-ne v0, p1, :cond_40\n"
+    ]
+  ],
+  [
+    365,
+    366,
+    [
+      "    :cond_40\n"
+    ]
+  ]
+]

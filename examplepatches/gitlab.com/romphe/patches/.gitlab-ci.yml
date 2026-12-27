@@ -93,11 +93,33 @@ release:
       else
         echo "Release $CI_COMMIT_TAG already exists ($STATUS)"
       fi
+    # Replace an existing package when an in-place prerelease replacement is
+    # explicitly requested by moving its tag to a rebuilt source commit.
+    - |
+      PACKAGE_IDS=$(curl -sf --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+        --get --data-urlencode "package_name=patches" \
+        --data-urlencode "package_version=$CI_COMMIT_TAG" \
+        --data-urlencode "package_type=generic" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages" | jq -r '.[].id')
+      for PACKAGE_ID in $PACKAGE_IDS; do
+        curl -sf --request DELETE --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/$PACKAGE_ID"
+      done
     # Upload the bundle to the project's generic package registry.
     - |
       curl -sf --header "JOB-TOKEN: $CI_JOB_TOKEN" \
         --upload-file "patches/build/libs/patches-$VERSION.mpp" \
         "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/patches/$CI_COMMIT_TAG/patches-$VERSION.mpp"
+    # Replace an existing asset link before attaching the rebuilt bundle.
+    - |
+      LINK_IDS=$(curl -sf --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases/$CI_COMMIT_TAG" | \
+        jq -r --arg name "patches-$VERSION.mpp" \
+          '.assets.links[]? | select(.name == $name) | .id')
+      for LINK_ID in $LINK_IDS; do
+        curl -sf --request DELETE --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases/$CI_COMMIT_TAG/assets/links/$LINK_ID"
+      done
     # Link the asset from the release.
     - |
       curl -sf --request POST --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \

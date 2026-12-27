@@ -1,7 +1,7 @@
 // Encoders that run at a model provider instead of on the device, with the player's own AI
 // connection: Gemini's embedding API with a Gemini API key, and OpenAI's, at OpenAI itself or at a
 // compatible server. A room that chose one sends its entries and its rested drafts there.
-// The ai plugin makes the request; which connection, model, and side a text is sent for is decided here.
+// The ai plugin makes the request; which connection and model a text is sent to is decided here.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Ai, AiConnection, AiFeatureRef } from '../../../ai/src/api.ts';
 
@@ -11,11 +11,7 @@ export interface CloudModel {
   model: string;
   /** The length asked of the vectors, for a model that can give shorter ones. */
   dimensions?: number;
-  /** Gemini's task type for each side, for a model that takes one in the request. */
-  task?: { query: string; passage: string };
 }
-
-export type Side = 'query' | 'passage';
 
 const RATE_LIMITED = 'RateLimited';
 /** The provider refused a request for its rate limit or quota: the same request may succeed later. */
@@ -35,7 +31,6 @@ export interface CloudEncoder {
   embed(
     model: CloudModel,
     texts: ReadonlyArray<string>,
-    side: Side,
     credential?: string,
     signal?: AbortSignalLike,
   ): Promise<Array<Array<number>>>;
@@ -90,19 +85,17 @@ export function cloudEncoder(ai: Pick<Ai, 'connections' | 'embed'>): CloudEncode
         : '보낼 AI 연결을 아직 고르지 않았습니다.';
     },
 
-    async embed(model, texts, side, id, signal) {
+    async embed(model, texts, id, signal) {
       const credential = connection(model, id);
       if (!credential || !usable(credential)) {
         throw new Error(
           `The chosen ${model.providers.join(' or ')} connection is missing or unusable`,
         );
       }
-      // A pack words its texts for its task itself (its prefixes), so a task is named only for a model that takes one as a request field.
       const result = await ai.embed(texts, {
         credential: credential.id,
         model: model.model,
         dimensions: model.dimensions,
-        task: model.task?.[side],
         timeoutMs: TIMEOUT_MS,
         retries: 0,
         signal,

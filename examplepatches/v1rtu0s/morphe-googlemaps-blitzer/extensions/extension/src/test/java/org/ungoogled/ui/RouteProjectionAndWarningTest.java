@@ -1,13 +1,9 @@
 package org.ungoogled.ui;
 
 import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
 import android.media.AudioTrack;
-import android.os.Looper;
 import android.os.SystemClock;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -29,7 +25,7 @@ final class RouteProjectionAndWarningTest {
         testBrowseKeepsAllLoadedPinsVisible();
         testPlaceSheetCoordinateResolution();
         testGermanLocalization();
-        testGpsSpooferRoutingKinematicsHooksAndWarnings();
+        testRealPipelineDriveSequenceTriggersAlertsAndClear();
     }
 
     private static void testStrictRouteProjectionAndCornerOvershootRejection() {
@@ -388,131 +384,39 @@ final class RouteProjectionAndWarningTest {
                 "English WazeAlerts ago() minutes after switch");
     }
 
-    private static final class CapturingLocationListener implements LocationListener {
-        final List<Location> received = new ArrayList<>();
-
-        @Override
-        public void onLocationChanged(Location location) {
-            received.add(location);
-        }
-    }
-
-    private static void testGpsSpooferRoutingKinematicsHooksAndWarnings() {
+    private static void testRealPipelineDriveSequenceTriggersAlertsAndClear() throws Exception {
         TestHarness.resetAllState();
-        TestHarness.TestAppContext app = TestHarness.ensureApp();
+        TestHarness.ensureApp();
         MobileSpeedCameras.ON = true;
         MobileSpeedCameras.NAV = true;
 
-        // 1. Default state: spoofer off -> Shapes.playLocation() respects Play init flag
-        TestHarness.assertFalse(GpsSpoofer.isSpoofEnabled(), "spoofer starts disabled");
-        GpsSpoofer.noteProcessLocationInit(true);
-        TestHarness.assertFalse(GpsSpoofer.needsRestartForLocationSource(),
-                "restart banner suppressed while spoofer is off");
-
-        // 2. Configure straight northbound P2P route (52.5200 -> 52.5300 along 13.4050)
-        GpsSpoofer.setRouteMode(app, GpsSpoofer.ROUTE_CUSTOM_P2P);
-        GpsSpoofer.setStartCoords(app, 52.5200, 13.4050);
-        GpsSpoofer.setDestCoords(app, 52.5300, 13.4050);
-        GpsSpoofer.setSpeedKmh(app, 72f); // 20 m/s
-        GpsSpoofer.setTickIntervalMs(app, 1_000);
-        GpsSpoofer.setEndBehavior(app, GpsSpoofer.END_STOP);
-        GpsSpoofer.setSpeedJitter(app, false);
-        GpsSpoofer.setCornerSlowdown(app, false);
-
-        // Register a listener via LocationManager hook before enabling -> should capture it
-        CapturingLocationListener listener = new CapturingLocationListener();
-        GpsSpoofer.lmRequestUpdates(null, LocationManager.GPS_PROVIDER, 1000L, 0f, listener);
-        TestHarness.assertEquals(1, GpsSpoofer.trackedListenerCount(), "listener captured via lmRequestUpdates");
-        TestHarness.assertEquals(0, listener.received.size(), "no immediate spoof dispatch while disabled");
-
-        // Enable spoofer -> overrides Play Location flag, starts telemetry, dispatches first fix
-        GpsSpoofer.setEnabled(app, true);
-        Looper.drainMainLooper();
-        TestHarness.assertTrue(GpsSpoofer.isSpoofEnabled(), "spoofer enabled");
-        TestHarness.assertTrue(GpsSpoofer.needsRestartForLocationSource(),
-                "restart advisory active when Play Location was already live at boot");
-        TestHarness.assertFalse(Shapes.playLocation(), "Shapes.playLocation() yields false while spoofing");
-        TestHarness.assertTrue(listener.received.size() >= 1, "enabling spoofer emits initial spoof fix");
-
-        Location firstFix = listener.received.get(0);
-        TestHarness.assertTrue(firstFix.hasBearingAccuracy(), "API 26 bearing accuracy populated");
-        TestHarness.assertTrue(firstFix.hasSpeedAccuracy(), "API 26 speed accuracy populated");
-        TestHarness.assertApprox(52.5200, firstFix.getLatitude(), 0.001, "starts at configured start latitude");
-
-        // 3. Filter hooks: real external GPS fixes are dropped while our dispatched fixes pass through
-        Location externalRealGps = TestHarness.makeLocation(48.1370, 11.5750, 5f, 90f);
-        TestHarness.assertNull(GpsSpoofer.filterLocation(listener, externalRealGps),
-                "real GPS fix must be filtered out while spoofing");
-        TestHarness.assertTrue(GpsSpoofer.filterLocation(listener, firstFix) == firstFix,
-                "dispatched spoof fix must pass filterLocation");
-        TestHarness.assertTrue(GpsSpoofer.shouldSuppressProviderDisabled(listener, LocationManager.GPS_PROVIDER),
-                "provider disabled suppressed while spoofing");
-        TestHarness.assertTrue(GpsSpoofer.lmIsProviderEnabled(null, LocationManager.GPS_PROVIDER),
-                "GPS provider reports enabled while spoofing");
-
-        // 4. Kinematics + real MobileSpeedCameras warning pipeline driven solely by spoofed ticks
+        // Northbound straight road route from 52.5200 -> 52.5300 along 13.4050
         MobileSpeedCameras.applyNavigatingState(true);
         MobileSpeedCameras.onDirectionsRoutes(
                 Collections.singletonList(new double[]{52.5200, 13.4050, 52.5300, 13.4050}), true);
         MobileSpeedCameras.MobileCamera trapOnRoute = TestHarness.makeCam(
-                "blz:spoof_hit", 52.5235, 13.4050,
+                "blz:drive_hit", 52.5235, 13.4050,
                 MobileSpeedCameras.KIND_MOBILE_SPEED, "50 km/h", 50, "Torstra\u00DFe", 6);
         BlitzerApiClient.cached = Collections.singletonList(trapOnRoute);
 
-        // Advance clock so stepAndBuildLocation moves along route toward 52.5235 (~390m north of start)
-        for (int i = 0; i < 6; i++) {
+        // Simulate OS-level Mock GPS fixes arriving via LocationManager -> MobileSpeedCameras.located(fix)
+        for (int i = 0; i < 12; i++) {
             SystemClock.advanceTestMs(1_000L);
-            Location stepLoc = GpsSpoofer.stepAndBuildLocation(SystemClock.elapsedRealtime());
-            TestHarness.assertNotNull(stepLoc, "step produces synthetic Location");
-            MobileSpeedCameras.located(stepLoc);
+            double lat = 52.5200 + (i * 0.00018); // ~20 m/s North (72 km/h)
+            Location fix = TestHarness.makeLocation(lat, 13.4050, 20.0f, 0f);
+            MobileSpeedCameras.located(fix);
         }
-        TestHarness.assertApprox(72.0, GpsSpoofer.liveSpeedKmh(), 1.0, "target speed 72 km/h reached");
+        TestHarness.assertApprox(20.0f, MobileSpeedCameras.currentSpeedMs, 0.5f, "speed follows live GPS fixes");
         TestHarness.assertNotNull(MobileSpeedCameras.activeWarnCam,
-                "spoofed GPS fixes trigger real MobileSpeedCameras speed trap alert");
-        TestHarness.assertEquals("blz:spoof_hit", MobileSpeedCameras.activeWarnCam.id,
-                "alerted trap matches spoof route");
+                "live GPS fixes along nav route trigger real MobileSpeedCameras trap warning");
+        TestHarness.assertEquals("blz:drive_hit", MobileSpeedCameras.activeWarnCam.id,
+                "alerted trap matches live driving route");
+        TestHarness.assertTrue(TestHarness.waitUntilAudioCountAtLeast(1, 1_500L),
+                "audio warning chime plays when approaching trap");
 
-        // Advance past ~1111m total route with END_STOP -> should park & pause at destination (progress == 1.0)
-        for (int i = 0; i < 65; i++) {
-            SystemClock.advanceTestMs(1_000L);
-            GpsSpoofer.stepAndBuildLocation(SystemClock.elapsedRealtime());
-        }
-        TestHarness.assertTrue(GpsSpoofer.isPaused(), "END_STOP pauses at destination");
-        TestHarness.assertApprox(1.0, GpsSpoofer.progressFraction(), 0.001, "route reaches 100%");
-
-        // 5. Test other route modes, steerDeg, BRouter GeoJSON parser, and listener removal
-        GpsSpoofer.setLoopRadiusM(app, 600f);
-        GpsSpoofer.setRouteMode(app, GpsSpoofer.ROUTE_LOOP_CIRCUIT);
-        TestHarness.assertNotNull(GpsSpoofer.activeRouteForTests(), "loop circuit builds route geometry");
-        TestHarness.assertTrue(GpsSpoofer.activeRouteForTests().totalLengthM > 2_000.0,
-                "loop circuit has multi-km perimeter");
-
-        GpsSpoofer.steerDeg(35f);
-        TestHarness.assertEquals(GpsSpoofer.ROUTE_FREE_HEADING, GpsSpoofer.routeMode(app),
-                "steerDeg switches into FREE_HEADING mode");
-        float headingAfterSteer = GpsSpoofer.headingDeg();
-        GpsSpoofer.steerDeg(15f);
-        double steerDelta = Math.abs(((GpsSpoofer.headingDeg() - headingAfterSteer + 540f) % 360f) - 180f);
-        TestHarness.assertApprox(15.0, steerDelta, 0.5, "steerDeg applies heading delta");
-
-        GpsSpoofer.setRouteMode(app, GpsSpoofer.ROUTE_STATIC);
-        SystemClock.advanceTestMs(1_000L);
-        Location staticFix = GpsSpoofer.stepAndBuildLocation(SystemClock.elapsedRealtime());
-        TestHarness.assertApprox(0.0, staticFix.getSpeed(), 0.01, "STATIC mode reports 0 m/s");
-
-        String geoJson = "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\","
-                + "\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[13.4000,52.5200],[13.4050,52.5220],[13.4100,52.5250]]}}]}";
-        MobileSpeedCameras.RouteGeometry parsedRoad = GpsSpoofer.parseBRouterGeoJson(geoJson);
-        TestHarness.assertNotNull(parsedRoad, "BRouter GeoJSON parsed cleanly");
-        TestHarness.assertTrue(parsedRoad.totalLengthM > 500.0, "parsed BRouter route length populated");
-
-        // 6. Stop spoofer & remove listener -> real GPS allowed back through immediately
-        GpsSpoofer.stop(app);
-        Looper.drainMainLooper();
-        TestHarness.assertFalse(GpsSpoofer.isSpoofEnabled(), "spoofer stopped cleanly");
-        TestHarness.assertTrue(GpsSpoofer.filterLocation(listener, externalRealGps) == externalRealGps,
-                "real GPS fixes pass filter again once spoofer stopped");
-        GpsSpoofer.lmRemoveUpdates(null, listener);
-        TestHarness.assertEquals(0, GpsSpoofer.trackedListenerCount(), "listener untracked via lmRemoveUpdates");
+        // Exiting navigation clears active warning cleanly
+        MobileSpeedCameras.applyNavigatingState(false);
+        TestHarness.assertNull(MobileSpeedCameras.activeWarnCam,
+                "exiting navigation clears active warning");
     }
 }

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.stories.loop
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -76,9 +76,9 @@ class LoopStoryHookTest {
         val check = "$STORY_VIEWER->plays($storyItem)Z"
         for (stopFirst in listOf(true, false)) {
             val context = PatchContexts.of(classes())
-            if (stopFirst) context.holdFinishedStories()
+            if (stopFirst) holdFinishedStories()
             context.loop()
-            if (!stopFirst) context.holdFinishedStories()
+            if (!stopFirst) holdFinishedStories()
 
             val viewer = context.mutableClassDefBy(STORY_VIEWER)
             assertLoopAnswered("stop first $stopFirst", viewer.methods.single { it.name == "plays" })
@@ -155,8 +155,8 @@ class LoopStoryHookTest {
         val viewer = holders.single { it.type == STORY_VIEWER }
         val context = PatchContexts.of(holders)
 
-        val read = context.findStoryLoop()
-        context.loopStories()
+        val read = findStoryLoop()
+        loopStories()
 
         val patched = context.mutableClassDefBy(STORY_VIEWER).methods
         val check = patched.single { it.name == read.name && it.parameterTypes.map(CharSequence::toString) == listOf(storyItem) }
@@ -290,7 +290,7 @@ class LoopStoryHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 

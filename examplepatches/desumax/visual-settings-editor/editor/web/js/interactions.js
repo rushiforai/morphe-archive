@@ -680,7 +680,7 @@ function rubberBand(sc, topEl, botEl) {
       if (typeof cancelPress === "function") cancelPress();
     }
     if (e.cancelable) e.preventDefault();
-    const now = performance.now(); pull.pts.push([now, t.clientY]);
+    const now = e.timeStamp; pull.pts.push([now, t.clientY]); // when the finger was there, not when a busy page got round to it
     while (pull.pts.length > 2 && now - pull.pts[0][0] > 100) pull.pts.shift();
     if (!pull.over) { const ext = shifted(pull.at); if (Math.abs(ext) > .5) pull.s0 += ext; }
     const R = room(), s = pull.s0 - (t.clientY - pull.y) * SCROLL_K, rub = !RUBBER_REDUCED.matches;
@@ -704,7 +704,7 @@ function rubberBand(sc, topEl, botEl) {
     if (p.over) { settle(p.el, p.over); return; }
     if (e.type !== "touchend") return;
     // the finger's speed over its last 100 ms (least squares), none when it stood still before lifting
-    const pts = p.pts, now = performance.now();
+    const pts = p.pts, now = e.timeStamp;
     if (pts.length < 2 || now - pts[pts.length - 1][0] > 40) return;
     const n = pts.length, mt = pts.reduce((a, q) => a + q[0], 0) / n, my = pts.reduce((a, q) => a + q[1], 0) / n;
     let num = 0, den = 0; pts.forEach(([t, y]) => { num += (t - mt) * (y - my); den += (t - mt) ** 2; });

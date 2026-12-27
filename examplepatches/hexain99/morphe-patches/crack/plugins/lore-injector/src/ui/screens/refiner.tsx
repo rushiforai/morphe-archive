@@ -20,7 +20,8 @@ import { custom, Fields, note, number, toggle } from '../fields.tsx';
 import type { Field, FieldSection } from '../fields.tsx';
 import { crack } from '../../../../lib/crack.ts';
 import { Note, Section } from '../../../../lib/kit.tsx';
-import { Fragment, h, useEffect, useState } from '../../../../lib/react.ts';
+import { Fragment, h, useState } from '../../../../lib/react.ts';
+import { useEverySecond } from '../ui.ts';
 import type { Screen, Ui } from '../ui.ts';
 
 /** The template choices that are not one of the userscript's templates. */
@@ -46,9 +47,6 @@ function topicFields(): Array<Field> {
   const fields: Array<Field> = [note('검수 주제 선택 — 호칭은 최신 안정 상태 기준으로만 검사')];
   let group = '';
   for (const [key, topic] of Object.entries(refinerTopics())) {
-    if (!topic) {
-      continue;
-    }
     if (topic.group !== group) {
       group = topic.group;
       fields.push(note(GROUP_TITLES[group] || group));
@@ -150,23 +148,19 @@ function decisionFields(config: Config, ai: Pick<Ai, 'resolve'>): Array<Field> {
   }
   const choice = decisionChoice(config, ai.resolve);
   fields.push(decisionConnectionField(config, choice));
-  if ('reason' in choice) {
-    return fields.concat(
-      number('교정 기준 확률(%)', 'refinerDecisionThreshold', { min: 0, max: 100 }),
+  if (!('reason' in choice)) {
+    fields.push(
+      note(
+        `판단 API: ${DECISION_APIS[choice.provider]}. 모델마다 확률이 달라서 바꾸면 기준도 다시 맞출 것.`,
+      ),
+      // OpenAI's Decisions API serves one model alone.
+      choice.provider === 'openai-api' || choice.provider === 'openai'
+        ? note(`판단 모델: ${choice.model} (OpenAI Decisions API가 지원하는 유일한 모델)`)
+        : decisionModelField(config, choice),
     );
   }
-  // OpenAI's Decisions API serves one model alone.
-  const model =
-    choice.provider === 'openai-api' || choice.provider === 'openai'
-      ? note(`판단 모델: ${choice.model} (OpenAI Decisions API가 지원하는 유일한 모델)`)
-      : decisionModelField(config, choice);
-  return fields.concat(
-    note(
-      `판단 API: ${DECISION_APIS[choice.provider]}. 모델마다 확률이 달라서 바꾸면 기준도 다시 맞출 것.`,
-    ),
-    model,
-    number('교정 기준 확률(%)', 'refinerDecisionThreshold', { min: 0, max: 100 }),
-  );
+  fields.push(number('교정 기준 확률(%)', 'refinerDecisionThreshold', { min: 0, max: 100 }));
+  return fields;
 }
 
 /**
@@ -270,11 +264,7 @@ function refinerStatusLine(status: RefinerStatus, now: number): string {
 
 /** The refiner's state, read again every second while the screen shows. */
 function LiveStatus(props: { ui: Ui }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const timer = setTimeout(() => setTick(tick + 1), 1000);
-    return () => clearTimeout(timer);
-  }, [tick]);
+  useEverySecond(true);
   return <Note text={refinerStatusLine(props.ui.app.refiner.status(), Date.now())} />;
 }
 

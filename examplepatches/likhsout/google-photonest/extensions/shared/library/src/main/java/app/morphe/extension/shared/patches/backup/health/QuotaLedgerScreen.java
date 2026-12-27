@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.morphe.extension.shared.patches.DeviceSpoofHelper;
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
 import app.morphe.extension.shared.patches.backup.PhotosBackupHelper;
 import app.morphe.extension.shared.patches.network.FullSpeedNetworkManager;
 import app.morphe.extension.shared.patches.network.FullSpeedSchedule;
@@ -136,7 +137,7 @@ public final class QuotaLedgerScreen {
                 || (DeviceSpoofHelper.isStorageSaver() && policy == 1);
         lines.add((aligned ? "[PASS] " : "[WARN] ") + "Storage policy alignment: " + policyLabel);
 
-        boolean gmsPresent = isPackageInstalled(context, "app.revanced.android.gms")
+        boolean gmsPresent = isPackageInstalled(context, GmsCoreSupportPatch.getGmsCorePackageName())
                 || isPackageInstalled(context, "com.google.android.gms");
         lines.add((gmsPresent ? "[PASS] " : "[FAIL] ") + "GmsCore / Play Services: " + (gmsPresent ? "Detected" : "Missing"));
 

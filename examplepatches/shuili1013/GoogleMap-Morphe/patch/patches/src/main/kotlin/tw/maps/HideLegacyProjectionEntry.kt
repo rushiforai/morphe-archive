@@ -33,7 +33,7 @@ private const val ANDROID = "http://schemas.android.com/apk/res/android"
 @Suppress("unused")
 val hideLegacyProjectionEntry = resourcePatch(
     name = "Android Auto template-only app",
-    description = "26.44.06.1006895251 only. Declares the patched Maps as a navigation (template) app only " +
+    description = "26.49.01.1032234246 only. Declares the patched Maps as a navigation (template) app only " +
         "and removes legacy projection entry points that caused the real head unit to fall back to messaging. " +
         "This does not bypass the observed package validator denial.",
     default = true,

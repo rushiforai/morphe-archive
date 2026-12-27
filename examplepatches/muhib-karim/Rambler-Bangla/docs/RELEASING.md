@@ -4,6 +4,8 @@ How a Rambler Bangla release is built, verified, signed, and published.
 
 ## Release checklist (`v44.1.0` Morphe 2.6 Suite)
 
+**Store distribution rule:** every published, non-prerelease GitHub Release is the single source of truth and must be verified and propagated by `.github/workflows/store-release.yml`. Release assets and `patches-bundle.json` are published automatically to the GitHub release feed, Morphe Manager, Obtainium, Komi Store, and Orion Store (after Orion's one-time catalog approval). Do not close a release while that workflow is failing.
+
 1. **Bump version & sync metadata:**
    - Update `version` in `gradle.properties`.
    - Update `CURRENT_VERSION` in `extensions/rambler-enhancements/src/main/java/dev/abotmaker/ramblerenhancements/RamblerAutoUpdater.java` and its unit-test assertion in `RamblerBanglaRuntimeTest.java`.
@@ -51,8 +53,9 @@ How a Rambler Bangla release is built, verified, signed, and published.
    - Dispatch `.github/workflows/private-test-build.yml` against `main` with `draft_tag`, `input_asset=input.apk`, and `output_name=RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`. That workflow verifies the maintainer certificate (`679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`), aligns (16 KiB `.so` page alignment) and signs the APK, deletes `input.apk`, and generates `SHA256SUMS.txt`.
    - **Pre-publish Android 15 KVM emulator verification (free on GitHub Actions):** Dispatch `.github/workflows/android-smoke.yml` and `.github/workflows/orb-e2e.yml` against `main` with `release_tag=v<version>` (reads the signed draft APK + verifies `SHA256SUMS.txt` directly via `GITHUB_TOKEN`) to verify real ART `dex2oat` compilation, IME inflation, `<512 MB` PSS memory, and live AI Studio 2.0 / Orb & top-toolbar strip drag-to-remove E2E, alongside `.github/workflows/offline-voice-ai-e2e.yml` for Offline Voice v2 and On-Device Bangla AI verification before publishing.
    - Confirm all 3 assets (`RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`, `patches-<version>.mpp`, `SHA256SUMS.txt`) are present on the draft, publish the release (`draft: false`), and verify HTTP 200 downloads + `SHA256SUMS.txt` digest resolution.
-5. **Post-release manifest sync PR:**
-   - Set `"created_at"` in `patches-bundle.json` to the exact UTC `published_at` timestamp (without trailing `Z`) of the published GitHub Release and merge via PR.
+5. **Post-release store automation (required):**
+   - Publishing the non-prerelease GitHub Release automatically runs `.github/workflows/store-release.yml`. It verifies `RamblerBangla-v<version>-gboard-18.5.4-arm64-v8a.apk`, `patches-<version>.mpp`, and `SHA256SUMS.txt` (including both SHA-256 digests), syncs `patches-bundle.json` (`version`, `download_url`, `created_at`), adds the install banner/options to the release notes when missing, and checks the Orion Store catalog listing. The workflow commits the manifest sync to `main`; no manual post-release manifest PR is needed.
+   - Obtainium and Komi Store consume the published GitHub Release directly. Morphe Manager consumes `patches-bundle.json`. Orion Store consumes the repo through `apps.json` and automatically picks up each new GitHub Release after its one-time listing approval. A release is complete only when the workflow is green; if it warns that the Orion listing is missing, resubmit/follow up the app submission issue.
 
 ## Legacy fingerprint & toolchain maintenance
 

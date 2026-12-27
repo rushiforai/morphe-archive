@@ -6,8 +6,7 @@
 //   - ImageViewerScreen (module 11194) is the screen of the root stack that a chat's images open in:
 //     the image at `params.imageUrl` on black, with pinch to zoom and a close button.
 import { crackExport } from '../../lib/modules.ts';
-import { h, isFunctionComponent, native } from '../../lib/react.ts';
-import type { Component } from '../../lib/react.ts';
+import { h, wrapFunction, native } from '../../lib/react.ts';
 import { withCover } from '../../lib/story-cover.ts';
 import type { CrackImage, HeroProps } from '../../lib/story-cover.ts';
 import { useOn } from './settings.ts';
@@ -27,10 +26,7 @@ function openViewer(imageUrl: string) {
 
 export function installThumbnailPreview({ onCleanup }: PalacePluginApi) {
   onCleanup(
-    palace.react.wrapComponent<Component<HeroProps>>('ContentDetailHero', (Hero) => {
-      if (!isFunctionComponent<HeroProps>(Hero)) {
-        return Hero;
-      }
+    wrapFunction<HeroProps>('ContentDetailHero', (Hero) => {
       return function ThumbnailPreviewHero(props: HeroProps) {
         // Crack's hero renders as part of this component, hooks and all, so its cover can be wrapped.
         const hero = Hero(props);

@@ -68,13 +68,41 @@ private fun BytecodePatchContext.crashInfoHandler(): MutableMethod {
 }
 
 private fun MutableMethod.stubSuccessNullSafe() {
-    val total = instructions.size
-    removeInstructions(0, total)
-    val paramCount = parameterTypes.size
-    val resultReg = if (paramCount >= 2) "p2" else "p1"
-    addInstruction(0, "const/16 " + resultReg + ", 0x0")
-    addInstruction(1, "invoke-interface/range {" + resultReg + " .. " + resultReg + "}, Lio/flutter/plugin/common/MethodChannel\$Result;->success(Ljava/lang/Object;)V")
-    addInstruction(2, "return-void")
+    // onMethodCall(MethodCall, Result) — p0=this, p1=MethodCall, p2=Result.
+    // MethodChannel$Result.success(Object) takes two registers: the receiver (Result)
+    // and the argument (null). const/16 + a single-register range is NOT enough — the
+    // verifier rejects a 1-register invoke on a 2-arg method and the app crashes at load.
+    // All target methods have >=2 locals, so v0/v1 are free. Copy the receiver into v0,
+    // zero v1, and use invoke-interface/range {v0 .. v1}.
+    val impl = implementation ?: error("onMethodCall has no implementation")
+    val locals = impl.registerCount - parameterTypes.size - 1
+    check(locals >= 2) { "expected >=2 free locals, found $locals (registers=${impl.registerCount}, params=${parameterTypes.size})" }
+    removeInstructions(0, instructions.size)
+    clearTryBlocks()
+    addInstruction(0, "move-object/from16 v0, p2")
+    addInstruction(1, "const/4 v1, 0x0")
+    addInstruction(2, "invoke-interface/range {v0 .. v1}, Lio/flutter/plugin/common/MethodChannel\$Result;->success(Ljava/lang/Object;)V")
+    addInstruction(3, "return-void")
+}
+
+
+private fun MutableMethod.clearTryBlocks() {
+    val impl = this.implementation ?: return
+    try {
+        var cls: Class<*>? = impl::class.java
+        while (cls != null) {
+            try {
+                val f = cls.getDeclaredField("tryBlocks")
+                f.isAccessible = true
+                (f.get(impl) as? MutableList<*>)?.clear()
+                return
+            } catch (nsf: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+    } catch (e: Exception) {
+        // best effort
+    }
 }
 
 @Suppress("unused")

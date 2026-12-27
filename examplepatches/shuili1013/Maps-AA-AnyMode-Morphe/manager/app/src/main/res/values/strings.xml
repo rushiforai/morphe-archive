@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">返回</string>
+    <string name="cancel">取消</string>
+    <string name="close">關閉</string>
+    <string name="more">顯示說明</string>
+    <string name="less">收起說明</string>
+    <string name="info_about">%1$s的說明</string>
+    <string name="retry">再試一次</string>
+    <string name="maps_name">修補版 Google 地圖</string>
+    <string name="seconds">%1$.1f 秒</string>
+
+    <string name="app_name" translatable="false">Pamogug</string>
+    <string name="app_info">App 資訊</string>
+    <string name="app_open">開啟</string>
+
+    <string name="home_about">車機上的機車、汽車導航與測速提示</string>
+    <string name="home_install">安裝</string>
+    <string name="home_update">更新</string>
+    <string name="home_continue">繼續安裝</string>
+    <string name="home_failed">修補失敗，查看原因</string>
+    <string name="home_running">查看修補進度</string>
+    <string name="home_supported">支援 Google 地圖 %1$s</string>
+    <string name="home_disabled">地圖已被停用</string>
+
+    <string name="file_intro">請選擇你自己下載的 APKM。本 App 不下載也不提供 Google 的檔案。</string>
+    <string name="file_open_page">到 APKMirror 下載</string>
+    <string name="file_pick">選擇 APKM 檔案</string>
+    <string name="file_pick_other">改選其他檔案</string>
+    <string name="open_busy">正在修補，完成後再開啟這個檔案</string>
+    <string name="open_not_archive">只能開啟 APKM、APKS、XAPK 或 APK 檔案</string>
+    <string name="file_copying">正在複製</string>
+    <string name="file_inspecting">正在檢查</string>
+    <string name="file_not_maps">這不是 Google 地圖（%1$s）</string>
+    <string name="file_not_google">不是 Google 簽署，可能遭修改。請重新下載</string>
+    <string name="file_wrong_version">版本不支援，請改用 %1$s</string>
+    <string name="file_unreadable">無法讀取，檔案可能不完整</string>
+    <string name="file_missing_parts">缺少這支手機需要的部分（%1$s），請下載完整的 APKM</string>
+    <string name="file_title">選擇檔案</string>
+    <string name="file_none">還沒選擇檔案</string>
+    <string name="file_needed">需要 %1$s</string>
+    <string name="file_change">換檔案</string>
+    <string name="file_is_maps">是 Google 地圖</string>
+    <string name="file_is_google">有 Google 的簽章</string>
+    <string name="file_is_supported">版本支援</string>
+    <string name="file_is_complete">檔案完整，適合這支手機</string>
+    <string name="file_version_unknown">無法判斷版本是否支援</string>
+
+    <string name="pick_no_space">手機空間不足</string>
+    <string name="pick_failed">無法複製檔案，請重新選擇</string>
+
+    <string name="patch_start">開始修補</string>
+    <string name="patch_again">重新修補</string>
+    <string name="patch_done">修補完成，可以安裝</string>
+    <string name="patch_bundle_damaged">App 內建的修補內容無法讀取，請重新安裝本 App</string>
+    <string name="patch_count">%1$d／%2$d</string>
+
+    <string name="run_writing">寫入 APK</string>
+    <string name="run_signing">簽署 APK</string>
+    <string name="run_title">修補與安裝</string>
+    <string name="run_none">目前沒有進行中的修補。</string>
+
+    <string name="group_prepare">準備</string>
+    <string name="group_merge">合併</string>
+    <string name="group_patch">修補</string>
+    <string name="group_sign">簽署</string>
+    <string name="group_install">安裝</string>
+    <string name="group_check">檢查</string>
+
+    <string name="state_waiting">等待中</string>
+    <string name="state_running">進行中</string>
+    <string name="state_done">完成</string>
+
+    <string name="install_start">安裝</string>
+    <string name="install_again">重新安裝</string>
+    <string name="install_waiting">等待 Android 完成安裝</string>
+    <string name="install_cancelled">沒有安裝，手機上的地圖沒有變更</string>
+    <string name="install_failed">Android 沒有完成安裝（代碼 %1$d）</string>
+    <string name="install_reconnect">請重新連接手機與車機</string>
+    <string name="install_no_installer">找不到系統的安裝程式</string>
+    <string name="install_other_installer">Android Auto 可能不接受這支手機的安裝程式</string>
+    <string name="install_other_installer_more">這支手機使用的安裝程式是 %1$s，不是 Google 的版本。可以安裝，但 Android Auto 可能不接受。</string>
+
+    <string name="source_accepted">Android Auto 接受安裝來源</string>
+    <string name="source_rejected">車機上可能看不到地圖</string>
+    <string name="source_unknown">無法判斷車機上能否看到地圖</string>
+    <string name="source_rejected_more">Android Auto 只顯示被記為來自 Play 商店的導航 App，這次安裝沒有被記成這樣。\n\n可以用本 App 重新安裝，再重新連接車機。較新的 Android 會擋下這種安裝方式，重新安裝也可能沒有用。</string>
+    <string name="source_ignored_more">Android Auto 只顯示被記為來自 Play 商店的導航 App。較新的 Android 會擋下這種安裝方式，這支手機就是如此，重新安裝也不會改變。\n\n地圖仍可在手機上使用。修補好的 APK 可以另存。</string>
+    <string name="source_detail">發起者：%1$s\n安裝者：%2$s</string>
+
+    <string name="save_apk">另存 APK</string>
+    <string name="save_done">已另存，日後可以用它裝回這一版</string>
+    <string name="save_failed">沒有存成功，請確認空間或換個位置</string>
+
+    <string name="allow_title">需要允許安裝</string>
+    <string name="allow_text">Android 要求先允許本 App 安裝不明應用程式。請在下一個畫面開啟，再回到這裡。</string>
+    <string name="allow_open">前往設定</string>
+
+    <string name="conflict_signature">金鑰不同，無法直接更新</string>
+    <string name="conflict_downgrade">手機上的版本比較新</string>
+    <string name="conflict_import">匯入金鑰備份</string>
+    <string name="conflict_signature_more">手機上的修補版地圖是用另一把金鑰簽署的。\n\n有當初的金鑰備份：先匯入，再重新修補，資料會保留。\n\n沒有備份：必須先解除安裝舊版，資料會刪除。</string>
+    <string name="conflict_downgrade_more">Android 不允許裝回舊版。要改用這個版本，必須先解除安裝，資料會刪除。</string>
+
+    <string name="uninstall">解除安裝舊版</string>
+    <string name="uninstall_title">要解除安裝修補版地圖嗎？</string>
+    <string name="uninstall_text">該 App 內的離線地圖、設定與登入狀態都會刪除，無法復原。原廠 Google 地圖不受影響。</string>
+    <string name="uninstall_confirm">刪除資料並解除安裝</string>
+
+    <string name="health_intro">能否在車機上使用，仍要實際連車確認</string>
+    <string name="health_title">檢查</string>
+    <string name="health_attention">檢查，有項目需要留意</string>
+    <string name="health_good">手機端都正常</string>
+    <string name="health_open">%1$d 個項目需要留意</string>
+
+    <string name="status_ok">正常</string>
+    <string name="status_warning">注意</string>
+    <string name="status_problem">有問題</string>
+    <string name="status_unknown">無法判斷</string>
+
+    <string name="check_maps">修補版地圖</string>
+    <string name="check_maps_missing">尚未安裝。</string>
+    <string name="check_disabled">已安裝 %1$s，但被停用。</string>
+    <string name="check_version">已安裝 %1$s</string>
+    <string name="check_needs_maps">尚未安裝修補版地圖，無法檢查。</string>
+    <string name="check_unknown">Android 沒有提供足夠的資訊。</string>
+    <string name="check_source">安裝來源</string>
+    <string name="check_source_ok">符合 Android Auto 的要求。\n發起者：%1$s\n安裝者：%2$s</string>
+    <string name="check_source_bad">車機上可能看不到地圖。Android Auto 只顯示被記為來自 Play 商店的導航 App。可以用本 App 重新安裝，但較新的 Android 會擋下這種安裝方式。\n發起者：%1$s\n安裝者：%2$s</string>
+    <string name="check_source_ignored">車機上可能看不到地圖。Android Auto 只顯示被記為來自 Play 商店的導航 App。較新的 Android 會擋下這種安裝方式，這支手機就是如此，重新安裝也不會改變。\n發起者：%1$s\n安裝者：%2$s</string>
+    <string name="check_microg">MicroG</string>
+    <string name="check_microg_ok">已安裝 %1$s，是本專案的版本。</string>
+    <string name="check_microg_missing">尚未安裝。沒有它，修補版地圖無法登入 Google 帳號。</string>
+    <string name="check_location">地圖的定位權限</string>
+    <string name="check_location_ok">已允許精確位置。</string>
+    <string name="check_location_rough">只允許大概位置，導航會不準。</string>
+    <string name="check_location_none">尚未允許，無法導航。</string>
+    <string name="check_link_short" translatable="false">maps.app.goo.gl</string>
+    <string name="check_link_maps" translatable="false">www.google.com/maps</string>
+    <string name="check_link_ok">由修補版地圖開啟。</string>
+    <string name="check_link_held">這個網址已由「%1$s」驗證持有，所以 Android 不接受在修補版地圖的設定裡新增它，手動設定沒有用。\n\n可以用 Shizuku 直接在手機上設定，或用電腦：手機開啟 USB 偵錯並接上電腦，執行下面的指令。兩種方式都不會改變其他 App 的設定；解除安裝修補版地圖後，下次安裝要再設定一次。</string>
+    <string name="check_link_held_short">這個網址已由「%1$s」驗證持有，只要它還在開啟連結，Android 就不接受在修補版地圖的設定裡新增它。\n\n可以用 Shizuku 直接在手機上設定，或用電腦：手機開啟 USB 偵錯並接上電腦，執行下面的指令。若設定後這個網址沒有改變，請先用這個 App 重新修補並安裝地圖，再設定一次。\n\n也可以手動：先關閉「%1$s」的開啟連結，再到修補版地圖的「預設開啟」新增這個網址。之後「%1$s」的其他連結也會改在瀏覽器開啟。</string>
+    <string name="check_link_free">目前由「%1$s」開啟。可以在修補版地圖的「預設開啟」新增這個網址。如果 Android 不接受，表示有其他 App 已驗證持有它，請改用 Shizuku，或用電腦執行下面的指令。</string>
+    <string name="check_link_asks">Android 每次都會詢問要用哪個 App 開啟。可以在修補版地圖的「預設開啟」新增這個網址。如果 Android 不接受，表示有其他 App 已驗證持有它，請改用 Shizuku，或用電腦執行下面的指令。</string>
+    <string name="check_android_auto">Android Auto</string>
+    <string name="check_android_auto_missing">尚未安裝或已移除。</string>
+    <string name="check_android_auto_stub">目前只有出廠的空殼版本（%1$s），請先更新。</string>
+    <string name="check_android_auto_other">已安裝 %1$s。本 App 的安裝來源規則是依 %2$s 版核對，其他版本可能不同。</string>
+    <string name="check_microg_8">已安裝 MicroG 8（%1$s），可以使用。但地圖的推播通知在這個版本上沒有作用。</string>
+    <string name="check_microg_old">已安裝 %1$s，可以更新到 %2$s。</string>
+    <string name="check_microg_foreign">已安裝 %1$s，但不是本專案簽署的版本。若登入或定位不正常，可以改用本專案的版本；必須先解除安裝目前的 MicroG，並重新登入 Google。</string>
+
+    <string name="fix_patch">前往修補</string>
+    <string name="fix_reinstall">前往重新安裝</string>
+    <string name="fix_microg">開啟 MicroG 下載頁</string>
+    <string name="fix_app_info">開啟應用程式資訊</string>
+    <string name="fix_permission">開啟權限設定</string>
+    <string name="fix_links">修補版地圖的連結設定</string>
+    <string name="fix_link_owner">先開啟「%1$s」的連結設定</string>
+    <string name="copy_command">複製電腦用的指令</string>
+    <string name="copied">已複製</string>
+    <string name="shizuku_run">用 Shizuku 設定</string>
+    <string name="shizuku_running">正在用 Shizuku 設定</string>
+    <string name="shizuku_missing">安裝並啟動 Shizuku 後，這裡會出現直接設定的按鈕，不必接電腦。</string>
+    <string name="shizuku_stopped">Shizuku 沒有在執行。到 Shizuku 裡啟動它，再回到這裡設定。</string>
+    <string name="shizuku_denied">Shizuku 沒有允許。請在 Shizuku 的已授權應用程式裡允許這個 App，再試一次。</string>
+    <string name="links_done">設定完成，地圖連結會由修補版地圖開啟。</string>
+    <string name="links_not_short">www.google.com 已設定，maps.app.goo.gl 還沒有。請重新修補並安裝地圖，再設定一次。</string>
+    <string name="links_failed">Android 沒有接受這項設定，連結沒有改變。</string>
+    <string name="link_share_hint">不設定也能用：在其他 App 按「分享」，選「在地圖開啟」。Chrome 裡的「Open in Maps」只會開網頁版或 Play 商店，也請改用分享。這需要用目前版本修補的地圖。</string>
+    <string name="fix_android_auto">開啟 Play 商店</string>
+
+    <string name="open_failed">這支手機無法開啟該畫面。</string>
+
+    <string name="vehicle_title">機車</string>
+    <string name="vehicle_ordinary">普通重型機車</string>
+    <string name="vehicle_ordinary_note">Google 的機車路線</string>
+    <string name="vehicle_large">大型重型機車</string>
+    <string name="vehicle_large_note">實驗功能，以現場標誌為準</string>
+    <string name="vehicle_more">只影響機車導航，不影響汽車導航。\n\n改完不必重新修補，下一次搜尋路線時生效。正在導航的話，請結束後重新開始。\n\n需要用本 App 修補的地圖。移除本 App 後，地圖下次啟動會恢復為普通重型機車；兩種提示則維持移除前的開關，繼續使用地圖自己保存的資料。</string>
+
+    <string name="large_title">要改為大型重型機車嗎？</string>
+    <string name="large_text">這是實驗功能，路線可能有錯。\n\n• 機車路線會改用「避開高速公路」的汽車路線計算，所以時間、路況與語音都是汽車的。\n\n• 它不知道哪些路段禁止大型重型機車。機車禁止行駛國道，只有少數公告路段例外；部分快速公路路段也禁止大型重型機車。即使路線導向這些路段，也不要駛入。\n\n• 一律以現場標誌、標線與號誌為準。\n\n• 離線路線仍是普通重型機車的路線。\n\n• 下一次搜尋路線時生效。正在導航的話，請結束後重新開始。\n\n• 只影響機車導航，不影響汽車導航。</string>
+    <string name="large_confirm">我了解，改為大型重機</string>
+
+    <string name="alerts_title">提示</string>
+    <string name="alerts_note">僅供參考，請依現場標誌與速限行駛。</string>
+    <string name="points_held">執法點 %1$d 個（另有 %2$d 個待確認，不會提示），資料日期 %3$s。%4$s</string>
+    <string name="points_taken">Maps 已取用。</string>
+    <string name="points_not_taken">Maps 尚未取用，開啟一次 Maps 就會更新。</string>
+    <string name="alerts_more">只在導航時提示。\n\n導航途中開啟，會從下一次導航開始生效；關閉則立即生效。\n\n資料可能過時或有缺漏，請一律依現場標誌、號誌與速限行駛。</string>
+
+    <string name="cameras_title">測速照相</string>
+    <string name="cameras_note">固定桿前約 30 秒提示</string>
+    <string name="cameras_more">• 固定測速照相的位置顯示在地圖上。\n\n• 導航時，左下角的圓牌顯示到下一支的距離，下方是速限與車速，超過速限時下半部變成紅色。\n\n• 約 30 秒前出現提示卡並發出聲音。\n\n• 區間測速會顯示平均車速與剩餘距離，進入區間時會響兩聲上升的長音。\n\n• 離開區間時，和通過測速照相或科技執法一樣，會響兩聲下降的長音。\n\n• 接近相機或在區間內，車速超過速限 5 km/h 以上時會響超速提示音，長度在下方的「超速提示音」設定。\n\n如果地圖無法這樣顯示，會改用備用提示音：約 20 秒前響兩聲上升的音，明顯超速時是較快的交替音。按「接近」和「超速」可以試聽，其中交替音也是超速提示音。\n\n資料來自內政部警政署「測速執法設置點」開放資料，每週更新，可能過時或有缺漏。僅供參考。</string>
+
+    <string name="speeding_title">超速提示音</string>
+    <string name="speeding_off">關閉</string>
+    <string name="speeding_3">連續 3 秒</string>
+    <string name="speeding_5">連續 5 秒</string>
+    <string name="speeding_10">連續 10 秒</string>
+    <string name="speeding_until_slower">直到降到速限以下</string>
+    <string name="enforcement_title">科技執法</string>
+    <string name="enforcement_note">執法路口前約 20 秒提示</string>
+    <string name="enforcement_more">設有闖紅燈、未禮讓行人、違規變換車道等科技執法的路口會顯示在地圖上，左下角的圓牌顯示距離，約 20 秒前出現提示卡並發出聲音。\n\n通過時會響兩聲下降的長音。\n\n如果地圖無法這樣顯示，會改用備用提示音：約 10 秒前響三聲相同的低音，按「接近」可以試聽。\n\n資料來自各縣市的開放資料與警察局公告，存放在本 App，由地圖讀取，地點可能過時。\n\n連江縣沒有資料。屏東縣與宜蘭縣等地有些地點因為找不到確定位置，或公告沒有寫明能否使用，沒有收錄。僅供參考。</string>
+
+    <string name="sample_too_fast">超速</string>
+    <string name="sample_near">接近</string>
+    <string name="sample_entered">進入區間</string>
+    <string name="sample_passed">通過</string>
+    <string name="sample_spoken">試聽%1$s：%2$s</string>
+
+    <string name="look_title">外觀</string>
+
+    <string name="theme_title">主題</string>
+    <string name="theme_system">跟隨系統</string>
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
+
+    <string name="dynamic_title">動態色彩</string>
+    <string name="dynamic_note">使用桌布的顏色</string>
+
+    <string name="advanced_title">進階</string>
+
+    <string name="keys_title">簽署金鑰</string>
+    <string name="keys_entry_note">更新地圖需要它，請備份</string>
+    <string name="keys_intro">修補後的地圖是用這把金鑰簽署。更新時必須使用同一把，否則只能解除安裝再重裝，地圖裡的資料會刪除。\n\n移除本 App 或清除它的資料，都會刪掉金鑰。</string>
+    <string name="keys_none">還沒有金鑰，第一次修補時會建立</string>
+    <string name="keys_damaged">這支手機上的金鑰無法讀取。請匯入備份；沒有備份就不能直接更新已安裝的修補版地圖。</string>
+    <string name="keys_present">金鑰的 SHA-256 指紋</string>
+    <string name="keys_export_title">備份</string>
+    <string name="keys_export">建立備份檔</string>
+    <string name="keys_export_note">忘記密碼就無法還原</string>
+    <string name="keys_import_title">匯入</string>
+    <string name="keys_import">選擇備份檔</string>
+    <string name="keys_import_note">會取代目前的金鑰</string>
+    <string name="keys_import_hint">從 Morphe Manager 匯出的檔案，如果沒改過密碼，可以留空</string>
+    <string name="keys_replace_title">要取代目前的金鑰嗎？</string>
+    <string name="keys_replace_text">目前的金鑰會被刪除。請先建立它的備份。若手機上的地圖是用它簽署的，而你沒有備份，之後就不能直接更新。</string>
+    <string name="keys_replace_confirm">取代金鑰</string>
+    <string name="keys_replace_backup">先去備份</string>
+    <string name="keys_exported">備份檔已建立。請存放在手機以外的地方。</string>
+    <string name="keys_imported">金鑰已匯入。下次修補就會使用它。</string>
+    <string name="keys_wrong_password">密碼不正確，Morphe 的預設密碼也打不開。金鑰沒有變更。</string>
+    <string name="keys_not_a_keystore">這不是金鑰備份檔，或檔案已損壞。金鑰沒有變更。</string>
+    <string name="keys_no_usable_key">檔案裡沒有可以簽署 App 的金鑰。金鑰沒有變更。</string>
+    <string name="keys_several">檔案裡有多把金鑰，無法判斷要用哪一把。金鑰沒有變更。</string>
+    <string name="keys_export_failed">無法建立備份檔。</string>
+    <string name="keys_import_failed">無法匯入這個檔案，金鑰沒有變更。</string>
+    <string name="keys_warning">移除本 App 會刪掉金鑰，請先備份</string>
+
+    <string name="password">密碼</string>
+    <string name="password_show">顯示密碼</string>
+    <string name="password_hide">隱藏密碼</string>
+    <string name="password_repeat">再輸入一次密碼</string>
+    <string name="password_short">至少 %1$d 個字元</string>
+    <string name="password_mismatch">兩次輸入的密碼不同</string>
+
+    <string name="microg_title">MicroG</string>
+    <string name="microg_download">下載並安裝（約 %1$d MB）</string>
+    <string name="microg_resume">繼續下載（還有約 %1$d MB）</string>
+    <string name="microg_install">安裝 MicroG</string>
+    <string name="microg_downloading">下載中 %1$d／%2$d MB</string>
+    <string name="microg_verifying">正在核對檔案</string>
+    <string name="microg_no_space">空間不足，需要約 %1$d MB</string>
+    <string name="microg_connection">連線中斷，可以繼續下載</string>
+    <string name="microg_insecure">網址不是安全連線，已停止</string>
+    <string name="microg_refused">伺服器沒有提供檔案，請稍後再試</string>
+    <string name="microg_corrupt">檔案不符，已刪除。請重新下載</string>
+    <string name="microg_wrong_app">App、版本或簽章不符，已刪除</string>
+    <string name="microg_metered_title">使用計費的網路下載嗎？</string>
+    <string name="microg_metered_text">目前的網路可能按用量計費。這次下載約 %1$d MB。</string>
+    <string name="microg_metered_confirm">下載</string>
+    <string name="microg_settings">開啟 MicroG 設定</string>
+    <string name="microg_replace">改用本專案的 MicroG</string>
+    <string name="microg_replace_title">要解除安裝目前的 MicroG 嗎？</string>
+    <string name="microg_replace_text">目前的 MicroG 由其他人簽署，Android 不允許直接換成本專案的版本，必須先解除安裝。\n\n它的 Google 帳號與設定都會刪除，使用 MicroG 的其他 App 也會登出。安裝新的 MicroG 後，必須重新登入 Google。\n\n如果目前登入與定位都正常，可以不必更換。</string>
+    <string name="microg_replace_confirm">解除安裝</string>
+    <string name="microg_done_title">MicroG 已安裝</string>
+    <string name="microg_done_text">接著在 MicroG 的設定中登入 Google 帳號，並允許它要求的權限。完成後回到這裡，「檢查」頁會重新檢查。</string>
+    <string name="microg_done_confirm">開啟 MicroG 設定</string>
+    <string name="microg_done_later">稍後</string>
+    <string name="microg_why">登入 Google 帳號需要它</string>
+
+    <string name="about_title">關於</string>
+    <string name="about_entry_note">版本、授權與致謝</string>
+    <string name="about_text">只有在你下載 MicroG 時才會連網，而且只連到 GitHub。不收集任何資料，也不提供 Google 的檔案。</string>
+    <string name="about_not_google">與 Google 無關，也未經 Google 認可。Google 地圖與 Android Auto 是 Google LLC 的商標。</string>
+    <string name="about_licence_title">授權</string>
+    <string name="about_licence">GPLv3，不提供任何擔保</string>
+    <string name="about_source">原始碼</string>
+    <string name="about_credits_title">致謝</string>
+    <string name="about_credit_patcher">修補引擎，GPLv3</string>
+    <string name="about_credit_dutch">JohninNL 與貢獻者，地圖修補的基礎，GPLv3</string>
+    <string name="about_credit_king">fcaronte，安裝方法，GPLv3</string>
+    <string name="about_data_title">資料來源</string>
+    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的資料，經過整理與修改。開放資料依「政府資料開放授權條款第 1 版」使用；警察局網站上的公告依各網站的規定使用。完整來源列在第三方聲明。提供機關並未為本 App 背書。</string>
+    <string name="about_notice_title">第三方聲明</string>
+    <string name="about_credit_microg">登入 Google 帳號</string>
+    <string name="about_notice_note">使用的程式與資料來源</string>
+    <string name="about_data_from">測速照相與科技執法</string>
+    <string name="about_credit_design">介面設計的靈感</string>
+
+    <string name="log_share">分享紀錄</string>
+    <string name="log_empty">目前沒有執行紀錄。</string>
+    <string name="log_title">執行紀錄</string>
+
+    <string name="settings_title">設定</string>
+</resources>

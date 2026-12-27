@@ -49,14 +49,9 @@ export type Color =
   | 'whiteAllMode'
   | 'yellowStroke';
 
-/** Margins, paddings, and the gap between children, in pixels. */
+/** Paddings, and the gap between children, in pixels. */
 interface Spacing {
   gap?: number;
-  m?: number;
-  mt?: number;
-  mb?: number;
-  mh?: number;
-  mv?: number;
   p?: number;
   pt?: number;
   pb?: number;
@@ -156,6 +151,7 @@ interface ChipProps extends Accessibility, Pick<AccessibilityProps, 'accessibili
 interface SwitchProps extends Accessibility {
   value: boolean;
   onValueChange(value: boolean): void;
+  /** Also the accessibility label, unless `accessibilityLabel` gives another. */
   label?: string;
   description?: string;
   disabled?: boolean;
@@ -383,24 +379,6 @@ interface Select {
   ItemIndicator: Component<object>;
 }
 
-/**
- * A menu that a tap on its trigger opens, in a window of its own. The trigger takes the tap with a
- * gesture of its own, so what it wraps needs no onPress.
- */
-interface ContextMenu {
-  Root: Component<{ children?: Node }>;
-  Trigger: Component<{ children?: Node }>;
-  Content: Component<{
-    /** Default "right". */
-    side?: 'left' | 'right' | 'top' | 'bottom';
-    /** Default "start". */
-    align?: 'start' | 'center' | 'end';
-    children?: Node;
-  }>;
-  /** Closes the menu, then calls `onPress`. */
-  Row: Component<{ onPress(): void; children?: Node }>;
-}
-
 interface DialogOptions {
   title?: string;
   description?: string;
@@ -436,6 +414,9 @@ interface DesignSystem {
   Input: Component<InputProps>;
   Select: Select;
   Divider: Component<Spacing>;
+  IconButton: Component<IconButtonProps>;
+  /** An icon in a color of the theme. `size` is 24 unless given. */
+  ThemedIcon: Component<{ icon: Component<IconProps>; color?: Color; size?: number }>;
   /**
    * A screen's header. The "modal" variant needs no navigator; with `onBackPress` it shows a back
    * button and centers the title. The "back" variant needs a navigator; a title that is not text,
@@ -458,27 +439,21 @@ interface DesignSystem {
   >;
   /** Resolves to the button pressed, or "dismissed" when the user backs out. */
   showDialog: (options: DialogOptions) => Promise<'primary' | 'secondary' | 'dismissed'>;
-  /** Not needed to find the design system, so a Crack without them keeps the rest. */
   /** The panel showDialog draws, without its window or backdrop. */
-  DialogView?: Component<
+  DialogView: Component<
     Pick<DialogOptions, 'title' | 'description' | 'size' | 'children'> & {
       primaryButton?: DialogButton;
       secondaryButton?: DialogButton;
     }
   >;
+  RadioGroup: Component<RadioGroupProps>;
+  RadioItem: Component<RadioItemProps>;
+  InputBar: Component<InputBarProps>;
+  /** A 6 high track in `secondary` whose bar, in `brand`, animates to `value`, from 0 to 100. */
+  Progress: Component<{ value: number }>;
+  // The rest is not needed to find the design system.
   Badge?: Component<BadgeProps>;
   Chip?: Component<ChipProps>;
-  RadioGroup?: Component<RadioGroupProps>;
-  RadioItem?: Component<RadioItemProps>;
-  IconButton?: Component<IconButtonProps>;
-  /** An icon in a color of the theme. `size` is 24 unless given. */
-  ThemedIcon?: Component<{ icon: Component<IconProps>; color?: Color; size?: number }>;
-  InputBar?: Component<InputBarProps>;
-  ContextMenu?: ContextMenu;
-  /** Never drawn: reading it loads the parts of Crack's slider, which its zoom uses (findStepSlider). */
-  ImageCropperModal?: unknown;
-  /** A 6 high track in `secondary` whose bar, in `brand`, animates to `value`, from 0 to 100. */
-  Progress?: Component<{ value: number }>;
 }
 
 const SELECT_PARTS = ['Root', 'Trigger', 'Content', 'Item', 'ItemText', 'ItemIndicator'] as const;
@@ -492,8 +467,15 @@ const EXPORTS = [
   'Input',
   'Select',
   'Divider',
+  'IconButton',
+  'ThemedIcon',
   'NavigationHeader',
   'showDialog',
+  'DialogView',
+  'RadioGroup',
+  'RadioItem',
+  'InputBar',
+  'Progress',
 ] as const;
 
 /** Whether a module exports everything the UI uses. What each export takes cannot be checked. */
@@ -599,21 +581,29 @@ let stepSlider: StepSlider | undefined;
 
 /**
  * Crack's StepSlider, or undefined when this version of Crack has none that can be found. Crack
- * loads it only with its chat model settings, so this loads it, by the parts it is made of. Those
- * load with the image cropper, which the design system exports.
+ * loads it only with its chat model settings, so this loads it. It exports nothing until then, but
+ * its place among the modules tells it apart: it leaves Reanimated to its parts, which are a hook
+ * that needs only React and Reanimated, and a base that two of the others need too.
  */
 export function findStepSlider(): StepSlider | undefined {
   if (!stepSlider) {
-    const { loadDependent, lookupModule, withName } = palace.modules;
+    const { loadByDependencies, lookupModule, withName, withProps } = palace.modules;
+    const { dependencies } = palace.metro;
     const named = withName<StepSlider>('StepSlider');
+    const needs = (id: number, other: number) => dependencies.get(id)?.includes(other);
     let [found] = lookupModule(named);
-    if (!found && crack().ImageCropperModal) {
-      const parts = ['DefaultThumb', 'DefaultTrack', 'useSharedProgress'].flatMap(
-        (name) => lookupModule(withName(name))[1] ?? [],
-      );
-      if (parts.length === 3) {
-        [found] = loadDependent(parts, named);
-      }
+    const [, reanimated] = lookupModule(
+      withProps('useSharedValue', 'withDecay', 'withTiming', 'cancelAnimation'),
+    );
+    if (!found && reanimated !== undefined) {
+      [found] = loadByDependencies((ids) => {
+        const animated = ids.filter((id) => needs(id, reanimated));
+        return (
+          !ids.includes(reanimated) &&
+          animated.some((id) => dependencies.get(id)?.length === 2) &&
+          animated.some((base) => ids.filter((id) => needs(id, base)).length > 1)
+        );
+      }, named);
     }
     stepSlider = found;
   }
@@ -671,20 +661,13 @@ export function findBottomSheet(): BottomSheet | undefined {
 
 type ScreenLayout = Component<{ children?: Node }>;
 
-function hasKeyboardScreenLayout(
-  exports: unknown,
-): exports is { KeyboardScreenLayout: ScreenLayout } {
-  return isRecord(exports) && exports.KeyboardScreenLayout != null;
-}
-
 /**
  * The root of a screen with text boxes: Crack's `KeyboardScreenLayout`, which pads it by
  * the system bars and shrinks it above the keyboard, so the focused box can scroll into view. A
  * Crack without it gets a view padded by the system bars that stays under the keyboard.
  */
 export function keyboardScreenLayout(): ScreenLayout {
-  const [exports] = palace.modules.lookupModule(palace.modules.withProps('KeyboardScreenLayout'));
-  return hasKeyboardScreenLayout(exports) ? exports.KeyboardScreenLayout : PlainScreenLayout;
+  return crackExport<ScreenLayout>('KeyboardScreenLayout') ?? PlainScreenLayout;
 }
 
 function PlainScreenLayout(props: { children?: Node }) {
@@ -696,12 +679,6 @@ function PlainScreenLayout(props: { children?: Node }) {
   );
 }
 
-function hasInsetsContext(
-  exports: unknown,
-): exports is { SafeAreaInsetsContext: Context<EdgeInsets | null> } {
-  return isRecord(exports) && exports.SafeAreaInsetsContext != null;
-}
-
 /** The safe area context of react-native-safe-area-context, which Crack provides at its root. Looked up on first use. */
 let insetsContext: Context<EdgeInsets | null> | undefined;
 
@@ -710,13 +687,8 @@ let insetsContext: Context<EdgeInsets | null> | undefined;
  * and so does a modal over it.
  */
 export function useInsets(): Pick<EdgeInsets, 'top' | 'bottom'> {
-  if (!insetsContext) {
-    const [exports] = palace.modules.lookupModule(
-      palace.modules.withProps('SafeAreaInsetsContext'),
-    );
-    insetsContext = hasInsetsContext(exports)
-      ? exports.SafeAreaInsetsContext
-      : createContext<EdgeInsets | null>(null);
-  }
+  insetsContext ??=
+    crackExport<Context<EdgeInsets | null>>('SafeAreaInsetsContext') ??
+    createContext<EdgeInsets | null>(null);
   return useContext(insetsContext) ?? { top: native().StatusBar.currentHeight || 0, bottom: 0 };
 }

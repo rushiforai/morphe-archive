@@ -50,8 +50,9 @@ public final class ChatLock {
     private static final String ROW_NAME = "hush_lock_chat";
     private static final String[] LOCK_ICONS = {"LOCK", "LOCK_CLOSED", "PADLOCK", "SHIELD", "EYE_CROSS"};
     private static final String[] UNLOCK_ICONS = {"LOCK_OPEN", "UNLOCK", "PADLOCK_OPEN", "EYE"};
-    /** BiometricManager.Authenticators.BIOMETRIC_WEAK | DEVICE_CREDENTIAL: any fingerprint or face, or the screen lock. */
-    static final int AUTHENTICATORS = 0x00FF | 0x8000;
+    /** Any fingerprint or face, or the screen lock. Compile-time constants, so nothing here needs Android 11 to load. */
+    static final int AUTHENTICATORS = android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
+        | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL;
     private static final long SWEEP_MS = 500;
     private static final long RELOAD_MILLIS = 2000;
     /** Extras that can carry a message's words, its sender or a picture of them. */
@@ -368,6 +369,8 @@ public final class ChatLock {
         return activity != null && !activity.isFinishing() ? activity : fallback;
     }
 
+    // Lint reads the extension's own manifest; Messenger's holds USE_BIOMETRIC, an install-time permission.
+    @android.annotation.SuppressLint("MissingPermission")
     static boolean phoneCanAsk(Context context) {
         if (Build.VERSION.SDK_INT < 30 || context == null) return false;
         try {
@@ -379,6 +382,8 @@ public final class ChatLock {
     }
 
     /** The phone's own prompt: fingerprint or face, or the screen lock's PIN, pattern or password. */
+    // Lint reads the extension's own manifest; Messenger's holds USE_BIOMETRIC, an install-time permission.
+    @android.annotation.SuppressLint("MissingPermission")
     @TargetApi(30)
     static void askPhone(Context context, String title, Runnable yes, Runnable no) {
         try {
@@ -498,6 +503,8 @@ public final class ChatLock {
     }
 
     /** Re-posts, emptied and silent, any notification up for a locked chat that still shows its words. */
+    // Lint reads the extension's own manifest; this only re-posts notifications Messenger already showed, so the grant is there.
+    @android.annotation.SuppressLint("NotificationPermission")
     static void sweep(Context context) {
         try {
             NotificationManager manager = context.getSystemService(NotificationManager.class);

@@ -1,0 +1,76 @@
+name: 相機有誤或缺少 / Wrong or missing camera
+description: 固定測速照相、區間測速或科技執法的資料不對 / The data on a fixed camera, average-speed zone or enforcement place is wrong
+labels: ["camera data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        請寫**相機**的位置，不要寫你的位置、住家、出發地、目的地或經過的時間。這裡是公開的。
+        Give the position of the **camera**, not your own location, home, start, destination or the time you passed. This page is public.
+
+        不要貼系統紀錄（logcat）、權杖或電子郵件。截圖與照片請遮住車牌、人臉、路線與帳號。
+        Do not post system logs (logcat), tokens or e-mail addresses. Cover number plates, faces, routes and accounts in screenshots and photos.
+
+        請停車後再填寫。流動測速不在收錄範圍內。
+        Please fill this in after you have parked. Mobile speed traps are not covered.
+  - type: dropdown
+    id: wrong
+    attributes:
+      label: 哪裡不對？ / What is wrong?
+      options:
+        - 相機已經不在 / The camera is gone
+        - 缺少這支相機 / The camera is missing
+        - 位置不對 / Wrong position
+        - 速限不對 / Wrong speed limit
+        - 方向不對，或提示到對向、另一層道路 / Wrong direction, or an alert for the other side or another level
+        - 區間的起點、終點或長度不對 / Wrong start, end or length of a zone
+        - 種類不對 / Wrong kind
+        - 其他 / Other
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 種類 / Kind
+      options:
+        - 測速照相 / Speed camera
+        - 區間測速 / Average-speed zone
+        - 科技執法 / Technology enforcement
+        - 不確定 / Not sure
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: 縣市、道路與路口或里程 / County, road, and junction or kilometre
+      placeholder: 例：某縣某鄉台X線 12.3K / Example, county, road and 12.3K
+    validations:
+      required: true
+  - type: input
+    id: position
+    attributes:
+      label: 相機的座標（選填） / Coordinates of the camera (optional)
+      description: 在地圖上點相機的位置取得，不要用你目前的位置。 / Take them from the camera's place on a map, not from where you are.
+  - type: input
+    id: direction
+    attributes:
+      label: 取締哪個方向的車？ / Which direction of traffic does it watch?
+      placeholder: 例：往北 / Example, northbound
+  - type: input
+    id: limit
+    attributes:
+      label: 現場標誌的速限（km/h） / Speed limit on the sign (km/h)
+  - type: textarea
+    id: source
+    attributes:
+      label: 你怎麼知道的？ / How do you know?
+      description: 警察局公告的網址，或寫「現場看到」與大約的年月。不要從其他 App 複製資料。 / Address of a police notice, or "seen at the place" with the month and year. Do not copy data from other apps.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 送出前確認 / Before you send this
+      options:
+        - label: 內容沒有我的位置、路線、電子郵件、權杖，也沒有別人的車牌或人臉。 / This has no location or route of mine, no e-mail address or token, and no number plate or face of others.
+          required: true

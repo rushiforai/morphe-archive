@@ -1,10 +1,10 @@
 package io.github.wunderwungiel.patches.eduvulcan
 
-import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
+import io.github.wunderwungiel.patches.shared.packageMetadata
 import java.nio.file.Path
 import kotlin.test.*
 import org.junit.jupiter.api.io.TempDir
@@ -29,17 +29,13 @@ class WebMessagesPatchTest {
 
     @Test
     fun `compatibility accepts only the analyzed eduVULCAN metadata`() {
-        fun metadata(packageName: String, version: String, code: String): PackageMetadata =
-            PackageMetadata::class.java.declaredConstructors.single()
-                .newInstance(packageName, version, code, null) as PackageMetadata
-
-        EduVulcanBuild.validate(metadata("pl.edu.vulcan.hebe.ce", "26.09.02 (G)", "1042"))
+        EduVulcanBuild.validate(packageMetadata("pl.edu.vulcan.hebe.ce", "26.09.02 (G)", "1042"))
         for ((packageName, version, code) in listOf(
             Triple("pl.edu.vulcan.hebe.ce.test", "26.09.02 (G)", "1042"),
             Triple("pl.edu.vulcan.hebe.ce", "26.09.02", "1042"),
             Triple("pl.edu.vulcan.hebe.ce", "26.09.02 (G)", "1043"),
         )) {
-            assertFailsWith<PatchException> { EduVulcanBuild.validate(metadata(packageName, version, code)) }
+            assertFailsWith<PatchException> { EduVulcanBuild.validate(packageMetadata(packageName, version, code)) }
         }
     }
 
@@ -58,8 +54,8 @@ class WebMessagesPatchTest {
 
     @Test
     fun `standard bundle includes the production runtime without compile-only stubs`() {
-        val runtime = javaClass.getResourceAsStream("/extensions/eduvulcan/runtime.rve")
-            ?.use { it.readBytes() } ?: fail("The standard bundle is missing extensions/eduvulcan/runtime.rve")
+        val runtime = javaClass.getResourceAsStream("/extensions/eduvulcan.mpe")
+            ?.use { it.readBytes() } ?: fail("The standard bundle is missing extensions/eduvulcan.mpe")
         val classes = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), runtime.inputStream()).classes.map { it.type }.toSet()
         for (expected in listOf(
             "Lio/github/wunderwungiel/patches/eduvulcan/runtime/WebMessages;",

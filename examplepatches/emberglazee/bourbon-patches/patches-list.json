@@ -1,7 +1,51 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
+    {
+      "name": "Bypass PairIP license check (Material Capsule)",
+      "description": "Disables Material Capsule's Play PairIP licence check so a re-signed build runs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pryshedko.mtisland",
+          "name": "Material Capsule",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF0045",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "20.9",
+              "versionCodes": {
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209,
+                "X86_64": 209,
+                "X86": 209
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "20.8",
+              "versionCodes": {
+                "ARM64_V8A": 208,
+                "ARMEABI_V7A": 208,
+                "X86_64": 208,
+                "X86": 208
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Bypass Play license check (NetMonster)",
       "description": "Bypasses the Google Play license check on NetMonster 5.0.x.",
@@ -257,6 +301,50 @@
               },
               "isExperimental": false,
               "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro (Material Capsule)",
+      "description": "Unlocks Material Capsule Pro on-device without a Play purchase.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pryshedko.mtisland",
+          "name": "Material Capsule",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF0045",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "20.9",
+              "versionCodes": {
+                "ARM64_V8A": 209,
+                "ARMEABI_V7A": 209,
+                "X86_64": 209,
+                "X86": 209
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "20.8",
+              "versionCodes": {
+                "ARM64_V8A": 208,
+                "ARMEABI_V7A": 208,
+                "X86_64": 208,
+                "X86": 208
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

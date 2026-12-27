@@ -314,6 +314,75 @@ final class FitShape {
         return out;
     }
 
+    /**
+     * Among one key more than {@link #KEYS} ({left, top, right, bottom}), the two that share the
+     * place of one: {the left one, the right one}; null when it is not just two narrow neighbours.
+     */
+    static int[] halves(float[][] r) {
+        float[] widths = new float[r.length];
+        for (int i = 0; i < r.length; i++) widths[i] = r[i][2] - r[i][0];
+        float[] sorted = widths.clone();
+        java.util.Arrays.sort(sorted);
+        float usual = sorted[r.length / 2];
+        int a = -1, b = -1;
+        for (int i = 0; i < r.length; i++) {
+            if (widths[i] > usual * .75f) continue;
+            if (a < 0) a = i;
+            else if (b < 0) b = i;
+            else return null;
+        }
+        if (b < 0) return null;
+        if (r[a][0] > r[b][0]) {
+            int t = a;
+            a = b;
+            b = t;
+        }
+        float high = r[a][3] - r[a][1];
+        boolean level = Math.abs(r[a][1] + r[a][3] - r[b][1] - r[b][3]) < high * .6f;
+        boolean side = r[b][0] - r[a][2] < usual * .3f && r[b][2] - r[a][0] < usual * 1.3f;
+        return level && side ? new int[] {a, b} : null;
+    }
+
+    /**
+     * The keys with [i] cut in two side by side: its left half in its place, the right one last.
+     * Cut where, on a keyboard [h] high, the smaller half is as large as it can be.
+     */
+    static Key[] split(Key[] keys, int i, float h) {
+        Key[] best = null;
+        float most = -1;
+        for (int at = -2; at <= 2; at++) {
+            Key[] out = cut(keys, i, keys[i].w * at / 8);
+            Box[] b = new Box[out.length];
+            for (int j = 0; j < b.length; j++) b[j] = new Box(out[j]);
+            float least = Math.min(area(outline(b, i, h, 4.2f, 999)), area(outline(b, keys.length, h, 4.2f, 999)));
+            if (least > most) {
+                most = least;
+                best = out;
+            }
+        }
+        return best;
+    }
+
+    private static Key[] cut(Key[] keys, int i, float mid) {
+        Key[] out = java.util.Arrays.copyOf(keys, keys.length + 1);
+        Key k = keys[i];
+        for (int side = 0; side < 2; side++) {
+            float from = side == 0 ? -k.w / 2 : mid + 1, to = side == 0 ? mid - 1 : k.w / 2, at = (from + to) / 2;
+            Key p = k.copy();
+            p.w = to - from;
+            p.x += (float) (at * Math.cos(rad(k.t)));
+            p.y += (float) (at * Math.sin(rad(k.t)));
+            out[side == 0 ? i : keys.length] = p;
+        }
+        return out;
+    }
+
+    static float area(Outline o) {
+        double a = 0;
+        for (int i = 0, j = o.p.length - 2; i < o.p.length; j = i, i += 2) a += o.p[j] * o.p[i + 1] - o.p[i] * o.p[j + 1];
+        return (float) Math.abs(a / 2);
+    }
+
     static float clamp(float v, float lo, float hi) {
         return Math.max(lo, Math.min(hi, v));
     }

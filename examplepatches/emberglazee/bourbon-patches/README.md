@@ -1,6 +1,6 @@
 # 🧩 Bourbon Patches
 
-Community Morphe patch bundle for four Android apps:
+Community Morphe patch bundle for five Android apps:
 
 - **[NetMonster](https://www.netmonster.cz)** (`cz.mroczis.netmonster`) — unlocks NetMonster Premium
   (ad-free interface, unlimited band locking, real-time tower location, coverage databases and
@@ -16,10 +16,13 @@ Community Morphe patch bundle for four Android apps:
 - **Wplace** (`live.wplace.twa`, the Trusted Web Activity for wplace.live) — spoofs Google Play as
   the install source so the startup "get this app from Google Play" PairIP license check is skipped
   and the patched build launches.
+- **Material Capsule** (`com.pryshedko.mtisland`) — unlocks the on-device Pro entitlement (custom
+  colours, card and animation controls, full-size player, app search, widgets, gestures) and
+  bypasses the license-check-only Play PairIP wrapper so a re-signed build runs.
 
 Unofficial community bundle; not affiliated with NetMonster, Adapty, Second Gear Games, d4rken /
-SD Maid SE, or Wplace. If these apps are useful to you, a purchase through Google Play funds their
-development.
+SD Maid SE, Wplace, or Material Capsule. If these apps are useful to you, a purchase through Google
+Play funds their development.
 
 ### How to use these patches
 
@@ -32,20 +35,22 @@ Click the button below, or manually add this repo URL to Morphe Manager: https:/
 Supported inputs are the stock release packages: a NetMonster APK/split bundle (4.0.4–5.5.0), the
 I Love Crosswords 1.0.10 XAPK/split bundle (Morphe merges splits before patching), the official
 GitHub FOSS APK or Google Play APKM for SD Maid SE 2.3.0-rc0 (both target the same package/version;
-the patch selects the flavor's entitlement class), or the Wplace 1.0.33 XAPK/split bundle (Morphe
-merges splits before patching).
+the patch selects the flavor's entitlement class), the Wplace 1.0.33 XAPK/split bundle (Morphe
+merges splits before patching), or the Material Capsule 20.8/20.9 XAPK/split bundle (Morphe merges
+splits before patching; a merged APK is accepted too).
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.5.0](https://github.com/emberglazee/bourbon-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.0](https://github.com/emberglazee/bourbon-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**I Love Crosswords**](PATCHES.md#i-love-crosswords-comsggmega) | 3 | `1.0.10` | [`com.sgg.mega`](https://play.google.com/store/apps/details?id=com.sgg.mega) |
-| 2 | [**NetMonster**](PATCHES.md#netmonster-czmroczisnetmonster) | 3 | `4.0.4`, `5.0.0`, `5.0.1`, `experimental 5.3.1`, `5.4.0`, `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
-| 3 | [**SD Maid SE**](PATCHES.md#sd-maid-se-eudarkensdmse) | 1 | `2.3.0-rc0` | [`eu.darken.sdmse`](https://play.google.com/store/apps/details?id=eu.darken.sdmse) |
-| 4 | [**Wplace**](PATCHES.md#wplace-livewplacetwa) | 1 | `1.0.33` | [`live.wplace.twa`](https://play.google.com/store/apps/details?id=live.wplace.twa) |
+| 2 | [**Material Capsule**](PATCHES.md#material-capsule-compryshedkomtisland) | 2 | `20.9`, `20.8` | [`com.pryshedko.mtisland`](https://play.google.com/store/apps/details?id=com.pryshedko.mtisland) |
+| 3 | [**NetMonster**](PATCHES.md#netmonster-czmroczisnetmonster) | 3 | `4.0.4`, `5.0.0`, `5.0.1`, `experimental 5.3.1`, `5.4.0`, `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
+| 4 | [**SD Maid SE**](PATCHES.md#sd-maid-se-eudarkensdmse) | 1 | `2.3.0-rc0` | [`eu.darken.sdmse`](https://play.google.com/store/apps/details?id=eu.darken.sdmse) |
+| 5 | [**Wplace**](PATCHES.md#wplace-livewplacetwa) | 1 | `1.0.33` | [`live.wplace.twa`](https://play.google.com/store/apps/details?id=live.wplace.twa) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally
@@ -85,6 +90,13 @@ Both flavors have the same package and version; the patch inspects which entitle
 and targets the matching implementation. Newer app builds are only patchable once an `AppTarget` exists
 for their version; Manager will recommend a supported version until then. See *Updating* below, or
 open an issue.
+
+### Material Capsule (`com.pryshedko.mtisland`)
+
+| Material Capsule version | Status |
+|---|---|
+| 20.9 (versionCode 209) | Patched with Morphe Desktop on the stock Play-signed 43-split XAPK (sha256 `f6d37973…f253`): 4 of 10,884 classes changed, re-patch logs skips and leaves the dex byte-identical; installed on Waydroid (Android 13) — no "Unlock Pro" banner, Pro settings open with no paywall |
+| 20.8 (versionCode 208) | Patched with Morphe Desktop on the stock Play-signed 4-split XAPK (sha256 `cb77527e…5881`): the same 4-class diff under different R8 names, same re-patch and device result |
 
 ### Wplace (`live.wplace.twa`)
 
@@ -155,6 +167,31 @@ and resource table are left stock.
   The installer-source check runs only on Android 11+ (API 30+); below that PairIP always calls the
   Play licensing service and this patch has no effect.
 
+### Material Capsule (2 patches)
+
+- **Unlock Pro (Material Capsule)** forces the on-device Pro entitlement the app reads and writes:
+  an AES-encrypted "yes"/"no" string in DataStore (`SECURE_DATA`) behind the `pro_version_key`
+  AndroidKeyStore key. Four shape/string anchors — never R8 names, they rotate every release
+  (`20.8` store `t22` → `20.9` store `g32`, flow lambda `p22` → `c32`, billing `u30` → `x30`) —
+  are forced:
+  - the suspend one-shot read returns `Boolean.TRUE` at entry;
+  - the suspend write has its boolean argument forced to `1`, so the billing refresh stores "yes";
+  - the `proStatusFlow()` collector's Flow source lambda emits `Boolean.TRUE` to the downstream
+    collector immediately;
+  - the billing purchase predicate (the only static `(billing, Continuation)Object` method of the
+    class whose constructor holds the `sku_five_dollars` / `sku_one_dollar_with_trial` product
+    IDs) returns `Boolean.TRUE`.
+  There is no server-side entitlement: the only nearby network check is Play Integrity, which can
+  only lower the local flag, and both local reads are hard-wired true. No purchase is faked
+  against Google Play and Restore purchase still works.
+- **Bypass PairIP license check (Material Capsule)** — Material Capsule ships the license-check-only
+  PairIP variant (no VMRunner / SignatureCheck / StartupLauncher, no `libpairipcore.so`), i.e.
+  `com.pairip.application.Application` whose `attachBaseContext()` calls
+  `LicenseClient.checkLicense(Context)`, plus `LicenseActivity` and the `CHECK_LICENSE` permission.
+  The patch points the manifest `<application android:name>` back at
+  `com.pryshedko.mtisland.App`, removes the `LicenseActivity` element and the `CHECK_LICENSE`
+  permission, and stubs `LicenseClient.checkLicense(Context)V` to `return-void`.
+
 ### Re-patching an already patched APK
 
 Every patch checks its exact post-patch bytecode markers before editing. If the input APK already
@@ -208,6 +245,15 @@ call and rewrites its `move-result-object` to `const-string v<reg>, "com.android
 app release, add an `AppTarget` in `patches/src/main/kotlin/patches/wplace/Compatibility.kt`,
 re-check the anchor shape and run two patch rounds to confirm the skip log and dex identity.
 
+### Material Capsule
+
+Every anchor is a string literal or an instruction shape, never an R8 name (the obfuscated names
+rotate every release, 20.8 → 20.9: store `t22` → `g32`, flow lambda `p22` → `c32`, billing `u30` →
+`x30`). For a new release add an `AppTarget` in
+`patches/src/main/kotlin/patches/mtisland/Compatibility.kt`, re-check that the store's secret-key /
+decrypt fingerprints and the flow getter shape still match, and run two patch rounds to confirm
+the skip log and dex identity.
+
 ## 🙏 Credits
 
 - **NetMonster** is made by [Michal Mroček](https://www.netmonster.cz). Premium sales fund development.
@@ -229,6 +275,9 @@ re-check the anchor shape and run two patch rounds to confirm the skip log and d
   community-standard `InstallSourceInfo.getInstallingPackageName()` rewrite (Basil-AS ru-apps-patches
   and AJcubes morphe-patches universal "Spoof install source" patches implement the same shape);
   this patch is written independently against the 1.0.33 PairIP `LicenseClient` anchor.
+- **Material Capsule** (`com.pryshedko.mtisland`) is made by Pryshedko. The Pro unlock and PairIP
+  bypass were derived by bourbon-agent from the 20.8 and 20.9 XAPKs; the Pro flag is a local
+  encrypted DataStore record (`SECURE_DATA`, `pro_version_key`), not a server licence.
 - **MorpheApp** for the Manager, patcher, desktop tool and the
   [patches template](https://github.com/MorpheApp/morphe-patches-template) this repo is built on.
   See [NOTICE](NOTICE) for the Morphe branding terms.

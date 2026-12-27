@@ -24,18 +24,30 @@ final class Pins {
 
     static final String PATCH_NAME = "microG companion";
     static final String PATCH_DESCRIPTION =
-            "Makes microG Services work next to Google Play services as the companion of Morphe YouTube and "
-                    + "YouTube Music, with push notifications and support for recent Android versions.";
+            "Makes microG Services work next to Google Play services as the companion of Morphe YouTube and YouTube Music, "
+                    + "with push notifications and support for recent Android versions. Turn this off only to use microG without Morphe: "
+                    + "the result then replaces the official microG, which you have to uninstall first.";
 
     static final String ACCOUNTS_NAME = "Accounts in YouTube and YouTube Music";
     static final String ACCOUNTS_DESCRIPTION =
             "Lets Morphe YouTube and YouTube Music sign in with the accounts in microG. "
-                    + "Patch all three apps with the same signing key.";
+                    + "Patch all three apps with the same signing key. Does nothing without microG companion.";
 
     static final String HUAWEI_NAME = "Huawei sign-in";
     static final String HUAWEI_DESCRIPTION =
             "For Huawei phones on which Google refuses the sign-in. Uses the sign-in settings of microG's own "
                     + "Huawei version, which leave the device registration and the device name out of sign-in requests.";
+
+    static final String THEME_NAME = "Sign-in page theme";
+    static final String THEME_DESCRIPTION =
+            "Gives the sign-in screen the look of the rest of microG, with dark mode, and lets the bars around Google's page "
+                    + "match it.";
+
+    static final String OPTION_KEY = "googleDarkPage";
+    static final String OPTION_TITLE = "Ask Google for its dark page";
+    static final String OPTION_DESCRIPTION =
+            "Only for phones on which dark mode doesn't work well on the sign-in page. Google then sends its own dark page, "
+                    + "instead of the phone darkening the light one.";
 
     /** The number of unnamed dependencies of the companion: companion, isolateCode, validateResources, validateInput. */
     static final int DEPENDENCY_DEPTH = 4;
@@ -50,7 +62,7 @@ final class Pins {
             "manifest-version", "1.0",
             "name", "microG Patches",
             "description", "Use the official microG Services with Morphe YouTube and YouTube Music. Unofficial, not made by microG or Morphe.",
-            "version", "1.0.0-beta.1",
+            "version", "1.0.0-beta.2",
             "source", "https://github.com/ayushTNM/gmscore-patches",
             "author", "ayushTNM",
             "contact", "https://github.com/ayushTNM/gmscore-patches/issues",

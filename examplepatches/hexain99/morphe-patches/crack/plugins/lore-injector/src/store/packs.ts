@@ -3,9 +3,6 @@ import type { Database } from './db.ts';
 
 /** Removes a pack with its entries and everything stored for them. */
 export function deletePackData(db: Database, packName: string): void {
-  if (!packName) {
-    return;
-  }
   const ids = new Set(
     db.entries.filter((entry) => entry.packName === packName).map((entry) => entry.id),
   );

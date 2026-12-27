@@ -489,7 +489,7 @@ final class SegmentBand extends View {
         } else {
             float content = restFlow != null ? restFlow.width : 0;
             View sc = scroller();
-            int viewport = sc != null ? sc.getWidth() : 0;
+            int viewport = sc != null ? sc.getWidth() - sc.getPaddingLeft() - sc.getPaddingRight() : 0;
             w = Math.max((int) Math.ceil(content), viewport);
             h = MeasureSpec.getSize(hSpec);
             if (MeasureSpec.getMode(hSpec) == MeasureSpec.UNSPECIFIED) h = Math.round(chipH);
@@ -970,6 +970,104 @@ final class SegmentBand extends View {
         float hx, hy, hvx, hvy, htx, hty;
         long last;
         String preview = "";
+        // The colours under the letters, by line: all of the sentence, what is converted again, what changes.
+        @SuppressWarnings("unchecked")
+        final List<Sheet>[] sheets = new List[] {new ArrayList<Sheet>(), new ArrayList<Sheet>(), new ArrayList<Sheet>()};
+        // The glass look's handle, and where the panel was when its glass was mixed.
+        GlassLens lens;
+        float[] litAt;
+        int litOn, litTall;
+    }
+
+    /** One end of a sheet: at a place, or at the handle wherever that is; it goes there as the letters do. */
+    private static final class Edge {
+        private float at, off;
+        private boolean held;       // by the handle
+        private long since;
+
+        float now(long now, float hx) {
+            return (held ? hx : at) + (moving(now) ? off * (1 - EASE.getInterpolation((now - since) / (float) TWEEN_MS)) : 0);
+        }
+
+        boolean moving(long now) {
+            return off != 0 && now - since < TWEEN_MS;
+        }
+
+        void set(float to, boolean hold) {
+            at = to;
+            held = hold;
+            off = 0;
+        }
+
+        void go(float to, boolean hold, long now, float hx) {
+            if (hold == held && (hold || Math.abs(to - at) < .01f)) return;
+            float from = now(now, hx);
+            set(to, hold);
+            off = from - (hold ? hx : to);
+            since = now;
+        }
+    }
+
+    /** One colour on one line of the dragged sentence: a single shape, whatever its letters are doing. */
+    private static final class Sheet {
+        final Edge l = new Edge(), r = new Edge();
+        boolean on;                 // else it is on its way out
+        boolean first, last;        // it holds the sentence's first letter, its last
+    }
+
+    /** Where the colours go with the layout there is now: every one grows and shrinks at its ends only. */
+    private void spread(Drag d, long now) {
+        DragLayout L = d.layout;
+        for (int g = 0; g < d.sheets.length; g++) {
+            List<Sheet> sheets = d.sheets[g];
+            int lines = Math.max(sheets.size(), L.f.lines);
+            float[] l = new float[lines], r = new float[lines];
+            int[] a = new int[lines], b = new int[lines];
+            java.util.Arrays.fill(a, -1);
+            for (int j = 0; j < total; j++) {
+                char cl = L.out.cls[j];
+                if (L.kind[j] == 2 || g == 1 && cl != 'R' || g == 2 && dragKind(cl) == 0) continue;
+                int i = L.f.line[j];
+                if (a[i] < 0) {
+                    a[i] = j;
+                    l[i] = L.f.x[j];
+                }
+                b[i] = L.kind[j] == 1 ? pEnd[j] : j + 1;
+                r[i] = L.f.x[j] + L.w[j];
+            }
+            for (int i = 0; i < lines; i++) {
+                if (i == sheets.size()) sheets.add(new Sheet());
+                Sheet s = sheets.get(i);
+                boolean above = i > 0 && a[i - 1] >= 0, below = i + 1 < lines && a[i + 1] >= 0;
+                if (a[i] < 0) {  // back to where the rest of it is
+                    if (!s.on) continue;
+                    s.on = false;
+                    if (g == 0 || above) s.r.go(s.l.at, s.l.held, now, d.hx);
+                    else if (below) s.l.go(s.r.at, s.r.held, now, d.hx);
+                    else {
+                        s.l.go(0, true, now, d.hx);
+                        s.r.go(0, true, now, d.hx);
+                    }
+                    continue;
+                }
+                boolean here = g > 0 && i == d.line, hl = here && a[i] == d.p, hr = here && b[i] == d.p;
+                if (!d.placed) {
+                    s.l.set(l[i], hl);
+                    s.r.set(r[i], hr);
+                } else {
+                    if (!s.on && !s.l.moving(now) && !s.r.moving(now)) {  // it comes from where the rest of it is
+                        float from = g == 0 || above ? l[i] : below ? r[i] : Math.max(l[i], Math.min(r[i], d.hx));
+                        s.l.set(from, false);
+                        s.r.set(from, false);
+                    }
+                    s.l.go(l[i], hl, now, d.hx);
+                    s.r.go(r[i], hr, now, d.hx);
+                }
+                s.on = true;
+                s.first = a[i] == 0;
+                s.last = b[i] >= total;
+            }
+        }
     }
 
     private DragLayout dragLayout(int kind, int s, int p, float width) {
@@ -1015,8 +1113,16 @@ final class SegmentBand extends View {
                 mark[j] = true;
             }
         }
+        // The lens at the handle covers more than its two letters: the rest makes way.
+        // At the end there is none on its right, and the segment's own padding on its left.
+        if (p > 0 && (p == total || L.kind[p] != 2) && GlassLayer.active()) {
+            boolean large = loupe();
+            if (p < total) gap[p] = dp(large ? 14 : 20);
+            if (large && p + 1 < total) gap[p + 1] = dp(7);
+            if (large && p > 1) gap[p - 1] = dp(7);
+        }
         L.f = flow(w, gap, pos, mark, width);
-        L.f.spot(total, L.f.endX, L.f.endLine);
+        L.f.spot(total, L.f.endX + (GlassLayer.active() && !loupe() ? dp(4) : 0), L.f.endLine);
         // A hidden character sits at the end of the piece it belongs to.
         float lastX = 0, lastW = 0;
         int lastLine = 0;
@@ -1031,6 +1137,10 @@ final class SegmentBand extends View {
             }
         }
         return L;
+    }
+
+    private boolean loupe() {
+        return GlassLayer.active() && Glass.look(getContext()).loupe;
     }
 
     private void startDrag(int kind, int s, MotionEvent e) {
@@ -1082,6 +1192,13 @@ final class SegmentBand extends View {
     }
 
     private int dragLines = 3;
+
+    /** There are [dp] around the segments for their shadows. */
+    void setRoom(float dp) {
+        if (slab.room == dp) return;
+        slab.room = dp;
+        invalidate();
+    }
 
     void setCornerRadius(float r) {
         if (Math.abs(r - outer) < 0.5f) return;
@@ -1145,7 +1262,10 @@ final class SegmentBand extends View {
                 d.accY = 0;
             }
         }
-        if (p == d.p && line == d.line) return;
+        if (p == d.p && line == d.line) {
+            if (d.lens != null && panelView != null) panelView.postInvalidateOnAnimation();  // it leans to the finger
+            return;
+        }
         d.line = line;
         if (p == d.p) {  // the same boundary, drawn on the other line (a line break)
             place();
@@ -1233,8 +1353,9 @@ final class SegmentBand extends View {
         if (!d.placed) {
             d.hx = d.htx;
             d.hy = d.hty;
-            d.placed = true;
         }
+        spread(d, now);
+        d.placed = true;
         // Lines beyond what the panel shows scroll, keeping the handle's line in view.
         int visible = visibleLines(L);
         if (d.line < d.scrollLine) d.scrollLine = d.line;
@@ -1272,7 +1393,7 @@ final class SegmentBand extends View {
             if (restFlow == null || sc == null) return;
             float[] sp = restFlow.first(pos);
             if (sp == null) return;
-            sc.scrollTo(Math.max(0, Math.round(sp[0] - sc.getWidth() / 2f)), 0);
+            sc.scrollTo(Math.max(0, Math.round(sp[0] - (sc.getWidth() - sc.getPaddingLeft() - sc.getPaddingRight()) / 2f)), 0);
         });
     }
 
@@ -1385,7 +1506,8 @@ final class SegmentBand extends View {
         android.graphics.drawable.GradientDrawable back = new android.graphics.drawable.GradientDrawable();
         back.setColor(bg);
         back.setCornerRadius(dp(18));
-        panel.setBackgroundDrawable(back);
+        boolean glass = GlassLayer.active();
+        panel.setBackgroundDrawable(glass ? new GlassLayer.Ground(panelView, dp(18), dp(18), true) : back);
         panel.setElevation(dp(6));
         // The popup keeps the size it was made with: this drag's own size, every time.
         panel.setWidth(g[2]);
@@ -1482,8 +1604,27 @@ final class SegmentBand extends View {
 
     /** The lifted panel: the bubble on top, the sentence as it is being dragged below it. */
     final class Panel extends View {
+        private final Glass.Piece sheet = new Glass.Piece();
+
         Panel(Context ctx) {
             super(ctx);
+        }
+
+        /** The lens's glass: one for the whole sentence, so that it does not flicker on the way. */
+        private void mix(Drag d, float[] at, int visible) {
+            if (d.lens == null) {
+                d.lens = new GlassLens(getResources().getDisplayMetrics().density);
+                d.lens.put(d.hx, d.hy + chipH / 2, handleWidth(), SystemClock.uptimeMillis());
+            }
+            if (d.litAt != null && d.litAt[0] == at[0] && d.litAt[1] == at[1] && d.litOn == Glass.drawn()
+                && d.litTall == visible) return;
+            RectF all = new RectF(0, 0, dragWidth(), visible * lineHeight() - lineGap);
+            all.offset(at[0], at[1] + d.scrollLine * lineHeight());
+            d.lens.g.milk = Glass.milk(getContext());
+            d.lens.g.dense = Glass.dense(getContext(), all, 0, true, true);
+            d.litAt = at;
+            d.litOn = Glass.drawn();
+            d.litTall = visible;
         }
 
         @Override
@@ -1494,12 +1635,22 @@ final class SegmentBand extends View {
                 return;
             }
             float pad = panelPad(), top = bubbleSpace() + pad;
+            boolean glass = GlassLayer.active();
+            float[] at = null;
+            if (glass) {
+                at = GlassLayer.on(this);
+                at[1] -= getTranslationY();  // where it comes to rest
+            }
             int visible = visibleLines(d.layout);
             float areaH = visible * lineHeight() - lineGap;
             c.save();
-            c.clipRect(0, top - dp(4), getWidth(), top + areaH + dp(4));
+            // The lens stands out over the line; other lines are only there to scroll.
+            float over = dp(glass && d.layout.f.lines <= visible ? 9 : 4);
+            c.clipRect(0, top - over, getWidth(), top + areaH + over);
             c.translate(pad, top - d.scrollLine * lineHeight());
-            boolean more = drawDrag(c, d);
+            if (glass) at = new float[] {at[0] + pad, at[1] + top - d.scrollLine * lineHeight()};
+            if (glass) mix(d, at, visible);
+            boolean more = drawDrag(c, d, at);
             c.restore();
             // The bubble: what a release gives, over the handle.
             String t = d.preview;
@@ -1509,11 +1660,21 @@ final class SegmentBand extends View {
                 float hx = pad + d.hx;
                 float x = Math.max(dp(4), Math.min(getWidth() - w - dp(4), hx - w / 2));
                 float y = dp(4);
-                fill.setStyle(Paint.Style.FILL);
-                fill.setColor((text & 0x00FFFFFF) | 0xF2000000);
                 rect.set(x, y, x + w, y + h);
-                c.drawRoundRect(rect, h / 2, h / 2, fill);
-                small.setColor(bg);
+                if (glass) {
+                    sheet.box.set(rect);
+                    sheet.round(h / 2);
+                    sheet.lens = true;
+                    float ox = at[0] - pad, oy = at[1] - top + d.scrollLine * lineHeight();
+                    Glass.dress(getContext(), sheet, ox, oy, 0, true);
+                    Glass.piece(getContext(), c, sheet, ox, oy);
+                    small.setColor(text);
+                } else {
+                    fill.setStyle(Paint.Style.FILL);
+                    fill.setColor((text & 0x00FFFFFF) | 0xF2000000);
+                    c.drawRoundRect(rect, h / 2, h / 2, fill);
+                    small.setColor(bg);
+                }
                 Paint.FontMetrics fm = small.getFontMetrics();
                 c.save();
                 c.clipRect(x + dp(8), y, x + w - dp(8), y + h);
@@ -1693,6 +1854,8 @@ final class SegmentBand extends View {
         Drag d = drag;
         float y0 = top0();
         int u = undoIndex();
+        boolean glass = GlassLayer.active();
+        if (glass) glassUnder(c, y0);
         for (int i = 0; i < n; i++) {
             float x = restFlow.x[i], w = chipW[i];
             int line = restFlow.line[i];
@@ -1700,8 +1863,8 @@ final class SegmentBand extends View {
             boolean lineStart = i == 0 || restFlow.line[i - 1] != line;
             boolean lineEnd = i == n - 1 || restFlow.line[i + 1] != line;
             int f = low[i] ? lowBg : chip;
-            shape(c, x, y, w, chipH, lineStart ? outer : 0, lineEnd ? outer : 0, f);
-            if (focused[i]) {
+            if (!glass) shape(c, x, y, w, chipH, lineStart ? outer : 0, lineEnd ? outer : 0, f);
+            if (focused[i] && !glass) {
                 fill.setStyle(Paint.Style.STROKE);
                 fill.setStrokeWidth(dp(2));
                 fill.setColor(accent);
@@ -1718,7 +1881,7 @@ final class SegmentBand extends View {
         // Boundaries: a hairline; the pressed one a thicker accent bar.
         for (int i = 1; i < n; i++) {
             float[] sp = restFlow.first(st[i]);
-            if (sp == null) continue;
+            if (sp == null || glass && d == null && (focused[i] || focused[i - 1])) continue;  // a gap there
             float y = multi ? sp[1] * lineHeight() : y0;
             boolean on = d != null && d.kind == MOVE && d.s == st[i];
             bar(c, sp[0], y + chipH / 2, on ? dp(3) : dp(1), on ? dp(34) : dp(26), on ? accent : hint);
@@ -1730,11 +1893,15 @@ final class SegmentBand extends View {
             float x = restFlow.x[n] + dp(8);
             float y = multi ? restFlow.line[n] * lineHeight() : y0;
             int faint = pressGhost ? sub : SegmentStrip.mixColor(bg, text, 0.45f);
+            if (glass) {
+                // No pill, no glass: on the bare picture, only stronger.
+                faint = pressGhost ? text : SegmentStrip.mixColor(bg, text, 0.8f);  // its dashes tell it apart
+            }
             float bb = baseBaseline(y);
             float lx = x;
             if (ghostHead != null) {
                 int rubyColor = ruby.getColor();
-                ruby.setColor(SegmentStrip.mixColor(bg, text, 0.32f));
+                ruby.setColor(SegmentStrip.mixColor(bg, text, glass ? 0.7f : 0.32f));
                 c.drawText(ghostHead, x, bb, ruby);
                 ruby.setColor(rubyColor);
                 x += ruby.measureText(ghostHead) + dp(1);
@@ -1755,12 +1922,16 @@ final class SegmentBand extends View {
             float y = multi ? restFlow.line[pi] * lineHeight() : y0;
             float cx = x + dp(17), cy = y + chipH / 2, r = dp(12);
             boolean on = d != null && d.kind == SPLIT;
-            fill.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE);
-            fill.setStrokeWidth(dp(1.5f));
-            fill.setColor(on ? splitTonal : split);
-            c.drawCircle(cx, cy, r - dp(0.75f), fill);
-            fill.setStyle(Paint.Style.FILL);
-            LucideIcon plus = new LucideIcon(LucideIcon.PLUS, split);
+            if (glass) {
+                glassPlus(this, c, cx, cy, on);
+            } else {
+                fill.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE);
+                fill.setStrokeWidth(dp(1.5f));
+                fill.setColor(on ? splitTonal : split);
+                c.drawCircle(cx, cy, r - dp(0.75f), fill);
+                fill.setStyle(Paint.Style.FILL);
+            }
+            LucideIcon plus = new LucideIcon(LucideIcon.PLUS, glass ? text : split);
             int s = Math.round(dp(15));
             plus.setBounds(Math.round(cx - s / 2f), Math.round(cy - s / 2f), Math.round(cx + s / 2f), Math.round(cy + s / 2f));
             plus.draw(c);
@@ -1777,6 +1948,66 @@ final class SegmentBand extends View {
             undo.draw(c);
         }
         if (d == null) drawGuide(c);
+    }
+
+    // ---- the glass look
+
+    private final Glass.Piece slab = new Glass.Piece();
+
+    /** Glass under the sentence: one piece as far as it goes, the picked segment a piece of its own. */
+    private void glassUnder(Canvas c, float y0) {
+        float[] at = GlassLayer.on(this);
+        for (int i = 0; i < n; ) {
+            int line = restFlow.line[i], e = i + 1;
+            if (!focused[i]) while (e < n && restFlow.line[e] == line && !focused[e]) e++;
+            float y = multi ? line * lineHeight() : y0;
+            float x = restFlow.x[i], r = restFlow.x[e - 1] + chipW[e - 1];
+            // The picked one is set apart from its neighbours.
+            if (i > 0 && restFlow.line[i - 1] == line && (focused[i] || focused[i - 1])) x += dp(2.5f);
+            if (e < n && restFlow.line[e] == line && (focused[i] || focused[e])) r -= dp(2.5f);
+            slab.box.set(x, y, r, y + chipH);
+            slab.round(outer);
+            if (focused[i]) {
+                slab.milk = accent;
+                slab.dense = Glass.TINTED;
+            } else {
+                Glass.dress(getContext(), slab, at[0], at[1], 0, true);
+            }
+            slab.press = 0;
+            if (pressChip >= i && pressChip < e) {
+                slab.press = 1;
+                slab.tx = restFlow.x[pressChip] + chipW[pressChip] / 2;
+                slab.ty = y + chipH / 2;
+            }
+            Glass.piece(getContext(), c, slab, at[0], at[1]);
+            for (int k = i; k < e; k++) {
+                // Unsure: yellow. (The picked one has the accent already.)
+                if (!low[k] || focused[k]) continue;
+                shape(c, k == i ? x : restFlow.x[k], y, (k == e - 1 ? r : restFlow.x[k] + chipW[k]) - (k == i ? x : restFlow.x[k]),
+                    chipH, k == i ? outer : 0, k == e - 1 ? outer : 0, Glass.lightInk() ? 0x59D89A00 : 0x66FFD21F);
+            }
+            i = e;
+        }
+    }
+
+    private final Glass.Piece drop = new Glass.Piece();
+
+    /** The "+": a drop of glass, in this view or in the one under the check button. */
+    void glassPlus(android.view.View v, Canvas c, float cx, float cy, boolean on) {
+        float[] at = GlassLayer.on(v);
+        float r = dp(on ? 14 : 12.5f);
+        drop.box.set(cx - r, cy - r, cx + r, cy + r);
+        drop.round(r);
+        Glass.dress(getContext(), drop, at[0], at[1], 0, false);
+        drop.press = on ? 1 : 0;
+        drop.tx = cx;
+        drop.ty = cy;
+        Glass.piece(getContext(), c, drop, at[0], at[1]);
+        if (v == this) return;
+        LucideIcon plus = new LucideIcon(LucideIcon.PLUS, text);
+        int s = Math.round(dp(15));
+        plus.setBounds(Math.round(cx - s / 2f), Math.round(cy - s / 2f), Math.round(cx + s / 2f), Math.round(cy + s / 2f));
+        plus.draw(c);
     }
 
     /** What the tutorial asks to touch: a frame that softly comes and goes. */
@@ -1814,8 +2045,50 @@ final class SegmentBand extends View {
         if (Tutorial.moving()) postInvalidateOnAnimation();
     }
 
-    /** The sentence as it is being dragged, in panel layout coordinates. True: still moving. */
-    private boolean drawDrag(Canvas c, Drag d) {
+    private static int dragKind(char cl) {
+        return cl == 'L' || cl == 'M' ? 2 : cl == 'S' ? 1 : 0;
+    }
+
+    /**
+     * The colours under the letters. With the glass look only one, under what a release would change;
+     * it goes on under the handle, whose lens [g] bends it, and the rest lies bare on the panel.
+     * Without that look (null) the letters' chips too. True: still moving.
+     */
+    private boolean dragColours(Canvas c, Drag d, Glass.Piece g, long now) {
+        boolean moving = false;
+        int main = d.kind == SPLIT ? split : accent;
+        // Letters read on it: it is between the ground and a colour they read on.
+        int glassy = g == null ? 0 : Glass.legible(main) & 0x00FFFFFF | 0x99000000;
+        if (g != null) g.dyes = 0;
+        for (int k = g == null ? 0 : 2; k < d.sheets.length; k++) {
+            int colour = g != null ? glassy : k == 0 ? chip : k == 1 ? rest : d.kind == SPLIT ? splitTonal : strong;
+            for (int i = 0; i < d.sheets[k].size(); i++) {
+                Sheet s = d.sheets[k].get(i);
+                boolean still = !s.l.moving(now) && !s.r.moving(now);
+                if (!still) moving = true;
+                if (!s.on && still) continue;
+                float l = s.l.now(now, d.hx), r = s.r.now(now, d.hx), y = i * lineHeight(), in = g == null ? 0 : dp(1.25f);
+                if (r - l <= 4 * in + 0.5f) continue;
+                if (g == null) {
+                    shape(c, l, y, r - l, chipH, s.first ? outer : 0, s.last ? outer : 0, colour);
+                } else {
+                    shape(c, l + in, y, r - l - 2 * in, chipH, dp(13), dp(13), colour);
+                    g.under(l + in, y, r - in, y + chipH, dp(13), colour);
+                }
+            }
+        }
+        return moving;
+    }
+
+    private float handleWidth() {
+        return dp(loupe() ? 60 : 18);
+    }
+
+    /**
+     * The sentence as it is being dragged, in panel layout coordinates; [at]: where its corner lies on
+     * the glass look's picture, null without that look. True: still moving.
+     */
+    private boolean drawDrag(Canvas c, Drag d, float[] at) {
         long now = SystemClock.uptimeMillis();
         boolean moving = false;
         for (int j = 0; j < total; j++) {
@@ -1842,25 +2115,59 @@ final class SegmentBand extends View {
             d.hx += d.hvx * h;
             d.hy += d.hvy * h;
         }
-        boolean springing = Math.abs(d.hx - d.htx) > 0.3f || Math.abs(d.hvx) > 1f
-            || Math.abs(d.hy - d.hty) > 0.3f || Math.abs(d.hvy) > 1f;
-        if (!springing) {
+        GlassLens lens = at == null ? null : d.lens;
+        float move = 0;
+        if (lens != null) {  // it leans a little to where the finger is on its way
+            move = Glass.look(getContext()).pull;
+            float lean = Math.max(-1, Math.min(1, d.accX / stepX)) * dp(3) * Math.min(1, move);
+            if (lens.step(now, d.htx + lean, d.hty + chipH / 2, handleWidth(), true, move)) moving = true;
+            d.hx = lens.x;
+            d.hy = lens.y - chipH / 2;
+            d.hvx = d.hvy = 0;
+        }
+        boolean springing = lens == null && (Math.abs(d.hx - d.htx) > 0.3f || Math.abs(d.hvx) > 1f
+            || Math.abs(d.hy - d.hty) > 0.3f || Math.abs(d.hvy) > 1f);
+        if (!springing && lens == null) {
             d.hx = d.htx;
             d.hy = d.hty;
             d.hvx = d.hvy = 0;
         }
+        if (lens == null) {
+            if (dragColours(c, d, null, now)) moving = true;
+            dragLetters(c, d, false, true);
+            int hc = d.kind == SPLIT ? split : accent;
+            bar(c, d.hx, d.hy + chipH / 2, dp(3), dp(34), hc);
+            fill.setColor(hc);
+            c.drawCircle(d.hx, d.hy + chipH / 2 - dp(17) - dp(1), dp(4), fill);
+            return moving || springing;
+        }
+        boolean large = loupe();
+        lens.form(chipH + dp(10), large ? dp(10) : dp(4), dp(4), dp(large ? 24 : 12), large ? 1.18f : 1, move);
+        if (dragColours(c, d, lens.g, now)) moving = true;
+        c.save();
+        c.clipOutPath(lens.shape);
+        dragLetters(c, d, true, true);
+        c.restore();
+        lens.draw(getContext(), c, at);
+        c.save();
+        // Kana stand low in their line; in the lens there is no reading over them, so they come up.
+        lens.into(c, d.hy + baseBaseline(0) - dp(7));
+        if (large) c.translate(0, -dp(3) * Math.min(1, move));
+        dragLetters(c, d, true, false);
+        c.restore();
+        bar(c, d.hx, d.hy + chipH / 2, dp(2), dp(28), text);
+        return moving;
+    }
+
+    /** The sentence's letters as they are now, with [lines] between segments. */
+    private void dragLetters(Canvas c, Drag d, boolean glass, boolean lines) {
         DragLayout L = d.layout;
         Outcome o = L.out;
         for (int j = 0; j < total; j++) {
             if (L.kind[j] == 2 || d.curW[j] < 0.5f) continue;
-            int i = L.seg[j];
-            int coverEnd = L.kind[j] == 1 ? pEnd[j] : j + 1;
             char cl = o.cls[j];
-            int f = cl == 'L' || cl == 'M' ? strong : cl == 'R' ? rest : cl == 'S' ? splitTonal : chip;
-            int fg = cl == 'R' ? sub : text;
-            float rl = j == 0 ? outer : 0, rr = coverEnd >= total ? outer : 0;
+            int fg = cl == 'R' && !glass ? sub : text;
             float x = d.curX[j], y = d.curY[j], w = d.curW[j];
-            shape(c, x, y, w + 0.5f, chipH, rl, rr, f);
             c.save();
             c.clipRect(x, y, x + w, y + chipH);
             // Text in the unit's content area (after the segment's padding when it starts one).
@@ -1881,13 +2188,8 @@ final class SegmentBand extends View {
                 c.drawText(r, cx + (cw - rw) / 2, rb, ruby);
             }
             c.restore();
-            if (j > 0 && L.cut[j]) bar(c, x, y + chipH / 2, dp(1), dp(26), hint);
+            if (lines && j > 0 && L.cut[j] && !(glass && j == d.p)) bar(c, x, y + chipH / 2, dp(1), dp(26), glass ? text & 0x00FFFFFF | 0x70000000 : hint);
         }
-        int hc = d.kind == SPLIT ? split : accent;
-        bar(c, d.hx, d.hy + chipH / 2, dp(3), dp(34), hc);
-        fill.setColor(hc);
-        c.drawCircle(d.hx, d.hy + chipH / 2 - dp(17) - dp(1), dp(4), fill);
-        return moving || springing;
     }
 
     private float baseBaseline(float y) {

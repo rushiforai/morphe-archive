@@ -5,7 +5,7 @@
 // Plugins type a caller's signal as AbortSignalLike and never hand one to a library that needs
 // more, such as p-retry.
 import type { AbortSignalLike } from '@azure/abort-controller';
-import { isFunction, isRecord } from './util.ts';
+import { isRecord } from './util.ts';
 
 /** A signal for fetch that aborts after `ms` or when `signal` does. */
 export function timeoutSignal(
@@ -19,15 +19,10 @@ export function timeoutSignal(
   } else {
     signal?.addEventListener('abort', abort);
   }
-  const timer = setTimeout(() => {
+  setTimeout(() => {
     signal?.removeEventListener('abort', abort);
     abort();
   }, ms);
-  // Node.js, where the tests run, would otherwise wait for the timer before it exits.
-  const handle: unknown = timer;
-  if (isRecord(handle) && isFunction(handle.unref)) {
-    handle.unref();
-  }
   return controller.signal;
 }
 

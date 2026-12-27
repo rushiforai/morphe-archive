@@ -95,12 +95,16 @@ public final class LiquidGlassButtons {
      * Native Shorts controls sit in a FrameLayout overlay above the video. Draw
      * behind them in that overlay, rather than clipping the lens to the icon cell.
      * The layer is noninteractive and never requests animation frames.
+     * V12.46: the circles are drawn by a view of their own that is only as large as their column. The system draws
+     * a changed view again in its full size, which was that of the screen for each new picture of the video.
      */
-    public static final class ShortsLayer extends View {
+    public static final class ShortsLayer extends ViewGroup {
+        private final View pane;
         private final float density;
         private final List<Target> targets = new ArrayList<>();
         private final int[] layerLocation = new int[2], location = new int[2];
         private final RectF region = new RectF();
+        private final Rect paneBounds = new Rect();
         // V12.14: real video refraction (API 33+). Null on older Android or when switched
         // off in the Liquid Glass settings (V12.14.1): gradient circles.
         private final ShortsVideoGlass videoGlass =
@@ -230,9 +234,19 @@ public final class LiquidGlassButtons {
             setClickable(false);
             setFocusable(false);
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            setWillNotDraw(false);
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(Math.max(0.8f,0.85f*density));
+            pane = new View(overlay.getContext()) {
+                @Override protected void onDraw(Canvas canvas) {
+                    // The circles are placed in the layer.
+                    canvas.translate(-getLeft(), -getTop());
+                    drawCircles(canvas);
+                }
+            };
+            pane.setClickable(false);
+            pane.setFocusable(false);
+            pane.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(pane);
             overlay.addView(this, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -373,7 +387,7 @@ public final class LiquidGlassButtons {
                     t.shared = icons.get(i).drawn != null;
                     targets.add(t);
                 }
-                invalidate();
+                redraw();
             }
             for (int i=0; i<targets.size(); i++) if (targets.get(i).shared) targets.get(i).drawn=icons.get(i).drawn;
             drawnIcons=false;
@@ -546,9 +560,26 @@ public final class LiquidGlassButtons {
                     t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
                 }
             }
-            if(changed) invalidate();
-            if(videoGlass!=null) videoGlass.update(this,targetsRegion());
+            targetsRegion();
+            placePane();
+            if(changed) redraw();
+            if(videoGlass!=null) videoGlass.update(this,region,layerLocation);
         }
+
+        /** The size is that of the circles and not of a layout, so it is set here, before the frame is drawn. */
+        private void placePane() {
+            region.roundOut(paneBounds);
+            if(!paneBounds.intersect(0,0,getWidth(),getHeight())) paneBounds.setEmpty();
+            if(pane.getLeft()!=paneBounds.left||pane.getTop()!=paneBounds.top
+                    ||pane.getRight()!=paneBounds.right||pane.getBottom()!=paneBounds.bottom)
+                pane.layout(paneBounds.left,paneBounds.top,paneBounds.right,paneBounds.bottom);
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            // See placePane().
+        }
+
+        void redraw() { pane.invalidate(); }
 
         // Union of the visible circles in layer coordinates (empty when none is shown).
         private RectF targetsRegion() {
@@ -561,8 +592,7 @@ public final class LiquidGlassButtons {
             return region;
         }
 
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
+        private void drawCircles(Canvas canvas) {
             boolean video=videoGlass!=null&&videoGlass.beginDraw(layerLocation);
             for(Target t:targets) {
                 if(t.opacity<=0f||t.radius<=0f) continue;
@@ -918,6 +948,13 @@ public final class LiquidGlassButtons {
     static final class ShortsVideoGlass {
         // V12.14.1: 10 copies a second (was 15) to lower the GPU readback cost.
         private static final long INTERVAL_MS = 100L;
+        // V12.46: while the picture behind the circles hardly changes or the device is warm, and while the Short is
+        // paused or nothing is copied to save power, which are then only checked.
+        private static final long QUIET_MS = 200L, PAUSED_MS = 250L, POWER_SAVE_MS = 1000L;
+        // V12.46: how much a part of the picture (4x4 pixels, about as wide as the blur) must change to be drawn again.
+        // Compared with the picture that is shown, so small changes add up. Simulated with a recorded Short and a film:
+        // the circles then differ by 1 to 2 of 255 for most of the time.
+        private static final int PART = 4, CHANGE = 5;
         private static final long STILL_MS = 1500L;
         // V12.31: 1/8 of the size (was 1/4). The blur hides the difference, and it needs an even picture.
         private static final int SCALE = 8;
@@ -955,6 +992,7 @@ public final class LiquidGlassButtons {
         private static android.os.HandlerThread copyThread;
         private static android.os.Handler copyHandler;
         private static boolean reportedActive, reportedFailure;
+        private static int countsReported;
 
         private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
         private WeakReference<ShortsLayer> layerRef = new WeakReference<>(null);
@@ -969,7 +1007,13 @@ public final class LiquidGlassButtons {
         private android.graphics.Bitmap front, back;
         // Window rectangle of the area the front bitmap holds.
         private final RectF frontWindow = new RectF();
-        private boolean running, busy, shaderDirty, powerSave;
+        private boolean running, busy, shaderDirty, powerSave, warm;
+        private long interval = INTERVAL_MS, lastLook;
+        private int lastX, lastY;
+        // Average colors of the parts of the two pictures.
+        private int[] frontParts, backParts;
+        private int copies, draws;
+        private long countedSince;
         private long nextSearch, pauseUntil, nextPowerCheck;
         private int failures, searchBudget;
         private float density;
@@ -977,10 +1021,21 @@ public final class LiquidGlassButtons {
 
         private final Runnable tick = this::capture;
 
-        void update(ShortsLayer layer, RectF region) {
+        void update(ShortsLayer layer, RectF region, int[] location) {
             layerRef = new WeakReference<>(layer);
             density = layer.getResources().getDisplayMetrics().density;
-            regionInLayer.set(region);
+            final boolean moved = !regionInLayer.equals(region) || lastX != location[0] || lastY != location[1];
+            if (moved) {
+                regionInLayer.set(region);
+                lastX = location[0];
+                lastY = location[1];
+                interval = INTERVAL_MS;
+                // Such as a swipe to the next Short: not at the end of a long wait, but no more often than usual.
+                if (running && !powerSave && !warm && android.os.SystemClock.uptimeMillis() - lastLook >= INTERVAL_MS) {
+                    main.removeCallbacks(tick);
+                    main.post(tick);
+                }
+            }
             if (!running && !region.isEmpty()) {
                 running = true;
                 main.postDelayed(tick, 16L);
@@ -1002,9 +1057,10 @@ public final class LiquidGlassButtons {
                 return;
             }
             long now = android.os.SystemClock.uptimeMillis();
-            main.postDelayed(tick, INTERVAL_MS);
-            final boolean still = videoStill(now);
-            if (busy || now < pauseUntil || powerSaving(layer, now)) return;
+            lastLook = now;
+            final boolean still = videoStill(now), saving = powerSaving(layer, now);
+            main.postDelayed(tick, saving ? POWER_SAVE_MS : still ? PAUSED_MS : warm ? QUIET_MS : interval);
+            if (busy || now < pauseUntil || saving) return;
             android.view.SurfaceView video = videoRef.get();
             if (video == null || !video.isAttachedToWindow() || !video.isShown()) {
                 if (now < nextSearch) return;
@@ -1042,6 +1098,9 @@ public final class LiquidGlassButtons {
                 }
             }
             final android.graphics.Bitmap target = back;
+            final int partCount = ((bw + PART - 1) / PART) * ((bh + PART - 1) / PART) * 3;
+            if (backParts == null || backParts.length != partCount) backParts = new int[partCount];
+            final int[] parts = backParts;
             final RectF window = new RectF(left, top, right, bottom);
             final Rect source = new Rect(src);
             final android.view.SurfaceView from = video;
@@ -1049,9 +1108,12 @@ public final class LiquidGlassButtons {
             copyHandler().post(() -> {
                 try {
                     android.view.PixelCopy.request(from, source, target,
-                            result -> main.post(() -> copied(result, target, window)), copyHandler());
+                            result -> {
+                                if (result == android.view.PixelCopy.SUCCESS) average(target, parts);
+                                main.post(() -> copied(result, target, parts, window));
+                            }, copyHandler());
                 } catch (RuntimeException e) {
-                    main.post(() -> copied(android.view.PixelCopy.ERROR_UNKNOWN, target, window));
+                    main.post(() -> copied(android.view.PixelCopy.ERROR_UNKNOWN, target, parts, window));
                 }
             });
         }
@@ -1074,7 +1136,41 @@ public final class LiquidGlassButtons {
             return now - videoTimeChanged >= STILL_MS;
         }
 
-        private void copied(int result, android.graphics.Bitmap bitmap, RectF window) {
+        // Only used on the thread of the copies.
+        private int[] pixels;
+
+        /** The average color of each part of a picture, which the copy has already put in memory (a few thousand pixels). */
+        private void average(android.graphics.Bitmap bitmap, int[] parts) {
+            final int width = bitmap.getWidth(), height = bitmap.getHeight();
+            if (pixels == null || pixels.length != width * height) pixels = new int[width * height];
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+            int part = 0;
+            for (int top = 0; top < height; top += PART) {
+                for (int left = 0; left < width; left += PART) {
+                    int red = 0, green = 0, blue = 0, count = 0;
+                    for (int y = top; y < Math.min(height, top + PART); y++) {
+                        for (int x = left; x < Math.min(width, left + PART); x++) {
+                            final int color = pixels[y * width + x];
+                            red += color >> 16 & 255;
+                            green += color >> 8 & 255;
+                            blue += color & 255;
+                            count++;
+                        }
+                    }
+                    parts[part++] = red / count;
+                    parts[part++] = green / count;
+                    parts[part++] = blue / count;
+                }
+            }
+        }
+
+        private static boolean isChanged(int[] parts, int[] shown) {
+            if (shown == null || shown.length != parts.length) return true;
+            for (int i = 0; i < parts.length; i++) if (Math.abs(parts[i] - shown[i]) >= CHANGE) return true;
+            return false;
+        }
+
+        private void copied(int result, android.graphics.Bitmap bitmap, int[] parts, RectF window) {
             busy = false;
             ShortsLayer layer = layerRef.get();
             if (!running || layer == null) return;
@@ -1084,7 +1180,7 @@ public final class LiquidGlassButtons {
                     pauseUntil = android.os.SystemClock.uptimeMillis() + 5000L;
                     front = null;
                     frontShader = null;
-                    layer.invalidate();
+                    layer.redraw();
                     if (!reportedFailure) {
                         reportedFailure = true;
                         android.util.Log.i("LiquidGlassNavigation", "v12.14 Shorts video glass paused; copy result=" + result);
@@ -1093,8 +1189,12 @@ public final class LiquidGlassButtons {
                 return;
             }
             failures = 0;
+            count(front == null || !window.equals(frontWindow) || isChanged(parts, frontParts));
+            if (interval != INTERVAL_MS) return;
             back = front;
             front = bitmap;
+            backParts = frontParts;
+            frontParts = parts;
             frontWindow.set(window);
             if (lens == null) {
                 lens = new android.graphics.RuntimeShader(LENS);
@@ -1110,7 +1210,25 @@ public final class LiquidGlassButtons {
                 android.util.Log.i("LiquidGlassNavigation", "v12.14 Shorts video glass active; copy="
                         + source(window) + " bitmap=" + bitmap.getWidth() + "x" + bitmap.getHeight());
             }
-            layer.invalidate();
+            layer.redraw();
+        }
+
+        /** Looks less often while there is nothing new to draw. Twice, a minute apart, tells how often it did. */
+        private void count(boolean changed) {
+            interval = changed ? INTERVAL_MS : QUIET_MS;
+            if (countsReported >= 2) return;
+            final long now = android.os.SystemClock.uptimeMillis();
+            if (countedSince == 0L || now - countedSince > 90000L) {
+                countedSince = now;
+                copies = draws = 0;
+            }
+            copies++;
+            if (changed) draws++;
+            if (now - countedSince < 60000L) return;
+            countsReported++;
+            android.util.Log.i("LiquidGlassNavigation", "v12.46 Shorts video glass in " + (now - countedSince) / 1000L
+                    + " s: copied " + copies + ", drawn " + draws + (warm ? ", warm" : ""));
+            countedSince = 0L;
         }
 
         private static String source(RectF window) {
@@ -1139,16 +1257,17 @@ public final class LiquidGlassButtons {
             return true;
         }
 
-        private boolean powerSaving(View view, long now) {
+        private boolean powerSaving(ShortsLayer layer, long now) {
             if (now >= nextPowerCheck) {
                 nextPowerCheck = now + 1000L;
-                android.os.PowerManager pm = (android.os.PowerManager) view.getContext().getSystemService(android.content.Context.POWER_SERVICE);
-                powerSave = pm != null && (pm.isPowerSaveMode()
-                        || pm.getCurrentThermalStatus() >= android.os.PowerManager.THERMAL_STATUS_SEVERE);
+                android.os.PowerManager pm = (android.os.PowerManager) layer.getContext().getSystemService(android.content.Context.POWER_SERVICE);
+                final int heat = pm == null ? 0 : pm.getCurrentThermalStatus();
+                warm = heat >= android.os.PowerManager.THERMAL_STATUS_MODERATE;
+                powerSave = pm != null && pm.isPowerSaveMode() || heat >= android.os.PowerManager.THERMAL_STATUS_SEVERE;
                 if (powerSave && front != null) {
                     front = null;
                     frontShader = null;
-                    view.invalidate();
+                    layer.redraw();
                 }
             }
             return powerSave;

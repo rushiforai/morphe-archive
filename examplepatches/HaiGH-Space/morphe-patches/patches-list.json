@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.18.0",
+  "version": "1.20.1",
   "patches": [
     {
       "name": "Ad & Tracker Removal",
@@ -287,7 +287,7 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -321,7 +321,7 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -355,7 +355,7 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -389,7 +389,7 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -433,7 +433,7 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -465,7 +465,7 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -497,7 +497,7 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -524,7 +524,7 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -556,7 +556,39 @@
     {
       "name": "MicroG Support",
       "description": "Support login via MicroG RE",
-      "default": false,
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.wikiloc.wikilocandroid",
+          "name": "Wikiloc - Trails of the World",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.66.13",
+              "versionCodes": {
+                "ARM64_V8A": 1482,
+                "ARMEABI_V7A": 1482,
+                "X86_64": 1482,
+                "X86": 1482
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -1145,6 +1177,38 @@
       "options": []
     },
     {
+      "name": "Unlock Premium",
+      "description": "Unlocks Wikiloc Premium membership features and integrates MicroG support.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.wikiloc.wikilocandroid",
+          "name": "Wikiloc - Trails of the World",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.66.13",
+              "versionCodes": {
+                "ARM64_V8A": 1482,
+                "ARMEABI_V7A": 1482,
+                "X86_64": 1482,
+                "X86": 1482
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Premium & Journeys",
       "description": "Unlocks Fabulous premium status and lifetime entitlement across the app and rule engine, and bypasses PairIP integrity and virtualization.",
       "default": true,
@@ -1538,6 +1602,40 @@
     },
     {
       "name": "Unlock Pro",
+      "description": "Unlocks Pro features and bypasses PairIP integrity and virtualization in Notebloc.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.notebloc.app",
+          "name": "Notebloc Scanner: PDF & OCR",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#009688",
+          "signatures": [
+            "cbd2d2fa8787ee93e8f61989cd72cabccaef9376c6fbef5c3c7ba8b4d955dd1b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 90000603,
+                "ARMEABI_V7A": 90000603,
+                "X86_64": 90000603,
+                "X86": 90000603
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
       "description": "Unlocks Pro / Premium features and removes restrictions in Video Converter.",
       "default": true,
       "category": null,
@@ -1558,6 +1656,38 @@
                 "ARMEABI_V7A": 6000363,
                 "X86_64": 6000363,
                 "X86": 6000363
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Unlocks Pro features in Windy.app and bypasses PairIP integrity protection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.windyapp.android",
+          "name": "Windy.app - Enhanced forecast",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0080FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "102.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 900,
+                "ARMEABI_V7A": 900,
+                "X86_64": 900,
+                "X86": 900
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1680,12 +1810,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.2.7.6",
+              "version": "2.1.2",
               "versionCodes": {
-                "ARM64_V8A": 10200710,
-                "ARMEABI_V7A": 10200710,
-                "X86_64": 10200710,
-                "X86": 10200710
+                "ARM64_V8A": 20100201,
+                "ARMEABI_V7A": 20100201,
+                "X86_64": 20100201,
+                "X86": 20100201
               },
               "isExperimental": false,
               "minSdk": null,

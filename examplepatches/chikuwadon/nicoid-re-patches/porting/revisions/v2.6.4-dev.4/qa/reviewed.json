@@ -1,0 +1,27 @@
+{
+  "candidate_sha256": "20633da8e946e5dae50e40776c42153069f717d865e91686792041766abbb811",
+  "helper_sha256": "36d9a1ccdcb60d048b1821d1d7322f4d1857988177680c432026ae05fa35d10c",
+  "root_sha256": "c460f74ec7ebfd0f524c4aaf4254a9766bc2101992ed451d7ebc23d5308d24ac",
+  "registry_sha256": "0a9f10bbc66aea9445262d385348550c649815506045225ab5947b7395272787",
+  "root_class_hash": "dcc04d89d5f8801347072f906d74775d54bd85821bd387f415e4d8129dc25c34",
+  "changed": {
+    "Le/e/a/AmbientSettings$Editor;": "9c1086688966324278cc5e7ca3a6ea995eac8eb2f11c4565d544da519bb8932b",
+    "Le/e/a/FabMenuMotionD4;": "45d747e65f8dce2a464673756c53e67288d849f297852e98f80fed72825189ec",
+    "Le/e/a/FlatUi191;": "66a65b7f8a5a4d80f749b900c481018ef57b05345a7ecd4b198202765a5ddef1",
+    "Le/e/a/InfoSplitGlass265;": "2eb80633e02a76be47ab2b8617a04ce65e17ecb722fe7bc78a32c5b819c459b5",
+    "Le/e/a/PatchVersion237;": "e8fbea69e890026257b760908f556aa264c0d8a30997cfb98ae58544eefc81c9",
+    "Le/e/a/PlaylistMenu262$Fab;": "4c071f75ed43bf021c179e64882b57f059527e0bee47758efcba58f12b18f05c",
+    "Le/e/a/PlaylistMenu262;": "1e8ae7f97767df9508b36a4baf555141db68d0f442d81d6e39f597821b266be7",
+    "Le/e/a/PlaylistVisualD2;": "3ba778a6074b5e2e48b8a9a0c0be41cb8671f762421bd6ef5d210984c526473d",
+    "Le/e/a/SelectionD4$Header;": "e8e60330626eecad5218278db01a874e9da51bec6244d152e6f23003d263e1cb",
+    "Le/e/a/SelectionD4;": "25d1cc2e5b24ac2f83c4f2067bea850a23d95db54fdb244dced1938dc7c6537a",
+    "Le/e/a/TabMotion241;": "0cce3f50cf329b38d78775b707508ce027845a4a18273a42773ac5aadaed25d2"
+  },
+  "added": {
+    "Le/e/a/DialogEntrance264;": "611ab6982b44d13c02ea1413d01278fd86152e8b8058cef9e0b60c00f8ac1e13",
+    "Le/e/a/ExpressiveControl264;": "5b9250380907b9302251266c268ef46a4633ccdb134ae80bcb2ca73b9b659950",
+    "Le/e/a/ExpressiveMotion264$Track;": "fd338f8ba1ec55f7c355a383bc3e10d9566ea9f730a1f77740ff9da7b1abc73a",
+    "Le/e/a/ExpressiveMotion264;": "f1be3d2a60ce2ce3b72fc8e5059e3e226d4845b50e557f4e7a9ab6dd14f4171f",
+    "Le/e/a/MorphCommand264;": "92630e5f39d121512072b408d6b3d88a9b0167092d4dad53f968a435a95e2d22"
+  }
+}

@@ -1,11 +1,15 @@
 package io.github.wunderwungiel.patches.eduvulcan
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.deleteResource
+import app.morphe.patcher.patch.listApkEntries
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import io.github.wunderwungiel.patches.shared.native.NativeLibraries
 import io.github.wunderwungiel.patches.shared.native.arm64Only
 
 @Suppress("unused")
-val unlockPremiumPatch = rawResourcePatch(
+val unlockPremiumPatch = patch(
     name = "Unlock premium",
     description = "Unlocks premium features and removes purchase prompts.",
     default = true,
@@ -14,7 +18,7 @@ val unlockPremiumPatch = rawResourcePatch(
     availability(arm64Only)
     execute {
         EduVulcanBuild.validate(packageMetadata)
-        EduVulcanBuild.patchNative(get(EduVulcanBuild.nativePath), PremiumEdits::apply)
-        NativeLibraries.otherAbiDirectories(EduVulcanBuild.nativePath, listApkEntries("lib/"), get("lib")).forEach { delete(it) }
+        EduVulcanBuild.patchNative(resourceFile(EduVulcanBuild.nativePath), PremiumEdits::apply)
+        NativeLibraries.otherAbiDirectories(EduVulcanBuild.nativePath, listApkEntries("lib/"), resourceFile("lib")).forEach { deleteResource(it) }
     }
 }

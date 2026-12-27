@@ -5,7 +5,7 @@
 // evidence, which only a room whose chain holds the batch reads, so a fork made before it, and the
 // room itself after a rewind to before it, do not. The batch, the
 // release of the work's ticket, and the move of the room's head commit together or not at all.
-import { and, desc, eq, inArray, sql } from 'drizzle-orm/sql';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm/sql';
 import {
   checkpoint,
   cue,
@@ -14,14 +14,15 @@ import {
   node,
   revision,
   role,
-  room,
   span,
 } from '../schema.ts';
 import type { CheckpointCause, CueKind, NodeKind } from '../schema.ts';
-import { changedMemory, staleHead } from './graph.ts';
+import { changedMemory, historyFrom, moveHead, ROOM_HEAD, staleHead } from './graph.ts';
 import type { RoomHead } from './graph.ts';
+import { LISTED, markOf, PINNED } from './view.ts';
 import type { LearnedBatch } from '../learn/history.ts';
 import type { Orm } from '../../../lib/database.ts';
+import { text } from '../../../lib/util.ts';
 
 /** A link of a revision to another node. `exact` pins what the target said: a stored revision, or a change of the same batch by its index. */
 export interface RoleDraft {
@@ -39,7 +40,7 @@ export interface SpanDraft {
   quote: string;
 }
 
-/** One revision a batch adds. With `create` its node is new. */
+/** One revision a batch adds. With `create` its node is new, or a mark of the standing list. */
 export interface Change {
   nodeId: string;
   create?: { kind: NodeKind; predicate: string };
@@ -48,7 +49,10 @@ export interface Change {
   value: string | null;
   roles: ReadonlyArray<RoleDraft>;
   cues: ReadonlyArray<{ kind: CueKind; term: string }>;
-  span: SpanDraft;
+  /** The revision whose cues it is found by too, a stored one or a change of the same batch. */
+  keeps?: RoleDraft['exact'];
+  /** The excerpt that supports it, or for a mark of the standing list, which has none, only where it was made. */
+  span: SpanDraft | { pos: number };
 }
 
 /** One more excerpt that supports a stored revision as it stands. */
@@ -86,17 +90,22 @@ export interface Attached {
 
 /**
  * A player's change to one node, made from one of its revisions. Its origin, message position, and
- * excerpts carry over, and so does whatever `put` leaves out. With `put` null the node is gone.
+ * excerpts carry over, and so does whatever `put` leaves out. With `put` null the node is gone, and
+ * with 'pin' or 'unpin' it stays as it is and goes on the standing list or off it.
  */
 export interface Amendment {
   from: number;
-  put: {
-    title?: string;
-    body?: string;
-    value?: string | null;
-    roles?: ReadonlyArray<StoredRole>;
-    cues?: ReadonlyArray<{ kind: CueKind; term: string }>;
-  } | null;
+  put:
+    | {
+        title?: string;
+        body?: string;
+        value?: string | null;
+        roles?: ReadonlyArray<StoredRole>;
+        cues?: ReadonlyArray<{ kind: CueKind; term: string }>;
+      }
+    | null
+    | 'pin'
+    | 'unpin';
 }
 
 /** What a revision cites and is found by, to show the player. */
@@ -128,18 +137,13 @@ export interface Facts {
   /** The batches learned along the room's chain, oldest first, also those of a chain the room shares. None for a room without a head. */
   learned(chatId: string): Promise<Array<LearnedBatch>>;
   /** Records the attempt on a batch: only the newest ticket of a room can commit. */
-  begin(chatId: string, target: number, ticket: string, batchKey: string): Promise<void>;
+  begin(chatId: string, target: number, ticket: string): Promise<void>;
   /**
    * Adds the batch after `from` and moves the room's head to it. Rejects with a stale head
    * (`isStaleHead`), storing nothing, when the head, the room's history, or the ticket is no longer
    * what the attempt started with.
    */
-  commit(
-    chatId: string,
-    from: RoomHead,
-    work: { ticket: string; batchKey: string },
-    batch: Batch,
-  ): Promise<RoomHead>;
+  commit(chatId: string, from: RoomHead, ticket: string, batch: Batch): Promise<RoomHead>;
   /**
    * Adds the player's changes after `from` as one checkpoint of the room's chain and moves the
    * room's head to it, so a rewind to an earlier checkpoint takes them back. Each change must be
@@ -157,7 +161,7 @@ export interface Facts {
    * Takes out of the room what only messages the chat no longer holds supported, as one checkpoint
    * after `from` that covers the chat as it reads now. `present` holds the hashes of the messages
    * it covers. A node whose newest revision cites none of them goes back to its newest revision that
-   * cites one, or goes, unless something that stays links to it. One that cites some of them stays
+   * cites one, or goes, unless something that stays links to it, other than a mark of the standing list. One that cites some of them stays
    * and cites only those. Rejects with a stale head when the room moved on.
    */
   forget(
@@ -185,33 +189,15 @@ export interface Facts {
   versions(chatId: string, nodeIds: ReadonlyArray<string>): Promise<Array<Version>>;
 }
 
-const text = (value: PalaceSqlValue | undefined): string =>
-  typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
-
-const LEARNED = `WITH RECURSIVE
-history(cp, distance) AS (
-  SELECT head, 0 FROM room WHERE chat_id = ?
-  UNION ALL
-  SELECT c.parent_id, h.distance + 1 FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.parent_id IS NOT NULL
-)
+const LEARNED = `${historyFrom(ROOM_HEAD)}
 SELECT c.id, c.through_pos, c.input_hash, c.cause FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.input_hash != '' ORDER BY h.distance DESC`;
 
 /** Every revision along the room's chain, oldest first, with the hashes of the messages it cites. */
-const CHAIN_REVISIONS = `WITH RECURSIVE
-history(cp, distance) AS (
-  SELECT head, 0 FROM room WHERE chat_id = ?
-  UNION ALL
-  SELECT c.parent_id, h.distance + 1 FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.parent_id IS NOT NULL
-)
+const CHAIN_REVISIONS = `${historyFrom(ROOM_HEAD)}
 SELECT r.id, r.node_id, r.op, (SELECT group_concat(s.message_hash, ' ') FROM evidence e JOIN span s ON s.id = e.span_id WHERE e.rev = r.id AND s.checkpoint_id IN (SELECT cp FROM history)) AS cites
 FROM history h JOIN revision r ON r.checkpoint_id = h.cp ORDER BY h.distance DESC, r.seq`;
 
-const VERSIONS = `WITH RECURSIVE
-history(cp, distance) AS (
-  SELECT head, 0 FROM room WHERE chat_id = ?
-  UNION ALL
-  SELECT c.parent_id, h.distance + 1 FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.parent_id IS NOT NULL
-)
+const VERSIONS = `${historyFrom(ROOM_HEAD)}
 SELECT r.id, r.node_id, r.op, r.title, r.body, r.value, r.pos, c.created_at, c.cause
 FROM history h JOIN checkpoint c ON c.id = h.cp JOIN revision r ON r.checkpoint_id = c.id
 WHERE r.node_id IN (SELECT value FROM json_each(?)) ORDER BY h.distance DESC, r.seq`;
@@ -260,6 +246,27 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
           audience: 'public' as const,
         };
         const { put } = change;
+        if (put === 'pin' || put === 'unpin') {
+          const nodeId = markOf(base.nodeId);
+          await tx
+            .insert(node)
+            .values({ id: nodeId, kind: 'state', predicate: PINNED })
+            .onConflictDoNothing();
+          const { title, body } = base;
+          const [pin] = await tx
+            .insert(revision)
+            .values({
+              ...kept,
+              nodeId,
+              op: 'put',
+              title,
+              body,
+              value: put === 'pin' ? LISTED.player : LISTED.removed,
+            })
+            .returning({ id: revision.id });
+          await tx.insert(role).values({ rev: pin.id, name: 'subject', target: base.nodeId });
+          continue;
+        }
         if (!put) {
           await tx.insert(revision).values({ ...kept, op: 'remove' });
           continue;
@@ -304,21 +311,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             .onConflictDoNothing();
         }
       }
-      const moved = await tx
-        .update(room)
-        .set({ head: added.id })
-        .where(
-          and(
-            eq(room.chatId, chatId),
-            eq(room.head, from.head),
-            eq(room.historyRev, from.historyRev),
-          ),
-        )
-        .returning({ head: room.head });
-      if (!moved.length) {
-        throw staleHead(`Room ${chatId} has moved on from checkpoint ${from.head}`);
-      }
-      return { ...from, head: added.id };
+      return moveHead(tx, from, { ...from, head: added.id });
     });
   }
 
@@ -358,14 +351,14 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
       }));
     },
 
-    async begin(chatId, target, ticket, batchKey) {
+    async begin(chatId, target, ticket) {
       await orm
         .insert(extractionWork)
-        .values({ chatId, target, ticket, batchKey })
-        .onConflictDoUpdate({ target: extractionWork.chatId, set: { target, ticket, batchKey } });
+        .values({ chatId, target, ticket })
+        .onConflictDoUpdate({ target: extractionWork.chatId, set: { target, ticket } });
     },
 
-    commit(chatId, from, work, batch) {
+    commit(chatId, from, ticket, batch) {
       return orm.transaction(async (tx) => {
         const [added] = await tx
           .insert(checkpoint)
@@ -380,6 +373,8 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
           })
           .returning({ id: checkpoint.id });
         const revisions: Array<number> = [];
+        const storedAs = (said: number | { change: number }) =>
+          typeof said === 'number' ? said : revisions[said.change];
         const spans = new Map<string, number>();
         const cite = async ({ pos, hash, lo, hi, quote }: SpanDraft) => {
           const place = `${pos}:${lo}:${hi}`;
@@ -396,7 +391,11 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         };
         for (const [seq, change] of batch.changes.entries()) {
           if (change.create) {
-            await tx.insert(node).values({ id: change.nodeId, ...change.create });
+            // A mark's node may be there from another chain, since its memory gives its ID.
+            await tx
+              .insert(node)
+              .values({ id: change.nodeId, ...change.create })
+              .onConflictDoNothing();
           }
           const [stored] = await tx
             .insert(revision)
@@ -420,20 +419,25 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
                 rev: stored.id,
                 name,
                 target,
-                exactRev:
-                  exact === undefined
-                    ? null
-                    : typeof exact === 'number'
-                      ? exact
-                      : revisions[exact.change],
+                exactRev: exact === undefined ? null : storedAs(exact),
               })),
             );
           }
-          await tx.insert(evidence).values({ rev: stored.id, spanId: await cite(change.span) });
-          if (change.cues.length) {
+          if ('quote' in change.span) {
+            await tx.insert(evidence).values({ rev: stored.id, spanId: await cite(change.span) });
+          }
+          const kept =
+            change.keeps === undefined
+              ? []
+              : await tx
+                  .select()
+                  .from(cue)
+                  .where(eq(cue.rev, storedAs(change.keeps)));
+          const cues = [...change.cues, ...kept];
+          if (cues.length) {
             await tx
               .insert(cue)
-              .values(change.cues.map((each) => ({ rev: stored.id, ...each })))
+              .values(cues.map(({ kind, term }) => ({ rev: stored.id, kind, term })))
               .onConflictDoNothing();
           }
         }
@@ -445,33 +449,13 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         }
         const released = await tx
           .update(extractionWork)
-          .set({ ticket: null, batchKey: null })
-          .where(
-            and(
-              eq(extractionWork.chatId, chatId),
-              eq(extractionWork.ticket, work.ticket),
-              eq(extractionWork.batchKey, work.batchKey),
-            ),
-          )
+          .set({ ticket: null })
+          .where(and(eq(extractionWork.chatId, chatId), eq(extractionWork.ticket, ticket)))
           .returning({ chatId: extractionWork.chatId });
         if (!released.length) {
-          throw staleHead(`Room ${chatId} has a newer attempt than ${work.ticket}`);
+          throw staleHead(`Room ${chatId} has a newer attempt than ${ticket}`);
         }
-        const moved = await tx
-          .update(room)
-          .set({ head: added.id })
-          .where(
-            and(
-              eq(room.chatId, chatId),
-              eq(room.head, from.head),
-              eq(room.historyRev, from.historyRev),
-            ),
-          )
-          .returning({ head: room.head });
-        if (!moved.length) {
-          throw staleHead(`Room ${chatId} has moved on from checkpoint ${from.head}`);
-        }
-        return { ...from, head: added.id };
+        return moveHead(tx, from, { ...from, head: added.id });
       });
     },
 
@@ -547,7 +531,9 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
           ? await orm
               .select({ target: role.target })
               .from(role)
-              .where(inArray(role.rev, [...current.values()]))
+              .innerJoin(revision, eq(revision.id, role.rev))
+              .innerJoin(node, eq(node.id, revision.nodeId))
+              .where(and(inArray(role.rev, [...current.values()]), ne(node.predicate, PINNED)))
           : [];
         const targets = new Set(roles.map((each) => each.target));
         const keep = [...changes].filter(

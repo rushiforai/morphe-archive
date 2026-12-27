@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.63.0",
+  "version": "1.64.0",
   "patches": [
     {
       "name": "Age Of War 2 Remove Ads",
@@ -806,6 +806,39 @@
           "targets": [
             {
               "version": "2026.1.3480",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Subway Surfers 1 Key Revive",
+      "description": "Every revive costs just 1 key instead of increasing after each revive (2, 4, 8, 16, ...). The revive prompt displays 1 key and the game deducts 1 key from your balance.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.kiloo.subwaysurf",
+          "name": "Subway Surfers",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#F9A825",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.73.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.73.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

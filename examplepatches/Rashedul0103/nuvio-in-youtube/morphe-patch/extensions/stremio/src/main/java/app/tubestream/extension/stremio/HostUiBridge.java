@@ -240,7 +240,7 @@ public final class HostUiBridge {
      * Strictly enforces luminance so a mismatched Activity theme can never invert bg/text.
      */
     public static int resolveBgColor(Context context, boolean darkMode) {
-        int fallback = darkMode ? Color.parseColor("#0F0F0F") : Color.parseColor("#FFFFFF");
+        int fallback = darkMode ? Color.parseColor("#0F0F10") : Color.parseColor("#FFFFFF");
         if (darkMode) {
             int res = resolveColor(context, new String[]{
                 "yt_black1", "yt_black_pure", "yt_black0", "yt_dark_background"
@@ -256,7 +256,7 @@ public final class HostUiBridge {
     }
 
     public static int resolveSurfaceColor(Context context, boolean darkMode) {
-        int fallback = darkMode ? Color.parseColor("#1A1A1A") : Color.parseColor("#F2F2F2");
+        int fallback = darkMode ? Color.parseColor("#18181B") : Color.parseColor("#F4F4F6");
         int res = resolveColor(context, darkMode
             ? new String[]{"yt_black2", "yt_black3", "yt_black4"}
             : new String[]{"yt_white2", "yt_white3"}, 0);
@@ -265,11 +265,11 @@ public final class HostUiBridge {
     }
 
     public static int resolveDividerColor(Context context, boolean darkMode) {
-        return darkMode ? Color.argb(28, 255, 255, 255) : Color.argb(26, 0, 0, 0);
+        return darkMode ? Color.argb(22, 255, 255, 255) : Color.argb(22, 15, 15, 20);
     }
 
     public static int resolveTextPrimary(Context context, boolean darkMode) {
-        int fallback = darkMode ? Color.parseColor("#F1F1F1") : Color.parseColor("#0F0F0F");
+        int fallback = darkMode ? Color.parseColor("#F4F4F6") : Color.parseColor("#0F0F12");
         int res = resolveColor(context, darkMode
             ? new String[]{"yt_white1"}
             : new String[]{"yt_black1"}, 0);
@@ -278,7 +278,7 @@ public final class HostUiBridge {
     }
 
     public static int resolveTextSecondary(Context context, boolean darkMode) {
-        return darkMode ? Color.parseColor("#AAAAAA") : Color.parseColor("#606060");
+        return darkMode ? Color.parseColor("#9E9EA7") : Color.parseColor("#5C5C66");
     }
 
     public static int resolveAccentRed(Context context) {

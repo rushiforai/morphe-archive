@@ -7,11 +7,12 @@ Focused changes, exact app versions, and no injected third-party mod code.
 
 ## Patches
 
-**6 apps · stable channel**
+**7 apps · stable targets**
 
 | App | Supported version | Patch | Android |
 | --- | --- | --- | --- |
-| **bergfex/Ski** | `4.13.0` · code `358`, `4.20.0` · code `468`, `4.21.4` · code `481`, `4.22.0` · code `507`, `4.22.1` · code `509` | Local Pro access | 10+ · API 29 |
+| **bergfex/Ski** | `4.13.0` · code `358`, `4.20.0` · code `468`, `4.21.4` · code `481`, `4.22.0` · code `507`, `4.22.1` · code `509`, `4.22.2` · code `513` | Local Pro access | 10+ · API 29 (`4.22.2`: 12L+ · API 32) |
+| **APKMirror Installer** | `3.0.2 (44-17ea75d)` · code `44` | Local Ultimate status, no ads | 12L+ · API 32 |
 | **Drops: Language Learning Games** | `39.18` · code `110391800`, `39.23` · code `110392301`, `41.0` · code `110410000` | Local premium access, no ads | 8.0+ · API 26 |
 | **Moneta** | `1.4.0` · code `179178627`, `1.4.1` · code `179645989` | Local Plus access, license-check removal | 10+ · API 29 |
 | **Slopes: Ski & Snowboard** | `2026.16` · code `2821`, `2026.19` · code `3662`, `2026.21` · code `3915`, `2026.22` · code `4091` | Local premium access; remove notification pause action (`2026.21`, `2026.22`) | 8.0+ · API 26 (`2026.21`+: 12L+ · API 32) |
@@ -27,7 +28,22 @@ Focused changes, exact app versions, and no injected third-party mod code.
   [4.20.0 notes](docs/bergfex-4.20.0-development.md) ·
   [4.21.4 notes](docs/bergfex-4.21.4-development.md) ·
   [4.22.0 notes](docs/bergfex-4.22.0-development.md) ·
-  [4.22.1 notes](docs/bergfex-4.22.1-development.md).
+  [4.22.1 notes](docs/bergfex-4.22.1-development.md) ·
+  [4.22.2 notes](docs/bergfex-4.22.2-development.md).
+
+### APKMirror Installer
+
+- Package: `com.apkmirror.helper.prod`.
+- Patch: **Unlock Ultimate** (`3.0.2 (44-17ea75d)`, code 44) —
+  selects the app's local `yearly_3` subscription status for its existing
+  premium and ad-control flows.
+- Rewritten for the 3.0.2 entitlement flow from rushiforai's 2.0.3 patch;
+  obsolete ad-loader, manifest, and install-handler edits are not retained.
+- Required companion: also enable **Spoof signature** from the official
+  **Morphe Patches** source. Without it, 3.0.2 reports a signature mismatch at
+  launch.
+- Local Ultimate status is not a genuine purchase or server entitlement.
+- [Technical notes](docs/apkmirror-3.0.2-development.md).
 
 ### Drops
 

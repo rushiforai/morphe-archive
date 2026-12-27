@@ -47,8 +47,7 @@ final class SendToCarStatus {
      * one Maps started its screen for that has not reached the screen within 60 s did not open.
      */
     private static final long PENDING_AFTER_MS = 5_000, PENDING_FOR_MS = 24 * 3_600_000L, OPEN_WITHIN_MS = 60_000;
-    static final String MICROG = "app.revanced.android.gms";
-    static final String WHITELIST_COMMAND = "adb shell dumpsys deviceidle whitelist +" + MICROG;
+    static final String WHITELIST_COMMAND = "adb shell dumpsys deviceidle whitelist +" + MicroG.PACKAGE;
     /** One check 30 s after a start; a new check after 1 min; the row shows a check for 10 min. */
     private static final long REFRESH_AFTER_START_MS = 30_000, REFRESH_MS = 60_000, SHOWN_MS = 10 * 60_000;
     private static volatile Snapshot cached;
@@ -123,14 +122,14 @@ final class SendToCarStatus {
         snapshot.switchPlaceEnglish = ReportPatch.reportPlace(context, false);
         snapshot.byd = BydBatteryPatch.isByd();
         try {
-            PackageInfo info = context.getPackageManager().getPackageInfo(MICROG, 0);
+            PackageInfo info = context.getPackageManager().getPackageInfo(MicroG.PACKAGE, 0);
             snapshot.microgInstalled = true;
             snapshot.microgVersion = info.versionName;
         } catch (PackageManager.NameNotFoundException | RuntimeException error) {
             snapshot.microgInstalled = false;
         }
         if (snapshot.microgInstalled) {
-            Object exempt = ReportDiagnostics.batteryOptimizationExempt(context, MICROG);
+            Object exempt = ReportDiagnostics.batteryOptimizationExempt(context, MicroG.PACKAGE);
             snapshot.microgExempt = exempt instanceof Boolean ? (Boolean) exempt : null;
             String version = MicroGNotice.installedVersion(context);
             UpdateCheck.State update = version == null ? null : UpdateCheck.read(context);
@@ -307,28 +306,28 @@ final class SendToCarStatus {
                     + (place == null ? (thai ? "หน้ารายงานปัญหา" : "the report screen") : place) + (thai ? "" : "."));
         }
         if (!s.microgInstalled) {
-            fixes.add(thai ? "ยังไม่ได้ติดตั้ง MicroG-RE" : "MicroG-RE is not installed");
+            fixes.add(thai ? "ยังไม่ได้ติดตั้ง Morphe MicroG" : "Morphe MicroG is not installed");
         } else {
             if (s.microgNotice != null) fixes.add(MicroGNotice.fixLine(s.microgNotice, s.microgNoticeVersion, thai));
-            else passed.add(("MicroG-RE " + (s.microgVersion == null ? "" : s.microgVersion)).trim());
+            else passed.add(("Morphe MicroG " + (s.microgVersion == null ? "" : s.microgVersion)).trim());
             if (s.microgExempt == null) {
-                unknown.add(thai ? "อ่าน whitelist แบตของ MicroG-RE ไม่ได้" : "MicroG-RE's battery whitelist unreadable");
+                unknown.add(thai ? "อ่าน whitelist แบตของ Morphe MicroG ไม่ได้" : "Morphe MicroG's battery whitelist unreadable");
             } else if (s.microgExempt) {
                 passed.add(thai ? "whitelist แบต" : "battery whitelist");
             } else if (s.byd) {
-                fixes.add(thai ? "MicroG-RE ยังไม่อยู่ใน whitelist แบต กดเริ่มใหม่ แล้วกด ทำให้เลย เมื่อ Maps ถามเรื่อง MicroG-RE"
-                        : "MicroG-RE is not on the battery whitelist. Tap Restart, then tap Do it now when Maps asks about MicroG-RE.");
+                fixes.add(thai ? "Morphe MicroG ยังไม่อยู่ใน whitelist แบต กดเริ่มใหม่ แล้วกด ทำให้เลย เมื่อ Maps ถามเรื่อง Morphe MicroG"
+                        : "Morphe MicroG is not on the battery whitelist. Tap Restart, then tap Do it now when Maps asks about it.");
             } else {
-                fixes.add((thai ? "MicroG-RE ยังไม่อยู่ใน whitelist แบต สั่งครั้งเดียวผ่าน ADB:"
-                        : "MicroG-RE is not on the battery whitelist. Run once over ADB:") + "\n  " + WHITELIST_COMMAND);
+                fixes.add((thai ? "Morphe MicroG ยังไม่อยู่ใน whitelist แบต สั่งครั้งเดียวผ่าน ADB:"
+                        : "Morphe MicroG is not on the battery whitelist. Run once over ADB:") + "\n  " + WHITELIST_COMMAND);
             }
         }
         if (s.tokens < 0) {
             unknown.add(thai ? "อ่านการลงทะเบียน push ไม่ได้" : "Push registration unreadable");
         } else if (s.tokens == 0) {
-            fixes.add(thai ? "Maps ยังไม่ได้ลงทะเบียน push ให้เปิด Cloud messaging และ Device registration ใน MicroG-RE"
+            fixes.add(thai ? "Maps ยังไม่ได้ลงทะเบียน push ให้เปิด Cloud messaging และ Device registration ใน Morphe MicroG"
                     + " อนุญาต Maps แล้วกดเริ่มใหม่"
-                    : "Maps is not registered for push. In MicroG-RE, turn on Cloud messaging and Device registration,"
+                    : "Maps is not registered for push. In Morphe MicroG, turn on Cloud messaging and Device registration,"
                     + " allow Maps, then tap Restart.");
         } else {
             passed.add("push" + (s.tokenAgeS < 0 ? "" : " (" + age(s.tokenAgeS, thai) + ")"));
@@ -375,10 +374,10 @@ final class SendToCarStatus {
     private static String ownChecks(boolean thai) {
         return thai
                 ? "ถ้าทริปมาไม่ถึง เช็คเอง:"
-                + "\n• BYD Disable Autostart: ปิดทั้ง Maps และ MicroG-RE (BYD เปิดกลับทุกครั้งที่ลงหรืออัปเดตแอป)"
+                + "\n• BYD Disable Autostart: ปิดทั้ง Maps และ Morphe MicroG (BYD เปิดกลับทุกครั้งที่ลงหรืออัปเดตแอป)"
                 + "\n• มือถือ: บัญชี Google เดียวกัน และเลือกรถชื่อด้านบนในหน้าเส้นทาง"
                 : "If trips do not arrive, check yourself:"
-                + "\n• BYD Disable Autostart: Maps and MicroG-RE OFF (BYD turns them back on after each install or update)"
+                + "\n• BYD Disable Autostart: Maps and Morphe MicroG OFF (BYD turns them back on after each install or update)"
                 + "\n• Phone: the same Google account, and in Directions pick the car name above";
     }
 

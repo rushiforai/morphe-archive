@@ -9,6 +9,11 @@ on:
 env:
   MESSAGE: Merge branch `${{ github.head_ref || github.ref_name }}` to `main`
 
+# The repository default is read-only; creating the pull request needs write.
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   pull-request:
     name: Open pull request

@@ -104,6 +104,14 @@ public final class GboardFrostedGlassSettingsRuntime {
         }
     }
 
+    static boolean isLiquidGlassActive() {
+        try {
+            return isLiquidGlassEnabled(prefs());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static boolean isAmoledBlackEnabled() {
         try {
             SharedPreferences p = prefs();

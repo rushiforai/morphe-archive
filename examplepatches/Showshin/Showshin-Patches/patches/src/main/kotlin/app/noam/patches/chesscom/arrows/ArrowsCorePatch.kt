@@ -80,6 +80,16 @@ internal val arrowsCorePatch = bytecodePatch(
                 .addInstructions(0, "invoke-static { p0, p1 }, $BOARD_VIEWS->onFlipped(Landroid/view/View;Z)V")
         }
 
+        // The v1 board: invalidate marks & all-square coordinates immediately when flipped.
+        mutableClassDefBy(BOARD).methods.singleOrNull {
+            it.name == "setFlipBoard" && it.parameterTypes.map { type -> type.toString() } == listOf("Z")
+        }?.apply {
+            instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
+                .reversed().forEach {
+                    addInstructions(it, "invoke-static { p0, p1 }, $BOARD_VIEWS->onFlipped(Landroid/view/View;Z)V")
+                }
+        }
+
         // Once a board's piece layer has built its children, add the arrow layers:
         // PieceView.init(standardAnimations, dragSettings).
         val standardAnimations = StandardAnimationsToStringFingerprint.originalClassDef.type

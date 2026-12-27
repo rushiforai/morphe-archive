@@ -9,8 +9,6 @@ built with the Morphe framework. The project uses AI-assisted tools for parts of
 and documentation.
 
 The project currently supports **Comunio** and **kicker**.
-See [Comunio](docs/comunio.md) and [kicker](docs/kicker.md) for
-version-specific patch coverage and test limitations.
 
 This project is not affiliated with or endorsed by
 the Morphe project or the developers of the patched apps.

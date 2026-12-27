@@ -80,6 +80,26 @@ private fun BytecodePatchContext.googleOnePlugin(): MutableMethod {
     }
 }
 
+
+private fun MutableMethod.clearTryBlocks() {
+    val impl = this.implementation ?: return
+    try {
+        var cls: Class<*>? = impl::class.java
+        while (cls != null) {
+            try {
+                val f = cls.getDeclaredField("tryBlocks")
+                f.isAccessible = true
+                (f.get(impl) as? MutableList<*>)?.clear()
+                return
+            } catch (nsf: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+    } catch (e: Exception) {
+        // best effort
+    }
+}
+
 @Suppress("unused")
 val disableGoogleOneApi: Patch = bytecodePatch(
     name = "Disable Google One API",
@@ -100,6 +120,7 @@ val disableGoogleOneApi: Patch = bytecodePatch(
         val method = googleOnePlugin()
         val total = method.instructions.size
         method.removeInstructions(0, total)
+        method.clearTryBlocks()
         method.addInstruction(0, "return-void")
     }
 }

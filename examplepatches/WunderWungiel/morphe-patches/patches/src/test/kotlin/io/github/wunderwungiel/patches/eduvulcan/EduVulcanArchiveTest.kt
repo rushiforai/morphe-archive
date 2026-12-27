@@ -19,7 +19,7 @@ class EduVulcanArchiveTest {
         assertEquals(EduVulcanBuild.version, manifest.versionName)
         assertEquals(EduVulcanBuild.versionCode, manifest.versionCode)
         assertEquals(EduVulcanBuild.compatibility.targets.single().minSdk, manifest.minSdkVersion)
-        assertEquals("base__abi,base__density", manifest.manifestElement.searchAttributeByName("requiredSplitTypes").valueAsString)
+        assertEquals("base__abi,base__density", manifest.manifestElement.searchAttributeByName("requiredSplitTypes").dataAsString)
         for ((path, hash) in EduVulcanBuild.dexSha256 + (EduVulcanBuild.nativePath to EduVulcanBuild.nativeSha256)) {
             assertEquals(hash, NativePatcher.sha256(EduVulcanArchive.read(path)), path)
         }

@@ -1,8 +1,14 @@
-{{#expect note, statements }}
+{{#expect note, statements, listNote, lines }}
 
 
 [OOC 기억: {{{ note }}}]
 {{#each statements as statement}}
 {{{ statement }}}
 {{/each}}
+{{#if lines.length}}
+({{{ listNote }}})
+{{#each lines as line}}
+{{{ line }}}
+{{/each}}
+{{/if}}
 [/OOC 기억]

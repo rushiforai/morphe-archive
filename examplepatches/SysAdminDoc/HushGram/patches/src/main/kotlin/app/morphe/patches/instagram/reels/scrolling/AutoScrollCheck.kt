@@ -4,10 +4,11 @@
  */
 package app.morphe.patches.instagram.reels.scrolling
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.ViewerConfigPath
 import app.morphe.patches.instagram.direct.reels.viewerConfigPath
@@ -53,9 +54,9 @@ private fun refuseCheck(detail: String): Nothing = throw PatchException("Stop Re
  * one local, which holds nothing before the method's own code runs, and a second for the scroller
  * when its parameter register is past v15. The scroller keeps the viewer's config one object away
  * ([viewerConfigPath]), which the extension reads off it, so a chat's reel opened as its Blend's is
- * told (#804); a build without that one public way gets a warning, and the check goes by the source.
+ * told (#804); a build without that one public way gets a note, and the check goes by the source.
  */
-internal fun BytecodePatchContext.findAutoScrollCheck(): AutoScrollCheck {
+internal fun findAutoScrollCheck(): AutoScrollCheck {
     val flag = "0x${SCROLLER_SHOULD_SCROLL_FLAG.toString(16)}"
     val loading = methodsLoadingScrollFlag()
     val check = loading.singleOrNull()
@@ -83,7 +84,7 @@ internal fun BytecodePatchContext.findAutoScrollCheck(): AutoScrollCheck {
         if (!AccessFlags.PUBLIC.isSet(type.accessFlags)) throw PatchException("Stop Reels scrolling: $scroller isn't public")
         viewerConfigPath("Stop Reels scrolling: the auto scroller $scroller", scroller)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. A chat's reel opened as its Blend's auto scrolls by its source.")
+        patchLog.info("${refusal.message}. A chat's reel opened as its Blend's auto scrolls by its source.")
         null
     }
     return AutoScrollCheck(scroller, check.name, field, config)
@@ -94,7 +95,7 @@ internal fun BytecodePatchContext.findAutoScrollCheck(): AutoScrollCheck {
  * scroller, and writes the [SCROLLER_CONFIG] bridge reading the viewer's config off it. On a 0 the
  * check answers false, don't move on, and on anything else it runs as Instagram wrote it.
  */
-internal fun BytecodePatchContext.holdAutoScroll(check: AutoScrollCheck) {
+internal fun holdAutoScroll(check: AutoScrollCheck) {
     val method = mutableClassDefBy(check.scroller).methods.single {
         it.name == check.name && it.checkParameters() == listOf(check.scroller)
     }
@@ -119,7 +120,7 @@ internal fun BytecodePatchContext.holdAutoScroll(check: AutoScrollCheck) {
     val self = method.localRegisterCount()
     val scroller = if (self <= 15) "p0" else "v1"
     val copy = if (self <= 15) "" else "move-object/from16 v1, p0"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v0, p0

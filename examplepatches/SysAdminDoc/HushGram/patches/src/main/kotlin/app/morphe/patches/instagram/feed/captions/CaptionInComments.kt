@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -66,7 +66,7 @@ private fun keyRegister(code: List<Instruction>, at: Int): Int? = when (code[at]
  * isn't exactly one such read or something jumps past its answer, since that's an update this patch
  * hasn't seen.
  */
-internal fun BytecodePatchContext.findCaptionInComments(): CaptionInCommentsSite {
+internal fun findCaptionInComments(): CaptionInCommentsSite {
     val reads = mutableListOf<CaptionInCommentsSite>()
     classesLoadingString(SHOW_CAPTION_AS_COMMENT).forEach { classDef ->
         classDef.methods.forEach { method ->
@@ -92,11 +92,11 @@ internal fun BytecodePatchContext.findCaptionInComments(): CaptionInCommentsSite
     return reads.singleOrNull() ?: refuse("expected one read of the comments sheet's $SHOW_CAPTION_AS_COMMENT, found ${reads.size}")
 }
 
-/** [findCaptionInComments], or null with a warning, so the rest of Hide captions still goes in. */
-internal fun BytecodePatchContext.findCaptionInCommentsOrWarn(): CaptionInCommentsSite? = try {
+/** [findCaptionInComments], or null with a note, so the rest of Hide captions still goes in. */
+internal fun findCaptionInCommentsOrWarn(): CaptionInCommentsSite? = try {
     findCaptionInComments()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $CAPTION_SHEET_PATCH goes in without the caption at the top of reel comments.")
+    patchLog.info("${refusal.message}. $CAPTION_SHEET_PATCH goes in without the caption at the top of reel comments.")
     null
 }
 
@@ -105,7 +105,7 @@ internal fun BytecodePatchContext.findCaptionInCommentsOrWarn(): CaptionInCommen
  * in the same register: Instagram's own answer, or 1 for a reel's comments with Caption at the top of
  * reel comments on. A 1 makes the sheet's list start with the caption row a post's comments have.
  */
-internal fun BytecodePatchContext.writeCaptionInComments(site: CaptionInCommentsSite) {
+internal fun writeCaptionInComments(site: CaptionInCommentsSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == listOf(BUNDLE)
     }

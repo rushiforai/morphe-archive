@@ -5,13 +5,14 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -53,13 +54,13 @@ internal class FollowingStartSites(
 )
 
 /**
- * Finds both places before anything changes, or warns and gives null so the rest of the patch goes
+ * Finds both places before anything changes, or logs a note and gives null so the rest of the patch goes
  * in without Start Reels on Following.
  */
-internal fun BytecodePatchContext.findFollowingStartWhereItFits(): FollowingStartSites? = try {
+internal fun findFollowingStartWhereItFits(): FollowingStartSites? = try {
     findFollowingStart()
 } catch (refusal: PatchException) {
-    System.err.println("WARNING: ${refusal.message}. Clean up Reels goes in without Start Reels on Following.")
+    patchLog.info("${refusal.message}. Clean up Reels goes in without Start Reels on Following.")
     null
 }
 
@@ -74,7 +75,7 @@ internal fun BytecodePatchContext.findFollowingStartWhereItFits(): FollowingStar
  * loading both [LANE_SWITCH] and [FOLLOWING_PICKED], and its lane is the parameter whose class answers
  * a lane's source for the session.
  */
-internal fun BytecodePatchContext.findFollowingStart(): FollowingStartSites {
+internal fun findFollowingStart(): FollowingStartSites {
     val checks = classesLoadingString(FOLLOWING_PICKED).flatMap { it.methods }.filter { method ->
         method.isSessionCheck() && loadsString(method, FOLLOWING_PICKED)
     }
@@ -103,7 +104,7 @@ private fun Method.isSessionCheck(): Boolean = AccessFlags.STATIC.isSet(accessFl
     parameterTypes.map(Any::toString) == listOf(SESSION)
 
 /** Every call to the session check [check]: the calling method and the call's index in it. */
-private fun BytecodePatchContext.callersOf(check: Method): List<Pair<Method, Int>> =
+private fun callersOf(check: Method): List<Pair<Method, Int>> =
     classesCalling(check.definingClass, check.name, listOf(SESSION), "Z").flatMap { it.methods }.flatMap { method ->
         val code = method.stockCode()
         code.indices.filter { code[it].callsCheck(check) }.map { method to it }
@@ -158,7 +159,7 @@ private fun laneParameter(switch: Method): Int {
  * Following when the extension says yes, and the lane switch's lane to the extension first, so it
  * learns Following is one this account is offered.
  */
-internal fun BytecodePatchContext.startOnFollowing(sites: FollowingStartSites) {
+internal fun startOnFollowing(sites: FollowingStartSites) {
     val start = laneMethod(sites.start)
     if (sites.answerAt + 1 in start.jumpTargets()) {
         throw PatchException("$PATCH: something jumps into ${sites.start.definingClass}->${sites.start.name} where Following's start goes")
@@ -182,7 +183,7 @@ internal fun BytecodePatchContext.startOnFollowing(sites: FollowingStartSites) {
     )
 }
 
-private fun BytecodePatchContext.laneMethod(found: Method) = mutableClassDefBy(found.definingClass).methods.single {
+private fun laneMethod(found: Method) = mutableClassDefBy(found.definingClass).methods.single {
     it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString) &&
         it.returnType == found.returnType
 }

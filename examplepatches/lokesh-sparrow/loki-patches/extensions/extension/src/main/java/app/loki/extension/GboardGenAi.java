@@ -70,10 +70,23 @@ public final class GboardGenAi {
         }
     }
 
-    /** Called when an engine announces itself by number (1 is the server one): false skips the announcement. */
+    /**
+     * Called when Gboard asks which engine is current: 1 none, 2 its server, 3 on the phone, 4 hybrid. With Writing
+     * Tools on and no engine announced, Gboard answers "none", and Writing Tools then says it is unavailable. True
+     * makes the answer the server engine.
+     */
+    public static boolean current() {
+        try {
+            return LokiSwitches.imo("gboard_features", true) && server();
+        } catch (Throwable error) {
+            return false;
+        }
+    }
+
+    /** Called when an engine announces itself by number (see {@link #current}): false skips the announcement. */
     public static boolean announce(int engine) {
         try {
-            if (engine == 1 || !LokiSwitches.imo("gboard_features", true)) return true;
+            if (engine <= 2 || !LokiSwitches.imo("gboard_features", true)) return true;
             return !server();
         } catch (Throwable error) {
             return true;

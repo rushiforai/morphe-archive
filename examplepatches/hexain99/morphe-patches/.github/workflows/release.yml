@@ -24,12 +24,51 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    runs-on: ubuntu-latest
+    runs-on:
+      - nscloud-ubuntu-26.04-amd64-8x16-with-cache
+      - nscloud-cache-tag-morphe-patches-build
+      - nscloud-cache-size-20gb
+      # Other branches read the volume, but what they write to it is dropped.
+      - nscloud-cache-allow-commit-from-main
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      # Directories on this repository's Namespace cache volume, shared by the Release and Crack Sync
+      # workflows, so a job installs and builds only what changed since the last run on main. Keeping
+      # the NDK installed also keeps its timestamps, which ccache identifies the compiler by. With
+      # .gradle, Gradle skips `npm ci` for node_modules until package-lock.json changes.
+      - name: Mount the build caches
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.rustup
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cache/crack-cargo-target
+            ~/.cache/ccache
+            /usr/local/lib/android/sdk/ndk
+            /usr/local/lib/android/sdk/cmake
+            .gradle
+            crack/plugins/node_modules
+
+      # Each machine holds its own copy of the volume, and a job on a machine without one would build for
+      # five minutes from nothing. It unpacks a recent archive of the volume from Namespace's artifact
+      # storage instead.
+      - name: Restore the build caches
+        id: archive
+        run: |
+          [ -z "$(ls -A ~/.gradle/caches)" ] || exit 0
+          archive="$RUNNER_TEMP/build-caches.tar.zst"
+          if ! nsc artifact download morphe-patches/build-caches.tar.zst "$archive" ||
+            ! tar -xf "$archive" -C /cache; then
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
+          rm -f "$archive"
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -64,21 +103,6 @@ jobs:
             echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
             echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
           } >> "$GITHUB_ENV"
-
-      # Gradle's caches, cargo's outputs and ccache's objects from the last build on this branch or main,
-      # shared with the Crack Sync workflow, so a build redoes only what changed.
-      - name: Restore the build caches
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cache/crack-cargo-target
-            ~/.cache/ccache
-          key: build-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: build-${{ runner.os }}-
 
       - name: Install Changie
         run: |
@@ -119,15 +143,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
 
-      - name: Save the build caches
-        if: always()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cache/crack-cargo-target
-            ~/.cache/ccache
-          key: build-${{ runner.os }}-${{ github.run_id }}
+      # Made once and kept for two weeks, because every upload is stored until it expires. The posix format
+      # keeps the fractions of a second in the compiler's timestamps, which ccache compares.
+      - name: Archive the build caches
+        if: github.ref == 'refs/heads/main' && steps.archive.outputs.missing == 'true'
+        continue-on-error: true
+        run: |
+          archive="$RUNNER_TEMP/build-caches.tar.zst"
+          tar --format=posix --exclude=./lost+found -I 'zstd -T0' -cf "$archive" -C /cache .
+          nsc artifact upload "$archive" morphe-patches/build-caches.tar.zst --expires_in 336h

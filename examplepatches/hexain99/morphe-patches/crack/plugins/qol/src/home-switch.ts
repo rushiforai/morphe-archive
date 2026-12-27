@@ -5,9 +5,7 @@
 // (module 5893) registers one that switches between the two homes. 채팅 and 쿠지 register theirs with
 // the same hook, which registers nothing when its options say `enabled: false`, so the plugin says so
 // for HomeScreen's route alone. Scrolling to the top is registered by another hook.
-import type { useRoute } from '@react-navigation/native';
-import { defines } from '../../lib/modules.ts';
-import { isFunction } from '../../lib/util.ts';
+import { crackExport, hookFunction } from '../../lib/modules.ts';
 import { useOn } from './settings.ts';
 
 const HOME_ROUTE = 'HomeScreen';
@@ -19,33 +17,22 @@ interface TabReselect {
   ): void;
 }
 
-export function installHomeSwitch({ onCleanup, logger }: PalacePluginApi) {
-  const { getModules, lookupModule } = palace.modules;
-  let navigation: { useRoute: typeof useRoute } | undefined;
+export function installHomeSwitch(api: PalacePluginApi) {
+  let useRoute: (() => { name: string }) | undefined;
 
-  onCleanup(
-    getModules(
-      defines<TabReselect>({ useTabReselectAtTop: isFunction }),
-      (exports, id) => {
-        onCleanup(
-          palace.patcher.before(
-            exports,
-            'useTabReselectAtTop',
-            ([action, options]): Parameters<TabReselect['useTabReselectAtTop']> | undefined => {
-              const on = useOn('homeSwitch');
-              navigation ??= lookupModule(
-                defines<{ useRoute: typeof useRoute }>({ useRoute: isFunction }),
-              )[0];
-              if (navigation?.useRoute().name !== HOME_ROUTE || !on) {
-                return undefined;
-              }
-              return [action, Object.assign({}, options, { enabled: false })];
-            },
-          ),
-        );
-        logger.log(`Hooked the home switch through module ${id}`);
+  hookFunction<TabReselect>(api, 'useTabReselectAtTop', (exports, id) => {
+    api.logger.log(`Hooked the home switch through module ${id}`);
+    return palace.patcher.before(
+      exports,
+      'useTabReselectAtTop',
+      ([action, options]): Parameters<TabReselect['useTabReselectAtTop']> | undefined => {
+        const on = useOn('homeSwitch');
+        useRoute ??= crackExport('useRoute');
+        if (useRoute?.().name !== HOME_ROUTE || !on) {
+          return undefined;
+        }
+        return [action, Object.assign({}, options, { enabled: false })];
       },
-      { max: 1 },
-    ),
-  );
+    );
+  });
 }

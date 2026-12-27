@@ -1,27 +1,22 @@
 package io.github.slyakotdev.patches.childgrowthtracker.pro
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.methodCall
+import app.morphe.patcher.literal
+import app.morphe.patcher.string
+
+/** Compose group key opened around the product list of the "Available Upgrades" section. */
+internal const val CATALOG_GROUP_KEY = -0x62b57b19
 
 /**
- * Reader for a DataStore preference (`xq.c(La44;Liu4;)Ljava/lang/Object;` in A.2026.11.12).
- *
- * Every preference flow in the app is mapped through this method, and a one-shot preference read
- * (`xq.b`) delegates to it as well. That makes it the single point where the purchase flags can be
- * overridden without touching billing or storage.
- *
- * The app is R8-obfuscated, so this fingerprint is tied to the supported app versions and is
- * matched by its parameter types and the calls it makes rather than only by name.
+ * Content of the Upgrades screen, a three-parameter composable lambda
+ * (`qn6.invoke` in A.2026.11.12, `fc7.invoke` in A.2026.12.15).
  */
-object PreferenceValueReaderFingerprint : Fingerprint(
-    definingClass = "L",
-    name = "c",
-    isStatic = true,
-    parameters = listOf("La44;", "Liu4;"),
+internal object UpgradesScreenFingerprint : Fingerprint(
+    name = "invoke",
     returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     filters = listOf(
-        methodCall(definingClass = "La44;", name = "c"),
-        methodCall(definingClass = "Lui2;", name = "invoke"),
-        methodCall(definingClass = "Lf56;", name = "getValue"),
+        string("purch_error_msg"),
+        literal(CATALOG_GROUP_KEY),
     ),
 )

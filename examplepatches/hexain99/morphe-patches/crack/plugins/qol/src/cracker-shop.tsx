@@ -22,7 +22,7 @@
 //     that the purchase is complete and read the balance again.
 import type { StoreApi } from 'zustand';
 import { showToast } from '../../lib/crack.ts';
-import { crackExport, defines } from '../../lib/modules.ts';
+import { crackExport, hookFunction } from '../../lib/modules.ts';
 import {
   createContext,
   h,
@@ -35,7 +35,7 @@ import {
 import type { Component } from '../../lib/react.ts';
 import { defineScreen } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
-import { errorMessage, isFunction, isRecord } from '../../lib/util.ts';
+import { errorMessage, isRecord } from '../../lib/util.ts';
 import { refreshShop } from './daily-attendance.ts';
 
 const PRODUCTS_PATH = '/cash/products';
@@ -128,7 +128,8 @@ async function openApp(link: string) {
   }
 }
 
-export function installCrackerShop({ onCleanup, logger }: PalacePluginApi) {
+export function installCrackerShop(api: PalacePluginApi) {
+  const { onCleanup, logger } = api;
   const { getModules, withProps } = palace.modules;
   const { after, instead } = palace.patcher;
   let cash: CrackCash | undefined;
@@ -263,51 +264,29 @@ export function installCrackerShop({ onCleanup, logger }: PalacePluginApi) {
   }
 
   /** A hook: buys a product by its ID on the web. */
-  function useWebPurchase(): (productId: string, source?: string) => Promise<Outcome> {
+  function useWebPurchase(): RequestPurchase {
     useIapController ??= crackExport('useIapController');
     useAgeDialog ??= crackExport('useAdultVerificationRequiredDialog');
     const controller = useIapController?.();
     const askToVerifyAge = useAgeDialog?.();
-    return useMemo(
-      () =>
-        (productId, source = 'user') =>
-          buy(productId, source, controller, askToVerifyAge),
+    return useMemo<RequestPurchase>(
+      () => (productId, options) =>
+        buy(productId, options?.source ?? 'user', controller, askToVerifyAge),
       [controller, askToVerifyAge],
     );
   }
 
-  onCleanup(
-    getModules(
-      defines<{ useRequestPurchase(): RequestPurchase }>({ useRequestPurchase: isFunction }),
-      (exports) => {
-        onCleanup(
-          after(exports, 'useRequestPurchase', () => {
-            const buyOnWeb = useWebPurchase();
-            return useMemo<RequestPurchase>(
-              () => (productId, options) => buyOnWeb(productId, options?.source),
-              [buyOnWeb],
-            );
-          }),
-        );
-      },
-      { max: 1 },
-    ),
+  hookFunction<{ useRequestPurchase(): RequestPurchase }>(api, 'useRequestPurchase', (exports) =>
+    after(exports, 'useRequestPurchase', useWebPurchase),
   );
-  onCleanup(
-    getModules(
-      defines<{ useLimitedPackPurchase(): PurchaseLimitedPack }>({
-        useLimitedPackPurchase: isFunction,
+  hookFunction<{ useLimitedPackPurchase(): PurchaseLimitedPack }>(
+    api,
+    'useLimitedPackPurchase',
+    (exports) =>
+      after(exports, 'useLimitedPackPurchase', () => {
+        const buyOnWeb = useWebPurchase();
+        return ({ productId }) => buyOnWeb(productId);
       }),
-      (exports) => {
-        onCleanup(
-          after(exports, 'useLimitedPackPurchase', () => {
-            const buyOnWeb = useWebPurchase();
-            return ({ productId }) => buyOnWeb(productId);
-          }),
-        );
-      },
-      { max: 1 },
-    ),
   );
 
   onCleanup(
@@ -358,15 +337,7 @@ export function installCrackerShop({ onCleanup, logger }: PalacePluginApi) {
       { max: 1 },
     ),
   );
-  onCleanup(
-    getModules(
-      defines<{ waitForStoreProduct(): Promise<boolean> }>({
-        waitForStoreProduct: isFunction,
-      }),
-      (exports) => {
-        onCleanup(instead(exports, 'waitForStoreProduct', async () => true));
-      },
-      { max: 1 },
-    ),
+  hookFunction<{ waitForStoreProduct(): Promise<boolean> }>(api, 'waitForStoreProduct', (exports) =>
+    instead(exports, 'waitForStoreProduct', async () => true),
   );
 }

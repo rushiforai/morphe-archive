@@ -1,5 +1,6 @@
 package io.github.ayushtnm.microg.dex
 
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -198,11 +199,13 @@ private fun noAccountClient() = assemble(3) {
     +BuilderInstruction11x(Opcode.RETURN_OBJECT, 0)
 }
 
-/** Lets each trusted client use the accounts. */
-internal fun allowAccounts() {
+/** Lets each trusted client use the accounts. False if the companion, which adds the method for that, didn't run. */
+internal fun allowAccounts(): Boolean {
+    if (classDefByOrNull(Release.AUTH_MANAGER)!!.methods.none { memberKey(it) == Release.ACCOUNT_CLIENT }) return false
     val code = method(Release.AUTH_MANAGER, Release.ACCOUNT_CLIENT).implementation!!
     code.replaceInstruction(0, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0))
     code.addInstruction(0, invoke(Opcode.INVOKE_STATIC, Release.AUTH_MANAGER, "trustedClient", listOf(CONTEXT, TEXT), TEXT, 1, 2))
+    return true
 }
 
 /** (context v4, package v5): the original name of a client signed like this app, else null. */

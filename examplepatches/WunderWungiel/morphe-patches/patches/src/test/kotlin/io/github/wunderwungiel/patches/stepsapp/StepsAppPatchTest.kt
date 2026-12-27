@@ -1,6 +1,5 @@
 package io.github.wunderwungiel.patches.stepsapp
 
-import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -18,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
+import io.github.wunderwungiel.patches.shared.packageMetadata
 import io.github.wunderwungiel.patches.util.AppArchive
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -45,25 +45,25 @@ class StepsAppPatchTest {
     @Test
     fun `profile selection rejects unknown versions mixed version codes and other packages`() {
         for (build in StepsAppBuild.builds) {
-            assertSame(build, StepsAppBuild.forMetadata(metadata(
+            assertSame(build, StepsAppBuild.forMetadata(packageMetadata(
                 StepsAppBuild.packageName, build.version, build.versionCode)))
             for (metadata in listOf(
-                metadata(StepsAppBuild.packageName, build.version, "0"),
-                metadata(StepsAppBuild.packageName, build.version, "441"),
-                metadata(StepsAppBuild.packageName, "6.16.0", build.versionCode),
-                metadata("other.app", build.version, build.versionCode),
-                metadata(StepsAppBuild.packageName, "6.14.0", build.versionCode),
+                packageMetadata(StepsAppBuild.packageName, build.version, "0"),
+                packageMetadata(StepsAppBuild.packageName, build.version, "441"),
+                packageMetadata(StepsAppBuild.packageName, "6.16.0", build.versionCode),
+                packageMetadata("other.app", build.version, build.versionCode),
+                packageMetadata(StepsAppBuild.packageName, "6.14.0", build.versionCode),
             )) assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata) }
         }
-        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(packageMetadata(
             StepsAppBuild.packageName, "6.15.0", "440")) }
-        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(packageMetadata(
             StepsAppBuild.packageName, "6.16.0", "441")) }
-        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(packageMetadata(
             StepsAppBuild.packageName, "6.20.0", "446")) }
-        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(packageMetadata(
             StepsAppBuild.packageName, "6.19.1", "445")) }
-        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(packageMetadata(
             StepsAppBuild.packageName, "6.13.0", "436")) }
     }
 
@@ -105,7 +105,7 @@ class StepsAppPatchTest {
         // Checks the pinned hash; an ELF header's fifth byte is 2 for 64-bit and 1 for 32-bit.
         assertEquals(2, StepsAppAbi.ARM64.stockToolkit()[4])
         assertEquals(1, StepsAppAbi.ARMV7.stockToolkit()[4])
-        val runtime = javaClass.getResourceAsStream("/extensions/stepsapp/runtime.rve")!!.use { it.readBytes() }
+        val runtime = javaClass.getResourceAsStream("/extensions/stepsapp.mpe")!!.use { it.readBytes() }
         val classes = dex(runtime)
         assertEquals(setOf("Lio/github/wunderwungiel/patches/stepsapp/runtime/TransportCompletion;"), classes.map { it.type }.toSet())
     }
@@ -124,7 +124,8 @@ class StepsAppPatchTest {
                 StepsAppResources.entries(emptyList(), libs, "lib")))
             assertEquals(entries, StepsAppResources.entries(entries, libs, "lib"))
             assertEquals(listOf(StepsAppAbi.ARM64), StepsAppResources.supportedAbis(entries))
-            assertFailsWith<PatchException> { StepsAppResources.supportedAbis(emptyList()) }
+            val missing = assertFailsWith<PatchException> { StepsAppResources.supportedAbis(emptyList()) }
+            assertContains(missing.message!!, "No ARM64 or ARMv7 libraries found in StepsApp")
             val error = assertFailsWith<PatchException> {
                 StepsAppResources.supportedAbis(listOf("lib/x86/libpairipcore.so"))
             }
@@ -149,7 +150,7 @@ class StepsAppPatchTest {
         assumeTrue(!path.isNullOrBlank(), "Set STEPSAPP_TEST_ARCHIVE to the authorized original")
         AppArchive(path!!).use { archive ->
             val manifest = AndroidManifestBlock.load(ByteArrayInputStream(archive.read("AndroidManifest.xml")))
-            val build = StepsAppBuild.forMetadata(metadata(manifest.packageName,
+            val build = StepsAppBuild.forMetadata(packageMetadata(manifest.packageName,
                 manifest.versionName, manifest.versionCode.toString()))
             // An archive may hold either ABI or both.
             val natives = build.nativeHashes.filterKeys { runCatching { archive.read(it.pairipPath) }.isSuccess }
@@ -208,7 +209,7 @@ class StepsAppPatchTest {
             val all = original.toMutableMap()
             all.putAll(mutable)
             dex(PairipStrings.recoverDex(asset)).forEach { all[it.type] = it }
-            dex(javaClass.getResourceAsStream("/extensions/stepsapp/runtime.rve")!!.use { it.readBytes() }).forEach { all[it.type] = it }
+            dex(javaClass.getResourceAsStream("/extensions/stepsapp.mpe")!!.use { it.readBytes() }).forEach { all[it.type] = it }
             fun ancestors(type: String): Sequence<ClassDef> = sequence {
                 val owner = all[type] ?: return@sequence
                 yield(owner)
@@ -283,11 +284,6 @@ class StepsAppPatchTest {
         return instructions.entries.filter { it.key - dispatch.key in branchOffset until endOffset }.map { it.value }
             .takeWhile { it.opcode != Opcode.RETURN_VOID && it.opcode != Opcode.RETURN_OBJECT }
     }
-
-    // The patcher exposes metadata to patches but keeps its Kotlin constructor internal.
-    private fun metadata(packageName: String, version: String, code: String): PackageMetadata =
-        PackageMetadata::class.java.declaredConstructors.single()
-            .newInstance(packageName, version, code, null) as PackageMetadata
 
     private fun dex(bytes: ByteArray): Set<ClassDef> = DexBackedDexFile.fromInputStream(
         Opcodes.getDefault(), ByteArrayInputStream(bytes)).classes

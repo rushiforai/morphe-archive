@@ -1,0 +1,37 @@
+{
+  "apk": "16c23018e10fc2dee54ec88d6836954adebf2c264d68e66a5084ec10906affc7",
+  "apk_scope": {
+    "added": {
+      "Le/e/a/InfoPending312;": "d56c8806efa103d44fef8d90a459fb4a623e25e76c664ac398983d3a92327026"
+    },
+    "changed": {
+      "Le/e/a/FollowFeed;": "348d809770f119cad9ca9e6b57a2eb2af8f8207481d682dbc315b6dc9ac0e796",
+      "Le/e/a/LocalPlaylists$Page;": "834768ff83572d70080bc4ab4ddd84dd1bd5b96789b3e5945e409e585671d512",
+      "Le/e/a/PatchVersion237;": "813ceaf7ccdeeb095ee4196eb4a898e7a2c74e1e5bd827275b7a86add85f4557",
+      "Le/e/a/PredictiveBack264;": "0b8fcc762df92146035afbf21c70a26222803fa588b2cab604e38dd60540ed9c",
+      "Le/e/a/SelectionSurface263;": "407ace2b6dcc79effc28057464f77741ea22683a1eb9a0d3f628c491f0c3495e",
+      "Le/e/a/SettingsCategories241;": "4c89873acda990af87bc565035ea095b021cda2c0fc577cd84910f5ad554d223",
+      "Le/e/a/VideoTabInlineController248;": "093980e2eb807e4716eab5af8a3c6794311e3d20f98db880b8d6947f748de05d"
+    }
+  },
+  "encoding": {},
+  "helper": "0b7a63fb0ac442ec63dccd5622e0f92b6aba06baae297574eeac6fe1997d4bb1",
+  "helper_scope": {
+    "added": {
+      "Le/e/a/InfoPending312;": "d56c8806efa103d44fef8d90a459fb4a623e25e76c664ac398983d3a92327026"
+    },
+    "changed": {
+      "Le/e/a/FollowFeed;": "efabdcbf8f33060d11b66ac6d37ed1aba1a06c937baccc62c8fa4f15b68f0d8f",
+      "Le/e/a/LocalPlaylists$Page;": "e8dc730ae58fab09e76fa04135b4a2f21405303d08289197b8294091c804d7d8",
+      "Le/e/a/PatchVersion237;": "813ceaf7ccdeeb095ee4196eb4a898e7a2c74e1e5bd827275b7a86add85f4557",
+      "Le/e/a/PredictiveBack264;": "0b8fcc762df92146035afbf21c70a26222803fa588b2cab604e38dd60540ed9c",
+      "Le/e/a/SelectionSurface263;": "407ace2b6dcc79effc28057464f77741ea22683a1eb9a0d3f628c491f0c3495e",
+      "Le/e/a/SettingsCategories241;": "4abbfba2606a2d8a807611fc8e62dc086eea279dd543ef0651c7054eed59d506",
+      "Le/e/a/VideoTabInlineController248;": "6780b992ccf648f298a53331bfede4d5c9e2664c4bf8838ba6416d071db61190"
+    }
+  },
+  "mpp": "2f3aab138c9d77179c8b984d13762150c5295ade2b9bf876eb2a7a2157fa463b",
+  "registry": "6b557f638875b14129b2a4a553e94669238b9fdb25dc344c2273a9acea973f6b",
+  "root": "2a929a9d82e1b769a7696844cc7837882d1a0aea86786c77166f1eb56d6a06c1",
+  "root_type": "066586bc0f70faf50fb12fd21d839705d59044e29884a8d5e24d03c9c2510489"
+}

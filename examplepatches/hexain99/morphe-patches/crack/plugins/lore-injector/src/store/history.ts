@@ -38,12 +38,8 @@ export function saveEntryVersion(
   const versions = db.entryVersions
     .filter((row) => row.entryId === entry.id)
     .sort((a, b) => a.ts - b.ts || a.id - b.id);
-  const dropped = new Set(
-    versions.slice(0, Math.max(0, versions.length - MAX_ENTRY_VERSIONS)).map((row) => row.id),
-  );
-  if (dropped.size) {
-    db.entryVersions.deleteWhere((row) => dropped.has(row.id));
-  }
+  const dropped = new Set(versions.slice(0, -MAX_ENTRY_VERSIONS));
+  db.entryVersions.deleteWhere((row) => dropped.has(row));
 }
 
 /** Stores a pack's entries as a snapshot of it, keeping the newest 3. */
@@ -68,12 +64,8 @@ export function createSnapshot(
   const snapshots = db.snapshots
     .filter((row) => row.packName === packName)
     .sort((a, b) => a.timestamp - b.timestamp || a.id - b.id);
-  const dropped = new Set(
-    snapshots.slice(0, Math.max(0, snapshots.length - MAX_PACK_SNAPSHOTS)).map((row) => row.id),
-  );
-  if (dropped.size) {
-    db.snapshots.deleteWhere((row) => dropped.has(row.id));
-  }
+  const dropped = new Set(snapshots.slice(0, -MAX_PACK_SNAPSHOTS));
+  db.snapshots.deleteWhere((row) => dropped.has(row));
 }
 
 /** The value's JSON gzipped as the userscript stores it, or undefined when that is no smaller. */

@@ -26,50 +26,73 @@ def validate_manager_dex(dex: bytes) -> dict:
             "Root classes.dex does not contain nicoid Re patch entry point")
     return {"bytes": len(dex), "class_defs": count}
 
-def verify_no_test_classes(bundle: ZipFile, depth: int = 0) -> int:
+def validate_manifest_version(manifest: bytes, version: str) -> None:
+    # Manifest sections may define unrelated attributes. Only the unfolded main
+    # section's exact Version field identifies the candidate, never Patcher-Version.
+    main = manifest.replace(b"\r\n", b"\n").replace(b"\r", b"\n").split(b"\n\n", 1)[0]
+    lines = main.replace(b"\n ", b"").split(b"\n")
+    versions = [line.partition(b": ")[2] for line in lines
+                if line.partition(b":")[0].lower() == b"version"]
+    require(versions == [version.encode("ascii")], "Incorrect MPP manifest version")
+
+
+def dex_integrity(data: bytes) -> None:
+    view = memoryview(data)
+    require(hashlib.sha1(view[32:]).digest() == data[12:32], "Invalid DEX signature")
+    require(zlib.adler32(view[12:]) == int.from_bytes(data[8:12], "little"), "Invalid DEX checksum")
+
+
+def verify_no_test_classes(bundle: ZipFile, depth: int = 0, *, preloaded=None, checksums=False) -> int:
     require(depth <= 4, "Unexpected nested archive depth")
+    names = bundle.namelist()
+    require(len(names) == len(set(names)), "Duplicate archive members")
     count = 0
     prefixes = ("junit/", "org/junit/", "org/opentest4j/", "org/apiguardian/")
+    preloaded = preloaded or {}
     for entry in bundle.infolist():
         name = entry.filename
         if name.endswith(".class"):
-            normalized = name
-            if name.startswith("META-INF/versions/"):
-                normalized = name.split("/", 3)[-1]
+            normalized = name.split("/", 3)[-1] if name.startswith("META-INF/versions/") else name
             require(not normalized.startswith(prefixes), "Test library class in delivery: " + name)
-        elif name.endswith((".dex", ".mpe", ".zip", ".jar", ".apk")):
-            data = bundle.read(entry)
+        if name.endswith((".dex", ".mpe", ".zip", ".jar", ".apk")):
+            data = preloaded[name] if name in preloaded else bundle.read(entry)
             if data.startswith(b"dex\n"):
+                if checksums:
+                    dex_integrity(data)
                 dex_inventory(data, forbid_test_classes=True)
                 count += 1
             elif data.startswith(b"PK"):
                 with ZipFile(BytesIO(data)) as nested:
-                    count += verify_no_test_classes(nested, depth + 1)
-            elif name.endswith((".dex", ".mpe")):
-                raise ValueError("Invalid executable payload: " + name)
+                    count += verify_no_test_classes(nested, depth + 1, checksums=checksums)
+            else:
+                raise ValueError("Invalid executable/archive payload: " + name)
+        elif depth == 0 and name not in preloaded:
+            # Preserve whole-MPP CRC checks without inflating executable entries twice.
+            with bundle.open(entry) as stream:
+                while stream.read(1 << 16):
+                    pass
     return count
 
 def validate_mpp(path: Path, version: str) -> dict:
     require(path.is_file(), f"Missing MPP: {path}")
     try:
         with ZipFile(path) as bundle:
-            require(bundle.testzip() is None, "Invalid MPP ZIP")
             names = bundle.namelist()
             require(names.count("classes.dex") == 1,
                     "Morphe Manager requires exactly one root classes.dex; do not publish a JVM-only MPP")
             dex = bundle.read("classes.dex")
             info = validate_manager_dex(dex)
             match = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
-            if match and tuple(map(int, match.groups())) >= (2, 6, 2):
+            modern = bool(match and tuple(map(int, match.groups())) >= (2, 6, 2))
+            if modern:
                 require(dex[:8] == b"dex\n038\0", "Android 8 requires root DEX 038")
-                require(hashlib.sha1(dex[32:]).digest() == dex[12:32], "Invalid DEX signature")
-                require(zlib.adler32(dex[12:]) == int.from_bytes(dex[8:12], "little"), "Invalid DEX checksum")
             require("nicoid/helpers.mpe" in names, "Missing nicoid runtime helper DEX")
             require("nicoid/method-delta.dex" in names, "Missing native method DEX")
             require("META-INF/MANIFEST.MF" in names, "Missing MPP manifest")
             manifest = bundle.read("META-INF/MANIFEST.MF")
-            require(("Version: "+version).encode() in manifest, "Incorrect MPP manifest version")
-            info["test_class_audit_dex_count"] = verify_no_test_classes(bundle)
+            validate_manifest_version(manifest, version)
+            info["test_class_audit_dex_count"] = verify_no_test_classes(
+                bundle, preloaded={"classes.dex": dex, "META-INF/MANIFEST.MF": manifest}, checksums=modern)
             if requires_profile(version):
                 info["runtime_inventory"] = verify_bundle(bundle, version)
             return info

@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.preview.DEBUG_LABEL
@@ -102,18 +103,18 @@ internal class HiddenChatMenuTargets(
 internal class RowsHandover(val method: MutableMethod, val at: Int, val rows: Int)
 
 /**
- * [findHiddenChatMenu], or null with a warning in the patch log when this build's menu has moved:
+ * [findHiddenChatMenu], or null with a note in the patch log when this build's menu has moved:
  * the menu row is the one part of the lock that can be left out, and the rest goes on without it.
  */
-internal fun BytecodePatchContext.findHiddenChatMenuOrSkip(): HiddenChatMenuTargets? = try {
+internal fun findHiddenChatMenuOrSkip(): HiddenChatMenuTargets? = try {
     findHiddenChatMenu()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. Hide chat stays out of the chat menu, and the rest of the lock goes on.")
+    patchLog.info("${e.message}. Hide chat stays out of the chat menu, and the rest of the lock goes on.")
     null
 }
 
 /** Everything the Hide chat row needs, all proved before any edit. */
-internal fun BytecodePatchContext.findHiddenChatMenu(): HiddenChatMenuTargets {
+internal fun findHiddenChatMenu(): HiddenChatMenuTargets {
     val menuInit = uniqueMethod(LOCK_PATCH, "chat menu action enum", ChatMenuActionsFingerprint)
     val menu = menuInit.definingClass
     requireUnofferedRow(menuInit, menu)
@@ -134,7 +135,7 @@ internal fun BytecodePatchContext.findHiddenChatMenu(): HiddenChatMenuTargets {
     // (Add labels, Block, Delete, Mute) before its caller hands the finished list to the menu.
     val handovers = rowsHandovers(builder, methods)
     if (handovers.isEmpty()) {
-        patchLog.warning("$LOCK_PATCH: no caller of the chat menu builder hands the menu its rows the known way. The shortcut chat's row stays where the builder puts it.")
+        patchLog.info("$LOCK_PATCH: no caller of the chat menu builder hands the menu its rows the known way. The shortcut chat's row stays where the builder puts it.")
     }
 
     // The labels: the static method handing back the menu's labels for its rows, the one that
@@ -242,7 +243,7 @@ private fun requireUnofferedRow(init: Method, menu: String) {
  * Block, Delete and Mute after the builder and then makes the menu's read-only copy there. A caller with no
  * such call, or more than one, is left out.
  */
-private fun BytecodePatchContext.rowsHandovers(builder: Method, methods: List<Method>): List<RowsHandover> {
+private fun rowsHandovers(builder: Method, methods: List<Method>): List<RowsHandover> {
     val built = builder.signature()
     return methods.filter { method ->
         method.visualCode().any { (it.visualReference() as? MethodReference)?.signature() == built }
@@ -279,7 +280,7 @@ private fun Instruction.registerList(): List<Int> = when (this) {
     else -> emptyList()
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
     }
@@ -323,7 +324,7 @@ internal fun hookHiddenChatMenu(found: HiddenChatMenuTargets) {
         "invoke-static { ${found.labels.parameterRegister(found.labelRows)}, v${found.labelArray} }, $MENU_LABEL",
     )
     val (answer, chatKey) = found.actionLocals
-    found.action.addInstructionsWithLabels(
+    found.action.addInstructions(
         0,
         """
             move-object/from16 v$answer, ${found.action.parameterRegister(found.chosen)}

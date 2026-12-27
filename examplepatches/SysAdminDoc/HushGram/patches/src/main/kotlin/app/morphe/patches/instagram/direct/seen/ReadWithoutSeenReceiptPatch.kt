@@ -4,10 +4,9 @@
  */
 package app.morphe.patches.instagram.direct.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.direct.ghost.ghostModeEntryPatch
@@ -24,7 +23,7 @@ internal const val THREAD_SEEN_PATCH = "Read messages without the seen receipt"
  * selection with its switch off.
  */
 @Suppress("unused")
-val readWithoutSeenReceiptPatch = bytecodePatch(
+val readWithoutSeenReceiptPatch = patch(
     name = "Read messages without the seen receipt",
     description = "Opening a chat no longer tells people you've seen their messages. You still see when they've " +
         "seen yours. Mark as read, or the check mark at the top of a chat, still tells them. With `Choose Seen in " +
@@ -49,7 +48,7 @@ val readWithoutSeenReceiptPatch = bytecodePatch(
  * marked read through, keeps a held chat unread on this phone, or, with that turned off, keeps it
  * read until a newer message comes in.
  */
-internal fun BytecodePatchContext.readWithoutSeenReceipt() {
+internal fun readWithoutSeenReceipt() {
     val seen = findThreadSeen()
     val marks = findMarkRead(seen)
     val unread = findKeepUnread(seen)
@@ -71,7 +70,7 @@ internal fun BytecodePatchContext.readWithoutSeenReceipt() {
 }
 
 /** [holdBackThreadSeen] on the handler this build resolves to, with nothing else hooked. */
-internal fun BytecodePatchContext.holdBackThreadSeen() = holdBackThreadSeen(findThreadSeen())
+internal fun holdBackThreadSeen() = holdBackThreadSeen(findThreadSeen())
 
 /**
  * Completes the chat receipt's queued task through Instagram's own success callback before any
@@ -80,7 +79,7 @@ internal fun BytecodePatchContext.holdBackThreadSeen() = holdBackThreadSeen(find
  * account the handler sends it for, so it can let through the one for a message marked read.
  */
 internal fun holdBackThreadSeen(found: ThreadSeenTargets) {
-    found.handler.addInstructionsWithLabels(
+    found.handler.addInstructions(
         0,
         """
             move-object/from16 v0, ${found.handler.parameterRegister(2)}

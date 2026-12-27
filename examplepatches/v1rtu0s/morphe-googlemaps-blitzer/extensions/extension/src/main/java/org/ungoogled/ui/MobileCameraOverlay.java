@@ -67,7 +67,7 @@ import java.util.List;
  *     touch-transparent vertical distance gauge showing your vehicle chevron at 0 m, graduated
  *     horizon scale, live shrinking approach line, gliding camera target node, and secondary pips.
  *  4) Split-second full-screen crimson alert flash (RedAlertFlashView) + fixed-geometry high-contrast
- *     in-navigation warning HUD (NavAlertView), plus floating SpoofControlBarView when GPS mock spoofing is active.
+ *     in-navigation warning HUD (NavAlertView).
  *
  * Uses named static classes exclusively (no anonymous inner classes) for D8 compatibility.
  */
@@ -101,7 +101,6 @@ final class MobileCameraOverlay {
     private static NavAlertView navAlertView;
     private static MinModeTrapBannerView minModeBannerView;
     private static DebugHudView debugHudView;
-    private static SpoofControlBarView spoofControlBarView;
 
     private static final long PULSE_DURATION_MS = 2_800L;
     private static final long WATCHER_GLOW_DURATION_MS = 6_200L;
@@ -201,7 +200,6 @@ final class MobileCameraOverlay {
 
     static boolean anyTrapFeatureActive() {
         return MobileSpeedCameras.ON
-                || GpsSpoofer.isSpoofEnabled()
                 || (Shapes.speedCamerasPatched() && (SpeedCameras.ON || SpeedCameras.MAP || SpeedCameras.FLOCK || SpeedCameras.FLOCK_MAP || SpeedCameras.FLOCK_ALERT))
                 || (Shapes.wazeAlertsPatched() && (WazeAlerts.ON || WazeAlerts.MAP || WazeAlerts.CHIME));
     }
@@ -565,7 +563,6 @@ final class MobileCameraOverlay {
                 navRoadMarkersView.stopFrames();
                 navRoadMarkersView.setVisibility(View.GONE);
             }
-            if (spoofControlBarView != null) spoofControlBarView.setVisibility(View.GONE);
             return;
         }
 
@@ -579,8 +576,6 @@ final class MobileCameraOverlay {
         if (!MobileSpeedCameras.ON) {
             spotlightOpen = false;
             detachMainMapViews();
-            boolean hideSpoof = sheetTopY >= 0 && sheetTopY < Math.round(decorH * 0.25f);
-            syncSpoofBar(decor, isMainMapDark(a), false, sheetTopY, hideSpoof);
             return;
         }
 
@@ -802,7 +797,6 @@ final class MobileCameraOverlay {
         if (fabView != null && fabView.getVisibility() == View.VISIBLE) {
             fabView.syncAnimation();
         }
-        syncSpoofBar(decor, dark, false, sheetTopY, fullSheetCovered);
         syncDebugHudView(decor, covered);
     }
 
@@ -1001,12 +995,9 @@ final class MobileCameraOverlay {
             }
         }
 
-        // 3. Interactive GPS Mock Spoofer Control Bar (shown whenever GPS spoofing is enabled)
-        syncSpoofBar(decor, Shapes.navDarkScheme(), true, -1, false);
-
         syncDebugHudView(decor, false);
 
-        // 4. Split-second red screen edge flash overlay (on top of view tree, 100% touch-transparent)
+        // 3. Split-second red screen edge flash overlay (on top of view tree, 100% touch-transparent)
         long now = SystemClock.elapsedRealtime();
         boolean needFlash = redFlashStartElapsed > 0L && (now - redFlashStartElapsed) < RED_FLASH_DURATION_MS;
         if (needFlash) {
@@ -1028,59 +1019,6 @@ final class MobileCameraOverlay {
             detachView(redFlashView);
             redFlashView = null;
         }
-    }
-
-    private static void syncSpoofBar(ViewGroup decor, boolean dark, boolean inNav, int sheetTopY, boolean hidden) {
-        if (!GpsSpoofer.isSpoofEnabled() || decor == null || !decor.isShown() || hidden) {
-            if (spoofControlBarView != null) {
-                detachView(spoofControlBarView);
-                spoofControlBarView = null;
-            }
-            return;
-        }
-        if (spoofControlBarView != null && (spoofControlBarView.getParent() != decor
-                || spoofControlBarView.builtDark != dark
-                || spoofControlBarView.builtRect != Shapes.RECT)) {
-            detachView(spoofControlBarView);
-            spoofControlBarView = null;
-        }
-        float d = decor.getResources().getDisplayMetrics().density;
-        int dw = decor.getWidth(), dh = decor.getHeight();
-        boolean land = dw > dh;
-        int[] in = safeInsets(decor);
-        int sideMargin = Math.round(10f * d);
-        int maxW = Math.round((land ? 430f : 420f) * d);
-        int barW = Math.min(maxW, Math.max(Math.round(256f * d), dw - in[0] - in[2] - 2 * sideMargin));
-        int bottomMargin;
-        if (inNav) {
-            bottomMargin = land
-                    ? Math.max(in[3] + Math.round(12f * d), Math.round(16f * d))
-                    : Math.max(in[3] + Math.round(90f * d), Math.round(104f * d));
-        } else if (sheetTopY >= 0 && (dh - sheetTopY) < Math.round(dh * 0.44f)) {
-            bottomMargin = Math.max(in[3] + Math.round(14f * d), (dh - sheetTopY) + Math.round(10f * d));
-        } else {
-            bottomMargin = Math.max(in[3] + Math.round(72f * d), Math.round(82f * d));
-        }
-        if (spoofControlBarView == null) {
-            spoofControlBarView = new SpoofControlBarView(decor.getContext(), dark, Shapes.RECT);
-            FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(barW, ViewGroup.LayoutParams.WRAP_CONTENT);
-            blp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-            blp.bottomMargin = bottomMargin;
-            decor.addView(spoofControlBarView, blp);
-        } else {
-            spoofControlBarView.setVisibility(View.VISIBLE);
-            ViewGroup.LayoutParams rawLp = spoofControlBarView.getLayoutParams();
-            if (rawLp instanceof FrameLayout.LayoutParams) {
-                FrameLayout.LayoutParams blp = (FrameLayout.LayoutParams) rawLp;
-                if (blp.width != barW || Math.abs(blp.bottomMargin - bottomMargin) > 4) {
-                    blp.width = barW;
-                    blp.bottomMargin = bottomMargin;
-                    spoofControlBarView.setLayoutParams(blp);
-                }
-            }
-        }
-        spoofControlBarView.syncLabel();
-        try { decor.bringChildToFront(spoofControlBarView); } catch (Throwable ignored) {}
     }
 
     private static void syncDebugHudView(ViewGroup decor, boolean covered) {
@@ -1144,10 +1082,6 @@ final class MobileCameraOverlay {
             redFlashView.stopFrames();
             detachView(redFlashView);
             redFlashView = null;
-        }
-        if (spoofControlBarView != null) {
-            detachView(spoofControlBarView);
-            spoofControlBarView = null;
         }
         if (debugHudView != null) {
             detachView(debugHudView);
@@ -1262,10 +1196,6 @@ final class MobileCameraOverlay {
             detachView(redFlashView);
             redFlashView = null;
         }
-        if (spoofControlBarView != null && !GpsSpoofer.isSpoofEnabled()) {
-            detachView(spoofControlBarView);
-            spoofControlBarView = null;
-        }
     }
 
     private static int computeStabilizedNavAlertTop(ViewGroup decor, float d, int cardH) {
@@ -1327,11 +1257,7 @@ final class MobileCameraOverlay {
         }
 
         int maxBottom = h - in[3] - Math.round((land ? 66f : 112f) * d);
-        if (spoofControlBarView != null && spoofControlBarView.getParent() == decor && spoofControlBarView.getVisibility() == View.VISIBLE) {
-            int barTop = spoofControlBarView.getTop();
-            int est = barTop > 0 ? barTop : (h - in[3] - Math.round(170f * d));
-            maxBottom = Math.min(maxBottom, est - Math.round(10f * d));
-        } else if (!land) {
+        if (!land) {
             int[] winLoc = new int[2];
             decor.getLocationOnScreen(winLoc);
             if (Shapes.navTiles != null && Shapes.navTiles.getParent() == decor && Shapes.navTiles.getVisibility() == View.VISIBLE) {
@@ -1415,7 +1341,7 @@ final class MobileCameraOverlay {
     static boolean isOurOverlayView(View v) {
         return v == null || v == fabView || v == spotlightView || v == navRoadMarkersView
                 || v == navRailView || v == redFlashView || v == navAlertView
-                || v == minModeBannerView || v == debugHudView || v == spoofControlBarView || v == Shapes.navTiles;
+                || v == minModeBannerView || v == debugHudView || v == Shapes.navTiles;
     }
 
     private static int scanTopGuidanceBanner(View v, int w, int h, int winTop, int[] scratch) {
@@ -2316,10 +2242,6 @@ final class MobileCameraOverlay {
             detachView(debugHudView);
             debugHudView = null;
         }
-        if (spoofControlBarView != null && !GpsSpoofer.isSpoofEnabled()) {
-            detachView(spoofControlBarView);
-            spoofControlBarView = null;
-        }
     }
 
     private static void detachView(View v) {
@@ -2624,67 +2546,6 @@ final class MobileCameraOverlay {
         @Override public void run() { clearNavAlertOnMain(); }
     }
 
-    private static final class SpoofActionListener implements View.OnClickListener {
-        static final int ACT_RESTART = 1;
-        static final int ACT_PAUSE = 2;
-        static final int ACT_SLOWER = 3;
-        static final int ACT_FASTER = 4;
-        static final int ACT_STEP_BACK = 5;
-        static final int ACT_STEP_FWD = 6;
-        static final int ACT_SETTINGS = 7;
-        static final int ACT_STOP = 8;
-        private final int action;
-
-        SpoofActionListener(int action) {
-            this.action = action;
-        }
-
-        @Override public void onClick(View v) {
-            Context ctx = v != null ? v.getContext() : Shapes.appContext();
-            switch (action) {
-                case ACT_RESTART:
-                    GpsSpoofer.restartRoute();
-                    break;
-                case ACT_PAUSE:
-                    GpsSpoofer.togglePause();
-                    break;
-                case ACT_SLOWER:
-                    GpsSpoofer.adjustSpeedKmh(-10f);
-                    break;
-                case ACT_FASTER:
-                    GpsSpoofer.adjustSpeedKmh(10f);
-                    break;
-                case ACT_STEP_BACK:
-                    if (GpsSpoofer.routeMode(ctx) == GpsSpoofer.ROUTE_FREE_HEADING) {
-                        GpsSpoofer.steerDeg(-15f);
-                    } else {
-                        GpsSpoofer.stepProgressFraction(-0.10f);
-                    }
-                    break;
-                case ACT_STEP_FWD:
-                    if (GpsSpoofer.routeMode(ctx) == GpsSpoofer.ROUTE_FREE_HEADING) {
-                        GpsSpoofer.steerDeg(15f);
-                    } else {
-                        GpsSpoofer.stepProgressFraction(0.10f);
-                    }
-                    break;
-                case ACT_SETTINGS:
-                    if (ctx != null) {
-                        try {
-                            ctx.startActivity(Screens.intent(ctx, CustomizationActivity.class)
-                                    .putExtra(CustomizationActivity.EXTRA_PAGE, CustomizationActivity.PAGE_SPOOF));
-                        } catch (Throwable ignored) {}
-                    }
-                    break;
-                case ACT_STOP:
-                    GpsSpoofer.stop(ctx);
-                    break;
-            }
-            if (spoofControlBarView != null) spoofControlBarView.syncLabel();
-            if (debugHudView != null) debugHudView.invalidate();
-        }
-    }
-
     private static final class UiTicker implements Runnable {
         @Override public void run() {
             boolean inMinMode = PowerSaving.isMinModeActive();
@@ -2727,8 +2588,8 @@ final class MobileCameraOverlay {
             long delay = inMinMode
                     ? 1_000L
                     : (MobileSpeedCameras.isNavigating()
-                        ? (saver ? 850L : (GpsSpoofer.isSpoofEnabled() ? 280L : 550L))
-                        : (GpsSpoofer.isSpoofEnabled() || MobileSpeedCameras.DEBUG_HUD
+                        ? (saver ? 850L : 550L)
+                        : (MobileSpeedCameras.DEBUG_HUD
                             ? 260L
                             : (saver ? 1_100L : 750L)));
             MAIN.postDelayed(this, delay);
@@ -5279,135 +5140,6 @@ final class MobileCameraOverlay {
                 canvas.drawText(line, padX, y, textPaint);
                 y += lineH;
             }
-        }
-    }
-
-    private static final class SpoofControlBarView extends LinearLayout {
-        final boolean builtDark;
-        final boolean builtRect;
-        private final TextView statusTv;
-        private final TextView pauseBtn;
-        private final TextView stepBackBtn;
-        private final TextView stepFwdBtn;
-
-        SpoofControlBarView(Context ctx, boolean dark, boolean rect) {
-            super(ctx);
-            this.builtDark = dark;
-            this.builtRect = rect;
-            float d = ctx.getResources().getDisplayMetrics().density;
-            setOrientation(VERTICAL);
-            setClickable(true);
-            setFocusable(true);
-            int padH = Math.round(10f * d);
-            int padV = Math.round(8f * d);
-            setPadding(padH, padV, padH, padV);
-
-            GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.RECTANGLE);
-            bg.setColor(dark ? (Shapes.BLACK ? 0xF5000000 : 0xF51E2022) : 0xFAFFFFFF);
-            bg.setStroke(Math.max(1, Math.round(1.0f * d)), dark ? 0x26FFFFFF : 0x1A000000);
-            bg.setCornerRadius(rect ? Math.min(Shapes.r(), 16f * d) : 22f * d);
-            setBackground(bg);
-            setElevation(8f * d);
-
-            int btnBg = dark ? 0xFF2D2F33 : 0xFFF1F3F4;
-            int btnFg = dark ? 0xFFE3E3E3 : 0xFF1F1F1F;
-
-            // Header row: live status on the left + Reset, Settings, Stop on the right
-            LinearLayout topRow = new LinearLayout(ctx);
-            topRow.setOrientation(HORIZONTAL);
-            topRow.setGravity(Gravity.CENTER_VERTICAL);
-            statusTv = new TextView(ctx);
-            statusTv.setTextColor(dark ? 0xFFE3E3E3 : 0xFF1F1F1F);
-            statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            statusTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            statusTv.setSingleLine(true);
-            statusTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            slp.setMargins(Math.round(2f * d), 0, Math.round(6f * d), 0);
-            topRow.addView(statusTv, slp);
-
-            topRow.addView(makeIconBtn(ctx, d, "\u21BA", btnBg, btnFg, SpoofActionListener.ACT_RESTART, rect));
-            topRow.addView(makeIconBtn(ctx, d, "\u2699", btnBg, btnFg, SpoofActionListener.ACT_SETTINGS, rect));
-            topRow.addView(makeIconBtn(ctx, d, "\u2715", 0xFFD93025, 0xFFFFFFFF, SpoofActionListener.ACT_STOP, rect));
-            addView(topRow, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            // Drive control row: scrub/steer, pause/play, speed -10 / +10
-            LinearLayout driveRow = new LinearLayout(ctx);
-            driveRow.setOrientation(HORIZONTAL);
-            driveRow.setGravity(Gravity.CENTER);
-            LayoutParams dlp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.topMargin = Math.round(6f * d);
-            stepBackBtn = makeBtn(ctx, d, "-10%", btnBg, btnFg, 0.9f, SpoofActionListener.ACT_STEP_BACK, rect);
-            driveRow.addView(stepBackBtn);
-            pauseBtn = makeBtn(ctx, d, "Pause", btnBg, btnFg, 1.25f, SpoofActionListener.ACT_PAUSE, rect);
-            driveRow.addView(pauseBtn);
-            stepFwdBtn = makeBtn(ctx, d, "+10%", btnBg, btnFg, 0.9f, SpoofActionListener.ACT_STEP_FWD, rect);
-            driveRow.addView(stepFwdBtn);
-            driveRow.addView(makeBtn(ctx, d, "-10", btnBg, btnFg, 0.85f, SpoofActionListener.ACT_SLOWER, rect));
-            driveRow.addView(makeBtn(ctx, d, "+10", btnBg, btnFg, 0.85f, SpoofActionListener.ACT_FASTER, rect));
-            addView(driveRow, dlp);
-
-            syncLabel();
-        }
-
-        private static TextView makeIconBtn(Context ctx, float d, String label, int fillColor, int textColor, int action, boolean rect) {
-            TextView tv = new TextView(ctx);
-            tv.setText(label);
-            tv.setTextColor(textColor);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            tv.setGravity(Gravity.CENTER);
-            tv.setSingleLine(true);
-
-            GradientDrawable gd = new GradientDrawable();
-            gd.setShape(GradientDrawable.RECTANGLE);
-            gd.setColor(fillColor);
-            gd.setCornerRadius(rect ? Math.min(Shapes.r(), 9f * d) : 15f * d);
-            tv.setBackground(gd);
-
-            int size = Math.round(28f * d);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.setMargins(Math.round(3f * d), 0, 0, 0);
-            tv.setLayoutParams(lp);
-            tv.setOnClickListener(new SpoofActionListener(action));
-            return tv;
-        }
-
-        private static TextView makeBtn(Context ctx, float d, String label, int fillColor, int textColor, float weight, int action, boolean rect) {
-            TextView tv = new TextView(ctx);
-            tv.setText(label);
-            tv.setTextColor(textColor);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f);
-            tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            tv.setGravity(Gravity.CENTER);
-            tv.setSingleLine(true);
-            tv.setPadding(Math.round(3f * d), Math.round(8f * d), Math.round(3f * d), Math.round(8f * d));
-
-            GradientDrawable gd = new GradientDrawable();
-            gd.setShape(GradientDrawable.RECTANGLE);
-            gd.setColor(fillColor);
-            gd.setCornerRadius(rect ? Math.min(Shapes.r(), 10f * d) : 16f * d);
-            tv.setBackground(gd);
-
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
-            int m = Math.round(2.5f * d);
-            lp.setMargins(m, 0, m, 0);
-            tv.setLayoutParams(lp);
-            tv.setOnClickListener(new SpoofActionListener(action));
-            return tv;
-        }
-
-        void syncLabel() {
-            String line = GpsSpoofer.statusLine();
-            if (GpsSpoofer.needsRestartForLocationSource()) {
-                line = line + " \u00B7 " + I18n.tr("Restart", "Neustart");
-            }
-            statusTv.setText(line);
-            pauseBtn.setText(GpsSpoofer.isPaused() ? I18n.tr("Resume", "Weiter") : I18n.tr("Pause", "Pause"));
-            boolean free = GpsSpoofer.routeMode(getContext()) == GpsSpoofer.ROUTE_FREE_HEADING;
-            stepBackBtn.setText(free ? "\u25C0 15\u00B0" : "-10%");
-            stepFwdBtn.setText(free ? "15\u00B0 \u25B6" : "+10%");
         }
     }
 

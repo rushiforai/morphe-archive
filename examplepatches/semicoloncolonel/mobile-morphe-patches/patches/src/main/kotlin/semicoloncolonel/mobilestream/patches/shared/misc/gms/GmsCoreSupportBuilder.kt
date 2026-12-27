@@ -87,9 +87,6 @@ import org.w3c.dom.Element
 //   the extension to check that GmsCore is installed and may run in the
 //   background.
 
-// Old vendor id, which ReVanced's GmsCore and MicroG-RE both still use.
-private const val VENDOR = "app.revanced"
-
 // GoogleApiAvailabilityLight / GooglePlayServicesUtilLight
 // .isGooglePlayServicesAvailable(Context, int), static or instance.
 internal object AnyPlayServicesAvailableFingerprint : Fingerprint(
@@ -222,6 +219,7 @@ internal fun gmsCoreSupportPatch(
 ): BytecodePatch {
     lateinit var cloneApp: Option<Boolean>
     lateinit var clonePackage: Option<String>
+    lateinit var microGVersion: Option<String>
     fun targetPackage() = if (cloneApp.value == false) packageName else clonePackage.value ?: clonePackageName
     // The app's own provider authorities that clone mode renames, old to new.
     val renamedAuthorities = mutableMapOf<String, String>()
@@ -229,6 +227,7 @@ internal fun gmsCoreSupportPatch(
     val resources = resourcePatch {
         execute {
             val target = targetPackage()
+            val vendor = microGVersion.value ?: MICROG_VENDOR
             document("AndroidManifest.xml").use { document ->
                 val root = document.documentElement
                 root.setAttribute("package", target)
@@ -276,7 +275,7 @@ internal fun gmsCoreSupportPatch(
                     val nodes = document.getElementsByTagName(tag)
                     for (i in 0 until nodes.length) {
                         (nodes.item(i) as Element).renameAttribute("android:name") {
-                            it.replace("com.google.android.c2dm", "$VENDOR.android.c2dm")
+                            it.replace("com.google.android.c2dm", "$vendor.android.c2dm")
                         }
                     }
                 }
@@ -290,14 +289,14 @@ internal fun gmsCoreSupportPatch(
                         }
                     )
                 }
-                addMetaData("$VENDOR.android.gms.SPOOFED_PACKAGE_NAME", packageName)
-                addMetaData("$VENDOR.android.gms.SPOOFED_PACKAGE_SIGNATURE", signature)
-                addMetaData("app.revanced.MICROG_PACKAGE_NAME", "$VENDOR.android.gms")
+                addMetaData("$vendor.android.gms.SPOOFED_PACKAGE_NAME", packageName)
+                addMetaData("$vendor.android.gms.SPOOFED_PACKAGE_SIGNATURE", signature)
+                addMetaData("app.revanced.MICROG_PACKAGE_NAME", "$vendor.android.gms")
 
                 val queries = document.getElementsByTagName("queries").item(0)
                     ?: document.createElement("queries").also { root.appendChild(it) }
                 queries.appendChild(
-                    document.createElement("package").apply { setAttribute("android:name", "$VENDOR.android.gms") }
+                    document.createElement("package").apply { setAttribute("android:name", "$vendor.android.gms") }
                 )
             }
         }
@@ -347,12 +346,16 @@ internal fun gmsCoreSupportPatch(
             it!!.matches(Regex("^[a-z]\\w*(\\.[a-z]\\w*)+$")) && it != packageName
         }
 
+        microGVersion = microGVersionOption()
+
         dependsOn(resources)
         extraPatches.forEach { dependsOn(it) }
 
         extendWith("extensions/extension.mpe")
 
         execute {
+            val vendor = microGVersion.value ?: MICROG_VENDOR
+
             // Some builds have no availability check left: R8 removes it when
             // nothing calls it (Yahoo Finance 26.22.2), and there is then
             // nothing to bypass.
@@ -373,12 +376,12 @@ internal fun gmsCoreSupportPatch(
             }
 
             arrayOf(
-                "com.google" to VENDOR,
-                "com.google.android.gms" to "$VENDOR.android.gms",
+                "com.google" to vendor,
+                "com.google.android.gms" to "$vendor.android.gms",
             ).forEach { (from, to) -> replaceStrings(from, to) }
 
             (GmsCoreConstants.PERMISSIONS + GmsCoreConstants.ACTIONS + GmsCoreConstants.AUTHORITIES).forEach {
-                replaceStrings(it, it.replace("com.google", VENDOR))
+                replaceStrings(it, it.replace("com.google", vendor))
             }
 
             // In clone mode, the code that names the app's own providers, such as
@@ -418,7 +421,7 @@ internal fun gmsCoreSupportPatch(
                         Opcode.CONST_STRING,
                         (instruction as OneRegisterInstruction).registerA,
                         ImmutableStringReference(
-                            uri.replace(prefix, "content://${authority.replace("com.google", VENDOR)}")
+                            uri.replace(prefix, "content://${authority.replace("com.google", vendor)}")
                         ),
                     ),
                 )
@@ -542,7 +545,7 @@ internal fun gmsCoreSupportPatch(
             }
 
             OriginalPackageNameFingerprint.method.returnEarly(packageName)
-            GmsCoreVendorGroupIdFingerprint.method.returnEarly(VENDOR)
+            GmsCoreVendorGroupIdFingerprint.method.returnEarly(vendor)
 
             launcherOnCreate.method.addInstruction(
                 0,

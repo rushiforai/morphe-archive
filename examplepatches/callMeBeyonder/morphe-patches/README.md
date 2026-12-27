@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.46.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.46.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;63 patches total
+> **[v1.47.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.47.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;64 patches total
 
 **Apps at a glance:**
 
@@ -52,6 +52,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Runna](#app-runna) | 8.61.0 | APKS |  | 1 |
 | [Stamina Triathlon Training](#app-stamina-triathlon-training) | 1.24.2 | APKS |  | 2 |
 | [StrongLifts](#app-stronglifts) | 4.4.2 | APKM | 🔒 | 2 |
+| [The Movement Athlete](#app-the-movement-athlete) | 1.70.64 | APKS |  | 1 |
 | [Tracked](#app-tracked) | 8.6.3 | APKS |  | 2 |
 | [Zombies, Run!](#app-zombies-run) | 12.5.4 | XAPK |  | 2 |
 
@@ -563,6 +564,22 @@ Patches are pinned to the versions shown below. A newer app version may not work
 |----------|----------------|-----------|
 | **Unlock Pro (Root)** | Unlocks all Pro and PowerPack features by forcing the StrongLifts 4.4.2 PurchaseStatus entitlement to active Pro with the PowerPack past purchase. Requires root and mount: the patched build must be mounted over the genuine Play-signed install; a re-signed sideload is not supported. |  |
 | **Unlock Pro (Sideload)** | Unlocks all Pro and PowerPack features by forcing the StrongLifts 4.4.2 PurchaseStatus entitlement to active Pro with the PowerPack past purchase. For a normal re-signed sideload install (no root): disables PairIP and restores its relocated string literals and virtualized lifecycle methods from a capture of the genuine build. Not for root + mount installs. |  |
+
+</details>
+
+<a id="app-the-movement-athlete"></a>
+<details>
+<summary>The Movement Athlete&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 1.70.64 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Unlock Premium** | Unlocks premium features by forcing every `isPremiumUser` / `isPremiumFromProfile` check in the Hermes bundle to return true. Content generated server-side for premium accounts is not affected. |  |
 
 </details>
 

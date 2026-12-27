@@ -136,6 +136,14 @@ function liveScenario(k, before) {
 // Save and restore brightness "should be looping, instead it's shown only once with a long cooldown at the end":
 // at one run a 3.8 s story was stretched to its cap and then stood still for the rest of the 11 s round).
 const loopRuns = L => { const n = Math.floor(SC_TOTAL / (L * 1.45)); return n >= 2 ? n : Math.max(1, Math.floor(SC_TOTAL / (L + 400))); };
+// An animation started from code runs on after its part is taken off the page, and the page draws every frame for it (the
+// progress line for the rest of its 11 s, the Gradient loading screen's shimmer for good). drawOver(box, draw): draw changes
+// what box holds, and the animations of the parts it took away end. (Listed before, as a removed part tells of none, and
+// ended after: a part that draw keeps, or reads to go on from, moves on.)
+function drawOver(box, draw) {
+  const was = box.firstChild ? box.getAnimations({ subtree: true }) : [];
+  try { return draw(); } finally { was.forEach(a => { if (!a.effect.target.isConnected) a.cancel(); }); }
+}
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
@@ -152,8 +160,9 @@ function playScenario(k, prevValue) {
   // (after the comparison is drawn: it is measured in the preview at its full height)
   const easeOpen = () => { if (opens && scClose) stageEase(shutting ? document.querySelector(".stagebox").offsetHeight : 0); };
   // the comparison draws inside the preview as it is: the preview area never grows for it
-  canvas.innerHTML = `<div class="cap"><b>${esc(shownTitle(k))}</b></div><div class="sit"></div><div class="scbox" style="display:grid;place-items:center"></div><div class="foot"></div><div class="prog"></div>`;
+  // (shown first: drawOver has the page's look worked out, and a canvas just told to fade out would start to)
   canvas.classList.add("show");
+  drawOver(canvas, () => { canvas.innerHTML = `<div class="cap"><b>${esc(shownTitle(k))}</b></div><div class="sit"></div><div class="scbox" style="display:grid;place-items:center"></div><div class="foot"></div><div class="prog"></div>`; });
   const box = canvas.querySelector(".scbox"), self = SCN_SELF_DUO.has(k);
   // no title line in any comparison, the phones get that height (the selected card already names it);
   // the ones that draw both sides in one picture (SCN_SELF_DUO) used to keep it: a white title over
@@ -176,7 +185,7 @@ function playScenario(k, prevValue) {
     clock.start("steps"); setScKey(k); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(fn) || FOOT_OFF.has(k)); setScTurns(turnsPhone(fn) || SCN_TURNS.has(k)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
     setScDrawing(true);
     let failed = null;
-    try { drawSides(); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
+    try { drawOver(box, drawSides); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
     if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
     if (!scTurns) autoCrop(box);
     fitDev();
@@ -235,7 +244,7 @@ function playScenario(k, prevValue) {
 let scClose = null;
 function stopScenario() {
   clock.stop("scenario"); clock.stop("steps"); cancelAnimationFrame(liveRaf); $("canvas").classList.remove("show");
-  clock.after("scenario", 500, () => $("canvas").replaceChildren()); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
+  clock.after("scenario", 500, () => drawOver($("canvas"), () => $("canvas").replaceChildren())); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
   if (scClose) { const c = scClose; scClose = null; c(); }
   if (stageStale) renderStage(); // the redraw skipped while the comparison covered the preview
 }
@@ -249,9 +258,9 @@ expose({ SC_TOTAL: () => SC_TOTAL, FOOT_OFF: () => FOOT_OFF, askOnly: () => askO
   duoSizer: () => duoSizer, duoValues: () => duoValues, scLive: () => scLive, liveRaf: () => liveRaf,
   liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
   LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, liveScenario: () => liveScenario,
-  loopRuns: () => loopRuns, playScenario: () => playScenario, scClose: () => scClose,
+  loopRuns: () => loopRuns, drawOver: () => drawOver, playScenario: () => playScenario, scClose: () => scClose,
   stopScenario: () => stopScenario },
   { askOnly: v => (askOnly = v), duoSizer: v => (duoSizer = v), duoValues: v => (duoValues = v),
   scLive: v => (scLive = v), liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v),
-  liveScenario: v => (liveScenario = v), playScenario: v => (playScenario = v), scClose: v => (scClose = v),
-  stopScenario: v => (stopScenario = v) });
+  liveScenario: v => (liveScenario = v), drawOver: v => (drawOver = v), playScenario: v => (playScenario = v),
+  scClose: v => (scClose = v), stopScenario: v => (stopScenario = v) });

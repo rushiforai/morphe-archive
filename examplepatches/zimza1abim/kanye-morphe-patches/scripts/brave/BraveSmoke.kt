@@ -27,8 +27,8 @@ fun main(args: Array<String>) = runBlocking {
         }
         val root = File(output, "work/apk")
         val manifest = File(root, "AndroidManifest.xml").readText()
-        check(manifest.contains("app.fontism.extension.brave.BraveFontSettingsActivity"))
-        check(manifest.contains("app.fontism.extension.brave.BraveRestartActivity"))
+        check(manifest.contains("app.fontism.extension.chromium.FontSettingsActivity"))
+        check(manifest.contains("app.fontism.extension.chromium.RestartActivity"))
         val menus = File(root, "resources").walkTopDown().filter {
             it.isFile && it.extension == "xml" && it.readText().contains("brave_custom_font")
         }.toList()

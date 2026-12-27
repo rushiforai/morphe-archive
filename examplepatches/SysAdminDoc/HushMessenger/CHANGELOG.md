@@ -4,6 +4,20 @@
 
 ### New
 
+- `Exact times in your chat list` has a choice under it, `Always show the date and time`. With it on, every chat shows the date with its year and the time its last message came, like 12/25/2026, 12:34 PM, in the order your phone writes dates, instead of the time alone for today and the weekday for this week. Refs #372.
+- `Mark new settings` on the main page, under the view switches, picks how long the dot after a setting an update adds stays: `Until I leave the page`, as before and to start with, `3 days` or `7 days` from the first time you open its page, or `Off` for no dots. Search finds it too. It stays on this phone and isn't part of Copy choices. Refs #373.
+
+### Changed and fixed
+
+- `Record the screen too` asks Android for the whole screen. From Android 14 the question could offer one app, and a recording of one app is black whenever that app isn't in front, so with the call screen in front a call could be saved as a black video with only its sound. Now the whole screen is the only choice. Refs #426.
+- `Custom launcher icon` takes a picture of your own up to 10 MB, up from 1 MB. One of 1 MB or less still goes in as it is; a bigger one goes in shrunk to 512 by 512 pixels as a .png, since a launcher draws the icon from the whole picture and a big one could make the home screen slow. Refs #368.
+- `Language they speak` says how to get `Detect the language` when it isn't there yet. On Android 14 and newer that choice only shows once your phone's speech recognizer has two languages downloaded, and nothing said so. Now, with only one downloaded, the list tells you to pick one marked to download and open it again. Refs #311.
+- **Tooling:** The release walk turns Messenger's Appear on top off while it walks a chat and puts the old setting back afterwards, even when the walk stops partway. With Appear on top allowed, Messenger opened the walk's chat link as a chat head over the home screen, so the chat step failed with the launcher in front, as the 0.35.0 walk did until the setting was turned off by hand. A walk that finds it off already leaves it alone.
+
+## 0.35.0 (2026-12-26)
+
+### New
+
 - `Record calls` has a new switch, `Hide Pause and Stop while recording`. While a call records, the two buttons stay off the call screen, and the recording notification (or hanging up) stops it. If Messenger can't show that notification, or you swipe it away, the buttons come back. Refs #341.
 - `Record calls` has a `Record the screen too` choice under it, marked Experimental and off to start with. With it on, a recording that starts, by a tap or on its own, asks Android to record the screen as well. Say yes and the call is saved as one MP4 video, with the screen and both sides' sound in step, in `Movies/Messenger Calls` or the folder you picked, in place of the sound file. It's named like the sound file would have been, the Notify when a call is saved notification opens and shares it as a video, and Keep recordings tidies old videos away with the old recordings. Android asks every time, and from Android 14 nothing can skip that question. Say no, or if the video can't be made or breaks during the call, and you get the sound file as usual, with what went wrong under the switch. Pause holds the picture along with the sound. A call that records itself while Messenger is in the background stays sound only, since Android asks from a screen in front. Refs #411.
 - The main page of HushMessenger's settings opens with a short note about your account: Meta doesn't allow changed versions of Messenger, we haven't seen any bans reported for these patches, and switches marked with a red ! are ones Meta can see. `Got it` puts the note away for good.

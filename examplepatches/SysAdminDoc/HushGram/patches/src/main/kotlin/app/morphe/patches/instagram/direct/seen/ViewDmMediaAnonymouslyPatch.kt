@@ -4,10 +4,9 @@
  */
 package app.morphe.patches.instagram.direct.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.direct.ghost.ghostModeEntryPatch
@@ -21,7 +20,7 @@ internal const val PATCH = "View DM photos and videos anonymously"
 
 /** Opt-in visual receipt protection, independent of story views and ordinary chat receipts. */
 @Suppress("unused")
-val viewDmMediaAnonymouslyPatch = bytecodePatch(
+val viewDmMediaAnonymouslyPatch = patch(
     name = "View DM photos and videos anonymously",
     description = "Holds back the Opened notice for view once photos and videos in messages, so the sender " +
         "doesn't see you opened them. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > " +
@@ -43,9 +42,9 @@ val viewDmMediaAnonymouslyPatch = bytecodePatch(
  * completion would leave the receipt in the persisted queue to retry after a restart. No request,
  * message object or account identifier passes to the extension, and nothing is retained there.
  */
-internal fun BytecodePatchContext.holdBackVisualSeen() {
+internal fun holdBackVisualSeen() {
     val found = findVisualSeen()
-    found.handler.addInstructionsWithLabels(
+    found.handler.addInstructions(
         0,
         """
             invoke-static { }, $HOLD_VISUAL_SEEN

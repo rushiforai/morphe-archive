@@ -1,5 +1,8 @@
 name: Release
 on:
+  push:
+    branches: [main]
+    paths: [".github/releases/*.md"]
   workflow_dispatch:
     inputs:
       version:
@@ -13,7 +16,7 @@ on:
 concurrency: release
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -25,6 +28,17 @@ jobs:
       VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v7
+      - name: Read release version from commit title
+        if: github.event_name == 'push'
+        run: |
+          title="$(git log -1 --format=%s)"
+          [[ "$title" =~ ^Release\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || exit 1
+          version="${BASH_REMATCH[1]}"
+          test -s ".github/releases/$version.md"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ "$version" = "$(jq -r .version patches-bundle.json)" ]; then
+            echo "REPLACE_CURRENT=yes" >> "$GITHUB_ENV"
+          fi
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -44,6 +58,7 @@ jobs:
           python3 .github/scripts/verify_bundle.py "$VERSION"
           python3 .github/scripts/check_catalog.py
           python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
+          if [ "$GITHUB_EVENT_NAME" = push ]; then export NOTES="$(cat .github/releases/$VERSION.md)"; fi
           python3 .github/scripts/release.py prepare
           sha256sum "patches/build/libs/patches-$VERSION.mpp"
       - uses: actions/attest-build-provenance@v4
@@ -59,7 +74,25 @@ jobs:
           git commit -m "chore: publish v$VERSION [skip ci]"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           file="patches-$VERSION.mpp"
-          gh release create "v$VERSION" "patches/build/libs/$file" --target "$GITHUB_SHA" --title "NQL Patches v$VERSION" --notes-file release-notes.md
-          gh release download "v$VERSION" --pattern "$file" --dir "$RUNNER_TEMP"
+          tag="v$VERSION"
+          if [ "${REPLACE_CURRENT:-}" = yes ]; then
+            test "$(gh release view --json tagName --jq .tagName)" = "$tag"
+            mkdir -p "$RUNNER_TEMP/backup"
+            gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/backup"
+            gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/old.md"
+            rollback() {
+              gh release upload "$tag" "$RUNNER_TEMP/backup/$file" --clobber
+              gh release edit "$tag" --notes-file "$RUNNER_TEMP/old.md"
+            }
+            trap rollback ERR
+            gh release upload "$tag" "patches/build/libs/$file" --clobber
+          else
+            gh release create "$tag" "patches/build/libs/$file" --target "$GITHUB_SHA" --title "NQL Patches v$VERSION" --notes-file release-notes.md
+          fi
+          gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP"
           cmp "patches/build/libs/$file" "$RUNNER_TEMP/$file"
+          if [ "${REPLACE_CURRENT:-}" = yes ]; then
+            gh release edit "$tag" --notes-file release-notes.md
+          fi
           git push origin HEAD:main
+          trap - ERR

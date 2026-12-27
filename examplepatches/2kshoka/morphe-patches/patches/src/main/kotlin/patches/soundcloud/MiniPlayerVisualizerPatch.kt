@@ -32,10 +32,12 @@ val miniPlayerVisualizerPatch = bytecodePatch(
 ) {
     compatibleWith(soundcloud)
     category(INTERFACE)
-    dependsOn(originalInput)
+    dependsOn(originalInput, morpheSettingsPatch)
     extendWith("extensions/soundcloud.mpe")
 
     execute {
+        enableSettingsFeature("isVisualizerEnabled")
+
         val trackTargets = mapOf(
             "write(Ljava/nio/ByteBuffer;II)I" to ImmutableMethodReference(
                 AUDIO_TAP, "writeByteBuffer",

@@ -4,14 +4,16 @@ import "./list-fit.js"; // runs first: the files keep their old order (tools/esm
 import { expose } from "./env.js";
 import { $, rowTexts, swapRowTexts } from "./dom.js";
 import { cssNum } from "./motion.js";
-import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, state, defaults, isHideKey, parentsOk,
-  title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES, toggleHTML } from "./core.js";
+import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, prefValues, state, defaults, isHideKey,
+  parentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES, toggleHTML } from "./core.js";
 import { SCREEN_TOP, LAYOUT, RELATED, MISC_GROUP, NEXT_TO, SAME_SLOT } from "./list-layout.js";
 import { OFF_LIST } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
 import { MEMBERS } from "./demos/more.js";
-import { DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionOf, placeLabel } from "./stories/members.js";
-import { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growTrim, fitCards, paintList } from "./list.js";
+import { DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, underMain, mainSwitch, sectionOf,
+  placeLabel } from "./stories/members.js";
+import { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growTrim, growRoom, fitCards,
+  paintList } from "./list.js";
 import { sumHtml, DYN_SUMMARY, summaryFor } from "./list-words.js";
 import { fmtSum, pickControl, controlFor, isListBox, listItems, inlineSwOf, listNames,
   wwToggle } from "./list-controls.js";
@@ -31,6 +33,7 @@ import { SIZE_MS, sizeAnim } from "./select.js";
 
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
 function rowTitle(k) {
+  if (underMain(k)) return shownTitle(k);
   if (FAMILY[k]) return AREA_OVER[k] || areaRowTitle(k);
   if (AREA_WIDE[k] && areaWordOf(k)) return areaRowTitle(k); // (a box's full-width card: only the box's part word goes)
   const sw = SHARE_WORD[k], st = shownTitle(k); if (sw && endWord(st) === sw && (st.match(new RegExp(`\\b${sw}s?\\b`, "gi")) || []).length === 1) return dropWord(st, sw).trim() || st;
@@ -45,11 +48,11 @@ function rowTitle(k) {
 // Reset sits under that switch's Off / On toggle instead of on a row of its own, sliding in while the
 // toggle rises to keep the pair centred, in step with the drop-down, only while the switch is on and its
 // drop-down open (.sreset in list.css, every such card)
-const soleList = par => PREF[par] && PREF[par].type === "boolean" ? (KIDS[par] || []).find(x => isListBox(x) && DIRECT_PARENT[x] === par && !rowTitle(x)) : undefined;
+const soleList = par => !underMain(par) && PREF[par] && PREF[par].type === "boolean" ? (KIDS[par] || []).find(x => isListBox(x) && DIRECT_PARENT[x] === par && !rowTitle(x)) : undefined;
 const lresetHTML = (k, dis) => { const same = String(state[k] ?? "") === String(defaults[k] ?? "") || JSON.stringify(listItems(k)) === JSON.stringify(listItems(k, defaults[k])); return `<button class="resetbtn lreset" data-lreset="${k}" ${same || dis ? "disabled" : ""} title="Restore the default list" aria-label="Restore the default list">${I("reset")}Reset</button>`; };
 function rowHTML(k, live) {
   const p = PREF[k]; const a = A[k];
-  const dis = !parentsOk(k);
+  const under = underMain(k), dis = !under && !parentsOk(k); // (under a tab's main switch: drawn as usable, greyed by markUnder)
   const isBool = p.type === "boolean";
   // an info row Morphe still stores a value for (a picked file, a channel whitelist) keeps its editor
   // (Morphe draws these with its own slider, picker or list dialog; any one with a value type has an editor here)
@@ -79,20 +82,22 @@ function rowHTML(k, live) {
   const note = isNote(k);
   const cls = note ? ["row", "note", live ? "live" : "fallback"] : ["row", live ? "live" : "fallback"];
   if (sole) cls.push("lsole");
+  if (under) cls.push("under"); else if (k === mainSwitch()) cls.push("mainsw");
   if (selected === k) cls.push("sel");
   if (dis) cls.push("dis");
   if (dis && relockQuiet.has(k)) cls.push("closing"); // (its lock still closing: holdRelocks)
-  if (PARENT_OF[k]) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
+  if (PARENT_OF[k] && !under) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
   if (live && (a.kind === "vis" || a.kind === "overlay") && isHideKey(k) === !!state[k]) cls.push("offstate");
   let sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "")) : summaryFor(k); // (no "Information" filler: Dec 11, Max: "pointless?") // the link has its own button (linkFor)
   if (sbColor(k) && sum === SB_SUM) sum = ""; // (said once over the categories: SB_SAYS)
+  const more = under && underNeed.get(k); // (what else it needs)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
   // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
   // correct setting"): in the app it opens YouTube's settings, elsewhere it says where the setting is (press.js)
   const ytLock = dis && !blk ? editorRuleUnmet(k) : null;
   const quiet = dis && relockQuiet.has(k); // (its lock still closing: holdRelocks)
-  const goto = quiet ? "" : ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
+  const goto = quiet ? "" : more && more.away ? `<button class="goto" data-goto="${k}">Take me ${I("arrow")}</button>` : ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
     // ("Take me" wherever the setting that unlocks it is: Dec 11, Max: "I like take me better because it's shorter")
     : blk && !groupLocked(k) ? `<button class="goto" data-goto="${k}">Take me ${I("arrow")}</button>`
     : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(shownTitle(bp))}">More ${I("arrow")}</button>` : "";
@@ -100,12 +105,12 @@ function rowHTML(k, live) {
   // control and Take me and made the card tall (Dec 11, Max: "moving the orange/yellow sentence to under the
   // title/description ... to recover excessive vertical space on the setting pill"). None on a sub-setting that its
   // group's notice already explains (groupLocked).
-  const need = dis && !quiet && !groupLocked(k) ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
+  const need = more ? `<div class="need3" title="${esc(more.text.replace(/<[^>]*>/g, ""))}">${more.short}</div>` : dis && !quiet && !groupLocked(k) ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
   const tags = isNewKey(k) ? NEW_TAG : "";
-  const kids = KIDS[k] ? KIDS[k].filter(x => kidVisible(x) || (x === peekKid && peekPar !== k)).length : 0;
+  const ownKids = !under && k !== mainSwitch() && KIDS[k], kids = ownKids ? ownKids.filter(x => kidVisible(x) || (x === peekKid && peekPar !== k)).length : 0;
   const kidbtn = kids ? `<button class="kidbtn" data-kidtoggle="${k}" aria-expanded="${!collapsed.has(k)}" aria-label="${kids} sub-options">${kids}${I("expand")}</button>`
-    : KIDS[k] ? kidLock(k, KIDS[k].length)
-    : deepKidPill(k); // same footprint as the open/close button, so the card never changes width
+    : ownKids ? kidLock(k, ownKids.length)
+    : under || k === mainSwitch() ? "" : deepKidPill(k); // same footprint as the open/close button, so the card never changes width
   const over = overOf(k) ? `<div class="over">${esc(overOf(k))}</div>` : "";
   // (a locked card shows its lock once, on its control's cover; only a card with no control to cover keeps it beside
   // the title. two locks on Resolution on Quality button were redundant)
@@ -309,13 +314,42 @@ function setPeekPar(v) { return (peekPar = v); } // set from another file
 const collapsed = new Set();
 // a screen whose settings come from all over (SECTIONS entry with byPlace) lists them under where each one lives
 const byPlaceOf = id => !!SECTIONS.find(s => s.id === id)?.byPlace;
+// A tab with one main switch (MAIN_SWITCH): the switch first, then its notes, the settings it unlocks in the order they
+// had as sub-options, and the rest. underNeed: what a setting needs besides the main switch, worked out as if that were
+// on, so a tap on it changes no card's text or height: said once for cards in a row that need the same.
+const underNeed = new Map();
+function mainPlan(sec, pos) {
+  const m = mainSwitch(sec), all = [...MEMBERS[sec].live, ...MEMBERS[sec].misc], under = byPosition(all.filter(k => PARENT_OF[k] === m && !inlineSwOf(k)), pos), ks = [];
+  const put = k => { if (ks.includes(k)) return; ks.push(k); under.filter(x => DIRECT_PARENT[x] === k).forEach(put); };
+  under.filter(k => !under.includes(DIRECT_PARENT[k])).forEach(put); under.forEach(put);
+  const rest = all.filter(k => k !== m && !ks.includes(k) && !PARENT_OF[k]);
+  const was = prefValues[m]; underNeed.clear(); prefValues[m] = !isHideKey(m);
+  try {
+    let last = null;
+    for (const k of ks) {
+      const by = parentsOk(k) ? null : blockerOf(k) || "?";
+      if (by && by !== last && by !== m) underNeed.set(k, { short: shortNeed(k), text: needText(k), away: PREF[by] && sectionOf(by) !== sec });
+      last = by;
+    }
+  } finally { prefValues[m] = was; }
+  const cap = ks.findIndex(k => sbColor(k)), cards = [...rest.filter(isNote), ...ks, ...byPosition(rest.filter(k => !isNote(k)), pos)];
+  if (cap >= 0) cards.splice(cards.indexOf(ks[cap]), 0, { cap: SB_SAYS });
+  return [{ cards: [m] }, { cards }];
+}
+// The cards under a main switch are the same markup on or off: only this turns them grey (.asleep), so the switch redraws
+// one card instead of all of them. Neither .dis nor inert: both restyle every part of every control (260 ms
+// to answer a tap instead of 200, Dec 26); a press on a grey control is stopped in press.js instead.
+function markUnder(list) {
+  const m = mainSwitch(), out = !!m && !!state[m] === isHideKey(m); // (off: all of them, also one Morphe leaves usable)
+  list.querySelectorAll(".row.under").forEach(r => { const off = out || !parentsOk(r.dataset.row); r.classList.toggle("asleep", off); r.setAttribute("aria-disabled", off); });
+}
 // Settings Morphe added that have not been reviewed for the editor yet (isNewKey, core.js) are pinned to the top
 // of their screen under "New settings", with their sub-settings, instead of going to the end under "More
 // settings", which holds the reviewed ones without an animation (the New tag is part of the editor
 // for good: whenever Morphe adds settings, they are first on their screen until reviewed).
 function planNew(sec) {
   const m = MEMBERS[sec];
-  return byPlaceOf(sec) ? [] : [...m.live, ...m.misc].filter(k => isNewKey(k) && !PARENT_OF[k]);
+  return byPlaceOf(sec) || mainSwitch(sec) ? [] : [...m.live, ...m.misc].filter(k => isNewKey(k) && !PARENT_OF[k]);
 }
 // The order of a screen's list below its New settings (unreviewed, planNew), without drawing anything or
 // touching the page: the parts renderList draws, in order. A part is a heading ({ head: "all" } Settings,
@@ -324,6 +358,7 @@ function planNew(sec) {
 // (stagePositions) for the screens ordered by them. sec is the screen being drawn (gatherAreas notes its area
 // boxes, list-fit.js).
 function planList(sec, unreviewed, pos) {
+  if (mainSwitch(sec)) return mainPlan(sec, pos);
   const m = MEMBERS[sec], plan = [];
   const notNew = k => !unreviewed.includes(k);
   if (byPlaceOf(sec)) {
@@ -440,7 +475,7 @@ function holdRelocks(m) {
   // Every card locking again keeps its unlocked look while its lock closes: the orange line, Take me and the toggle's
   // move come only once the lock is shut (and a sub-setting folding away never gets them). They spawned mid-fold.
   // (a card of its own too, not only a sub-setting: it grew by its line in one frame, then folded away)
-  const own = [...$("list").querySelectorAll(".row[data-row]")].filter(r => !r.closest(".kids")).map(r => r.dataset.row);
+  const own = [...$("list").querySelectorAll(".row[data-row]")].filter(r => !r.closest(".kids") && !r.matches(".under")).map(r => r.dataset.row);
   for (const x of new Set([...lastVis.keys, ...own])) if (!lastDis.keys.has(x) && PREF[x] && !parentsOk(x) && !relockQuiet.has(x)) { relockQuiet.set(x, now + ULK_MS); any = true; }
   relockWoke.clear(); relockQuiet.forEach((t, k) => { if (t <= now || parentsOk(k)) { relockQuiet.delete(k); if (!parentsOk(k)) relockWoke.add(k); } });
   if (any) { clearTimeout(relockRedraw); relockRedraw = setTimeout(relockFold, ULK_MS + 30); }
@@ -480,7 +515,7 @@ function renderList() {
   const withKids = k => {
     if (k.startsWith("@area:")) return areaCard(+k.slice(6), isLive, withKids);
     let out = rowHTML(k, isLive(k));
-    const ks = KIDS[k];
+    const ks = k === mainSwitch() || underMain(k) ? null : KIDS[k];
     if (ks) {
       const any = ks.some(x => kidVisible(x) || peeking(x) || relockHeld(x));
       if (any && (!collapsed.has(k) || ks.some(peeking))) wantOpen.add(k);
@@ -506,7 +541,7 @@ function renderList() {
   // the preview's places, measured here for the screens ordered by them (stagePositions reads the page)
   const pos = !byPlaceOf(section) && section !== "misc" ? stagePositions() : null;
   for (const pt of planList(section, unreviewed, pos)) {
-    if (pt.cards) shareWords(pt.cards), parts.push(shareCards(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead${bandAttrs(c.cap)}" data-h="${esc(c.cap)}">${esc(c.cap)}${BAND_PILL}</div>`)));
+    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead${bandAttrs(c.cap)}" data-h="${esc(c.cap)}">${esc(c.cap)}${BAND_PILL}</div>`)));
     else if (pt.head === "all") parts.push(`<div class="sechead" data-h="all">Settings</div>`);
     else if (pt.head === "more") parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`);
     else parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
@@ -542,7 +577,7 @@ function renderList() {
   const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   // and the reverse: an unlocked card that locks again eases to its locked height, its "needs ..." column fading in
   const quietWas = new Map(); relockWoke.forEach(k => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && r.offsetHeight) quietWas.set(k, r.offsetHeight); });
-  const unlockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row[data-row]:not(.dis)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
+  const unlockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row[data-row]:not(.dis, .under)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
   // a group's notice and the places of toggles in two columns, for the changes eased below
   const notesWere = new Map(), duoWere = shownHere ? duoPlaces(list) : null;
   if (shownHere) list.querySelectorAll(".kids.open[data-kids-of]").forEach(b => notesWere.set(b.dataset.kidsOf, b.querySelector(":scope > .kin > .kidnote:not(.sizing)")));
@@ -557,7 +592,7 @@ function renderList() {
     if (run.length) out.push(run);
     parts.splice(i, 1, ...out);
   }
-  const fresh = paintList(list, parts, mergeZonePreview); list.dataset.view = section;
+  const fresh = paintList(list, parts, mergeZonePreview, markUnder); list.dataset.view = section;
   applyFolds(list); // (folded section bands stay folded through the redraw)
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
   // (on the screen already shown only the cards just drawn are fitted here; the whole list is fitted once more before this
@@ -565,17 +600,19 @@ function renderList() {
   // Hidden cards are fitted by growShow at their real width. Reading
   // their pill and description sizes now would only measure zeroes.
   const visibleFresh = fresh.filter(n => !n.closest(".growwait"));
-  const goneNow = listQuiet(() => { fitOpts(visibleFresh); if (headsWere) fitCards(fresh); else fitLines(list); return hideLocked(list); });
+  const goneNow = listQuiet(() => { fitOpts(visibleFresh); if (headsWere) fitCards(visibleFresh); else fitLines(list); return hideLocked(list); });
   if (headsWere) fitLinesSoon();
-  growTrim(list);
+  growTrim(list); growRoom();
   midFold.forEach((h, grp) => {
     const box = list.querySelector(`[data-kids-of="${grp}"]`), left = (foldingKids.get(grp)?.until ?? 0) - performance.now(); if (!box || left < 30) return;
     box.classList.remove("open");
     box.animate([{ height: h + "px", gridTemplateRows: "1fr" }, { height: "0px", gridTemplateRows: "1fr" }], { duration: left, easing: "cubic-bezier(.2,0,0,1)" });
   });
-  // (those off the screen are at their new place already: Original / Morphe glided every toggle of the list, 18 on Feed)
+  // (those off the screen are at their new place already: Original / Morphe glided every toggle of the list, 18 on Feed;
+  // and those not drawn yet, below it)
+  const unseen = e => !!e.closest(".growwait") || offScreen(e);
   const swMoved = [...list.querySelectorAll("[data-sw], [data-lch]")].map(x => [x, swWas.get(swKey(x)), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]])
-    .filter(([x, was, now]) => was && was[0] !== now[0] && !offScreen(x));
+    .filter(([x, was, now]) => was && was[0] !== now[0] && !unseen(x));
   swMoved.forEach(([x, was, now]) => {
     const put = v => { x.setAttribute("aria-checked", v[0]); if (v[1]) x.dataset.at = v[1]; else delete x.dataset.at; if (v[2]) x.dataset.tone = v[2]; else delete x.dataset.tone; };
     toggleGlide(x, was, now, put); // a switch or the two-way toggle: the thumb glides like every other choice
@@ -650,7 +687,7 @@ function renderList() {
       else if (!lastGone.keys.has(k) && goneNow.has(k)) {
         box.classList.add("going");
         // a card that locks again closes its lock first, then folds away: the unlock (unfold, then the doors open) backwards
-        const relock = lastDis.sec === section && !lastDis.keys.has(k) && PREF[k] && !parentsOk(k);
+        const relock = lastDis.sec === section && !lastDis.keys.has(k) && PREF[k] && !parentsOk(k) && !unseen(r);
         if (relock) { box.classList.remove("gone"); if (relockFx(r)) { setTimeout(() => { if (box.isConnected && box.classList.contains("going")) foldAway(box, () => syncGroups(list)); }, ULK_MS); return; } }
         foldAway(box, () => syncGroups(list));
       }
@@ -662,14 +699,14 @@ function renderList() {
   // rows that just became available on this screen get the unlock animation
   // read from the settings, not the drawn rows: a sub-option folding away keeps its unlocked look
   // while it folds, and read from the DOM it never counted as locked, so it unlocked only once
-  const dis = new Set([...list.querySelectorAll(".row[data-row]")].map(r => r.dataset.row).filter(k => PREF[k] && !parentsOk(k)));
-  if (lastDis.sec === section) unlockBatch(() => { carryUnlocks(list); lastDis.keys.forEach(k => { if (!dis.has(k)) { const r = list.querySelector(`[data-row="${k}"]`); if (r && !r.dataset.ulk && !rowHid(r)) unlockFx(r); } }); });
+  const dis = new Set([...list.querySelectorAll(".row[data-row]:not(.under)")].map(r => r.dataset.row).filter(k => PREF[k] && !parentsOk(k)));
+  if (lastDis.sec === section) unlockBatch(() => { carryUnlocks(list); lastDis.keys.forEach(k => { if (!dis.has(k)) { const r = list.querySelector(`[data-row="${k}"]`); if (r && !r.dataset.ulk && !rowHid(r) && !r.closest(".growwait")) unlockFx(r); } }); });
   else unlocking.clear();
   // rows that just lost their parent's go-ahead lock again: the unlock played backwards
   // (every card read first, then every card written: read card by card between the writes, a dozen sub-settings locking at
   // once laid the page out a dozen more times per tap, Niconico comments tapped quickly)
   const relocks = lastDis.sec !== section ? [] : [...dis].filter(k => !lastDis.keys.has(k)).map(k => list.querySelector(`.row.dis[data-row="${k}"]`))
-    .filter(r => r && !rowHid(r) && !isOut(r.closest(".gunit") || r)).map(r => ({ r, k: r.dataset.row, seen: !offScreen(r), h1: r.offsetHeight }));
+    .filter(r => r && !rowHid(r) && !isOut(r.closest(".gunit") || r)).map(r => ({ r, k: r.dataset.row, seen: !unseen(r), h1: r.offsetHeight }));
   const woke = [...relockWoke].map(k => [list.querySelector(`.row.dis[data-row="${k}"]`), quietWas.get(k)])
     .filter(([r, h0]) => r && h0 && !rowHid(r) && !isOut(r.closest(".gunit") || r)).map(([r, h0]) => [r, h0, r.offsetHeight]);
   relocks.forEach(({ r, k, seen, h1 }) => { if (seen) relockFx(r, true); const h0 = unlockedWas.get(k); if (h0 && !relockQuiet.has(k)) relockMorph(r, h0, h1); });
@@ -787,14 +824,15 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
   KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
   lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, planNew: () => planNew, planList: () => planList,
-  KEY_SKIP: () => KEY_SKIP, keyWordsOf: () => keyWordsOf, keyWords: () => keyWords, relatedness: () => relatedness,
-  REL_MIN: () => REL_MIN, entryKeys: () => entryKeys, noteEntry: () => noteEntry, mergeRest: () => mergeRest,
-  notesFirst: () => notesFirst, relockHold: () => relockHold, relockRedraw: () => relockRedraw,
-  relockHeld: () => relockHeld, holdRelocks: () => holdRelocks, relockFold: () => relockFold, rowHid: () => rowHid,
-  relockQuiet: () => relockQuiet, relockWoke: () => relockWoke, renderList: () => renderList, DUO: () => DUO,
-  duoRead: () => duoRead, duoGoing: () => duoGoing, duoId: () => duoId, duoPlaces: () => duoPlaces,
-  duoGlide: () => duoGlide, unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
+  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan,
+  markUnder: () => markUnder, planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP,
+  keyWordsOf: () => keyWordsOf, keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN,
+  entryKeys: () => entryKeys, noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst,
+  relockHold: () => relockHold, relockRedraw: () => relockRedraw, relockHeld: () => relockHeld,
+  holdRelocks: () => holdRelocks, relockFold: () => relockFold, rowHid: () => rowHid, relockQuiet: () => relockQuiet,
+  relockWoke: () => relockWoke, renderList: () => renderList, DUO: () => DUO, duoRead: () => duoRead,
+  duoGoing: () => duoGoing, duoId: () => duoId, duoPlaces: () => duoPlaces, duoGlide: () => duoGlide,
+  unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
   drawnState: () => drawnState, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), titleTwins: v => (titleTwins = v),
   titleTwinsOf: v => (titleTwinsOf = v), groupNotice: v => (groupNotice = v), subTwins: v => (subTwins = v),
@@ -804,8 +842,9 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
   lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
   lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
-  planNew: v => (planNew = v), planList: v => (planList = v), relatedness: v => (relatedness = v),
-  mergeRest: v => (mergeRest = v), notesFirst: v => (notesFirst = v), relockRedraw: v => (relockRedraw = v),
-  holdRelocks: v => (holdRelocks = v), relockFold: v => (relockFold = v), renderList: v => (renderList = v),
-  duoGlide: v => (duoGlide = v), unlockMorph: v => (unlockMorph = v), relockMorph: v => (relockMorph = v),
-  lastGone: v => (lastGone = v), drawnState: v => (drawnState = v), syncLocked: v => (syncLocked = v) });
+  mainPlan: v => (mainPlan = v), markUnder: v => (markUnder = v), planNew: v => (planNew = v),
+  planList: v => (planList = v), relatedness: v => (relatedness = v), mergeRest: v => (mergeRest = v),
+  notesFirst: v => (notesFirst = v), relockRedraw: v => (relockRedraw = v), holdRelocks: v => (holdRelocks = v),
+  relockFold: v => (relockFold = v), renderList: v => (renderList = v), duoGlide: v => (duoGlide = v),
+  unlockMorph: v => (unlockMorph = v), relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v),
+  drawnState: v => (drawnState = v), syncLocked: v => (syncLocked = v) });

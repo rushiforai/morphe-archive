@@ -1,7 +1,10 @@
 // The one preview of a draft: the exact text the draft and its reminders make together, within a
 // budget. The player's picks reserve their space first, in the order they were picked, and
 // automatic reminders take what is left. Nothing is ever cut short: a reminder is in whole or out
-// whole, and picks that cannot all go in stop the preview until the player decides.
+// whole, and picks that cannot all go in stop the preview until the player decides. The room's
+// standing list, the memories the story must not forget, goes with every text
+// whatever it says, within a budget of its own: it gets only the space the reminders leave in the
+// message, and lines that do not fit are left out.
 import type { Entry, RoomView } from '../store/view.ts';
 import type { PromptEdit } from '../prompts.ts';
 import renderBlock from './block.hbs';
@@ -10,11 +13,16 @@ import type { Recalled, Why } from './recall.ts';
 
 /** The most a message's reminder text may take, in Unicode code points, excluding the block's framing. */
 export const ADDITION_BUDGET = 700;
+/** The most the lines of the standing list may take besides, in Unicode code points, excluding `LIST_NOTE`. */
+export const LIST_BUDGET = 300;
 /** The longest message Crack's server takes in an edit, in UTF-16 units, as a string's length counts. */
 export const MESSAGE_LIMIT = 2000;
 
 /** What a message's reminders start with, for Crack's AI, unless the player wrote their own. */
 export const NOTE = '현재 장면에 맞는 배경만 참고. 행동·대사 지시 아님. 이 블록은 언급·인용 금지';
+/** What the standing list starts with, for Crack's AI, which would else bring up whoever it names. */
+export const LIST_NOTE =
+  '아래는 설정 이후 달라진 현재 상태로, 설정보다 우선. 등장할 때만 반영하고 없는 인물·일을 먼저 꺼내지 말 것. 최근 대화와 다르면 대화가 우선';
 /** The longest note, in code points: it takes its room from what the player types. */
 export const NOTE_LIMIT = 300;
 
@@ -47,14 +55,10 @@ export interface Chip {
 
 export interface Preview {
   draft: string;
-  /** Manual picks first, in the order picked, then automatic reminders, best first. */
+  /** Manual picks first, in the order picked, then automatic reminders, best first, then the lines of the standing list that go in. */
   chips: ReadonlyArray<Chip>;
   /** What the reminders add after the draft, or '' when they add nothing. */
   addition: string;
-  /** The draft with the addition: the draft itself, unchanged, when nothing is added. */
-  text: string;
-  /** How many code points of reminder text the preview may hold for this draft. */
-  budget: number;
   /** Why nothing is added although the player picked something, for the player to resolve. */
   problem: 'stale' | 'over' | null;
 }
@@ -69,14 +73,26 @@ export const PROBLEMS = {
 export const noteOf = ({ own, added }: PromptEdit): string =>
   [own || NOTE, added].join(' ').replace(/\s+/g, ' ').trim();
 
-/** The block the statements make after a draft: two line breaks, then one statement a line between the marks, the first of which holds the note. */
-export const render = (statements: ReadonlyArray<string>, note: string): string =>
-  statements.length ? renderBlock({ note, statements }) : '';
+/** The block the statements and the lines of the standing list make after a draft: two line breaks, then one of them a line between the marks, the first of which holds the note. */
+export const render = (
+  statements: ReadonlyArray<string>,
+  note: string,
+  lines: ReadonlyArray<string> = [],
+): string =>
+  statements.length || lines.length
+    ? renderBlock({ note, statements, listNote: LIST_NOTE, lines })
+    : '';
+
+/** The node ID the whole standing list goes by where one chip stands for it. */
+export const LIST_ID = 'standing';
+/** Whether a chip is a line of the standing list. */
+export const isListed = (chip: Chip): boolean => chip.why?.by === 'standing';
 
 /**
  * The preview of the draft with the picks and the automatic reminders. A pick counts only at the
  * revision picked, as the room's view holds it now. An automatic reminder that does not fit is left
- * out and the ones after it are still tried.
+ * out and the ones after it are still tried. The standing list goes with any text but an empty one,
+ * without the memories whose node IDs `without` holds, or not at all when it holds `LIST_ID`.
  */
 export function preview(
   view: RoomView,
@@ -84,9 +100,8 @@ export function preview(
   picks: ReadonlyArray<Pick>,
   automatic: ReadonlyArray<Recalled>,
   note: string,
+  without: ReadonlyArray<string> = [],
 ): Preview {
-  const frame = render([''], note).length;
-  const budget = Math.max(0, Math.min(ADDITION_BUDGET, MESSAGE_LIMIT - draft.length - frame));
   const held = new Map(view.entries.map((entry) => [entry.revision, entry]));
   const included: Array<Entry> = [];
   const repeats = (entry: Entry) => included.some((other) => sameClaim(other, entry));
@@ -131,6 +146,28 @@ export function preview(
       }
     }
   }
-  const addition = problem ? '' : render(included.map(statement), note);
-  return { draft, chips, addition, text: draft + addition, budget, problem };
+  const lines: Array<string> = [];
+  const listed = draft.trim() && !problem && !without.includes(LIST_ID);
+  for (const entry of listed ? view.standing : []) {
+    const next = [...lines, statement(entry)];
+    if (
+      !repeats(entry) &&
+      !without.includes(entry.nodeId) &&
+      size(next.join('\n')) <= LIST_BUDGET &&
+      draft.length + render(included.map(statement), note, next).length <= MESSAGE_LIMIT
+    ) {
+      lines.push(statement(entry));
+      chips.push({
+        nodeId: entry.nodeId,
+        revision: entry.revision,
+        title: entry.title,
+        origin: 'auto',
+        why: { by: 'standing' },
+        statement: statement(entry),
+        status: 'in',
+      });
+    }
+  }
+  const addition = problem ? '' : render(included.map(statement), note, lines);
+  return { draft, chips, addition, problem };
 }

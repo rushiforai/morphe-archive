@@ -5,6 +5,7 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.*;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.media.*;
 import android.media.session.*;
 import android.os.*;
@@ -28,9 +29,7 @@ final class MediaBridge {
   Service nativeOwner;
   long requestedAt, retryAt;
   String lastMetadata = "", lastNotification = "", sessionTarget = "";
-  final Reflect plan;
   final Bitmap fallbackCover;
-  int rewindIcon = android.R.drawable.ic_media_rew, forwardIcon = android.R.drawable.ic_media_ff;
   final Artwork artwork =
       new Artwork(
           () -> {
@@ -42,7 +41,6 @@ final class MediaBridge {
   MediaBridge(FacebookModule mod, Playback p, Reflect r) throws Exception {
     this.mod = mod;
     fallbackCover = makeCover();
-    plan = r;
     playback = p;
     context = p.context;
     serviceClass = Class.forName(FacebookModule.SERVICE, false, r.loader);
@@ -172,53 +170,33 @@ final class MediaBridge {
     }
   }
 
-  void loadIcons() {
-    if (service == null) return;
-    if (!plan.plan.containsKey("iconResource")) {
-      loadViewerIcons();
-      return;
+  private final int[] sessionIds = new int[4];
+
+  private void loadIcons() {
+    if (sessionIds[0] != 0) return;
+    for (int i = 0; i < 4; i++) {
+      boolean back = i % 2 == 0;
+      String name = "nql_seek_" + (back ? "backward_" : "forward_") + (i < 2 ? 5 : 10);
+      int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+      sessionIds[i] = id != 0 ? id :
+          (back ? android.R.drawable.ic_media_rew : android.R.drawable.ic_media_ff);
+      if (id == 0) mod.failureOnce(name, "Missing Facebook drawable " + name);
     }
-    try {
-      Object factory =
-          plan.method("iconFactory").invoke(null, plan.field("iconProvider").get(service));
-      Method resource = plan.method("iconResource");
-      Object size = plan.field("iconSize").get(null), style = plan.field("iconStyle").get(null);
-      int back =
-          (Integer)
-              resource.invoke(factory, context, plan.field("iconBack").get(null), style, size);
-      int forward =
-          (Integer)
-              resource.invoke(factory, context, plan.field("iconForward").get(null), style, size);
-      if (back != 0
-          && forward != 0
-          && context.getDrawable(back) != null
-          && context.getDrawable(forward) != null) {
-        rewindIcon = back;
-        forwardIcon = forward;
-        return;
-      }
-    } catch (Exception e) {
-      mod.failureOnce("seek_icons", "Biểu tượng tua: " + FacebookModule.reason(e));
-    }
-    loadViewerIcons();
   }
 
-  private void loadViewerIcons() {
-    String[][] pairs = {
-      {"fb_ic_skip_backward_10_24", "fb_ic_skip_forward_10_24"},
-      {"ic_replay_10", "ic_forward_10"},
-      {"ic_rewind_10", "ic_forward_10"}
-    };
-    for (String[] pair : pairs) {
-      int back = context.getResources().getIdentifier(pair[0], "drawable", context.getPackageName());
-      int forward = context.getResources().getIdentifier(pair[1], "drawable", context.getPackageName());
-      if (back != 0 && forward != 0) {
-        rewindIcon = back;
-        forwardIcon = forward;
-        return;
-      }
-    }
-    mod.trace("Using Android seek icons");
+  private int seekId(int seconds, boolean back) {
+    loadIcons();
+    return sessionIds[(seconds == 5 ? 0 : 2) + (back ? 0 : 1)];
+  }
+
+  private Icon notificationSeek(int seconds, boolean back) {
+    return Icon.createWithResource(context, seekId(seconds, back));
+  }
+
+  private PlaybackState.CustomAction seekAction(int seconds, boolean back) {
+    int id = seekId(seconds, back);
+    String key = (back ? "fbbg.back" : "fbbg.forward") + (seconds == 5 ? ".5" : "");
+    return new PlaybackState.CustomAction.Builder(key, (back ? "−" : "+") + seconds + " giây", id).build();
   }
 
   void start() {
@@ -271,8 +249,8 @@ final class MediaBridge {
             }
 
             public void onCustomAction(String action, Bundle extras) {
-              if ("fbbg.back".equals(action)) onRewind();
-              else if ("fbbg.forward".equals(action)) onFastForward();
+              if ("fbbg.back".equals(action) || "fbbg.back.5".equals(action)) onRewind();
+              else if ("fbbg.forward".equals(action) || "fbbg.forward.5".equals(action)) onFastForward();
               else if ("fbbg.previous".equals(action)) playback.skipPrevious();
               else if ("fbbg.skip".equals(action)) playback.skipNext();
             }
@@ -321,8 +299,8 @@ final class MediaBridge {
     // Legacy SystemUI fills inner left/right, then outer left/right. Distinct
     // rewind and forward icons belong next to Play; video navigation stays outside.
     if (playback.seek != null && playback.position != null) {
-      state.addCustomAction("fbbg.back", "−" + seconds + " giây", seconds == 5 ? android.R.drawable.ic_media_rew : rewindIcon);
-      state.addCustomAction("fbbg.forward", "+" + seconds + " giây", seconds == 5 ? android.R.drawable.ic_media_ff : forwardIcon);
+      state.addCustomAction(seekAction(seconds, true));
+      state.addCustomAction(seekAction(seconds, false));
     }
     if (playback.next.showNavigation()) {
       state.addCustomAction("fbbg.previous", previousLabel(), android.R.drawable.ic_media_previous);
@@ -391,7 +369,7 @@ final class MediaBridge {
             .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, picture);
       session.setMetadata(b.build());
     }
-    String notificationKey =
+    String notificationKey = seconds + "|" +
         lastMetadata
             + "|"
             + playing
@@ -472,7 +450,7 @@ final class MediaBridge {
                 .build());
       if (playback.seek != null)
         b.addAction(
-            new Notification.Action.Builder(seconds == 5 ? android.R.drawable.ic_media_rew : rewindIcon, "−" + seconds + " giây", command("back", 1)).build());
+            new Notification.Action.Builder(notificationSeek(seconds, true), "−" + seconds + " giây", command("back", 1)).build());
       b.addAction(
           new Notification.Action.Builder(
                   playback.isPlaying()
@@ -483,7 +461,7 @@ final class MediaBridge {
               .build());
       if (playback.seek != null)
         b.addAction(
-            new Notification.Action.Builder(seconds == 5 ? android.R.drawable.ic_media_ff : forwardIcon, "+" + seconds + " giây", command("next", 3)).build());
+            new Notification.Action.Builder(notificationSeek(seconds, false), "+" + seconds + " giây", command("next", 3)).build());
       if (hasNavigation)
         b.addAction(
             new Notification.Action.Builder(

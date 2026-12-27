@@ -176,6 +176,41 @@ class BoardPickerFixtureTest {
         }
     }
 
+    /**
+     * Fit your boards on the grid sheet sets where it rests: the stubs read and set the bottom
+     * sheet's peek height, and set the one Pinterest's sheet controller keeps, through the
+     * controller's callback among the behavior's. Without that callback the sheet still expands and
+     * the stubs stay as they were, which leaves the grid sheet at Pinterest's height.
+     */
+    @Test
+    fun `each declared APK lets Fit your boards set where the grid sheet rests`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = boardPickerClasses(build) + FixtureDex.classesWhere(build, { true }) { method ->
+                method.instructions().any { (it as? ReferenceInstruction)?.reference?.toString()?.contains(SHEET_BEHAVIOR) == true }
+            }.associateBy { it.type }
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.values)
+            val peek = context.asCurrent { sheetPeek() }
+            expandBoardListPatch.execute(context)
+            assertEquals(build.name, 1, flag(context, "boardListHeight"))
+            fun refs(context: TestPatchContext, name: String) = context.mutableClassDefBy(BOARD_SHEET).methods.single { it.name == name }
+                .implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+            assertEquals(build.name, listOf(SHEET_BEHAVIOR, "$SHEET_BEHAVIOR->${peek.getter.name}()I"), refs(context, "peekOf"))
+            val set = refs(context, "peekTo")
+            for (part in listOf("$SHEET_BEHAVIOR->${peek.setter.name}(I)V", "$SHEET_BEHAVIOR->${peek.callbacks.name}:Ljava/util/ArrayList;",
+                peek.callback, "${peek.callback}->${peek.controller.name}:${peek.controller.type}", "${peek.kept.definingClass}->${peek.kept.name}:I")) {
+                assertTrue("${build.name}: $part in $set", part in set)
+            }
+            println("${build.name}: peek ${peek.getter.name}/${peek.setter.name}, callbacks ${peek.callbacks.name}, " +
+                "controller ${peek.kept.definingClass}->${peek.kept.name} through ${peek.callback}")
+
+            val without = PatchContexts.of(ExtensionDex.classes() + classes.values.filter { it.type != peek.callback })
+            expandBoardListPatch.execute(without)
+            assertEquals(build.name, 1, flag(without, "boardListHeight"))
+            assertTrue(build.name, refs(without, "peekOf").none { SHEET_BEHAVIOR in it })
+            assertTrue(build.name, refs(without, "peekTo").none { SHEET_BEHAVIOR in it })
+        }
+    }
+
     @Test
     fun `without the pause the sheet still expands and Save right away stays off`() {
         val build = Fixtures.declaredBuilds().last()

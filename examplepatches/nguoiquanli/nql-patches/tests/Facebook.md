@@ -1,7 +1,7 @@
 # Facebook Background Playback
 
-Ported from [fbbg 5.1.0](https://github.com/nguoiquanli/fbbg/tree/ee7703f).
-The opt-in patch resolves player methods during patching and installs callbacks
+Ported from [fbbg 5.2.0](https://github.com/nguoiquanli/fbbg/tree/14b9778).
+The patch resolves player methods during patching and installs callbacks
 from FbFragmentActivity.onCreate. It uses the existing Facebook media service.
 Select **Facebook Background Playback** from NQL alone. Deselect **Keep playing in the background**
 from other bundles and disable the LSPosed module for this package to avoid duplicate handlers.
@@ -22,9 +22,7 @@ java -cp "build/facebook:$ANDROID_HOME/platforms/android-35/android.jar" cv.nguo
 ```
 
 The profile check covers the supplied 577, 580, 584 and 589 builds. The optional
-qualityPrepare observer is absent on 589. Native seek icon IDs are used only
-when every DEX CRC matches the module profile. Other builds resolve drawable
-names and fall back to Android icons.
+qualityPrepare observer is absent on 589. Check that the rebuilt Facebook APK contains all four nql_seek drawables. Both notification and session controls use those resources.
 
 ## Device checks still required
 

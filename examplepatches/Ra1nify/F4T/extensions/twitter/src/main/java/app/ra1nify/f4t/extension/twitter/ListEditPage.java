@@ -1,7 +1,9 @@
 package app.ra1nify.f4t.extension.twitter;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -15,6 +17,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,6 +52,13 @@ final class ListEditPage implements HarpyPage {
     private EditText memberInput;
     private HarpySwitch privateSwitch;
     private TextView saveButton;
+    private static final int REQUEST_PICK_LIST_BANNER = 9103;
+    private TextView bannerStatusView;
+    private TextView setBannerButton;
+    private TextView removeBannerButton;
+    private boolean bannerBusy;
+    private boolean bannerKnown;
+    private boolean hasBanner;
     private TextView addMemberButton;
     private LinearLayout membersRows;
     private TextView loadMoreButton;
@@ -95,6 +107,7 @@ final class ListEditPage implements HarpyPage {
         buildContent();
         if (editingExisting) {
             loadMembers(null, false);
+            loadBannerState();
         }
         return rootView;
     }
@@ -111,6 +124,8 @@ final class ListEditPage implements HarpyPage {
         content.addView(spacer(12));
         content.addView(buildForm());
         if (editingExisting) {
+            content.addView(spacer(24));
+            content.addView(buildBannerSection());
             content.addView(spacer(24));
             content.addView(buildMembersSection());
         }
@@ -239,6 +254,335 @@ final class ListEditPage implements HarpyPage {
         form.addView(saveButton, saveLp);
         updateSaveState();
         return form;
+    }
+
+    private View buildBannerSection() {
+        LinearLayout section = new LinearLayout(activity);
+        section.setOrientation(LinearLayout.VERTICAL);
+
+        TextView heading = new TextView(activity);
+        heading.setText(HarpyI18n.t("lists.banner", "list banner"));
+        heading.setTextSize(18 + theme.fontDelta);
+        heading.setTypeface(Fonts.comfortaaLight(activity));
+        heading.setTextColor(theme.text);
+        section.addView(heading, new LinearLayout.LayoutParams(-1, -2));
+
+        bannerStatusView = new TextView(activity);
+        bannerStatusView.setTextSize(14 + theme.fontDelta);
+        bannerStatusView.setTypeface(Fonts.openSans(activity, false));
+        bannerStatusView.setTextColor(theme.subtext);
+        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
+        statusLp.topMargin = dp(8);
+        section.addView(bannerStatusView, statusLp);
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+        rowLp.topMargin = dp(8);
+        section.addView(row, rowLp);
+
+        setBannerButton = bannerActionButton(
+                HarpyI18n.t("lists.set_banner", "set banner"), theme.primary,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        pickBanner();
+                    }
+                });
+        row.addView(setBannerButton);
+
+        removeBannerButton = bannerActionButton(
+                HarpyI18n.t("lists.remove_banner", "remove banner"), theme.error,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        removeBanner();
+                    }
+                });
+        LinearLayout.LayoutParams removeLp = new LinearLayout.LayoutParams(-2, -2);
+        removeLp.leftMargin = dp(8);
+        row.addView(removeBannerButton, removeLp);
+
+        updateBannerButtons();
+        return section;
+    }
+
+    private TextView bannerActionButton(String label, int color, View.OnClickListener click) {
+        TextView button = new TextView(activity);
+        button.setText(label);
+        button.setTextSize(15);
+        button.setTypeface(Fonts.comfortaa(activity, false));
+        button.setTextColor(color);
+        button.setPadding(dp(12), dp(10), dp(12), dp(10));
+        button.setBackground(HarpyButtons.transparentRipple(activity, theme, 12));
+        button.setClickable(true);
+        button.setOnClickListener(click);
+        HarpyA11y.button(button, label);
+        return button;
+    }
+
+    private void updateBannerButtons() {
+        if (bannerStatusView != null) {
+            bannerStatusView.setText(bannerBusy
+                    ? HarpyI18n.t("lists.banner_updating", "updating banner...")
+                    : HarpyI18n.t(hasBanner ? "lists.has_banner" : "lists.no_banner",
+                            hasBanner ? "banner set" : "no banner"));
+        }
+        if (setBannerButton != null) HarpyButtons.setEnabled(setBannerButton, !bannerBusy);
+        if (removeBannerButton != null) {
+            HarpyButtons.setEnabled(removeBannerButton,
+                    !bannerBusy && bannerKnown && hasBanner);
+        }
+    }
+
+    private void loadBannerState() {
+        if (!editingExisting || destroyed || !HarpyBackend.isReady()
+                || HarpyBackend.get() == null) {
+            return;
+        }
+        HarpyBackend.get().lists().fetchListById(editListId,
+                new BackendTypes.Callback<ListModel>() {
+                    @Override
+                    public void onSuccess(final ListModel list) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                bannerKnown = true;
+                                hasBanner = list != null && list.bannerUrl != null
+                                        && !list.bannerUrl.isEmpty();
+                                updateBannerButtons();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        // Unknown state: keep remove disabled until a set succeeds.
+                    }
+                });
+    }
+
+    private void pickBanner() {
+        if (bannerBusy || destroyed) return;
+        try {
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.setType("image/*");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivityForResult(intent, REQUEST_PICK_LIST_BANNER);
+        } catch (Throwable ignored) {
+            HarpyToast.show(activity, theme,
+                    HarpyI18n.t("lists.banner_pick_failed", "failed to read image"), false);
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_PICK_LIST_BANNER) return;
+        if (resultCode != Activity.RESULT_OK || data == null) return;
+        final Uri uri = data.getData();
+        if (uri == null) return;
+        final File dest = new File(activity.getCacheDir(), "f4t_list_banner.jpg");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final boolean ok = copyUriToFile(uri, dest);
+                activity.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (destroyed) return;
+                        if (!ok) {
+                            HarpyToast.show(activity, theme,
+                                    HarpyI18n.t("lists.banner_pick_failed",
+                                            "failed to read image"), false);
+                            return;
+                        }
+                        uploadBanner(dest);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private boolean copyUriToFile(Uri uri, File dest) {
+        InputStream in = null;
+        FileOutputStream out = null;
+        boolean ok = false;
+        try {
+            in = activity.getContentResolver().openInputStream(uri);
+            if (in == null) return false;
+            out = new FileOutputStream(dest);
+            byte[] buffer = new byte[8192];
+            long total = 0L;
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                total += read;
+                if (total > 5L * 1024L * 1024L) return false;
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+            ok = total > 0L && dest.length() > 0L;
+        } catch (Throwable ignored) {
+            ok = false;
+        } finally {
+            try {
+                if (out != null) out.close();
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (in != null) in.close();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (!ok && dest.exists()) dest.delete();
+        return ok;
+    }
+
+    private void uploadBanner(final File file) {
+        if (bannerBusy || destroyed || !HarpyBackend.isReady()
+                || HarpyBackend.get() == null) {
+            return;
+        }
+        bannerBusy = true;
+        updateBannerButtons();
+        HarpyBackend.get().compose().uploadMedia(file, "image/jpeg", "tweet_image", "",
+                null, new BackendTypes.Callback<BackendTypes.MediaUploadResult>() {
+                    @Override
+                    public void onSuccess(final BackendTypes.MediaUploadResult result) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                String mediaId = result != null ? result.mediaId : "";
+                                if (mediaId == null || mediaId.isEmpty()) {
+                                    finishBannerAction(false);
+                                    return;
+                                }
+                                setBanner(mediaId);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(final BackendTypes.Error err) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                bannerBusy = false;
+                                updateBannerButtons();
+                                HarpyToast.show(activity, theme,
+                                        errorText(err, HarpyI18n.t("lists.banner_failed",
+                                                "failed to update banner")), false);
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void setBanner(final String mediaId) {
+        HarpyBackend.get().lists().setListBanner(editListId, mediaId,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(final Boolean ok) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                if (ok != null && ok.booleanValue()) {
+                                    bannerBusy = false;
+                                    bannerKnown = true;
+                                    hasBanner = true;
+                                    updateBannerButtons();
+                                    HarpyToast.show(activity, theme,
+                                            HarpyI18n.t("lists.banner_set",
+                                                    "banner updated"), false);
+                                } else {
+                                    finishBannerAction(false);
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(final BackendTypes.Error err) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                bannerBusy = false;
+                                updateBannerButtons();
+                                HarpyToast.show(activity, theme,
+                                        errorText(err, HarpyI18n.t("lists.banner_failed",
+                                                "failed to update banner")), false);
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void removeBanner() {
+        if (bannerBusy || destroyed || !editingExisting || !HarpyBackend.isReady()
+                || HarpyBackend.get() == null) {
+            return;
+        }
+        bannerBusy = true;
+        updateBannerButtons();
+        HarpyBackend.get().lists().removeListBanner(editListId,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(final Boolean ok) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                if (ok != null && ok.booleanValue()) {
+                                    bannerBusy = false;
+                                    bannerKnown = true;
+                                    hasBanner = false;
+                                    updateBannerButtons();
+                                    HarpyToast.show(activity, theme,
+                                            HarpyI18n.t("lists.banner_removed",
+                                                    "banner removed"), false);
+                                } else {
+                                    finishBannerAction(false);
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(final BackendTypes.Error err) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed) return;
+                                bannerBusy = false;
+                                updateBannerButtons();
+                                HarpyToast.show(activity, theme,
+                                        errorText(err, HarpyI18n.t("lists.banner_failed",
+                                                "failed to update banner")), false);
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void finishBannerAction(boolean success) {
+        bannerBusy = false;
+        updateBannerButtons();
+        if (!success) {
+            HarpyToast.show(activity, theme,
+                    HarpyI18n.t("lists.banner_failed", "failed to update banner"), false);
+        }
     }
 
     private View buildMembersSection() {

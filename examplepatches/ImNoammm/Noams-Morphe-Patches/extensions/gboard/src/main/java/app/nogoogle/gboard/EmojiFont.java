@@ -1,26 +1,16 @@
 package app.nogoogle.gboard;
 
-import android.content.Context;
 import android.graphics.Paint;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.inputmethod.EditorInfo;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-
 /**
- * The pictures of emojis newer than the phone's own font, itself a font. Gboard downloads it through Google Play services;
- * this one comes with the keyboard (assets/nogoogle/new-emojis.ttf) and has only what Android 12L, the oldest Android Gboard
- * runs on, doesn't know.
+ * Emojis newer than the phone's own font. Their pictures are a font that comes with the keyboard (Fonts) and has only what
+ * Android 12L, the oldest Android Gboard runs on, doesn't know.
  */
 @SuppressWarnings("unused")
 public final class EmojiFont {
-    private static final String NAME = "new-emojis.ttf";
     private static final String VERSION = "android.support.text.emoji.emojiCompat_metadataVersion";
     private static final Paint PHONE = new Paint();
 
@@ -30,20 +20,6 @@ public final class EmojiFont {
     /** The newest emoji this Gboard has in its lists. The "Newest emojis" patch puts it here. */
     public static String newest() {
         return null;
-    }
-
-    /** Called in place of Google's font service. The font has to be a file, so it is copied out of the app once. */
-    public static Uri file(Context c) throws IOException {
-        File cache = c.createDeviceProtectedStorageContext().getCacheDir(), font = new File(cache, NAME); // before the first unlock too
-        try (InputStream in = c.getAssets().open("nogoogle/" + NAME)) {
-            if (font.length() != in.available()) {
-                if (font.exists()) Backup.delete(new File(cache, "auto_clean")); // where Gboard keeps which emojis it can show
-                File part = new File(font.getPath() + ".part");
-                Files.copy(in, part.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                ModelDownloads.rename(part, font);
-            }
-        }
-        return Uri.fromFile(font);
     }
 
     /** Called before Gboard looks for an emoji in the font: true when the phone has it anyway. */

@@ -19,7 +19,9 @@ import android.view.WindowManager;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.HushDialogs;
@@ -93,8 +95,10 @@ final class BoardLoader implements Runnable {
     /** How many pins the dialog last said. */
     private int said;
     private int kept;
-    /** When the list last showed one of the board's pins, or no pin at all. */
+    /** When the list last got further into the board: a new page of it, or one of its pins shown for the first time. */
     private long ours = began;
+    /** The board's kept pins the grid has shown on this run. */
+    private final Set<String> shown = new HashSet<>();
     /** When the list stopped moving, or 0 while it moves. */
     private long still;
     private long nudged, ticked = began;
@@ -183,7 +187,10 @@ final class BoardLoader implements Runnable {
         // Pins that loaded before the switch went on, or that made way for another board, are on screen again.
         List<Object> visible = GridDownloads.snapshot(list);
         BoardDownloads.record(visible);
-        if (visible.isEmpty() || names(visible, board)) ours = now;
+        // Only getting further counts: a kept pin of the board the grid hasn't shown on this run yet,
+        // or a screen with no pin before any of the board's showed (a board opening on its sections).
+        // The ideas under a board can show its last pins again for as long as they go on loading.
+        if (fresh(visible) || visible.isEmpty() && shown.isEmpty()) ours = now;
         int before = kept;
         kept = BoardDownloads.count(board);
         if (kept > before) {
@@ -206,6 +213,18 @@ final class BoardLoader implements Runnable {
         handler.postDelayed(this, STEP);
     }
 
+    /** Whether [visible] holds a kept pin of the board the grid hasn't shown before on this run, noting each. */
+    private boolean fresh(List<Object> visible) {
+        boolean fresh = false;
+        for (Object pin : visible) {
+            String id = PinMedia.id(pin);
+            if (id != null && board.equals(BoardDownloads.boardOf(pin)) && BoardDownloads.holds(board, id) && shown.add(id)) {
+                fresh = true;
+            }
+        }
+        return fresh;
+    }
+
     /** Counts why loading ended, and with Debug logging on, says how far it got. */
     private void trace(String why) {
         trace(why, kept, printed, SystemClock.uptimeMillis() - ours, moved);
@@ -214,7 +233,7 @@ final class BoardLoader implements Runnable {
     /**
      * Counts one board load's end by [why], and with Debug logging on says so with the [kept] pins of
      * the [printed] ones Pinterest counts, how long ago, [since], the list last showed one of the
-     * board's pins or brought a page of it, and whether the list [moved] at all.
+     * board's pins for the first time or brought a page of it, and whether the list [moved] at all.
      */
     private static void trace(String why, int kept, int printed, long since, boolean moved) {
         HookStatus.counted(FamilyNames.DOWNLOAD_BOARD, "board load ended: " + why);

@@ -64,7 +64,12 @@ public class BoardShuffleTest {
         @Implementation protected static List<?> menuItems(Object menu) { return ((BoardDownloadsTest.Group) menu).items; }
         @Implementation protected static Object menuHandler(Object menu) { return ((BoardDownloadsTest.Group) menu).handler; }
         @Implementation protected static Object menuCopy(Object menu, List<?> items, Object handler) { return new BoardDownloadsTest.Group(items, handler); }
-        @Implementation protected static Object menuRow(int title, int index, String text) { return Arrays.asList(title, index, text); }
+        @Implementation protected static Object menuRow(Object like, int title, int index, String text) {
+            likes.add(like);
+            return Arrays.asList(title, index, text);
+        }
+        /** The row of Pinterest's each row of ours was built like. */
+        static final List<Object> likes = new ArrayList<>();
         @Implementation protected static int title() { return 7; }
         @Implementation protected static String boardId(Object screen) { return "4242"; }
         @Implementation protected static void dismissMenu(Object screen) { ((Board) screen).dismissed++; }
@@ -85,15 +90,39 @@ public class BoardShuffleTest {
         }
     }
 
+    /** The screen a board page's grid sits in, as androidx tags it on its view: it keeps a presenter holding the board's lists. */
+    static final class Screen {
+        final Source presenter;
+
+        Screen(Board board) {
+            presenter = new Source(board);
+        }
+    }
+
+    /** The id androidx tags a screen's view with, which the test's resources don't have. */
+    private static final int SCREEN_TAG = 0x7f0a0988;
+
     /** The board page's grid on screen: a cell per pin, and an adapter that reaches the board's lists. */
     private static final class PageGrid extends androidx.recyclerview.widget.RecyclerView {
         private final Object adapter;
 
         PageGrid(Activity activity, Board board) {
+            this(activity, board, new Source(board), null);
+        }
+
+        /** A grid whose adapter holds [adapter], in a view androidx tagged with [screen] when there's one. */
+        PageGrid(Activity activity, Board board, Object adapter, Screen screen) {
             super(activity);
-            adapter = new Source(board);
+            this.adapter = adapter;
             setOrientation(VERTICAL);
-            activity.setContentView(this);
+            if (screen == null) {
+                activity.setContentView(this);
+            } else {
+                android.widget.FrameLayout view = new android.widget.FrameLayout(activity);
+                view.setTag(SCREEN_TAG, screen);
+                view.addView(this);
+                activity.setContentView(view);
+            }
             for (Object row : board.pins.rows) {
                 if (PinMedia.id(row) == null) continue;
                 View cell = new View(activity);
@@ -263,6 +292,49 @@ public class BoardShuffleTest {
             assertSame(menu, BoardDownloads.pageMenu(menu, bus));
             assertEquals(1, bus.dismissed);
         } finally {
+            Utils.setActivity(null);
+        }
+    }
+
+    /**
+     * The board page offers Shuffle whenever its switch is on, like Download board, and finds the
+     * board's list when the row is tapped: through the screen androidx tagged over the grid when the
+     * grid's adapter doesn't lead to it. With nothing loaded yet the tap says so. A row of ours is
+     * built like Pinterest's last row, which gives it the same text size.
+     */
+    @Test public void theBoardPageOffersShuffleBeforeItsListIsFoundAndLooksAgainWhenTapped() throws Exception {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().visible().get();
+        Utils.setActivity(activity);
+        BoardShuffle.tagForTests = SCREEN_TAG;
+        try {
+            Bus bus = new Bus();
+            Menus.likes.clear();
+            BoardDownloads.pageBoard(Map.of("id", "4242", "name", "Recipes", "pin_count", 6));
+            BoardDownloadsTest.Group copy = (BoardDownloadsTest.Group) BoardDownloads.pageMenu(pinterests(), bus);
+            assertEquals(Arrays.asList("edit", "share", Arrays.asList(7, 2, "Shuffle")), copy.items);
+            assertEquals("built like Pinterest's last row", Arrays.asList("share"), Menus.likes);
+            invoke(copy.handler, 2);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(1, bus.dismissed);
+            assertEquals("This board has no pins to shuffle yet.", ShadowToast.getTextOfLatestToast());
+
+            // The board's pins show now, in a grid whose adapter doesn't lead to the list. The screen over it does.
+            Board board = board(6);
+            List<Object> before = new ArrayList<>(board.pins.rows);
+            new PageGrid(activity, board, new Object(), new Screen(board));
+            invoke(copy.handler, 2);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(2, bus.dismissed);
+            assertEquals("Shuffled the pins loaded so far.", ShadowToast.getTextOfLatestToast());
+            assertNotEquals(before, board.pins.rows);
+            assertEquals("the sections list isn't touched", Arrays.asList("Breakfast", "Dinner"), board.sections.rows);
+
+            // Opened again, the menu finds the list straight away and offers to put it back.
+            BoardDownloads.pageBoard(Map.of("id", "4242", "name", "Recipes", "pin_count", 6));
+            copy = (BoardDownloadsTest.Group) BoardDownloads.pageMenu(pinterests(), bus);
+            assertEquals(Arrays.asList(7, 2, "Original order"), copy.items.get(2));
+        } finally {
+            BoardShuffle.tagForTests = 0;
             Utils.setActivity(null);
         }
     }

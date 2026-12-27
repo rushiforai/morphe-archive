@@ -41,6 +41,7 @@ import com.zboard.extension.theme.ZBoardPalette;
 import com.zboard.extension.theme.ZBoardPrefs;
 import com.zboard.extension.theme.CouiTypefaceLoader;
 import com.zboard.extension.theme.HctColorUtil;
+import com.zboard.extension.fix.ZBoardFixes;
 import com.zboard.extension.runtime.ZBoardKeyboardRuntime;
 import com.zboard.extension.wallpaper.ZBoardWallpaperManager;
 
@@ -59,7 +60,7 @@ public final class ZBoardSettingsActivity extends Activity {
     };
 
     private static final int REQ_IMPORT_WALLPAPER = 4103;
-    private static final String APP_VERSION = "2.1.0";
+    private static final String APP_VERSION = "2.3.1";
     private static final String GITHUB_LATEST_API = "https://api.github.com/repos/ZarakiTweaks/zboard-gboard-patches/releases/latest";
     private static final String GITHUB_RELEASES_URL = "https://github.com/ZarakiTweaks/zboard-gboard-patches/releases";
     private ImageView wallpaperPreviewImg;
@@ -77,6 +78,7 @@ public final class ZBoardSettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ZBoardFixes.setActiveSettingsActivity(this);
         density = getResources().getDisplayMetrics().density;
         fontRegular = CouiTypefaceLoader.getKeyTypeface();
         fontMedium = CouiTypefaceLoader.getUiMedium();
@@ -226,7 +228,7 @@ public final class ZBoardSettingsActivity extends Activity {
         configureSystemBars(pageBg, !uiDark);
     }
 
-    private void rebuildUi() {
+    public void rebuildUi() {
         buildUi();
     }
 
@@ -1114,13 +1116,7 @@ public final class ZBoardSettingsActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         if (requestCode == REQ_IMPORT_WALLPAPER) {
-            java.io.File saved = ZBoardWallpaperManager.importWallpaper(this, data.getData());
-            if (saved != null) {
-                Toast.makeText(this, "Custom wallpaper applied!", Toast.LENGTH_SHORT).show();
-                rebuildUi();
-            } else {
-                Toast.makeText(this, "Failed to load selected image", Toast.LENGTH_SHORT).show();
-            }
+            ZBoardFixes.importWallpaperAsync(this, data.getData());
         }
     }
 

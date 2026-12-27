@@ -98,7 +98,6 @@ public final class CrashLogPatch {
     private static final String CRASH_LOG_SUB_FOLDER = "Morphe";
 
     private static final String MANAGER_PACKAGE_NAME = "app.morphe.manager";
-    private static final String MICROG_PACKAGE_NAME = "app.revanced.android.gms";
 
     /**
      * How long to keep the crashed process alive so the toast can be seen.
@@ -351,7 +350,7 @@ public final class CrashLogPatch {
                 + "App: " + context.getPackageName() + " " + getInstalledVersion(context, context.getPackageName()) + "\n"
                 + "Patches: " + Utils.getPatchesReleaseVersion() + "\n"
                 + "Manager: " + getInstalledVersion(context, MANAGER_PACKAGE_NAME) + "\n"
-                + "MicroG: " + getInstalledVersion(context, MICROG_PACKAGE_NAME) + "\n"
+                + "MicroG: " + getInstalledVersion(context, MicroG.PACKAGE) + "\n"
                 + "Device: " + Build.MANUFACTURER + " " + Build.MODEL + " (" + Build.DEVICE + ")\n"
                 + "Android: " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + "), build " + Build.DISPLAY + "\n"
                 + "ABIs: " + Arrays.toString(Build.SUPPORTED_ABIS) + "\n"

@@ -311,7 +311,7 @@ export const cue = sqliteTable(
 
 /**
  * The one piece of learning under way in a room: how far the chat's completed turns reach, and the
- * ticket and fingerprint of the batch a model was asked about. A fork starts with its own.
+ * ticket of the attempt a model was asked in. A fork starts with its own.
  */
 export const extractionWork = sqliteTable('extraction_work', {
   chatId: text('chat_id')
@@ -319,6 +319,7 @@ export const extractionWork = sqliteTable('extraction_work', {
     .references(() => room.chatId, { onDelete: 'cascade' }),
   target: integer('target').notNull(),
   ticket: text('ticket'),
+  /** No longer written: the ticket alone names the attempt. */
   batchKey: text('batch_key'),
 });
 

@@ -30,6 +30,8 @@
     link gets past the "Restore your Facebook chats" prompt Messenger shows after an update. A prompt
     in front of a later screen is never tapped either. It gets stepped around the same way: the chat
     link, then the step opened again (the inbox by reordering its launcher activity to the front). The settings pages open through SettingsEntry, which hands SettingsActivity the page extra the restart button uses.
+    With Appear on top allowed, Messenger opens a chat link as a chat head over the launcher instead of its
+    chat screen, so a walk with a chat turns it off (appops SYSTEM_ALERT_WINDOW deny) and puts it back after.
 
     Device safety: the walk takes an exclusive serial lease in the shared lease folder and gives it
     back when it's done. It stops on a lock screen instead of unlocking, wakes the screen with
@@ -312,6 +314,21 @@ function Read-WalkGrantState {
         $state.flags = [string[]]@($Matches[2] -split '[|\s]+' | Where-Object { $_ -cin 'USER_SET', 'USER_FIXED' } | Sort-Object)
     }
     return $state
+}
+
+function Get-WalkOverlayToPutBack {
+    <#
+    .SYNOPSIS
+        The SYSTEM_ALERT_WINDOW mode a walk puts back after turning Appear on top off, from appops get, or '' to leave
+        it alone: off already, or nothing readable. "No operations." means the op was never set, which is default.
+    #>
+    param([string[]]$Lines = @())
+    $package = @($Lines | Where-Object { $_ -notmatch '^\s*Uid mode:' })
+    $mode = (Read-WalkGrantState $package).overlay
+    if ($mode -cin 'deny', 'ignore') { return '' }
+    if ($mode) { return $mode }
+    if ($package -cmatch '^\s*No operations\.') { return 'default' }
+    return ''
 }
 
 function ConvertTo-WalkShellWord([string]$Value) {
@@ -740,6 +757,7 @@ function Invoke-WalkApp {
     $problems = [Collections.Generic.List[string]]::new()
     $screens = 0
     $kept = $null
+    $overlayWas = ''
     try {
         function Invoke-WalkAdb([string[]]$Arguments) {
             Update-WalkLease $lease
@@ -996,6 +1014,15 @@ function Invoke-WalkApp {
         }
 
         $plannedSteps = Get-WalkPlan -SkipSettings $SkipSettings -Thread $Thread -Visit $Visit -AppliedPatches $applied
+        if ($Thread) {
+            # Allowed, the overlay turns the chat link into a chat head over the launcher (the S22, 2026-12-26), and
+            # the chat step fails with the launcher in front. Off, the same link opens MsysThreadViewActivity.
+            $overlayWas = Get-WalkOverlayToPutBack @((Invoke-WalkAdb (@('shell', 'appops', 'get') + $asUser + @($Package, 'SYSTEM_ALERT_WINDOW'))).Stdout)
+            if ($overlayWas) {
+                [void](Invoke-WalkAdb (@('shell', 'appops', 'set') + $asUser + @($Package, 'SYSTEM_ALERT_WINDOW', 'deny')))
+                Write-Host "[walk] Appear on top off for the walk (it was $overlayWas), so the chat link opens the chat, not a chat head"
+            }
+        }
         $shapesSeen = @{}
         foreach ($definition in $plannedSteps) {
             $stepStart = @{ Problems = $problems.Count; Records = $stepRecords.Count; Screens = $screens }
@@ -1097,6 +1124,15 @@ function Invoke-WalkApp {
         Write-Host "[walk] stopped: $($_.Exception.Message)"
         return (Complete-WalkReceipt)
     } finally {
+        if ($overlayWas) {
+            # Before -RestoreApp's own grant check, which then sees the mode it kept.
+            try {
+                [void](Invoke-WalkAdb (@('shell', 'appops', 'set') + $asUser + @($Package, 'SYSTEM_ALERT_WINDOW', $overlayWas)))
+                Write-Host "[walk] Appear on top is back to $overlayWas"
+            } catch {
+                Write-Warning "Couldn't put Messenger's Appear on top back to $overlayWas on ${Serial}: $($_.Exception.Message) Set it with: adb -s $Serial shell appops set $(($asUser + @($Package)) -join ' ') SYSTEM_ALERT_WINDOW $overlayWas"
+            }
+        }
         if ($kept) {
             # A warning, not a throw, so a failure here never hides how the walk ended.
             try { Restore-WalkInstalledApp $kept }

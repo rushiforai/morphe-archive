@@ -4,8 +4,10 @@
 import type { StoredMessage } from '../learn/history.ts';
 import {
   isEventMessage,
+  isMessagePage,
   markdownOf,
   nativeCrackRequest,
+  payload,
   withDirections,
 } from '../../../lib/crack-chat.ts';
 import type { CrackRequest } from '../../../lib/crack-chat.ts';
@@ -42,23 +44,10 @@ function toStored(raw: unknown, chatId: string): StoredMessage | null {
     role: text(raw.role),
     content: markdownOf(raw),
     origin: text(raw.chatId) || chatId,
-    turnId: text(raw.turnId),
     parentTurnId: text(raw.parentTurnId),
-    reroll: raw.reroll === true,
     status: text(raw.status),
     ...(event ? { kind } : null),
   };
-}
-
-function pageOf(body: unknown): { messages: Array<unknown>; nextCursor: unknown } | null {
-  let value = body;
-  for (let depth = 0; depth < 3 && isRecord(value); depth++) {
-    if (Array.isArray(value.messages)) {
-      return { messages: value.messages, nextCursor: value.nextCursor };
-    }
-    value = value.data;
-  }
-  return null;
 }
 
 export function createHistoryReader(
@@ -75,8 +64,9 @@ export function createHistoryReader(
         if (cursor !== undefined) {
           params.cursor = cursor;
         }
-        const page = pageOf(
+        const page = payload(
           await request('CrackGen', 'get', `/v3/chats/${chatId}/messages`, params),
+          isMessagePage,
         );
         if (!page) {
           throw new Error('Crack answered a page of messages in a shape this plugin does not read');

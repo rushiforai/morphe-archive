@@ -1,0 +1,16 @@
+[
+  [
+    91,
+    91,
+    [
+      "    iget-object v1, p0, Le/e/a/TabPager233$1;->val$d:Le/e/a/TabPager233$Drag;\n",
+      "    invoke-static {v1}, Le/e/a/TabSwipe310;->beforeSelect(Le/e/a/TabPager233$Drag;)V\n",
+      "    iget-object v1, v1, Le/e/a/TabPager233$Drag;->origin:Le/e/a/SavedTabs227$Tab;\n",
+      "    invoke-static {v1}, Le/e/a/TabSwipe310;->info(Le/e/a/SavedTabs227$Tab;)Z\n",
+      "    move-result v1\n",
+      "    if-eqz v1, :select310\n",
+      "    invoke-static {p1}, Le/e/a/VideoTabInlineController248;->rememberInfo310(Le/e/a/MultiTabs227$Host;)V\n",
+      "    :select310\n"
+    ]
+  ]
+]

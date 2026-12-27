@@ -1,0 +1,8 @@
+maxscan host capture cost: 912.0187 -> 24191.3294 ns, allocation 0.016 -> 752.0 B
+maxscan host capture cost: 13.7086 -> 34925.8636 ns, allocation 0.0 -> 752.0 B
+maxscan host capture cost: 13.6878 -> 9557.6553 ns, allocation 0.0 -> 752.0 B
+maxscan host capture cost: 5.4363 -> 8527.1865 ns, allocation 0.0 -> 752.0 B
+maxscan host capture cost: 4.382 -> 12852.9242 ns, allocation 0.0 -> 752.0048 B
+maxscan host capture cost: 20.6714 -> 24804.763 ns, allocation 0.0 -> 752.0 B
+maxscan host capture cost: 2.1433 -> 30758.335 ns, allocation 0.0 -> 752.0 B
+Actual shared-thumbnail helper host checks=78

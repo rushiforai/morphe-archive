@@ -11,6 +11,9 @@ import java.util.Map;
 
 /** A user-selected thread stays in ChMate's store but is omitted from HOME's Unread projection. */
 final class UnreadThreadVisibility {
+    static final String ENABLED="threadScreenVisibilityEnabled";
+    static final String SETTING="スレを一覧から非表示にする機能";
+    static boolean enabled(){return FeatureSwitches.enabled(ENABLED,true);}
     private static final int UNREAD = 101;
     private static final String PREFS = "haiagaru.unread-thread-visibility";
 
@@ -19,8 +22,9 @@ final class UnreadThreadVisibility {
     }
 
     static Runnable screenAction(Activity activity, Object info, String url, String title) {
+        if(!enabled())return null;
         try {
-            String row = RefreshTargets.menuKey(activity, info);
+            String row = threadKey(activity, info);
             if (row == null) return null;
             String post = postedIdentity(url);
             String[] keys = {row, "history:" + row, "threads:" + row, "posted:" + post};
@@ -29,7 +33,15 @@ final class UnreadThreadVisibility {
             return () -> {
                 SharedPreferences prefs = preferences(activity);
                 boolean[] selected = new boolean[size];
-                for (int i = 0; i < size; i++) selected[i] = prefs.contains(keys[i]);
+                boolean alreadyHidden = false;
+                for (int i = 0; i < size; i++) {
+                    selected[i] = prefs.contains(keys[i]);
+                    alreadyHidden |= selected[i];
+                }
+                // On the first use this action should hide the thread everywhere
+                // Haiagaru projects it. Starting with no checked lists made the
+                // positive button a silent no-op, especially from posted history.
+                if (!alreadyHidden) java.util.Arrays.fill(selected, true);
                 new HaiagaruDialog.Builder(activity).setTitle("このスレを非表示にする")
                         .setMultiChoiceItems(java.util.Arrays.copyOf(labels, size), selected,
                                 (dialog, index, checked) -> selected[index] = checked)
@@ -45,6 +57,20 @@ final class UnreadThreadVisibility {
                         }).show();
             };
         } catch (Exception unavailable) { return null; }
+    }
+
+    private static String threadKey(Activity activity, Object info) throws Exception {
+        if (info == null) return null;
+        String version = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+        boolean middle = version.contains("226");
+        boolean old = version.contains("191");
+        String board = (String) NativeFields.find(info.getClass(), old ? "b" : middle ? "f" : "g").get(info);
+        Long id = (Long) NativeFields.find(info.getClass(), middle ? "c" : "e").get(info);
+        if (board == null || board.isEmpty() || id == null || id <= 0) return null;
+        // Local boards can have no server. Use ChMate's BoardID representation,
+        // which is also used by the HOME thread rows.
+        Object nativeBoard = RefreshTargets.nativeBoard(info, version);
+        return nativeBoard == null ? null : nativeBoard.toString() + "\n" + id;
     }
 
     private static String postedIdentity(String url) {
@@ -79,6 +105,7 @@ final class UnreadThreadVisibility {
     }
 
     static List<?> filter(List<?> rows, int mode) {
+        if(!enabled())return rows;
         String scope = scope(mode);
         if (scope == null || rows == null || rows.isEmpty()) return rows;
         boolean posted = "posted:".equals(scope);

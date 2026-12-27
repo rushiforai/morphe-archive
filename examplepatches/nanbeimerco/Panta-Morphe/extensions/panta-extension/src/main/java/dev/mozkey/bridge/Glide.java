@@ -123,6 +123,7 @@ final class Glide {
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
             if (injecting) return super.dispatchTouchEvent(ev);
+            GlassLayer.touch(ev);
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && !SegmentStrip.onStrip(ev.getX(), ev.getY())) {
                 TutorialNotice.typed();
             }
@@ -160,6 +161,7 @@ final class Glide {
         frame = f;
         gboard = gboardView;
         LongPress.attach(f, gboardView);
+        if (InputMode.simple()) return;  // it types through Mozkey
         if (!DataAssets.hasAsset(f.getContext(), ASSET_SGM)) return;  // built without glide
         if (overlay == null || overlay.getContext() != f.getContext()) overlay = new Overlay(f.getContext());
         if (overlay.getParent() instanceof ViewGroup) ((ViewGroup) overlay.getParent()).removeView(overlay);

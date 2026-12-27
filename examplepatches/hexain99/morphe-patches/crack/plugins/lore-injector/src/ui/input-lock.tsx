@@ -16,20 +16,12 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { App, Status } from '../app.ts';
 import { findDesignSystem } from '../../../lib/crack.ts';
-import {
-  Fragment,
-  h,
-  isFunctionComponent,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from '../../../lib/react.ts';
+import { Fragment, h, useSyncExternalStore, wrapFunction } from '../../../lib/react.ts';
+import { PulsingDot } from '../../../lib/kit.tsx';
 import { ExtractLinkOpener } from './entry.tsx';
 import { ProposalHost } from './proposal.tsx';
 
 const LOCKED_MESSAGE = '로어 주입 중...';
-/** How often the badge's dot fades and comes back, as upstream's does. */
-const PULSE_MS = 500;
 
 /** The props of ChatInput the lock sets. Crack passes more, which the lock passes on. */
 interface ChatInputProps {
@@ -105,11 +97,7 @@ function installPullLock(app: App): () => void {
 }
 
 function wrapChatInput(app: App): () => void {
-  return palace.react.wrapComponent<unknown>('ChatInput', (Original) => {
-    if (!isFunctionComponent<ChatInputProps>(Original)) {
-      return Original;
-    }
-    const ChatInput = Original;
+  return wrapFunction<ChatInputProps>('ChatInput', (ChatInput) => {
     function LoreInjectorChatInput(props: ChatInputProps) {
       const locked = useSyncExternalStore(
         (onChange) => app.onInjecting(onChange),
@@ -157,18 +145,10 @@ function wrapChatInput(app: App): () => void {
  */
 function StatusBadge(props: { status: Status }) {
   const ds = findDesignSystem();
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setOn(!on), PULSE_MS);
-    return () => clearTimeout(timer);
-  }, [on]);
   if (!ds?.Badge) {
     return null;
   }
   const { Badge, View } = ds;
-  const dot = (
-    <View width={8} height={8} rounded={4} bg="green" style={{ opacity: on ? 1 : 0.35 }} />
-  );
   return (
     <View
       pointerEvents="none"
@@ -177,7 +157,7 @@ function StatusBadge(props: { status: Status }) {
       style={{ paddingTop: 12, paddingBottom: 8, paddingRight: 16 }}
     >
       <View style={{ maxWidth: '80%' }}>
-        <Badge type="outline" size="large" label={props.status.text} LeftElement={dot} />
+        <Badge type="outline" size="large" label={props.status.text} LeftElement={<PulsingDot />} />
       </View>
     </View>
   );

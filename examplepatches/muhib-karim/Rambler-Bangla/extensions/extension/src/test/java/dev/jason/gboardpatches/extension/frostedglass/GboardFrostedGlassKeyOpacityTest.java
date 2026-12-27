@@ -114,7 +114,7 @@ import org.robolectric.annotation.*;
             assertEquals(255, oval.getAlpha());
         }
     }
-    @Test public void suggestionChipBackgroundsFadeInsideRippleAndFocusRingWithoutTouchingTextOrMask() throws Exception {
+    @Test public void suggestionChipBackgroundsStayOpaqueForClipboardPillAndCloseButton() throws Exception {
         try(Fixture f = new Fixture()) {
             GradientDrawable pillMask = new GradientDrawable(); pillMask.setColor(Color.WHITE); GradientDrawable pillFill = new GradientDrawable();
             pillFill.setColor(Color.DKGRAY);
@@ -132,15 +132,18 @@ import org.robolectric.annotation.*;
             closeButton.setBackground(focusRing); f.root.addView(closeButton); GradientDrawable widgetFill = new GradientDrawable();
             widgetFill.setColor(Color.DKGRAY); FrameLayout widgetChip = new FrameLayout(f.activity.get());
             widgetChip.setTag(".item-ripple.on-surface.bg-chip-item-suggestion-widget"); widgetChip.setBackground(widgetFill); f.root.addView(widgetChip);
-            ImageView chipIcon = f.image(".chip-item-suggestion-text", Color.WHITE); f.keys(77); f.apply(); assertEquals(77, pillFill.getAlpha());
-            assertEquals(255, pillMask.getAlpha()); assertEquals(77, closeFill.getAlpha()); assertEquals(255, closeMask.getAlpha());
-            assertEquals(77, widgetFill.getAlpha()); assertEquals(Color.WHITE, label.getCurrentTextColor());
+            ImageView chipIcon = f.image(".chip-item-suggestion-text", Color.WHITE); f.keys(77); f.apply(); assertEquals(255, pillFill.getAlpha());
+            assertEquals(255, pillMask.getAlpha()); assertEquals(255, closeFill.getAlpha()); assertEquals(255, closeMask.getAlpha());
+            assertEquals(255, widgetFill.getAlpha()); assertEquals(Color.WHITE, label.getCurrentTextColor());
             assertEquals(255, chipIcon.getDrawable().getAlpha()); assertEquals(0, GboardFrostedGlassRuntime.targetKinds(null));
             assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".chip-item-suggestion-text"));
+            assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".item-ripple.on-surface.bg-chip-item-suggestion"));
+            assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".item-ripple.on-surface.bg-chip-item-suggestion.colored"));
+            assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".item-ripple.on-surface.bg-chip-item-suggestion-widget"));
             assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".item-ripple.on-surface.bg-chip-item-suggestion-extra"));
             assertEquals(0, GboardFrostedGlassRuntime.targetKinds(".item-ripple.on-surface.bg-chip-item-suggestion.for-candidate-key")); f.keys(-1);
             f.apply(); assertEquals(255, pillFill.getAlpha()); assertEquals(255, closeFill.getAlpha()); assertEquals(255, widgetFill.getAlpha());
-            f.keys(51); f.apply(); assertEquals(51, pillFill.getAlpha()); assertEquals(51, closeFill.getAlpha()); assertEquals(51, widgetFill.getAlpha());
+            f.keys(51); f.apply(); assertEquals(255, pillFill.getAlpha()); assertEquals(255, closeFill.getAlpha()); assertEquals(255, widgetFill.getAlpha());
             f.restore(); assertEquals(255, pillFill.getAlpha()); assertEquals(255, closeFill.getAlpha()); assertEquals(255, widgetFill.getAlpha());
         }
     }
@@ -183,7 +186,7 @@ import org.robolectric.annotation.*;
                 }
             };
             badChipFill.setColor(Color.DKGRAY); FrameLayout badChip = new FrameLayout(f.activity.get());
-            badChip.setTag(".item-ripple.on-surface.bg-chip-item-suggestion"); badChip.setBackground(badChipFill); f.root.addView(badChip);
+            badChip.setTag(".keytop"); badChip.setBackground(badChipFill); f.root.addView(badChip);
             GradientDrawable clipboardFill = new GradientDrawable(); clipboardFill.setColor(Color.DKGRAY);
             FrameLayout clipboardCard = new FrameLayout(f.activity.get()); clipboardCard.setTag(".keytop");
             clipboardCard.setBackground(clipboardFill); f.root.addView(clipboardCard); f.keys(77); f.apply(); assertEquals(77, badChipFill.getAlpha());

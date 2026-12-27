@@ -1,146 +1,142 @@
 package app.aqua.patches.gboard
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private const val FLAG_NAME = "text_clip_item_char_limit"
-private const val RUNTIME_CLASS =
-    "Ldev/coloros17/gboard/extension/runtime/AquaClipboardRuntime;"
+private const val RUNTIME = "Ldev/coloros17/gboard/extension/runtime/AquaClipboardRuntime;"
+private const val CTX = "Landroid/content/Context;"
+private const val TV = "Landroid/widget/TextView;"
 
-/**
- * Allows customizing Gboard's clipboard character limit (`text_clip_item_char_limit`)
- * dynamically from Aqua Settings without re-patching.
- */
 @Suppress("unused")
 val gboardClipboardCharLimitPatch = patch(
     name = "Clipboard Custom Character Limit",
-    description = "Overrides Gboard's text_clip_item_char_limit flag using the limit configured in Aqua Settings inside Gboard.",
+    description = "Configure text length, unpinned clip expiry and preview lines in Aqua Settings.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
-
     dependsOn(colorOs17SettingsResourcePatch)
-
     extendWith("extensions/coloros17-gboard.mpe")
 
     execute {
-        var patchedCount = 0
+        val runtime = mutableClassDefBy(RUNTIME)
+        fun enable(name: String) {
+            runtime.methods.single { it.name == name }.replaceInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        }
 
-        classDefForEach { classDef ->
-            // Find the class that references the literal string "text_clip_item_char_limit".
-            val flagFieldTargets = mutableSetOf<String>()
-            for (method in classDef.methods) {
-                val insns = method.implementation?.instructions?.toList() ?: continue
-                for (i in insns.indices) {
-                    val ins = insns[i]
-                    if (ins.opcode == Opcode.CONST_STRING || ins.opcode == Opcode.CONST_STRING_JUMBO) {
-                        val ref = (ins as? ReferenceInstruction)?.reference as? StringReference ?: continue
-                        if (ref.string != FLAG_NAME) continue
+        fun methods(type: String): List<MutableMethod> {
+            if (classDefByOrNull { it.type == type } == null) return emptyList()
+            return mutableClassDefBy(type).methods.filter { it.implementation != null }
+        }
 
-                        // Look ahead for the sput-* storing the created flag object, or direct return.
-                        val limit = minOf(insns.size, i + 8)
-                        for (j in i + 1 until limit) {
-                            val next = insns[j]
-                            if (next.opcode == Opcode.SPUT_OBJECT) {
-                                val fRef = (next as? ReferenceInstruction)?.reference?.toString()
-                                if (fRef != null) flagFieldTargets.add(fRef)
-                                break
-                            }
+        fun MutableMethod.containsText(text: String) = implementation!!.instructions.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == text
+        }
+
+        // Build 176125094 and the preceding arm64 layout. Require semantic anchors as
+        // well as class names, since unrelated classes move into these slots on updates.
+        for ((provider, flag, capture, lengthHelper, adapter, holder) in listOf(
+            ClipLayout("Lfsi;", "Lftw;", "Lfsn;", "Lftf;", "Lfse;", "Lfsc;"),
+            ClipLayout("Lfsg;", "Lftu;", "Lfsl;", "Lftd;", "Lfsc;", "Lfsa;"),
+        )) {
+            val ttl = methods(provider).singleOrNull {
+                it.returnType == "J" && it.parameterTypes.map(CharSequence::toString) == listOf(CTX) &&
+                    AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation!!.registerCount >= 6 &&
+                    it.containsText("getUnpinnedItemTimeLimitInMilliSeconds") &&
+                    it.containsText("ClipboardContentProviderUtils.java")
+            }
+            // All stock callers (including both query paths and pruning) share this getter.
+            // Zero is a sentinel to continue into the untouched Gboard implementation.
+            if (ttl != null) {
+                ttl.addInstructions(0, """
+                    invoke-static/range {p0 .. p0}, $RUNTIME->expiry(${CTX})J
+                    move-result-wide v0
+                    const-wide/16 v2, 0x0
+                    cmp-long v4, v0, v2
+                    if-eqz v4, :stock
+                    return-wide v0
+                """.trimIndent(), ExternalLabel("stock", ttl.getInstruction(0)))
+                enable("hasRetention")
+            }
+
+            val initializer = methods(flag).singleOrNull {
+                it.name == "<clinit>" && it.containsText("text_clip_item_char_limit")
+            }
+            val setup = initializer?.implementation?.instructions?.toList().orEmpty()
+            val start = setup.indexOfFirst {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "text_clip_item_char_limit"
+            }
+            val store = setup.getOrNull(start + 4)
+            val field = if (start >= 0 && store?.opcode == Opcode.SPUT_OBJECT)
+                (store as ReferenceInstruction).reference.toString() else null
+            var capturePatched = false
+            if (field != null) {
+                for (type in listOf(capture, lengthHelper)) {
+                    for (method in methods(type)) {
+                        val code = method.implementation!!.instructions.toList()
+                        val hits = code.indices.filter { i ->
+                            i + 5 < code.size && code[i].opcode == Opcode.SGET_OBJECT &&
+                                (code[i] as ReferenceInstruction).reference.toString() == field &&
+                                code[i+1].opcode == Opcode.INVOKE_INTERFACE &&
+                                code[i+2].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                                code[i+3].opcode == Opcode.CHECK_CAST &&
+                                (code[i+4] as? ReferenceInstruction)?.reference?.toString() ==
+                                    "Ljava/lang/Long;->intValue()I" && code[i+5].opcode == Opcode.MOVE_RESULT
+                        }
+                        if (hits.isEmpty()) continue
+                        for (i in hits.asReversed()) {
+                            val r = (code[i+5] as OneRegisterInstruction).registerA
+                            method.addInstructions(i+6, """
+                                invoke-static/range {v$r .. v$r}, $RUNTIME->length(I)I
+                                move-result v$r
+                            """.trimIndent())
+                        }
+                        if (type == capture && method.parameterTypes.firstOrNull()?.toString() == CTX) {
+                            val p = if (AccessFlags.STATIC.isSet(method.accessFlags)) "p0" else "p1"
+                            method.addInstructions(0, "invoke-static/range {$p .. $p}, $RUNTIME->setAppContext(${CTX})V")
+                            capturePatched = true
                         }
                     }
                 }
             }
+            if (capturePatched) enable("hasLength")
 
-            if (flagFieldTargets.isEmpty()) return@classDefForEach
-
-            val mutableClass = mutableClassDefBy(classDef.type)
-            // Hook any Long-returning getter method that reads the flag field directly or calls Long->longValue().
-            for (method in mutableClass.methods) {
-                if (method.returnType != "J") continue
-                val insns = method.implementation?.instructions?.toList() ?: continue
-                val returnIndices = insns.indices.filter { insns[it].opcode == Opcode.RETURN_WIDE }
-                if (returnIndices.isEmpty()) continue
-
-                val referencesFlagField = insns.any { ins ->
-                    ins is ReferenceInstruction && ins.reference.toString() in flagFieldTargets
-                }
-                if (!referencesFlagField) continue
-
-                returnIndices.asReversed().forEach { retIdx ->
-                    val reg = (insns[retIdx] as? OneRegisterInstruction)?.registerA ?: return@forEach
-                    method.addInstructions(
-                        retIdx,
-                        """
-                            invoke-static {v$reg, v${reg + 1}}, $RUNTIME_CLASS->resolveCharLimit(J)J
-                            move-result-wide v$reg
-                        """.trimIndent(),
-                    )
-                    patchedCount++
-                }
+            // The original holder parameter is overwritten during binding. Hook the
+            // actual TextView loads instead, without reading any clipboard text.
+            val keyboard = "Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;"
+            val linked = classDefByOrNull { it.type == keyboard }?.fields?.any { it.type == adapter } == true
+            if (!linked) continue
+            val bind = methods(adapter).singleOrNull {
+                it.name == "p" && it.returnType == "V" && it.parameterTypes.size == 2 &&
+                    it.parameterTypes.last().toString() == "I"
+            } ?: continue
+            val code = bind.implementation!!.instructions.toList()
+            val reads = code.indices.filter {
+                code[it].opcode == Opcode.IGET_OBJECT &&
+                    (code[it] as ReferenceInstruction).reference.toString() == "$holder->t:$TV"
             }
-        }
-
-        // Also check methods that return a boxed Long for the flag directly via `contains` of flag string.
-        if (patchedCount == 0) {
-            classDefForEach { classDef ->
-                for (method in classDef.methods) {
-                    if (method.returnType != "J") continue
-                    val insns = method.implementation?.instructions?.toList() ?: continue
-                    val hasFlag = insns.any { ins ->
-                        ins is ReferenceInstruction &&
-                            ins.reference is StringReference &&
-                            (ins.reference as StringReference).string == FLAG_NAME
-                    }
-                    if (!hasFlag) continue
-
-                    val mutableClass = mutableClassDefBy(classDef.type)
-                    val mutableMethod = mutableClass.methods.firstOrNull {
-                        it.name == method.name &&
-                            it.returnType == method.returnType &&
-                            it.parameterTypes.map { p -> p.toString() } == method.parameterTypes.map { p -> p.toString() }
-                    } ?: continue
-                    val returnIndices = insns.indices.filter { insns[it].opcode == Opcode.RETURN_WIDE }
-                    returnIndices.asReversed().forEach { retIdx ->
-                        val reg = (insns[retIdx] as? OneRegisterInstruction)?.registerA ?: return@forEach
-                        mutableMethod.addInstructions(
-                            retIdx,
-                            """
-                                invoke-static {v$reg, v${reg + 1}}, $RUNTIME_CLASS->resolveCharLimit(J)J
-                                move-result-wide v$reg
-                            """.trimIndent(),
-                        )
-                        patchedCount++
-                    }
-                }
+            if (reads.isEmpty()) continue
+            for (i in reads.asReversed()) {
+                val r = (code[i] as OneRegisterInstruction).registerA
+                bind.addInstructions(i+1, "invoke-static/range {v$r .. v$r}, $RUNTIME->preview($TV)V")
             }
+            enable("hasPreview")
         }
-
-        // Also hook Gboard's standard flag getter if a class holds the static flag string directly.
-        if (patchedCount == 0) {
-            classDefForEach { classDef ->
-                for (method in classDef.methods) {
-                    if (method.returnType != "Ljava/lang/Object;" && method.returnType != "Ljava/lang/Long;") continue
-                    val insns = method.implementation?.instructions?.toList() ?: continue
-                    val hasFlagAndLongValue = insns.any { ins ->
-                        ins is ReferenceInstruction &&
-                            ins.reference is StringReference &&
-                            (ins.reference as StringReference).string == FLAG_NAME
-                    } && insns.any { ins ->
-                        ins is ReferenceInstruction &&
-                            ins.reference is MethodReference &&
-                            ins.reference.toString() == "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;"
-                    }
-                    if (!hasFlagAndLongValue) continue
-                    // Safe no-op log marker: target uses boxed factory; avoid corrupting unknown register layout.
-                }
-            }
-        }
+        enable("isInstalled")
     }
 }
+
+private data class ClipLayout(
+    val provider: String, val flag: String, val capture: String,
+    val lengthHelper: String, val adapter: String, val holder: String,
+)

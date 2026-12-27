@@ -55,6 +55,7 @@ import app.noam.extension.chesscom.Features;
 import app.noam.extension.chesscom.UiKit;
 import app.noam.extension.chesscom.Utils;
 import app.noam.extension.chesscom.arcade.ArcadePreview;
+import app.noam.extension.chesscom.arrows.Arrows;
 import app.noam.extension.chesscom.board.BoardColors;
 import app.noam.extension.chesscom.discord.DiscordAuth;
 import app.noam.extension.chesscom.discord.DiscordPresence;
@@ -95,7 +96,7 @@ public final class SettingsScreen extends ContextWrapper {
     private static final String[][] GROUP_DEFS = {
         {GRP_ADV_REVIEW, Features.GREAT_MOVES, Features.COMPUTER_REVIEW, Features.NETWORK_SCAN},
         {GRP_LOOK, Features.THEME_UNLOCK, Features.ARCADE, Features.ARROWS, Features.ARROWS_REVIEWS,
-            Features.CUSTOM_HOME, Features.CUSTOM_TABS},
+            Features.COORDINATES, Features.CUSTOM_HOME, Features.CUSTOM_TABS},
         {GRP_PLAY, Features.PREMIUM_UNLOCK, Features.BOT_UNLOCK, Features.UNLIMITED_COACH,
             Features.SHORT_TIME_CONTROLS},
         {GRP_PRIVACY, Features.NO_ADS, Features.HIDE_PREMIUM, Features.LIMIT_TOASTS,
@@ -356,7 +357,7 @@ public final class SettingsScreen extends ContextWrapper {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Throwable t) {
             Utils.logError("Could not open " + url, t);
-            Utils.toast("No app on this phone can open that link.");
+            Utils.toast(Strings.t("No app on this phone can open that link."));
         }
     }
 
@@ -381,6 +382,7 @@ public final class SettingsScreen extends ContextWrapper {
     private void onFeatureToggled(String id, boolean checked) {
         Features.setEnabled(id, checked);
         if (Features.DISABLE_FLAG_SECURE.equals(id) && checked) FlagSecure.applyAll();
+        if (Features.COORDINATES.equals(id)) Arrows.invalidateAll();
         if (NEED_RESTART.contains(id)) restartNeeded();
         else render();
     }
@@ -1084,7 +1086,8 @@ public final class SettingsScreen extends ContextWrapper {
                 index > 0 ? () -> moveTab(order, index, -1) : null,
                 index < order.size() - 1 ? () -> moveTab(order, index, 1) : null));
         }
-        list.addView(caption("Up to " + HomeTabs.MAX_MIDDLE_TABS + " tabs. The new bar shows after a restart."));
+        list.addView(caption(Strings.t("Up to") + " " + HomeTabs.MAX_MIDDLE_TABS + " "
+            + Strings.t("tabs. The new bar shows after a restart.")));
     }
 
     private String tabTitle(String name) {
@@ -1097,7 +1100,8 @@ public final class SettingsScreen extends ContextWrapper {
         List<String> shown = new ArrayList<>(HomeTabs.shownTabs());
         if (checked && !shown.contains(name)) {
             if (shown.size() >= HomeTabs.MAX_MIDDLE_TABS) {
-                Toast.makeText(this, "Up to " + HomeTabs.MAX_MIDDLE_TABS + " tabs", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Strings.t("Up to") + " " + HomeTabs.MAX_MIDDLE_TABS + " "
+                    + Strings.t("tabs"), Toast.LENGTH_SHORT).show();
                 render();
                 return;
             }
@@ -1233,7 +1237,8 @@ public final class SettingsScreen extends ContextWrapper {
         if (saved > 0) {
             LinearLayout reviews = card();
             list.addView(reviews, cardParams());
-            reviews.addView(actionRow("Delete saved reviews", saved == 1 ? "1 game" : saved + " games", () -> {
+            String savedLabel = saved == 1 ? Strings.t("1 game") : saved + " " + Strings.t("games");
+            reviews.addView(actionRow("Delete saved reviews", savedLabel, () -> {
                 GameReview.deleteSavedReviews();
                 render();
             }));
@@ -1252,8 +1257,11 @@ public final class SettingsScreen extends ContextWrapper {
             LinearLayout box = card();
             box.addView(switchRow("Great moves", "chess.com's \"!\" for the only good move.",
                 GameReview.greatMoves(), GameReview::setGreatMoves));
+            box.addView(divider(16));
+            box.addView(switchRow("Tricky moves (Beta)", "chess.com's \"!?\" for tactical traps and baits.",
+                GameReview.trickyMoves(), GameReview::setTrickyMoves));
             list.addView(box, cardParams());
-            list.addView(caption("Brilliant is marked either way; Great needs a second line."));
+            list.addView(caption("Brilliant is marked either way; Great and Tricky use a second line."));
         } else {
             list.addView(caption("Needs Local Stockfish or Stockfish on your computer."));
         }
@@ -1264,9 +1272,11 @@ public final class SettingsScreen extends ContextWrapper {
             if (brilliants.games > 0) {
                 LinearLayout found = card();
                 list.addView(found, cardParams());
-                String moves = brilliants.moves.size() == 1 ? "1 move" : brilliants.moves.size() + " moves";
-                String games = brilliants.games == 1 ? "1 game" : brilliants.games + " games";
-                found.addView(infoRow("Found by your reviews", moves + " in " + games));
+                String moves = brilliants.moves.size() == 1 ? Strings.t("1 move")
+                    : brilliants.moves.size() + " " + Strings.t("moves");
+                String games = brilliants.games == 1 ? Strings.t("1 game")
+                    : brilliants.games + " " + Strings.t("games");
+                found.addView(infoRow("Found by your reviews", moves + " " + Strings.t("in") + " " + games));
                 int shown = Math.min(brilliants.moves.size(), 20);
                 for (int i = 0; i < shown; i++) {
                     GameReview.Brilliants.Move move = brilliants.moves.get(i);
@@ -1275,7 +1285,7 @@ public final class SettingsScreen extends ContextWrapper {
                     else found.addView(infoRow(move.label, move.game));
                 }
                 if (brilliants.moves.size() > shown) {
-                    found.addView(caption("And " + (brilliants.moves.size() - shown) + " more."));
+                    found.addView(caption("+" + (brilliants.moves.size() - shown) + " " + Strings.t("more")));
                 }
             }
             LinearLayout report = card();
@@ -1522,7 +1532,7 @@ public final class SettingsScreen extends ContextWrapper {
             browse(DiscordAuth.begin(this));
         } catch (Throwable failure) {
             Utils.logError("Discord login could not start", failure);
-            Utils.toast("Could not open Discord's login.");
+            Utils.toast(Strings.t("Could not open Discord's login."));
         }
     }
 
@@ -1653,8 +1663,8 @@ public final class SettingsScreen extends ContextWrapper {
             return box;
         }
         BridgeBenchmark.Report report = lastBenchmark;
-        String sub = String.format(Locale.ROOT, "Startup %.2fs · %d threads · %d MB hash",
-            report.startupMillis / 1000f, report.threads, report.hashMb);
+        String sub = Strings.t("Startup") + " " + String.format(Locale.ROOT, "%.2fs", report.startupMillis / 1000f)
+            + " · " + report.threads + " " + Strings.t("threads") + " · " + report.hashMb + " MB hash";
         TextView subView = text(sub, 12.5f, UiKit.MUTED);
         subView.setTypeface(Typeface.MONOSPACE);
         box.addView(subView);
@@ -1726,7 +1736,7 @@ public final class SettingsScreen extends ContextWrapper {
         rows.addView(infoRow("Computer address", host.isEmpty() ? "Not set" : BridgeSettings.address()));
         rows.addView(divider(16));
         rows.addView(actionRow(scanningNetwork ? "Checking…" : "Find on the network",
-            "Sweeps this Wi-Fi on port " + BridgeSettings.port() + " and fills in what answers.",
+            Strings.t("Sweeps this Wi-Fi on port") + " " + BridgeSettings.port() + ".",
             scanningNetwork ? null : this::findComputerBridge));
         rows.addView(divider(16));
         rows.addView(switchRow("Find the computer automatically",
@@ -1740,8 +1750,7 @@ public final class SettingsScreen extends ContextWrapper {
             list.addView(scanCard, cardParams());
             if (lastScanResult.devices.isEmpty()) {
                 scanCard.addView(infoRow("No sf-bridge found",
-                    "Nothing answered on port " + lastScanPort + " in " + lastScanResult.scanned
-                        + " addresses. Make sure phone and PC are on the same Wi-Fi."));
+                    Strings.t("Nothing answered on port") + " " + lastScanPort + " (" + lastScanResult.scanned + ")."));
             } else {
                 for (int i = 0; i < lastScanResult.devices.size(); i++) {
                     BridgeDiscovery.Device device = lastScanResult.devices.get(i);
@@ -1765,7 +1774,7 @@ public final class SettingsScreen extends ContextWrapper {
                 savedCard.addView(actionRow(addr, null, () -> {
                     BridgeSettings.use(addr);
                     render();
-                    Toast.makeText(this, "Address set to " + addr, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Strings.t("Address set to") + " " + addr, Toast.LENGTH_SHORT).show();
                 }));
             }
             savedCard.addView(divider(16));
@@ -2006,7 +2015,7 @@ public final class SettingsScreen extends ContextWrapper {
         slider.setThumbTintList(ColorStateList.valueOf(accent | 0xFF000000));
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
-                label.setText("Puzzles near " + (400 + value * 25));
+                label.setText(Strings.t("Puzzles near") + " " + (400 + value * 25));
             }
             @Override public void onStartTrackingTouch(SeekBar bar) {}
             @Override public void onStopTrackingTouch(SeekBar bar) {

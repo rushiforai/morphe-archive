@@ -40,4 +40,7 @@ jobs:
           gradle-version: '9.6.0'
 
       - name: Build patch bundle
-        run: gradle buildAndroid --no-daemon --stacktrace
+        run: gradle buildAndroid generatePatchesList --no-daemon --stacktrace
+
+      - name: Show generated patches list
+        run: cat patches-list.json

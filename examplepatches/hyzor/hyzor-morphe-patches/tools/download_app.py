@@ -77,6 +77,7 @@ from check_updates import (
     format_age,
     parse_apkmirror_feed,
     split_version,
+    uptodown_page_url,
     uptodown_version_from_page,
 )
 
@@ -138,6 +139,9 @@ TMP_DIRS = {
     "symfonium": "symfonium",
     "trakt": "trakt",
 }
+
+# Uptodown's Solid Explorer bundles include the on-demand modules (FTP, pCloud, S3, WebFS).
+PREFERRED_SOURCES = {"solidexplorer": "uptodown"}
 
 ALLOWED_HOSTS = {
     "apkmirror": ("apkmirror.com",),
@@ -1463,13 +1467,9 @@ def fetch_uptodown_stock(ctx: "DownloadContext") -> tuple[Path, str]:
     listing = LISTINGS.get(ctx.app.folder, Listing())
     if not listing.uptodown:
         raise SourceUnavailable("no Uptodown listing configured")
-    app_url = f"https://{listing.uptodown}.en.uptodown.com/android"
-    ctx.links.append(app_url)
-    download_page_url = app_url + "/download"
-    ctx.links.append(download_page_url)
-    page, _final = ctx.fetcher.text(
-        app_url, headers=DEFAULT_HEADERS, allowed_hosts=allowed
-    )
+    page_url = uptodown_page_url(listing.uptodown)
+    ctx.links.append(page_url)
+    page, _final = ctx.fetcher.text(page_url, headers=DEFAULT_HEADERS, allowed_hosts=allowed)
     if ctx.app.package not in page:
         raise SourceUnavailable("Uptodown page does not mention the package")
     page_version = uptodown_version_from_page(page)
@@ -1480,27 +1480,17 @@ def fetch_uptodown_stock(ctx: "DownloadContext") -> tuple[Path, str]:
             f"Uptodown has {page_version}, not {ctx.version}"
         )
     app_id, file_id = _detail_app_name_ids(page)
-    dl_page = None
-    if not app_id or not file_id:
-        dl_page, _final = ctx.fetcher.text(
-            download_page_url, headers=DEFAULT_HEADERS, allowed_hosts=allowed
-        )
-        app_id, file_id = _detail_app_name_ids(dl_page)
     if not app_id or not file_id:
         raise SourceUnavailable("Uptodown page has no app/file id on detail-app-name")
-    file_type_source = page if "File type" in page else (dl_page or page)
-    file_type_match = re.search(
-        r"File type\s*</th>\s*<td>\s*([^<]+)", file_type_source
-    ) or re.search(r"File type\s*</td>\s*<td>\s*([^<]+)", file_type_source)
+    file_type_match = re.search(r"File type\s*</t[hd]>\s*<td>\s*([^<]+)", page)
     ext = ""
     if file_type_match:
         file_type = file_type_match.group(1).strip().casefold()
         ext = "xapk" if "xapk" in file_type else "apk"
     if not ext:
-        button_source = page if 'id="detail-download-button"' in page else (dl_page or page)
         button_match = re.search(
             r'<button[^>]*id="detail-download-button"[^>]*class="([^"]*)"',
-            button_source,
+            page,
         )
         button_class = button_match.group(1).casefold() if button_match else ""
         ext = "xapk" if "xapk" in button_class else "apk"
@@ -1790,7 +1780,7 @@ def fetch_latest_version(app: App, fetcher: Fetcher) -> str:
     if listing.uptodown:
         try:
             page, _final = fetcher.text(
-                f"https://{listing.uptodown}.en.uptodown.com/android",
+                uptodown_page_url(listing.uptodown),
                 headers=DEFAULT_HEADERS,
                 allowed_hosts=ALLOWED_HOSTS["uptodown"],
             )
@@ -1847,7 +1837,7 @@ def manual_links_for(app: App, ctx_links: list[str]) -> list[str]:
         links.append(f"https://www.apkmirror.com/apk/{listing.apkmirror}/")
     links.append(f"https://apkpure.com/x/{app.package}")
     if listing.uptodown:
-        links.append(f"https://{listing.uptodown}.en.uptodown.com/android/download")
+        links.append(uptodown_page_url(listing.uptodown))
     if app.folder in GITHUB_REPOS:
         links.append(f"https://github.com/{GITHUB_REPOS[app.folder]}/releases")
     deduped: list[str] = []
@@ -1888,6 +1878,24 @@ def print_manual_help(
     print("Then run:")
     placeholder = shlex.quote(str(in_dir / "<downloaded-file>"))
     print(f"  python3 tools/verify_fingerprints.py {placeholder}")
+
+
+def feature_modules(path: Path, package: str) -> set[str]:
+    """Names of the on-demand feature modules in a bundle, such as `ftpserver`."""
+    try:
+        with zipfile.ZipFile(path) as bundle:
+            names = {Path(name).stem.removeprefix("split_") for name in bundle.namelist() if name.endswith(".apk")}
+    except (zipfile.BadZipFile, OSError, ValueError):
+        return set()  # A damaged older file must not stop a good download.
+    # The rest are the base APK, named `base` or after the package, and ABI, density and language splits.
+    return {name for name in names - {"base", package} if not re.search(r"(^|\.)config[._]", name)}
+
+
+def missing_modules(path: Path, package: str, app_dir: Path) -> set[str]:
+    """Feature modules that an earlier file of the app had and this one lacks."""
+    earlier = [file for in_dir in app_dir.glob("*/in") for file in stock_files(in_dir) if file != path]
+    known = set().union(*(feature_modules(file, package) for file in earlier))
+    return known - feature_modules(path, package)
 
 
 def _reject_artifact(path: Path, message: str) -> None:
@@ -1977,6 +1985,13 @@ def verify_downloaded(
             f"language splits differ from previous: wanted {sorted(ctx.profile.langs)}, "
             f"got {sorted(profile.langs)}"
         )
+    if ctx.profile is not None:
+        missing = missing_modules(path, ctx.app.package, ctx.profile.path.parents[2])
+        if missing:
+            notes.append(
+                f"Feature modules missing that an earlier file had: {', '.join(sorted(missing))}. "
+                "A patched app may not be able to install them from Play; try another source"
+            )
     notes.append(
         f"Downloaded artifact: {profile.describe()} "
         f"(package {package}, version {version_name})"
@@ -2037,9 +2052,12 @@ def download_and_publish(
 
 
 def source_order(app: App) -> list[str]:
+    order = ["apkmirror", "uptodown", "apkpure"]
     if app.folder in GITHUB_REPOS:
-        return ["apkmirror", "github", "uptodown", "apkpure"]
-    return ["apkmirror", "uptodown", "apkpure"]
+        order.insert(1, "github")
+    preferred = PREFERRED_SOURCES.get(app.folder)
+    # The sort is stable, so the other sources keep their order as fallbacks.
+    return sorted(order, key=lambda source: source != preferred)
 
 
 def guard_requested_version(

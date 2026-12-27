@@ -4,14 +4,20 @@ morphe-patches-library = "1.8.0"
 #noinspection GradleDependency
 smali = "d92701d947"
 gson = "2.15.0"
+junit4 = "4.13.2"
 junit-jupiter = "5.14.4"
 junit-platform-launcher = "1.14.4"
+robolectric = "4.18.1"
 
 [libraries]
 morphe-patches-library = { module = "app.morphe:morphe-patches-library", version.ref = "morphe-patches-library" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+junit4 = { module = "junit:junit", version.ref = "junit4" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-jupiter" }
+# The Vintage Engine is part of the JUnit 5 release train and must stay in sync with junit-jupiter.
+junit-vintage-engine = { module = "org.junit.vintage:junit-vintage-engine", version.ref = "junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform-launcher" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }

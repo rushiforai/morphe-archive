@@ -452,6 +452,12 @@ class BytecodeAndGmsTests {
         assertEquals("", customPkgOption.default)
         assertNull(customPkgOption.values)
 
+        // GMS / MicroG provider selection defaults to legacy app.revanced and supports Morphe MicroG 8.0+ (app.morphe)
+        val gmsProviderOpt = gmsCoreSupportPatch.options["gms-provider"]
+        assertNotNull(gmsProviderOpt)
+        assertEquals("app.revanced", gmsProviderOpt.default)
+        assertEquals(setOf("app.revanced", "app.morphe"), gmsProviderOpt.values?.values?.toSet())
+
         // Auto-download AI models exposes bypass-auto-download option defaulting to false
         assertEquals("Auto-download AI models", aiModelSeederPatch.name)
         val aiBypassOpt = aiModelSeederPatch.options["bypass-auto-download"]

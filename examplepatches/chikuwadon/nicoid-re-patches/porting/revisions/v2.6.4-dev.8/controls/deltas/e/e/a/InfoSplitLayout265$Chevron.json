@@ -1,0 +1,501 @@
+[
+  [
+    2,
+    3,
+    [
+      ".source \"InfoSplitLayout265$Chevron.java\"\n",
+      "\n",
+      "# interfaces\n",
+      ".implements Landroid/animation/ValueAnimator$AnimatorUpdateListener;\n"
+    ]
+  ],
+  [
+    17,
+    17,
+    [
+      ".field private driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      ".field private from:F\n",
+      "\n"
+    ]
+  ],
+  [
+    19,
+    19,
+    [
+      ".field private open:F\n",
+      "\n"
+    ]
+  ],
+  [
+    20,
+    20,
+    [
+      "\n",
+      ".field private target:F\n"
+    ]
+  ],
+  [
+    26,
+    27,
+    [
+      "    .line 16\n"
+    ]
+  ],
+  [
+    29,
+    30,
+    [
+      "    .line 12\n"
+    ]
+  ],
+  [
+    38,
+    39,
+    [
+      "    .line 17\n"
+    ]
+  ],
+  [
+    41,
+    42,
+    []
+  ],
+  [
+    46,
+    47,
+    [
+      "    .line 18\n"
+    ]
+  ],
+  [
+    53,
+    54,
+    []
+  ],
+  [
+    60,
+    61,
+    [
+      "    .line 19\n",
+      "    return-void\n",
+      ".end method\n",
+      "\n",
+      ".method static state(Landroid/view/View;Landroid/widget/PopupWindow;)V\n",
+      "    .registers 4\n",
+      "\n",
+      "    .line 21\n",
+      "    instance-of v0, p0, Landroid/widget/ImageButton;\n",
+      "\n",
+      "    if-eqz v0, :cond_31\n",
+      "\n",
+      "    move-object v0, p0\n",
+      "\n",
+      "    check-cast v0, Landroid/widget/ImageButton;\n",
+      "\n",
+      "    invoke-virtual {v0}, Landroid/widget/ImageButton;->getDrawable()Landroid/graphics/drawable/Drawable;\n",
+      "\n",
+      "    move-result-object v1\n",
+      "\n",
+      "    instance-of v1, v1, Le/e/a/InfoSplitLayout265$Chevron;\n",
+      "\n",
+      "    if-eqz v1, :cond_31\n",
+      "\n",
+      "    .line 27\n",
+      "    invoke-virtual {p0}, Landroid/view/View;->getRotation()F\n",
+      "\n",
+      "    move-result v1\n",
+      "\n",
+      "    .line 28\n",
+      "    invoke-static {p0, p1}, Le/e/a/SplitState44;->update(Landroid/view/View;Landroid/widget/PopupWindow;)V\n",
+      "\n",
+      "    .line 29\n",
+      "    invoke-virtual {p0}, Landroid/view/View;->isActivated()Z\n",
+      "\n",
+      "    move-result p1\n",
+      "\n",
+      "    .line 30\n",
+      "    invoke-virtual {p0, v1}, Landroid/view/View;->setRotation(F)V\n",
+      "\n",
+      "    .line 31\n",
+      "    invoke-virtual {v0}, Landroid/widget/ImageButton;->getDrawable()Landroid/graphics/drawable/Drawable;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n",
+      "    check-cast v0, Le/e/a/InfoSplitLayout265$Chevron;\n",
+      "\n",
+      "    if-eqz p1, :cond_28\n",
+      "\n",
+      "    const/high16 p1, 0x3f800000    # 1.0f\n",
+      "\n",
+      "    goto :goto_29\n",
+      "\n",
+      "    :cond_28\n",
+      "    const/4 p1, 0x0\n",
+      "\n",
+      "    .line 32\n",
+      "    :goto_29\n",
+      "    invoke-static {p0}, Le/e/a/ExpressiveMotion264;->startEnabled(Landroid/view/View;)Z\n",
+      "\n",
+      "    move-result p0\n",
+      "\n",
+      "    .line 31\n",
+      "    invoke-virtual {v0, p1, p0}, Le/e/a/InfoSplitLayout265$Chevron;->move(FZ)V\n",
+      "\n",
+      "    .line 33\n",
+      "    return-void\n",
+      "\n",
+      "    .line 22\n",
+      "    :cond_31\n",
+      "    invoke-static {p0, p1}, Le/e/a/SplitState44;->update(Landroid/view/View;Landroid/widget/PopupWindow;)V\n",
+      "\n",
+      "    .line 23\n"
+    ]
+  ],
+  [
+    69,
+    70,
+    [
+      "    .line 60\n"
+    ]
+  ],
+  [
+    74,
+    75,
+    []
+  ],
+  [
+    89,
+    90,
+    [
+      "    .line 61\n"
+    ]
+  ],
+  [
+    98,
+    100,
+    [
+      "    const/high16 v2, 0x40000000    # 2.0f\n"
+    ]
+  ],
+  [
+    101,
+    102,
+    [
+      "    iget v4, p0, Le/e/a/InfoSplitLayout265$Chevron;->open:F\n",
+      "\n",
+      "    mul-float v4, v4, v2\n",
+      "\n",
+      "    const/high16 v2, 0x3f800000    # 1.0f\n",
+      "\n",
+      "    sub-float/2addr v2, v4\n",
+      "\n",
+      "    const v4, 0x3e6b851f    # 0.23f\n",
+      "\n",
+      "    mul-float v8, v1, v4\n",
+      "\n",
+      "    const v4, 0x3df5c28f    # 0.12f\n"
+    ]
+  ],
+  [
+    105,
+    106,
+    [
+      "    mul-float v4, v4, v2\n"
+    ]
+  ],
+  [
+    107,
+    109,
+    [
+      "    sub-float v4, v0, v4\n"
+    ]
+  ],
+  [
+    110,
+    111,
+    [
+      "    const v5, 0x3de147ae    # 0.11f\n"
+    ]
+  ],
+  [
+    112,
+    112,
+    [
+      "    mul-float v5, v5, v1\n",
+      "\n",
+      "    mul-float v5, v5, v2\n",
+      "\n",
+      "    add-float v6, v0, v5\n",
+      "\n",
+      "    .line 62\n",
+      "    iget-object v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->ink:Landroid/graphics/Paint;\n",
+      "\n",
+      "    const v2, 0x3db851ec    # 0.09f\n",
+      "\n",
+      "    mul-float v1, v1, v2\n",
+      "\n",
+      "    invoke-virtual {v0, v1}, Landroid/graphics/Paint;->setStrokeWidth(F)V\n",
+      "\n",
+      "    .line 63\n"
+    ]
+  ],
+  [
+    115,
+    127,
+    []
+  ],
+  [
+    134,
+    135,
+    []
+  ],
+  [
+    153,
+    154,
+    [
+      "    .line 64\n"
+    ]
+  ],
+  [
+    160,
+    161,
+    [
+      "    .line 66\n"
+    ]
+  ],
+  [
+    169,
+    170,
+    [
+      "    .line 65\n"
+    ]
+  ],
+  [
+    178,
+    179,
+    [
+      "    .line 67\n"
+    ]
+  ],
+  [
+    184,
+    184,
+    [
+      ".method public jumpToCurrentState()V\n",
+      "    .registers 2\n",
+      "\n",
+      "    .line 55\n",
+      "    iget-object v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    if-eqz v0, :cond_11\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    invoke-virtual {v0}, Landroid/animation/ValueAnimator;->isStarted()Z\n",
+      "\n",
+      "    move-result v0\n",
+      "\n",
+      "    if-eqz v0, :cond_11\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    invoke-virtual {v0}, Landroid/animation/ValueAnimator;->cancel()V\n",
+      "\n",
+      "    .line 56\n",
+      "    :cond_11\n",
+      "    iget v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->target:F\n",
+      "\n",
+      "    iput v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->open:F\n",
+      "\n",
+      "    .line 57\n",
+      "    invoke-virtual {p0}, Le/e/a/InfoSplitLayout265$Chevron;->invalidateSelf()V\n",
+      "\n",
+      "    .line 58\n",
+      "    return-void\n",
+      ".end method\n",
+      "\n",
+      ".method move(FZ)V\n",
+      "    .registers 5\n",
+      "\n",
+      "    .line 35\n",
+      "    iget v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->target:F\n",
+      "\n",
+      "    cmpl-float v0, p1, v0\n",
+      "\n",
+      "    if-nez v0, :cond_f\n",
+      "\n",
+      "    if-nez p2, :cond_e\n",
+      "\n",
+      "    iget v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->open:F\n",
+      "\n",
+      "    cmpl-float v0, v0, p1\n",
+      "\n",
+      "    if-nez v0, :cond_f\n",
+      "\n",
+      "    :cond_e\n",
+      "    return-void\n",
+      "\n",
+      "    .line 36\n",
+      "    :cond_f\n",
+      "    iget-object v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    if-eqz v0, :cond_18\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    invoke-virtual {v0}, Landroid/animation/ValueAnimator;->cancel()V\n",
+      "\n",
+      "    .line 37\n",
+      "    :cond_18\n",
+      "    iput p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->target:F\n",
+      "\n",
+      "    .line 38\n",
+      "    if-eqz p2, :cond_51\n",
+      "\n",
+      "    iget p2, p0, Le/e/a/InfoSplitLayout265$Chevron;->open:F\n",
+      "\n",
+      "    cmpl-float p2, p2, p1\n",
+      "\n",
+      "    if-eqz p2, :cond_51\n",
+      "\n",
+      "    .line 39\n",
+      "    iget p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->open:F\n",
+      "\n",
+      "    iput p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->from:F\n",
+      "\n",
+      "    .line 40\n",
+      "    iget-object p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    if-nez p1, :cond_4b\n",
+      "\n",
+      "    .line 41\n",
+      "    const/4 p1, 0x2\n",
+      "\n",
+      "    new-array p1, p1, [F\n",
+      "\n",
+      "    fill-array-data p1, :array_58\n",
+      "\n",
+      "    invoke-static {p1}, Landroid/animation/ValueAnimator;->ofFloat([F)Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    move-result-object p1\n",
+      "\n",
+      "    iput-object p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    .line 42\n",
+      "    iget-object p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    const-wide/16 v0, 0x96\n",
+      "\n",
+      "    invoke-virtual {p1, v0, v1}, Landroid/animation/ValueAnimator;->setDuration(J)Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    .line 43\n",
+      "    iget-object p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    invoke-static {}, Le/e/a/ExpressiveMotion264;->fastEffects()Landroid/view/animation/Interpolator;\n",
+      "\n",
+      "    move-result-object p2\n",
+      "\n",
+      "    invoke-virtual {p1, p2}, Landroid/animation/ValueAnimator;->setInterpolator(Landroid/animation/TimeInterpolator;)V\n",
+      "\n",
+      "    .line 44\n",
+      "    iget-object p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    invoke-virtual {p1, p0}, Landroid/animation/ValueAnimator;->addUpdateListener(Landroid/animation/ValueAnimator$AnimatorUpdateListener;)V\n",
+      "\n",
+      "    .line 46\n",
+      "    :cond_4b\n",
+      "    iget-object p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->driver:Landroid/animation/ValueAnimator;\n",
+      "\n",
+      "    invoke-virtual {p1}, Landroid/animation/ValueAnimator;->start()V\n",
+      "\n",
+      "    .line 47\n",
+      "    return-void\n",
+      "\n",
+      "    .line 38\n",
+      "    :cond_51\n",
+      "    iput p1, p0, Le/e/a/InfoSplitLayout265$Chevron;->open:F\n",
+      "\n",
+      "    invoke-virtual {p0}, Le/e/a/InfoSplitLayout265$Chevron;->invalidateSelf()V\n",
+      "\n",
+      "    return-void\n",
+      "\n",
+      "    nop\n",
+      "\n",
+      "    :array_58\n",
+      "    .array-data 4\n",
+      "        0x0\n",
+      "        0x3f800000    # 1.0f\n",
+      "    .end array-data\n",
+      ".end method\n",
+      "\n",
+      ".method public onAnimationUpdate(Landroid/animation/ValueAnimator;)V\n",
+      "    .registers 5\n",
+      "\n",
+      "    .line 49\n",
+      "    invoke-virtual {p0}, Le/e/a/InfoSplitLayout265$Chevron;->getCallback()Landroid/graphics/drawable/Drawable$Callback;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n",
+      "    .line 50\n",
+      "    instance-of v1, v0, Landroid/view/View;\n",
+      "\n",
+      "    if-eqz v1, :cond_24\n",
+      "\n",
+      "    check-cast v0, Landroid/view/View;\n",
+      "\n",
+      "    invoke-static {v0}, Le/e/a/ExpressiveMotion264;->enabled(Landroid/view/View;)Z\n",
+      "\n",
+      "    move-result v0\n",
+      "\n",
+      "    if-eqz v0, :cond_24\n",
+      "\n",
+      "    .line 51\n",
+      "    iget v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->from:F\n",
+      "\n",
+      "    iget v1, p0, Le/e/a/InfoSplitLayout265$Chevron;->target:F\n",
+      "\n",
+      "    iget v2, p0, Le/e/a/InfoSplitLayout265$Chevron;->from:F\n",
+      "\n",
+      "    sub-float/2addr v1, v2\n",
+      "\n",
+      "    invoke-virtual {p1}, Landroid/animation/ValueAnimator;->getAnimatedFraction()F\n",
+      "\n",
+      "    move-result p1\n",
+      "\n",
+      "    mul-float v1, v1, p1\n",
+      "\n",
+      "    add-float/2addr v0, v1\n",
+      "\n",
+      "    iput v0, p0, Le/e/a/InfoSplitLayout265$Chevron;->open:F\n",
+      "\n",
+      "    .line 52\n",
+      "    invoke-virtual {p0}, Le/e/a/InfoSplitLayout265$Chevron;->invalidateSelf()V\n",
+      "\n",
+      "    .line 53\n",
+      "    return-void\n",
+      "\n",
+      "    .line 50\n",
+      "    :cond_24\n",
+      "    invoke-virtual {p0}, Le/e/a/InfoSplitLayout265$Chevron;->jumpToCurrentState()V\n",
+      "\n",
+      "    return-void\n",
+      ".end method\n",
+      "\n"
+    ]
+  ],
+  [
+    187,
+    188,
+    [
+      "    .line 68\n"
+    ]
+  ],
+  [
+    200,
+    201,
+    [
+      "    .line 69\n"
+    ]
+  ]
+]

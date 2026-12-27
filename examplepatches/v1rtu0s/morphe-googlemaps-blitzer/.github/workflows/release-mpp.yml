@@ -7,6 +7,7 @@ on:
     paths:
       - 'extensions/**'
       - 'patches/**'
+      - 'mock-gps-app/**'
       - 'scripts/**'
   workflow_dispatch:
     inputs:
@@ -68,12 +69,14 @@ jobs:
 
           tag = f'v{version}'
           filename = f'patches-{version}.mpp'
+          mock_apk_filename = f'RouteMock-GPS-{version}.apk'
           repo = os.environ['GITHUB_REPOSITORY']
           download_url = f'https://github.com/{repo}/releases/download/{tag}/{filename}'
 
           print(f'version={version}')
           print(f'tag={tag}')
           print(f'filename={filename}')
+          print(f'mock_apk_filename={mock_apk_filename}')
           print(f'download_url={download_url}')
           PY
 
@@ -84,6 +87,7 @@ jobs:
           BUNDLE_FILENAME: ${{ steps.meta.outputs.filename }}
           BUNDLE_DOWNLOAD_URL: ${{ steps.meta.outputs.download_url }}
         run: |
+          rm -f extensions/extension/src/main/java/org/ungoogled/ui/GpsSpoofer.java
           python3 scripts/verify-contracts.py
           bash scripts/build-v6-bundle.sh
           test -s "bundles/${BUNDLE_FILENAME}"
@@ -91,15 +95,27 @@ jobs:
           (cd bundles && sha256sum "${BUNDLE_FILENAME}" > "${BUNDLE_FILENAME}.sha256")
           cat "bundles/${BUNDLE_FILENAME}.sha256"
 
+      - name: Build RouteMock GPS companion APK
+        env:
+          MOCK_APK_FILENAME: ${{ steps.meta.outputs.mock_apk_filename }}
+        run: |
+          MOCK_APK_PATH="bundles/${MOCK_APK_FILENAME}" bash scripts/build-mock-gps-apk.sh
+          test -s "bundles/${MOCK_APK_FILENAME}"
+          (cd bundles && sha256sum "${MOCK_APK_FILENAME}" > "${MOCK_APK_FILENAME}.sha256")
+          cat "bundles/${MOCK_APK_FILENAME}.sha256"
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
           TAG: ${{ steps.meta.outputs.tag }}
           FILENAME: ${{ steps.meta.outputs.filename }}
+          MOCK_APK_FILENAME: ${{ steps.meta.outputs.mock_apk_filename }}
         run: |
           SHA256="$(awk '{print $1}' "bundles/${FILENAME}.sha256")"
           BYTES="$(stat -c%s "bundles/${FILENAME}")"
+          MOCK_SHA256="$(awk '{print $1}' "bundles/${MOCK_APK_FILENAME}.sha256")"
+          MOCK_BYTES="$(stat -c%s "bundles/${MOCK_APK_FILENAME}")"
 
           cat > /tmp/release-notes.md <<EOF
           ## Ungoogled Maps — Live Blitzer.de Edition (${TAG})
@@ -110,16 +126,23 @@ jobs:
           - **One-tap add:** https://morphe.software/add-source?github=${GITHUB_REPOSITORY}
           - **Manual remote source:** \`github.com/${GITHUB_REPOSITORY}\`
 
+          ### Companion App: RouteMock GPS (\`${MOCK_APK_FILENAME}\`)
+          Standalone Android Mock Location APK for testing navigation & Blitzer warnings without any overlays inside Google Maps:
+          1. Install \`${MOCK_APK_FILENAME}\`.
+          2. Open Android **Settings → Developer options → Select mock location app → RouteMock GPS**.
+          3. Pick a road route, closed loop, or teleport pin and speed inside **RouteMock GPS**, press **START MOCK GPS**, then use **Google Maps** normally.
+
           ### Package Details
-          - **File:** \`${FILENAME}\`
-          - **Size:** \`${BYTES}\` bytes
-          - **SHA-256:** \`${SHA256}\`
+          - **Patch Bundle:** \`${FILENAME}\` (\`${BYTES}\` bytes, SHA-256: \`${SHA256}\`)
+          - **RouteMock GPS APK:** \`${MOCK_APK_FILENAME}\` (\`${MOCK_BYTES}\` bytes, SHA-256: \`${MOCK_SHA256}\`)
           EOF
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" \
               "bundles/${FILENAME}" \
               "bundles/${FILENAME}.sha256" \
+              "bundles/${MOCK_APK_FILENAME}" \
+              "bundles/${MOCK_APK_FILENAME}.sha256" \
               --clobber
             gh release edit "${TAG}" \
               --title "Ungoogled Maps Blitzer ${TAG}" \
@@ -129,6 +152,8 @@ jobs:
             gh release create "${TAG}" \
               "bundles/${FILENAME}" \
               "bundles/${FILENAME}.sha256" \
+              "bundles/${MOCK_APK_FILENAME}" \
+              "bundles/${MOCK_APK_FILENAME}.sha256" \
               --title "Ungoogled Maps Blitzer ${TAG}" \
               --notes-file /tmp/release-notes.md \
               --latest
@@ -141,6 +166,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f --ignore-unmatch extensions/extension/src/main/java/org/ungoogled/ui/GpsSpoofer.java
           git add patches-bundle.json
           if git diff --cached --quiet; then
             echo "patches-bundle.json already up to date"

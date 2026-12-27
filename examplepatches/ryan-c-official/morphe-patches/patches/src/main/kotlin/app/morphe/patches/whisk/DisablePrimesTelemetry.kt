@@ -61,6 +61,7 @@ private const val TASK_RETURN = "Lpdt;"
 private fun MutableMethod.stubReturnNull() {
     val total = instructions.size
     removeInstructions(0, total)
+    clearTryBlocks()
     addInstruction(0, "const/4 v0, 0x0")
     addInstruction(1, "return-object v0")
 }
@@ -81,6 +82,26 @@ private fun BytecodePatchContext.clearcutTransmitterMethod(): MutableMethod {
             "found ${candidates.size} — unsupported build"
     }
     return candidates.first()
+}
+
+
+private fun MutableMethod.clearTryBlocks() {
+    val impl = this.implementation ?: return
+    try {
+        var cls: Class<*>? = impl::class.java
+        while (cls != null) {
+            try {
+                val f = cls.getDeclaredField("tryBlocks")
+                f.isAccessible = true
+                (f.get(impl) as? MutableList<*>)?.clear()
+                return
+            } catch (nsf: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+    } catch (e: Exception) {
+        // best effort
+    }
 }
 
 @Suppress("unused")

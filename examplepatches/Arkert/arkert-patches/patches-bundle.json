@@ -1,6 +1,6 @@
 {
   "created_at": "2026-11-28T12:11:24",
-  "description": "## [1.4.3](https://github.com/Arkert/arkert-patches/compare/v1.4.2...v1.4.3) (2026-11-28)\n\n### 🐛 Bug Fixes\n\n* flatten backmerge plugin configuration ([db6d07d](https://github.com/Arkert/arkert-patches/commit/db6d07d83c0a4b5ccc89d46bb71f8e975bb2706f))",
+  "description": "## [1.4.3](https://github.com/Arkert/arkert-patches/compare/v1.4.2...v1.4.3) (2026-11-28)\n\n### 🐛 Bug Fixes\n\n* flatten backmerge plugin configuration ([6434263](https://github.com/Arkert/arkert-patches/commit/64342636d277b29e03dd2951a3443cd0c8556088))",
   "download_url": "https://github.com/Arkert/arkert-patches/releases/download/v1.4.3/patches-1.4.3.mpp",
   "signature_download_url": "",
   "version": "1.4.3",

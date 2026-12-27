@@ -1,0 +1,29 @@
+[
+  {
+    "type": "Le/e/a/VideoTabInlineController248;",
+    "kind": "replace",
+    "path": "transition/deltas/e/e/a/VideoTabInlineController248.json",
+    "sha256": "fbbf5a2f16dfd38666fa13e67f0ded56d46d573a333d57ad8642009066f9206f",
+    "definition_sha256": "1d55e98d3d961c4eafa6d5a4627da44240037aa39060e4377f9ca1d9e704d2f2",
+    "parent_sha256": "0f1e2c986f86640847edcae9a0fcba3e4cca38c8c8537adc034b722172994934",
+    "payload": "nicoid/helpers.mpe"
+  },
+  {
+    "type": "Le/e/a/NavigationEntrance264;",
+    "kind": "replace",
+    "path": "transition/deltas/e/e/a/NavigationEntrance264.json",
+    "sha256": "a7146ab11a68871431e71787d5aae36d34788d760d9cd9f38d401b4d03ff5ee2",
+    "definition_sha256": "0cabddd13cac7b39948ea4167f7acba3866fa8b11f90f420b3776be057afd479",
+    "parent_sha256": "473bf810ded795ac30ed292bc6c9bc75d7440a75aa5c3b5e8f2e70396a554e6d",
+    "payload": "nicoid/helpers.mpe"
+  },
+  {
+    "type": "Le/e/a/RefreshMotion264;",
+    "path": "refresh/deltas/e/e/a/RefreshMotion264.json",
+    "kind": "replace",
+    "payload": "nicoid/helpers.mpe",
+    "sha256": "82c6c9cd973cb072bfd15cfdec4063810323d835a5049a1b0a7c56b94f29e1e8",
+    "parent_sha256": "04cea43d1509ba896e3957249df294cbd48a97a0099f1042cace771a40b7d2df",
+    "definition_sha256": "f9e8607f3149388e96650aa5f50dd44d38c0a4f0e562a2af0991c20796f4ca0f"
+  }
+]

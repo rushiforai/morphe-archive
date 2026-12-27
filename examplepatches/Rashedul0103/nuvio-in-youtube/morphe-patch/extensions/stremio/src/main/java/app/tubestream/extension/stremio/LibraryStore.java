@@ -185,12 +185,38 @@ public final class LibraryStore {
     public synchronized void saveProgress(ProgressItem item) {
         if (item == null || item.videoId == null) return;
         Map<String, ProgressItem> map = getProgressMap();
-        if (item.positionMs <= 3000L) map.remove(item.videoId);
-        else {
+        if (item.positionMs <= 3000L) {
+            ProgressItem old = map.get(item.videoId);
+            // Opening a "Next up" episode briefly must not drop it from Continue Watching
+            if (old != null && old.positionMs == 0L) return;
+            map.remove(item.videoId);
+        } else {
             item.updatedAt = System.currentTimeMillis();
             map.put(item.videoId, item);
         }
         saveProgressMap(map);
+    }
+
+    /** Queues the episode after a finished one, at position zero. */
+    public synchronized void saveNextUp(ProgressItem item) {
+        if (item == null || item.videoId == null) return;
+        Map<String, ProgressItem> map = getProgressMap();
+        ProgressItem old = map.get(item.videoId);
+        if (old != null && old.positionMs > 0L) item = old;
+        item.updatedAt = System.currentTimeMillis();
+        map.put(item.videoId, item);
+        saveProgressMap(map);
+    }
+
+    public synchronized long getProgressUpdatedAt(String videoId) {
+        ProgressItem item = getProgressMap().get(videoId);
+        return item != null ? item.updatedAt : 0L;
+    }
+
+    public synchronized void removeProgressOfTitle(String metaId) {
+        if (metaId == null) return;
+        Map<String, ProgressItem> map = getProgressMap();
+        if (map.values().removeIf(p -> metaId.equals(p.metaId))) saveProgressMap(map);
     }
 
     public synchronized long getPositionMs(String videoId) {
@@ -198,10 +224,18 @@ public final class LibraryStore {
         return item != null ? item.positionMs : 0L;
     }
 
+    /** Newest first, one entry per movie or series. */
     public synchronized List<ProgressItem> getContinueWatching() {
-        List<ProgressItem> list = new ArrayList<>(getProgressMap().values());
-        list.sort(Comparator.comparingLong((ProgressItem p) -> p.updatedAt).reversed());
-        return list.size() > 20 ? list.subList(0, 20) : list;
+        List<ProgressItem> all = new ArrayList<>(getProgressMap().values());
+        all.sort(Comparator.comparingLong((ProgressItem p) -> p.updatedAt).reversed());
+        List<ProgressItem> out = new ArrayList<>();
+        Set<String> titles = new HashSet<>();
+        for (ProgressItem p : all) {
+            if (p.positionMs == 0L && isWatched(p.videoId)) continue;
+            if (titles.add(p.metaId)) out.add(p);
+            if (out.size() == 20) break;
+        }
+        return out;
     }
 
     private Map<String, SavedItem> getSavedMap() {
@@ -463,6 +497,171 @@ public final class LibraryStore {
     /** 0 = less data, 1 = balanced, 2 = fewer pauses. */
     public synchronized int getBufferMode() { return Math.max(0, Math.min(2, prefs.getInt("pref_buffer", 1))); }
     public synchronized void setBufferMode(int m) { prefs.edit().putInt("pref_buffer", m).apply(); }
+
+    // ---- Instant Play (skip details page & auto-play first matching stream) ----
+    public synchronized boolean getInstantPlayEnabled() { return prefs.getBoolean("pref_instant_play", false); }
+    public synchronized void setInstantPlayEnabled(boolean v) { prefs.edit().putBoolean("pref_instant_play", v).apply(); }
+    /** "continue" = Continue Watching only, "movies" = Movies + CW, "all" = Everything. */
+    public synchronized String getInstantPlayScope() {
+        String s = prefs.getString("pref_instant_play_scope", "continue");
+        return ("movies".equals(s) || "all".equals(s)) ? s : "continue";
+    }
+    public synchronized void setInstantPlayScope(String v) {
+        String safe = ("movies".equals(v) || "all".equals(v)) ? v : "continue";
+        prefs.edit().putString("pref_instant_play_scope", safe).apply();
+    }
+    /** Canonical quality keys for Applicable qualities multi-select. */
+    private static final String[] VALID_QUALITY_KEYS = {"4k", "1080p", "720p", "480p", "unknown"};
+
+    private static String normalizeQualityKey(String raw) {
+        if (raw == null) return "";
+        String q = raw.trim().toLowerCase(java.util.Locale.US);
+        if ("4k".equals(q) || "2160p".equals(q) || "uhd".equals(q)) return "4k";
+        if ("1080p".equals(q) || "fhd".equals(q)) return "1080p";
+        if ("720p".equals(q) || "hd".equals(q)) return "720p";
+        if ("480p".equals(q) || "sd".equals(q)) return "480p";
+        if ("unknown".equals(q)) return "unknown";
+        return "";
+    }
+
+    /** "any" | "720p" | "1080p" | "4k" (legacy helper kept for compatibility). */
+    public synchronized String getInstantPlayMinQuality() {
+        String q = prefs.getString("pref_instant_play_min_quality", "any");
+        return ("720p".equals(q) || "1080p".equals(q) || "4k".equals(q)) ? q : "any";
+    }
+    public synchronized void setInstantPlayMinQuality(String v) {
+        String safe = ("720p".equals(v) || "1080p".equals(v) || "4k".equals(v)) ? v : "any";
+        prefs.edit().putString("pref_instant_play_min_quality", safe).apply();
+    }
+
+    /** Multi-select applicable qualities. Empty list = allow any quality. */
+    public synchronized List<String> getInstantPlayQualities() {
+        List<String> out = new ArrayList<>();
+        if (prefs.contains("pref_instant_play_qualities")) {
+            try {
+                JSONArray arr = new JSONArray(prefs.getString("pref_instant_play_qualities", "[]"));
+                for (int i = 0; i < arr.length(); i++) {
+                    String norm = normalizeQualityKey(arr.optString(i, ""));
+                    if (!norm.isEmpty() && !out.contains(norm)) out.add(norm);
+                }
+            } catch (Throwable ignored) {}
+            return out;
+        }
+        // Migrate legacy minimum-quality setting seamlessly
+        String legacy = getInstantPlayMinQuality();
+        if ("4k".equals(legacy)) {
+            out.add("4k");
+        } else if ("1080p".equals(legacy)) {
+            out.add("4k");
+            out.add("1080p");
+        } else if ("720p".equals(legacy)) {
+            out.add("4k");
+            out.add("1080p");
+            out.add("720p");
+        }
+        return out;
+    }
+
+    public synchronized void setInstantPlayQualities(List<String> qualities) {
+        List<String> cleaned = new ArrayList<>();
+        if (qualities != null) {
+            for (String key : VALID_QUALITY_KEYS) {
+                for (String raw : qualities) {
+                    if (key.equals(normalizeQualityKey(raw)) && !cleaned.contains(key)) {
+                        cleaned.add(key);
+                        break;
+                    }
+                }
+            }
+        }
+        prefs.edit().putString("pref_instant_play_qualities", new JSONArray(cleaned).toString()).apply();
+    }
+
+    private static double sanitizeMaxSizeGb(double gb) {
+        if (Double.isNaN(gb) || Double.isInfinite(gb) || gb <= 0.0) return 0.0;
+        double clamped = Math.min(200.0, gb);
+        return Math.round(clamped * 100.0) / 100.0;
+    }
+
+    /** 0 = no limit, otherwise max file size in GB (supports decimals like 1.5 GB). */
+    public synchronized double getInstantPlayMaxSizeGbDouble() {
+        if (prefs.contains("pref_instant_play_max_size_gb_d")) {
+            try {
+                return sanitizeMaxSizeGb(Double.parseDouble(prefs.getString("pref_instant_play_max_size_gb_d", "0")));
+            } catch (Throwable ignored) {
+                return 0.0;
+            }
+        }
+        int legacy = prefs.getInt("pref_instant_play_max_size_gb", 0);
+        return legacy > 0 ? sanitizeMaxSizeGb(legacy) : 0.0;
+    }
+
+    public synchronized void setInstantPlayMaxSizeGbDouble(double gb) {
+        double safe = sanitizeMaxSizeGb(gb);
+        prefs.edit()
+            .putString("pref_instant_play_max_size_gb_d", String.valueOf(safe))
+            .putInt("pref_instant_play_max_size_gb", (int) Math.round(safe))
+            .apply();
+    }
+
+    /** 0 = no limit, otherwise rounded integer max file size in GB (legacy wrapper). */
+    public synchronized int getInstantPlayMaxSizeGb() {
+        return (int) Math.round(getInstantPlayMaxSizeGbDouble());
+    }
+    public synchronized void setInstantPlayMaxSizeGb(int gb) {
+        setInstantPlayMaxSizeGbDouble(gb > 0 ? gb : 0.0);
+    }
+
+    /** Ordered list of preferred addon names (case-insensitively deduplicated). Empty = any addon. */
+    public synchronized List<String> getInstantPlayAddons() {
+        List<String> out = new ArrayList<>();
+        Set<String> seenLower = new HashSet<>();
+        if (prefs.contains("pref_instant_play_addons")) {
+            try {
+                JSONArray arr = new JSONArray(prefs.getString("pref_instant_play_addons", "[]"));
+                for (int i = 0; i < arr.length(); i++) {
+                    String name = arr.optString(i, "").trim();
+                    String lower = name.toLowerCase(java.util.Locale.US);
+                    if (!name.isEmpty() && seenLower.add(lower)) out.add(name);
+                }
+            } catch (Throwable ignored) {}
+            return out;
+        }
+        String legacy = prefs.getString("pref_instant_play_addon", "").trim();
+        if (!legacy.isEmpty()) out.add(legacy);
+        return out;
+    }
+
+    public synchronized void setInstantPlayAddons(List<String> addonNames) {
+        List<String> cleaned = new ArrayList<>();
+        Set<String> seenLower = new HashSet<>();
+        if (addonNames != null) {
+            for (String raw : addonNames) {
+                if (raw == null) continue;
+                String name = raw.trim();
+                String lower = name.toLowerCase(java.util.Locale.US);
+                if (!name.isEmpty() && seenLower.add(lower)) cleaned.add(name);
+            }
+        }
+        String first = cleaned.isEmpty() ? "" : cleaned.get(0);
+        prefs.edit()
+            .putString("pref_instant_play_addons", new JSONArray(cleaned).toString())
+            .putString("pref_instant_play_addon", first)
+            .apply();
+    }
+
+    /** "" = any enabled addon, otherwise first preferred addon name (legacy wrapper). */
+    public synchronized String getInstantPlayAddon() {
+        List<String> list = getInstantPlayAddons();
+        return list.isEmpty() ? "" : list.get(0);
+    }
+    public synchronized void setInstantPlayAddon(String v) {
+        List<String> list = new ArrayList<>();
+        if (v != null && !v.trim().isEmpty()) list.add(v.trim());
+        setInstantPlayAddons(list);
+    }
+    public synchronized boolean getInstantPlayWifiOnly() { return prefs.getBoolean("pref_instant_play_wifi_only", false); }
+    public synchronized void setInstantPlayWifiOnly(boolean v) { prefs.edit().putBoolean("pref_instant_play_wifi_only", v).apply(); }
     private Set<String> getHiddenCatalogsInternal() {
         if (cachedHiddenCatalogs == null) {
             cachedHiddenCatalogs = new HashSet<>(prefs.getStringSet("pref_hidden_catalogs", new HashSet<>()));
@@ -526,6 +725,9 @@ public final class LibraryStore {
         }
     }
 
+    public synchronized boolean getSkipIntro() { return prefs.getBoolean("pref_skip_intro", true); }
+    public synchronized void setSkipIntro(boolean v) { prefs.edit().putBoolean("pref_skip_intro", v).apply(); }
+
     public synchronized boolean isImportHintOff() { return prefs.getBoolean("pref_import_hint_off", false); }
     public synchronized void turnImportHintOff() { prefs.edit().putBoolean("pref_import_hint_off", true).apply(); }
 
@@ -543,7 +745,12 @@ public final class LibraryStore {
             .remove("pref_sub_size").remove("pref_sub_bg").remove("pref_sub_lang")
             .remove("pref_audio_lang").remove("pref_aspect")
             .remove("pref_sub_color").remove("pref_sub_bold").remove("pref_buffer")
-            .remove("pref_hidden_catalogs").remove("pref_home_order")
+            .remove("pref_instant_play").remove("pref_instant_play_scope")
+            .remove("pref_instant_play_min_quality").remove("pref_instant_play_qualities")
+            .remove("pref_instant_play_max_size_gb").remove("pref_instant_play_max_size_gb_d")
+            .remove("pref_instant_play_addon").remove("pref_instant_play_addons")
+            .remove("pref_instant_play_wifi_only")
+            .remove("pref_hidden_catalogs").remove("pref_home_order").remove("pref_skip_intro")
             .apply();
     }
 
@@ -589,8 +796,17 @@ public final class LibraryStore {
             settings.put("audioLang", getAudioLang());
             settings.put("aspect", getAspectMode());
             settings.put("buffer", getBufferMode());
+            settings.put("instantPlayEnabled", getInstantPlayEnabled());
+            settings.put("instantPlayScope", getInstantPlayScope());
+            settings.put("instantPlayMinQuality", getInstantPlayMinQuality());
+            settings.put("instantPlayQualities", new JSONArray(getInstantPlayQualities()));
+            settings.put("instantPlayMaxSizeGb", getInstantPlayMaxSizeGbDouble());
+            settings.put("instantPlayAddon", getInstantPlayAddon());
+            settings.put("instantPlayAddons", new JSONArray(getInstantPlayAddons()));
+            settings.put("instantPlayWifiOnly", getInstantPlayWifiOnly());
             settings.put("hiddenCatalogs",
                 new JSONArray(getHiddenCatalogsInternal()));
+            settings.put("skipIntro", getSkipIntro());
             settings.put("homeOrder", new JSONArray(getHomeOrder()));
             settings.put("removedRows",
                 new JSONArray(prefs.getStringSet("pref_removed_rows", new HashSet<>())));
@@ -647,6 +863,34 @@ public final class LibraryStore {
                 setAudioLang(settings.optString("audioLang", ""));
                 setAspectMode(settings.optInt("aspect", 0));
                 setBufferMode(settings.optInt("buffer", 1));
+                setInstantPlayEnabled(settings.optBoolean("instantPlayEnabled", false));
+                setInstantPlayScope(settings.optString("instantPlayScope", "continue"));
+                setInstantPlayMinQuality(settings.optString("instantPlayMinQuality", "any"));
+                JSONArray ipQualities = settings.optJSONArray("instantPlayQualities");
+                if (ipQualities != null) {
+                    List<String> qList = new ArrayList<>();
+                    for (int i = 0; i < ipQualities.length(); i++) {
+                        String qItem = ipQualities.optString(i, "");
+                        if (!qItem.isEmpty()) qList.add(qItem);
+                    }
+                    setInstantPlayQualities(qList);
+                } else {
+                    prefs.edit().remove("pref_instant_play_qualities").apply();
+                }
+                setInstantPlayMaxSizeGbDouble(settings.optDouble("instantPlayMaxSizeGb", 0.0));
+                JSONArray ipAddons = settings.optJSONArray("instantPlayAddons");
+                if (ipAddons != null) {
+                    List<String> aList = new ArrayList<>();
+                    for (int i = 0; i < ipAddons.length(); i++) {
+                        String aItem = ipAddons.optString(i, "");
+                        if (!aItem.isEmpty()) aList.add(aItem);
+                    }
+                    setInstantPlayAddons(aList);
+                } else {
+                    setInstantPlayAddon(settings.optString("instantPlayAddon", ""));
+                }
+                setInstantPlayWifiOnly(settings.optBoolean("instantPlayWifiOnly", false));
+                setSkipIntro(settings.optBoolean("skipIntro", true));
                 JSONArray order = settings.optJSONArray("homeOrder");
                 if (order != null) prefs.edit().putString("pref_home_order", order.toString()).apply();
                 JSONArray removed = settings.optJSONArray("removedRows");

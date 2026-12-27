@@ -13,6 +13,9 @@ package app.hushgram.extension.instagram.settings;
  * true, so the settings screen offers only the switches this APK backs and the diagnostic report
  * lists only the patches it carries. Coverage strings start empty and are stamped from the
  * targets that patching actually handled, not from activity observed on the phone.
+ *
+ * <p>Other bundles patched into the same app call these by name, so one is renamed or removed only
+ * on purpose ({@code AddOnNamesTest} lists them).
  */
 @SuppressWarnings({"unused", "SameReturnValue"})
 public final class SettingsStatus {
@@ -81,6 +84,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Time above the name, Show a story's exact time's header hooks, which a build can lack (#1052). */
+    public static boolean storyTimeAboveName() {
+        return false;
+    }
+
     public static boolean storyMentions() {
         return false;
     }
@@ -126,6 +134,11 @@ public final class SettingsStatus {
     }
 
     public static boolean sharedPostLook() {
+        return false;
+    }
+
+    /** Hide the picture on shared posts, the sticker's picture draws, which a build can lack (#1064). */
+    public static boolean sharedPostAvatar() {
         return false;
     }
 
@@ -205,6 +218,11 @@ public final class SettingsStatus {
 
     /** Rewritten by Hide suggested posts when an account's type was found too. */
     public static boolean feedProfessional() {
+        return false;
+    }
+
+    /** Rewritten by Hide suggested posts when a post's taken_at was found too (#1047). */
+    public static boolean homePostAge() {
         return false;
     }
 
@@ -373,6 +391,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Group Instagram's notifications when Instagram's check of a push was found too (#1248). */
+    public static boolean reactionPushes() {
+        return false;
+    }
+
     public static boolean hdrBoost() {
         return false;
     }
@@ -467,6 +490,21 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Order of loaded posts on profiles, the Sort reels on profiles patch's hooks in the two profile grids (#1096). */
+    public static boolean profileLoadedOrder() {
+        return false;
+    }
+
+    /** Search loaded posts, the Sort reels on profiles patch's holds on a profile's loads (#1095). */
+    public static boolean profileLoadedSearch() {
+        return false;
+    }
+
+    /** Search in Saved, the Sort reels on profiles patch's hooks in Saved's grid and options (#1098). */
+    public static boolean savedLoadedSearch() {
+        return false;
+    }
+
     public static boolean homeFeed() {
         return false;
     }
@@ -534,6 +572,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Send in a chat, a row Copy comment adds beside Copy username, which a build can lack (#1244). */
+    public static boolean commentSend() {
+        return false;
+    }
+
     public static boolean commentPhoto() {
         return false;
     }
@@ -545,6 +588,11 @@ public final class SettingsStatus {
 
     /** Show a comment GIF's name, Save comment photo's third switch, which a build can lack. */
     public static boolean commentGifName() {
+        return false;
+    }
+
+    /** Instagram's own save of a GIF to its favorites, Where favorite GIFs go's second choice, which a build can lack. */
+    public static boolean commentGifInstagram() {
         return false;
     }
 
@@ -610,7 +658,24 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Search comments when the comment rows and the sheet's list of them were found too (#994). */
+    public static boolean commentSort() {
+        return false;
+    }
+
+    /**
+     * Rewritten by Search comments when, on top of the sort's places, a comment's writer, the comments
+     * screens' session and the posts Instagram keeps were found too (#1053).
+     */
+    public static boolean commentOdds() {
+        return false;
+    }
+
     public static boolean commentKeyboard() {
+        return false;
+    }
+
+    public static boolean commentLineBreaks() {
         return false;
     }
 
@@ -682,6 +747,11 @@ public final class SettingsStatus {
     }
 
     public static boolean expandCaptions() {
+        return false;
+    }
+
+    /** Rewritten by Expand captions when the caption tap's method was found too (discussion #1168). */
+    public static boolean captionInPlace() {
         return false;
     }
 
@@ -774,6 +844,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Light bars on Reels, the Full screen Reels and Home patch's hooks in Instagram's dark look, which a build can lack (#1173). */
+    public static boolean reelsLightBars() {
+        return false;
+    }
+
     public static boolean savedOnProfile() {
         return false;
     }
@@ -796,6 +871,16 @@ public final class SettingsStatus {
 
     /** Rewritten by the Saved on your profile patch once it has written the Likes screen's open (#1030). */
     public static boolean likesShortcut() {
+        return false;
+    }
+
+    /** Rewritten by the Saved on your profile patch once it has checked the liked feed the Likes feed row opens (#1120). */
+    public static boolean likedFeed() {
+        return false;
+    }
+
+    /** Rewritten by the Saved on your profile patch once it has hooked Saved's tiles for the unsave button (#1142). */
+    public static boolean savedTileUnsave() {
         return false;
     }
 
@@ -853,6 +938,11 @@ public final class SettingsStatus {
 
     /** Rewritten by the Pinch to zoom on Reels patch. */
     public static boolean reelZoom() {
+        return false;
+    }
+
+    /** Keep the zoom, the Pinch to zoom on Reels patch's hooks in the zoom's touch handler, which a build can lack (#1233). */
+    public static boolean reelZoomStays() {
         return false;
     }
 
@@ -983,6 +1073,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Ask before a like when the menu of a post held up from a grid was found too (#603). */
+    public static boolean peekItems() {
+        return false;
+    }
+
     public static boolean ghostActions() {
         return false;
     }
@@ -1050,6 +1145,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hold for 2x on feed videos when the feed player's speed setter and its video were found too. */
+    public static boolean feedSpeedButton() {
+        return false;
+    }
+
     /** Rewritten by the Seek bar on feed videos patch. */
     public static boolean feedSeekBar() {
         return false;
@@ -1082,6 +1182,11 @@ public final class SettingsStatus {
 
     /** Rewritten by the Mark one-time photos and videos patch. */
     public static boolean viewOnceMark() {
+        return false;
+    }
+
+    /** Zoom view once photos, the Mark one-time photos and videos patch's hook in the activity's touch dispatch (#1132). */
+    public static boolean viewOnceZoom() {
         return false;
     }
 

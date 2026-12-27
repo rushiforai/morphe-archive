@@ -13,7 +13,7 @@ val removeAdsPatch = patch(
     description = "Blocks all ads in the LogicGames family of apps (LogicGames, " +
         "LogicGames2-5, Parks: Seasons, Town and Country): disables the Google Mobile " +
         "Ads SDK and the in-app promotional banner by neutralising the banner, " +
-        "interstitial and SDK initialisation paths in the app's managed DLL, removes " +
+        "interstitial, rewarded and SDK initialisation paths in the app's managed DLL, removes " +
         "the first-visit help labels that sit in the ad slot and the share/email " +
         "buttons on the main page, fixes bottom-anchored content (board buttons, " +
         "level-list and main-page buttons) being cut off at the bottom edge on modern " +
@@ -22,7 +22,7 @@ val removeAdsPatch = patch(
 ) {
     compatibleWith(*COMPATIBILITY_LOGICGAMES_FAMILY)
 
-    extendWith("extensions/extension.mpe")
+    dependsOn(logicGamesExtension)
 
     execute {
         val blobFile = resourceFile(ASSEMBLIES_BLOB_PATH)
@@ -50,6 +50,7 @@ val removeAdsPatch = patch(
                 profile.adStubs.forEach { patchIlMethod(logicGamesDll, it) }
                 patchShareButtons(logicGamesDll, profile)
                 patchSizeHelperInit(logicGamesDll, profile)
+                patchRewardAds(logicGamesDll)
             },
         )
 
@@ -60,6 +61,14 @@ val removeAdsPatch = patch(
             initProvider.setAttribute("android:enabled", "false")
         }
     }
+}
+
+// LogicGames 2-5 also preload a rewarded ad on every board and then offer it as a
+// "hints bonanza" or a way to pause ads. Never create one.
+private fun patchRewardAds(dll: ByteArray) = with(ManagedDll(dll)) {
+    methods("AdHelper::InitializeRewardAds").forEach { it.rewrite("ret") }
+    methods("AdHelper::PreloadRewardAds").forEach { it.rewrite("ret") }
+    methods("AdHelper::get_IsRewardLoaded").forEach { it.rewrite("ldc 0; ret") }
 }
 
 private const val ADS_INIT_PROVIDER = "com.google.android.gms.ads.MobileAdsInitProvider"

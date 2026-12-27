@@ -90,7 +90,28 @@ final class SitePostProtocol {
     static String createdThread(SiteBoardProtocol.Board board,int status,String location,String body){
         if(board.kind.equals("animanch"))try{org.json.JSONObject obj=new org.json.JSONObject(body);String id=String.valueOf(obj.get("thread"));return status==200&&AnimanchProtocol.postedReply(body,id)==1?id:null;}catch(Exception invalid){return null;}
         if(status==302||status==303)return SiteBoardProtocol.threadIn(board,SiteBoardProtocol.resolve(board.url,location));
+        if(board.kind.equals("2ch2")&&success(board,"1",status,location,body))return "1";
         return null;
+    }
+    /** Convert ChMate's standard form fields to the 2ch2 bbs.cgi format. */
+    static Plan twoch2(SiteBoardProtocol.Board board,Map<String,String> nativeForm,String thread,Image image)throws IOException{
+        if(!board.kind.equals("2ch2")||image!=null)throw new IOException(image==null?"この投稿先を確認できません":"2ch2の投稿には画像を添付できません");
+        boolean creating=thread==null;
+        String title=nativeForm.getOrDefault("subject","").trim(),body=nativeForm.getOrDefault("MESSAGE","");
+        if(body.trim().isEmpty()||body.length()>20000||body.indexOf('\0')>=0||creating&&title.isEmpty()||!creating&&!thread.matches("[1-9][0-9]{0,11}"))
+            throw new IOException(creating?"スレタイと本文を入力してください":"本文を入力してください");
+        if(creating&&title.length()>1024)throw new IOException("スレタイが長すぎます");
+        LinkedHashMap<String,String> fields=new LinkedHashMap<>();
+        fields.put("bbs",board.path);
+        if(!creating)fields.put("key",thread);
+        if(creating)fields.put("subject",title);
+        fields.put("FROM",nativeForm.getOrDefault("FROM",""));
+        fields.put("mail",nativeForm.getOrDefault("mail",""));
+        fields.put("MESSAGE",body.replace("\r\n","\n").replace('\r','\n'));
+        String time=nativeForm.get("time");if(time!=null&&time.matches("[0-9]{1,20}"))fields.put("time",time);
+        String submit=nativeForm.get("submit");if(submit!=null&&!submit.trim().isEmpty()&&submit.length()<=80)fields.put("submit",submit);
+        String referer=creating?board.url:board.threadUrl(thread);
+        return new Plan("https://"+board.host+"/test/bbs.cgi",null,"windows-31j",false,fields,referer);
     }
     static Plan confirmation(SiteBoardProtocol.Board board,Plan previous,String html)throws IOException{
         if(!board.kind.equals("bakusai")||!URI.create(previous.url).getPath().startsWith("/thr_tc1/"))return null;

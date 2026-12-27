@@ -15,9 +15,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.service.notification.StatusBarNotification;
 
+import java.io.File;
+import java.io.IOException;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +32,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -38,7 +43,8 @@ import app.hushgram.extension.shared.Utils;
  *
  * <p>A save used to say "Saving..." when it started and nothing more until it ended, so a large
  * video looked stuck and nothing could stop one. The notification goes when the save ends, and the
- * toast that says how it ended stays as it was.
+ * toast that says how it ended stays as it was. A save that went well then leaves another, on a
+ * channel of its own, that opens the file with a tap and stays until it's tapped or swiped away.
  *
  * <p>Cancel is a broadcast to a receiver registered in Instagram's process, not a component added to
  * its manifest, since a patch that adds one changes what other apps can reach. From Android 13 the
@@ -49,7 +55,9 @@ import app.hushgram.extension.shared.Utils;
  * end and no notification, and the first toast says where to cancel it. HushGram's settings are
  * to list every running save under Downloads, with what it's doing and a Cancel of its own
  * ({@link #running}, {@link #watch}), so a save can be stopped either way. The latest carousel's
- * counts stay in memory for the settings to show in full. No media identity or address is kept.
+ * counts stay in memory for the settings to show in full. A running save keeps the name its
+ * notification shows, the file's or the account's (#1196), which goes with it. No address is kept,
+ * and none of it reaches a report.
  */
 public final class SaveControl {
 
@@ -61,6 +69,15 @@ public final class SaveControl {
     static final String CHANNEL = "hushgram_saves";
     /** Every notification here is posted under this tag, so its id can't replace one of Instagram's. */
     static final String TAG = "hushgram-save";
+    /** The channel of the notification a save that went well leaves, which opens the file with a tap. */
+    static final String SAVED_CHANNEL = "hushgram_saved";
+    /** That notification's tag, apart from {@link #TAG}, so {@link #removeStale} leaves it up. */
+    static final String SAVED_TAG = "hushgram-saved";
+    /**
+     * The root Instagram's own FileProvider gives the whole of the shared storage, where Android 9
+     * saves its files ({@code external-path name="sdcard_root" path="/"} in 460's provider paths).
+     */
+    static final String SHARED_STORAGE_ROOT = "sdcard_root";
 
     /** Unguessable, and new in every process. */
     private static final String TOKEN = UUID.randomUUID().toString();
@@ -306,6 +323,53 @@ public final class SaveControl {
         }
     }
 
+    /** Instagram's notification service, when the channel of finished saves may post, else {@code null}. */
+    private static NotificationManager savedNotifications(Context application) {
+        NotificationManager manager = application.getSystemService(NotificationManager.class);
+        if (manager == null || !manager.areNotificationsEnabled()) return null;
+        NotificationChannel channel = manager.getNotificationChannel(SAVED_CHANNEL);
+        if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return null;
+        String name = L10n.t(application, "HushGram finished saves");
+        if (channel == null || !name.contentEquals(channel.getName())) {
+            NotificationChannel named = new NotificationChannel(SAVED_CHANNEL, name, NotificationManager.IMPORTANCE_LOW);
+            named.setDescription(L10n.t(application, "A photo or video you saved, to open with a tap"));
+            named.setShowBadge(false);
+            manager.createNotificationChannel(named);
+        }
+        return manager;
+    }
+
+    /**
+     * Android 9's saved [file] as Instagram's own FileProvider hands it out, the way Open with hands
+     * over its file, since a file:// address may not leave the app. That provider shares the whole of
+     * the shared storage as {@link #SHARED_STORAGE_ROOT}. Null without the provider, or for a file
+     * outside the shared storage.
+     */
+    static Uri shared(Context application, File file) {
+        if (file == null) return null;
+        String provider = TextGrab.authority.of(application);
+        if (provider == null) {
+            MediaSave.info(() -> "saved file's notification: Instagram's FileProvider wasn't found");
+            return null;
+        }
+        try {
+            String root = Environment.getExternalStorageDirectory().getCanonicalPath() + File.separator;
+            String path = file.getCanonicalPath();
+            if (!path.startsWith(root)) {
+                MediaSave.info(() -> "saved file's notification: the file is outside the shared storage");
+                return null;
+            }
+            Uri.Builder address = new Uri.Builder().scheme("content").authority(provider).appendPath(SHARED_STORAGE_ROOT);
+            for (String part : path.substring(root.length()).split(Pattern.quote(File.separator))) {
+                address.appendPath(part);
+            }
+            return address.build();
+        } catch (IOException | RuntimeException unreadable) {
+            MediaSave.failure(() -> "could not tell the saved file's shared address", unreadable);
+            return null;
+        }
+    }
+
     private static synchronized void listen(Context application) {
         if (listeningOn == application) return;
         try {
@@ -377,6 +441,20 @@ public final class SaveControl {
         private int shownPercent = -2;
         private boolean ended;
         private boolean revealed;
+        /** Whether it waited its turn behind running saves ({@link #waiting}) before it started. */
+        private volatile boolean waited;
+        /** What the notification calls the save, set before it's shown: see {@link MediaSave#label}. */
+        volatile String label;
+        /** The account the media is from, or null, set with [label]. */
+        volatile String owner;
+        /**
+         * The file a save that went well published, on Android 9 that file itself, its MIME and
+         * where it went, until it ends. A carousel keeps its first page saved.
+         */
+        private String savedItem;
+        private File savedFile;
+        private String savedMime;
+        private String savedWhere;
 
         Save(Context application, int id, boolean video, NotificationManager manager) {
             this(application, id, video, 0, manager);
@@ -415,6 +493,7 @@ public final class SaveControl {
          */
         void waiting(boolean notify) {
             phase = Phase.WAITING;
+            waited = true;
             if (notify) {
                 reveal();
                 return;
@@ -424,6 +503,11 @@ public final class SaveControl {
                 revealed = true;
             }
             tell();
+        }
+
+        /** Whether it waited its turn in line before it started. */
+        boolean waited() {
+            return waited;
         }
 
         /** Its turn came: it starts downloading. */
@@ -537,16 +621,82 @@ public final class SaveControl {
             tell();
         }
 
+        /**
+         * The save went well into the gallery entry [item], on Android 9 the [file] it names, of
+         * [mime], and [where] says where it went. As it ends, it leaves a notification that opens
+         * the file with a tap. A carousel leaves one, for the first page it saved: a viewer opens
+         * one file, not a list.
+         */
+        synchronized void saved(String item, File file, String mime, String where) {
+            if (batchPages > 0 && savedItem != null) return;
+            savedItem = item;
+            savedFile = file;
+            savedMime = mime;
+            savedWhere = where;
+        }
+
         void end() {
+            String item;
+            File file;
+            String mime;
+            String where;
             synchronized (this) {
                 ended = true;
+                item = cancelled ? null : savedItem;
+                file = savedFile;
+                mime = savedMime;
+                where = savedWhere;
+                savedItem = null;
+                savedFile = null;
             }
             if (RUNNING.remove(id) != null) tell();
-            if (manager == null) return;
+            if (manager != null) {
+                try {
+                    manager.cancel(TAG, id);
+                } catch (Throwable t) {
+                    MediaSave.failure(() -> "could not remove the save's notification", t);
+                }
+            }
+            if (item != null) leave(item, file, mime, where);
+        }
+
+        /**
+         * Leaves a notification for the saved [item], of [mime], that opens it in the gallery or
+         * another viewer with a tap, says [where] it went, and goes when tapped or swiped away.
+         * On Android 9 [item] is the [saved] file's own file:// address. Never throws.
+         */
+        private void leave(String item, File saved, String mime, String where) {
             try {
-                manager.cancel(TAG, id);
+                // Android 9 saves a file of its own, and a file:// address may not leave the app.
+                Uri address = item.startsWith("file:") ? shared(application, saved) : Uri.parse(item);
+                if (address == null) return;
+                NotificationManager shade = savedNotifications(application);
+                if (shade == null) return;
+                Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(address, mime)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                // Numbered by the file, so a later process's saves can't replace this one.
+                int number = item.hashCode();
+                PendingIntent open = PendingIntent.getActivity(application, number, view,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                String kind = batchPages > 0 ? L10n.t(application, "Carousel saved")
+                    : audio ? L10n.t(application, "Voice message saved")
+                    : video ? L10n.t(application, "Video saved") : L10n.t(application, "Photo saved");
+                // A file's name is the title, with the kind beside Instagram's name. The account,
+                // when known, is in the text, which says where the file went.
+                String named = label;
+                String from = owner;
+                boolean file = named != null && (from == null || !named.equals("@" + from));
+                Notification.Builder builder = new Notification.Builder(application, SAVED_CHANNEL)
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle(file ? named : kind)
+                    .setSubText(file ? kind : null)
+                    .setContentIntent(open)
+                    .setAutoCancel(true)
+                    .setCategory(Notification.CATEGORY_STATUS);
+                if (where != null) builder.setContentText(where);
+                shade.notify(SAVED_TAG, number, builder.build());
             } catch (Throwable t) {
-                MediaSave.failure(() -> "could not remove the save's notification", t);
+                MediaSave.failure(() -> "could not leave the saved file's notification", t);
             }
         }
 
@@ -555,12 +705,23 @@ public final class SaveControl {
             shownAt = System.nanoTime();
             shownPercent = percent;
             try {
+                // With a name to show, what's being saved goes beside Instagram's name in the header,
+                // and with a file's name, the account it's from goes there too (#1196).
+                String named = label;
+                String from = owner;
+                if (from != null && (from.isEmpty() || named == null || named.equals("@" + from))) from = null;
+                if (from != null) from = L10n.isolate(from);
+                String kind = batchPages > 0 ? L10n.t(application, "Saving a carousel")
+                    : audio ? from != null ? L10n.f(application, "Saving a voice message from @%1$s", from)
+                        : L10n.t(application, "Saving a voice message")
+                    : video ? from != null ? L10n.f(application, "Saving a video from @%1$s", from)
+                        : L10n.t(application, "Saving a video")
+                    : from != null ? L10n.f(application, "Saving a photo from @%1$s", from)
+                        : L10n.t(application, "Saving a photo");
                 Notification.Builder builder = new Notification.Builder(application, CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download)
-                    .setContentTitle(batchPages > 0 ? L10n.t(application, "Saving a carousel")
-                        : audio ? L10n.t(application, "Saving a voice message") : video
-                        ? L10n.t(application, "Saving a video")
-                        : L10n.t(application, "Saving a photo"))
+                    .setContentTitle(named == null ? kind : named)
+                    .setSubText(named == null ? null : kind)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setShowWhen(false)

@@ -13,9 +13,9 @@ import java.util.stream.Stream;
 import org.junit.Test;
 
 /**
- * Prism #510 (1.8.8.5, 06064530): with float PCM output Media3 sends the sound past Sonic, so the
- * output takes a new speed and puts it back to 1x by itself; Prism's onPlaybackParametersChanged put
- * the picked speed back, and the two fought several times a second until the app was stopped.
+ * With float PCM output Media3 sends the sound past Sonic, so the output takes a new speed and puts
+ * it back to 1x by itself. Code that then puts the picked speed back from onPlaybackParametersChanged
+ * fights it several times a second, until the app is stopped.
  *
  * Our decks can't fight that way: every speed we set (Engine.speed, used by the playlist speed, the
  * mix's tempo glide and its nudges, AddonDirect following them) is kept in our own record
@@ -84,7 +84,7 @@ public class SpeedOutputTest {
                 }
             });
         }
-        assertEquals("a speed read back from the player can fight an output that plays at 1x only (Prism #510)", "", found.toString());
+        assertEquals("a speed read back from the player can fight an output that plays at 1x only", "", found.toString());
         String engine = new String(Files.readAllBytes(root.resolve("automix/Engine.java")), StandardCharsets.UTF_8);
         int at = engine.indexOf("static float speedOf(Object player)");
         assertTrue("Engine.speedOf is there", at >= 0);

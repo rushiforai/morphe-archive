@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private const val EXT = "Lapp/darkbyte/extension/habitkit/HabitKitExtension;"
+private const val EXT = "Lapp/darkbyte/habitkit/HabitKitExtension;"
 
 private val forceActiveSubscriptionsSubPatch = patch {
     execute {

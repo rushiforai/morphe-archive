@@ -62,7 +62,7 @@ val fixNotificationsPatch = patch(
                 certHookIndex,
                 """
                     const-string v0, "F282A7564D0050EE6E8AAE9EE13CDCC3D833C534"
-                    invoke-static {v0}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->overrideFirebaseCertSha1(Ljava/lang/String;)Ljava/lang/String;
+                    invoke-static {v0}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->overrideFirebaseCertSha1(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v0
                 """
             )
@@ -72,7 +72,7 @@ val fixNotificationsPatch = patch(
             fisMethod.addInstructions(
                 pkgHookIndex,
                 """
-                    invoke-static {v3}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->overrideFirebasePackage(Ljava/lang/String;)Ljava/lang/String;
+                    invoke-static {v3}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->overrideFirebasePackage(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v3
                 """
             )
@@ -93,7 +93,7 @@ val fixNotificationsPatch = patch(
                     notifMethod.addInstructions(
                         index + 1,
                         """
-                            invoke-static {v$reg}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->overrideNotificationChannel(Ljava/lang/String;)Ljava/lang/String;
+                            invoke-static {v$reg}, Lapp/darkbyte/divyabhaskar/DivyaBhaskarExtension;->overrideNotificationChannel(Ljava/lang/String;)Ljava/lang/String;
                             move-result-object v$reg
                         """
                     )

@@ -1,3 +1,22 @@
+## [1.4.0](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.3.0...v1.4.0) (2026-12-26)
+
+### ✨ New Features
+
+* reorder Morphe Settings and remove the watch live option ([036383b](https://github.com/nm-nvan/Neil-Morphe-Patches/commit/036383b354de90c35e992cf8888634a25cde224d))
+* support theScore's redesigned game screen and league picker ([19564b2](https://github.com/nm-nvan/Neil-Morphe-Patches/commit/19564b236e9f49adf2423bc56ab0e4ce0a3077c7))
+
+## [1.4.0-dev.2](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.4.0-dev.1...v1.4.0-dev.2) (2026-12-26)
+
+### ✨ New Features
+
+* reorder Morphe Settings and remove the watch live option ([036383b](https://github.com/nm-nvan/Neil-Morphe-Patches/commit/036383b354de90c35e992cf8888634a25cde224d))
+
+## [1.4.0-dev.1](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* support theScore's redesigned game screen and league picker ([19564b2](https://github.com/nm-nvan/Neil-Morphe-Patches/commit/19564b236e9f49adf2423bc56ab0e4ce0a3077c7))
+
 ## [1.3.0](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.2.0...v1.3.0) (2026-12-21)
 
 ### ✨ New Features

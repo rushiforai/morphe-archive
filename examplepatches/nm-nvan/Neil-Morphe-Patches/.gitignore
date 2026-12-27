@@ -131,3 +131,6 @@ local.properties
 
 # Local app bundles used for testing
 apk/
+
+# Local reference screenshots, never uploaded
+/screenshots/

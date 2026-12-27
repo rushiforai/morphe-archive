@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Lets the HM Sauvegarde app, and no other, read and replace the game's default preferences. They hold the
+ * Lets the HM Save Tool app, and no other, read and replace the game's default preferences. They hold the
  * guest account identifier with which the server finds the saved game.
  */
 @SuppressWarnings({"unused", "deprecation"})

@@ -12,7 +12,7 @@ import android.widget.Toast;
  */
 @SuppressWarnings("unused")
 public final class GmsCoreCheck {
-    private static final String GMS_CORE_PACKAGE = "app.revanced.android.gms";
+    private static final String GMS_CORE_PACKAGE = "app.morphe.android.gms";
 
     private GmsCoreCheck() {
     }
@@ -24,7 +24,7 @@ public final class GmsCoreCheck {
             final Context app = context.getApplicationContext() != null
                     ? context.getApplicationContext() : context;
             new Handler(Looper.getMainLooper()).postDelayed(() -> Toast.makeText(app,
-                    "Install MicroG-RE to sign in to Google Drive.",
+                    "Install MicroG-RE 8.0 or newer to sign in to Google Drive.",
                     Toast.LENGTH_LONG).show(), 3000);
         } catch (Throwable ignored) {
             // Never break the app start.

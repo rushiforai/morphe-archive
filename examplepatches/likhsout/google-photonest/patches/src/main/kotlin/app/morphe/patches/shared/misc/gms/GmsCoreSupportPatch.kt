@@ -29,7 +29,19 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import org.w3c.dom.Element
 
 internal const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/shared/patches/GmsCoreSupportPatch;"
-internal const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
+internal const val DEFAULT_GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
+internal const val MORPHE_GMS_CORE_VENDOR_GROUP_ID = "app.morphe"
+internal const val GMS_CORE_VENDOR_GROUP_ID = DEFAULT_GMS_CORE_VENDOR_GROUP_ID
+
+private val GMS_VENDOR_GROUP_ID_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
+
+private fun resolveAndValidateGmsVendorGroupId(getter: () -> String): String {
+    val vendorGroupId = getter().trim().ifEmpty { DEFAULT_GMS_CORE_VENDOR_GROUP_ID }
+    require(GMS_VENDOR_GROUP_ID_REGEX.matches(vendorGroupId)) {
+        "Invalid GMS vendor group ID: \"$vendorGroupId\"."
+    }
+    return vendorGroupId
+}
 
 object PackageNameConfig {
     var useOfficialPackageName: Boolean = false
@@ -50,6 +62,7 @@ fun gmsCoreSupportPatch(
     fromPackageName: String,
     toPackageName: String,
     spoofedPackageSignature: String = "24bb24c05e47e0aefa68a58a766179d9b613a600",
+    gmsCoreVendorGroupId: () -> String = { DEFAULT_GMS_CORE_VENDOR_GROUP_ID },
     primeMethodFingerprint: Fingerprint? = null,
     earlyReturnFingerprints: Set<Fingerprint> = setOf(),
     mainActivityOnCreateFingerprint: Fingerprint,
@@ -91,21 +104,21 @@ fun gmsCoreSupportPatch(
         }
     }
 
-    fun commonTransform(s: String): String? = when {
-        s == "subscribedfeeds" -> "$GMS_CORE_VENDOR_GROUP_ID.subscribedfeeds"
+    fun commonTransform(s: String, vendorGroupId: String): String? = when {
+        s == "subscribedfeeds" -> "$vendorGroupId.subscribedfeeds"
         !s.startsWith("com.google") -> null
         s == "com.google" || s == "com.google.android.gms" || s in PERMISSIONS || s in ACTIONS || s in AUTHORITIES ->
-            s.replace("com.google", GMS_CORE_VENDOR_GROUP_ID)
+            s.replace("com.google", vendorGroupId)
         else -> null
     }
 
-    fun contentUrisTransform(str: String): String? {
+    fun contentUrisTransform(str: String, vendorGroupId: String): String? {
         if (!str.startsWith("content://")) return null
         AUTHORITIES.firstOrNull { str.startsWith("content://$it") }?.let { auth ->
-            return str.replace("content://$auth", "content://${auth.replace("com.google", GMS_CORE_VENDOR_GROUP_ID)}")
+            return str.replace("content://$auth", "content://${auth.replace("com.google", vendorGroupId)}")
         }
         return if (str.startsWith("content://subscribedfeeds")) {
-            str.replace("content://subscribedfeeds", "content://$GMS_CORE_VENDOR_GROUP_ID.subscribedfeeds")
+            str.replace("content://subscribedfeeds", "content://$vendorGroupId.subscribedfeeds")
         } else null
     }
 
@@ -114,7 +127,11 @@ fun gmsCoreSupportPatch(
     }
 
     execute {
-        val transforms = listOf(::commonTransform, ::contentUrisTransform)
+        val vendorGroupId = resolveAndValidateGmsVendorGroupId(gmsCoreVendorGroupId)
+        val transforms: List<(String) -> String?> = listOf(
+            { s -> commonTransform(s, vendorGroupId) },
+            { s -> contentUrisTransform(s, vendorGroupId) },
+        )
         transformStringReferences { s -> transforms.firstNotNullOfOrNull { it(s) } }
 
         earlyReturnFingerprints.forEach { it.method.apply { if (returnType == "Z") returnEarly(false) else returnEarly() } }
@@ -122,7 +139,7 @@ fun gmsCoreSupportPatch(
         GooglePlayUtilityFingerprint.methodOrNull?.returnEarly(0)
         OriginalPackageNameExtensionFingerprint.method.returnEarly(fromPackageName)
         mainActivityOnCreateFingerprint.method.addInstruction(0, "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS_DESCRIPTOR->checkGmsCore(Landroid/app/Activity;)V")
-        GmsCoreSupportFingerprint.method.returnEarly(GMS_CORE_VENDOR_GROUP_ID)
+        GmsCoreSupportFingerprint.method.returnEarly(vendorGroupId)
 
         val patchedProtoSetters = mutableSetOf<String>()
         fun spoofProtoApplicationIdSetter(setterRef: MethodReference) {
@@ -360,13 +377,15 @@ fun gmsCoreSupportResourcePatch(
     fromPackageName: String,
     toPackageName: String,
     spoofedPackageSignature: String,
+    gmsCoreVendorGroupId: () -> String = { DEFAULT_GMS_CORE_VENDOR_GROUP_ID },
     executeBlock: ResourcePatchContext.() -> Unit = {},
     block: ResourcePatchBuilder.() -> Unit = {},
 ) = resourcePatch {
     execute {
-        val gmsPkgElement = "<package android:name=\"$GMS_CORE_VENDOR_GROUP_ID.android.gms\"/>"
+        val vendorGroupId = resolveAndValidateGmsVendorGroupId(gmsCoreVendorGroupId)
+        val gmsPkgElement = "<package android:name=\"$vendorGroupId.android.gms\"/>"
         val manifest = get("AndroidManifest.xml")
-        val replaced = manifest.readText().replace("com.google.android.c2dm", "$GMS_CORE_VENDOR_GROUP_ID.android.c2dm")
+        val replaced = manifest.readText().replace("com.google.android.c2dm", "$vendorGroupId.android.c2dm")
         manifest.writeText(
             when {
                 replaced.contains("</queries>") -> replaced.replace("</queries>", "$gmsPkgElement</queries>")
@@ -379,9 +398,9 @@ fun gmsCoreSupportResourcePatch(
         document("AndroidManifest.xml").use { document ->
             val appNode = document.getElementsByTagName("application").item(0)
             listOf(
-                "$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_NAME" to fromPackageName,
-                "$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_SIGNATURE" to spoofedPackageSignature,
-                "app.revanced.MICROG_PACKAGE_NAME" to "$GMS_CORE_VENDOR_GROUP_ID.android.gms",
+                "$vendorGroupId.android.gms.SPOOFED_PACKAGE_NAME" to fromPackageName,
+                "$vendorGroupId.android.gms.SPOOFED_PACKAGE_SIGNATURE" to spoofedPackageSignature,
+                "$vendorGroupId.MICROG_PACKAGE_NAME" to "$vendorGroupId.android.gms",
             ).forEach { (k, v) ->
                 appNode.adoptChild("meta-data") {
                     setAttribute("android:name", k)

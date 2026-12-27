@@ -119,10 +119,13 @@ public final class AudioDspProcessor {
         }
     }
 
-    public static void startFadeInOnAllExcept(AudioDspProcessor fadingOutDsp, long fadeMs) {
+    public static void startFadeInOnAllExcept(AudioDspProcessor fadingOutDsp, long fadeMs, boolean copyLoudness) {
         synchronized (REG_LOCK) {
             for (AudioDspProcessor p : ACTIVE_INSTANCES) {
                 if (p != fadingOutDsp && p.deckMode != DECK_FADE_OUT) {
+                    if (copyLoudness && fadingOutDsp != null) {
+                        p.copyLoudnessStateFrom(fadingOutDsp);
+                    }
                     p.configureFadeIn(fadeMs);
                 }
             }

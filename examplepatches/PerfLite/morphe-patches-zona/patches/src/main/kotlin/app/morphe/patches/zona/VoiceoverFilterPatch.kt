@@ -159,6 +159,8 @@ val voiceoverFilterPatch = bytecodePatch(
                 if-nez v0, :cond_has_str
                 return-object v1
                 :cond_has_str
+                invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
+                move-result-object v0
                 sget-object v1, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
                 invoke-virtual {v0, v1}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
                 move-result-object v0
@@ -254,6 +256,38 @@ val voiceoverFilterPatch = bytecodePatch(
                 :goto_kws
                 if-ge v2, v1, :cond_no_match
                 aget-object v3, v0, v2
+
+                # Pass 1: prefer exact translation match (e.g. "Дубляж" over "DubMoviePro (Дубляж)").
+                new-instance v4, Ljava/util/ArrayList;
+                invoke-direct {v4}, Ljava/util/ArrayList;-><init>()V
+                invoke-interface {p0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+                move-result-object v5
+                :goto_exact
+                invoke-interface {v5}, Ljava/util/Iterator;->hasNext()Z
+                move-result v6
+                if-eqz v6, :cond_done_exact
+                invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+                move-result-object v6
+                invoke-static {v6}, $chainType->morpheGetTranslationLower(Ljava/lang/Object;)Ljava/lang/String;
+                move-result-object v7
+                invoke-virtual {v7, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v7
+                if-eqz v7, :goto_exact
+                invoke-interface {v4, v6}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+                goto :goto_exact
+                :cond_done_exact
+                invoke-interface {v4}, Ljava/util/List;->isEmpty()Z
+                move-result v5
+                if-nez v5, :cond_after_exact
+                return-object v4
+
+                # In strict chain (allowFallback=false), wait for exact match before falling back to contains.
+                :cond_after_exact
+                if-nez p1, :cond_pass_contains
+                goto :cond_next_kw
+
+                # Pass 2: substring match fallback.
+                :cond_pass_contains
                 new-instance v4, Ljava/util/ArrayList;
                 invoke-direct {v4}, Ljava/util/ArrayList;-><init>()V
                 invoke-interface {p0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
@@ -276,6 +310,7 @@ val voiceoverFilterPatch = bytecodePatch(
                 move-result v5
                 if-nez v5, :cond_next_kw
                 return-object v4
+
                 :cond_next_kw
                 add-int/lit8 v2, v2, 0x1
                 goto :goto_kws

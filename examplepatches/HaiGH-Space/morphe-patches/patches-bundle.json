@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-25T07:04:26",
-  "description": "## [1.18.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-25)\n\n### ✨ New Features\n\n* **Bubble Screen Translate:** Unlock Pro+ ([179ff27](https://github.com/HaiGH-Space/morphe-patches/commit/179ff270c34046d336c268776fa6496d7b647c9b))\n* **Music Speed Changer:** Unlock Pro ([40496fc](https://github.com/HaiGH-Space/morphe-patches/commit/40496fc84a7351c039d7b5738ac846ddf836209d))\n* **Pairip:** Add download mirror support with Codeberg as primary domain ([6ddcb46](https://github.com/HaiGH-Space/morphe-patches/commit/6ddcb46e46b63f38aee6eb1bcbfda063e565758a))",
-  "download_url": "https://github.com/HaiGH-Space/morphe-patches/releases/download/v1.18.0/patches-1.18.0.mpp",
+  "created_at": "2026-12-27T04:42:34",
+  "description": "## [1.20.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.20.0...v1.20.1) (2026-12-27)\n\n### 🚀 Updated App Support\n\n* **Chill Wallpaper:** Support new version 2.1.2+ ([630ee77](https://github.com/HaiGH-Space/morphe-patches/commit/630ee778e7070655d2c9d95ea7b97f5d75f0ce8f))",
+  "download_url": "https://github.com/HaiGH-Space/morphe-patches/releases/download/v1.20.1/patches-1.20.1.mpp",
   "signature_download_url": "",
-  "version": "1.18.0",
+  "version": "1.20.1",
   "public_key": "HUi0BpOmMf/Xc5rHy2EMLRHNWvqAw4p8rPl0aQJkRjw="
 }

@@ -29,6 +29,7 @@ public final class UserModel {
     public boolean muting;
     public boolean blocking;
     public boolean blockedBy;
+    public boolean wantRetweets = true;
 
     public UserModel() {
     }

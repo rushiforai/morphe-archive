@@ -1,7 +1,7 @@
 #!/bin/sh
 # Usage: build-arm64.sh [brave|bare|titanium]   (default: brave)
-# One engine source serves every Chromium port; only the JNI class, log tag
-# and output name differ.
+# One engine source serves every Chromium port; only the options below, the
+# log tag and the output name differ.
 set -eu
 BRAVE_FONT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 BRAVE_PROJECT_DIR=$(CDPATH= cd -- "$BRAVE_FONT_DIR/../../.." && pwd)
@@ -10,14 +10,13 @@ BRAVE_CC="$BRAVE_NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-an
 BRAVE_SHADOWHOOK="$BRAVE_PROJECT_DIR/patches/src/main/resources/helium/native/arm64-v8a"
 case "${1:-brave}" in
     brave)
-        PORT_DEFINES="-DFONTISM_ENGINE_VERSION=\"2.3.3-brave2\" -DFONTISM_SELECT_HAN"
+        PORT_DEFINES="-DFONTISM_ENGINE_VERSION=\"2.3.3-brave3\" -DFONTISM_SELECT_HAN"
         PORT_OUTPUT="$BRAVE_PROJECT_DIR/patches/src/main/resources/brave/native/arm64-v8a/libfontism_brave_233.so"
         ;;
     bare)
         # Bare resolves lang="ko" sans-serif through a U+AC00 locale probe that
         # bypasses the fallback hook; answer it with the custom family.
-        PORT_DEFINES="-DLOG_TAG=\"BareFontNative\" -DFONTISM_ENGINE_VERSION=\"2.3.3-bare2\"
-            -DFONTISM_BOOTSTRAP_CLASS=\"app/fontism/extension/bare/BareFontBootstrap\"
+        PORT_DEFINES="-DLOG_TAG=\"BareFontNative\" -DFONTISM_ENGINE_VERSION=\"2.3.3-bare3\"
             -DFONTISM_LOCALE_DEFAULT_PROBE"
         PORT_OUTPUT="$BRAVE_PROJECT_DIR/patches/src/main/resources/bare/native/arm64-v8a/libfontism_bare_233.so"
         ;;
@@ -25,8 +24,7 @@ case "${1:-brave}" in
         # Titanium uses the 2.3.3 prologue locator plus the Chromium 159
         # stage-dispatch recognizer. Rebuilding no longer reproduces the
         # historical 2.3.3 engine byte for byte.
-        PORT_DEFINES="-DLOG_TAG=\"FontismNative\" -DFONTISM_ENGINE_VERSION=\"2.3.3-titanium2\"
-            -DFONTISM_BOOTSTRAP_CLASS=\"app/fontism/extension/FontismBootstrap\"
+        PORT_DEFINES="-DLOG_TAG=\"FontismNative\" -DFONTISM_ENGINE_VERSION=\"2.3.3-titanium3\"
             -DFONTISM_TITANIUM_LOCATOR -DFONTISM_SELECT_HAN"
         PORT_OUTPUT="$BRAVE_PROJECT_DIR/patches/src/main/resources/helium/native/arm64-v8a/libfontism_hook_233.so"
         ;;

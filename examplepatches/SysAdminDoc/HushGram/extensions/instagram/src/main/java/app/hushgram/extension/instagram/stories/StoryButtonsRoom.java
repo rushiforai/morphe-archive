@@ -9,8 +9,6 @@ import android.app.Application;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.Canvas;
-import android.graphics.Insets;
-import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -18,7 +16,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
-import android.view.WindowInsets;
 
 import androidx.annotation.Nullable;
 
@@ -28,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.TabBarGeometry;
+import app.hushgram.extension.instagram.reels.ReelFill;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -50,6 +49,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * pre-draw listener that moves each page's toolbar, {@link #TOOLBAR}, which holds the row and the
  * caption above it, down by as much as the row covers the story, but never past the page's bottom.
  * A row that doesn't cover the story isn't moved, so stories that fill the screen stay as they are.
+ * A row already at the page's bottom that still covers a card with room under it, as on a short screen
+ * with three-button navigation, has the card shrink into its top instead, to no less than
+ * {@link #SMALLEST} of its size, so it ends where the row's box starts (#1076).
  *
  * <p>The patch's second switch, Move story controls off the story (#902), uses the black space a
  * story card leaves above and below it. The header over the card's top, {@link #HEADER} with the
@@ -196,6 +198,17 @@ public final class StoryButtonsRoom {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
         }
+    }
+
+    /**
+     * Injected first thing in the story viewer's onViewCreated, with the viewer (#948, #1076). A story
+     * opened from a ring draws for a few frames before its viewer resumes, and with only {@link #resumed}
+     * those frames showed the header on the story and the card where Instagram put it, until the
+     * resume moved them and they jumped. The viewer's view exists by now and isn't on a window yet, so
+     * its keeper starts listening as it's attached, before the first frame. Never throws.
+     */
+    public static void viewCreated(Object viewer) {
+        resumed(viewer);
     }
 
     @Nullable
@@ -531,6 +544,18 @@ public final class StoryButtonsRoom {
     }
 
     /**
+     * How far a story card [media], its top [storyTop] in the page, shrinks into its top to end at [boxTop],
+     * where the row's box starts once the row moved as far down as it could (#1076): 1 when it ends there or
+     * above, and never under {@link #SMALLEST}.
+     */
+    static float clearOf(View media, int storyTop, int boxTop) {
+        int height = media.getHeight();
+        int over = storyTop + height - boxTop;
+        if (height <= 0 || over <= 0) return 1f;
+        return Math.max(SMALLEST, (height - over) / (float) height);
+    }
+
+    /**
      * How far down a toolbar moves to put the row's box at the bottom (#902): from where the box ends,
      * [free] pixels above the row's bottom, down to [floor], the lower of the page's bottom and the
      * system's bars, and never up. All in the page's pixels.
@@ -714,7 +739,11 @@ public final class StoryButtonsRoom {
                 by = Math.max(by, drop(rowTop + footer.getHeight(), free, Math.min(page.getHeight(), bars)));
             }
             int down = place(toolbar, by);
-            StoryControlsSpacing spacing = off ? spacing() : StoryControlsSpacing.INSTAGRAM;
+            // A story Show the whole story or a shared reel laid out whole already sits clear of the header and
+            // the reply box (ReelFill), inside a card filling the page: shrinking or moving that card, or lifting
+            // the header off it, put the story under the reply box (#1076). The box still moves down.
+            boolean card = off && !ReelFill.holdsWholeFrame(media);
+            StoryControlsSpacing spacing = card ? spacing() : StoryControlsSpacing.INSTAGRAM;
             int gap = spacing.px(page.getResources().getDisplayMetrics().density);
             // With even gaps (#957) the card moves down to end a gap over the seek bar's time, or over
             // the reply box without the bar, and never up.
@@ -725,11 +754,19 @@ public final class StoryButtonsRoom {
             }
             // A card leaving too little room above it for the header shrinks about the middle of its top,
             // and moves down as far again to keep its bottom where it was going (#950, #957).
-            float wanted = off && storyTop != Integer.MIN_VALUE
+            float wanted = card && storyTop != Integer.MIN_VALUE
                     ? shrink(held, page, media, storyTop + media.getHeight() + shift, gap) : 1f;
+            // With the row already at the page's bottom and still over the card, as on a short screen with
+            // three-button navigation, the card shrinks into its top instead, until it ends where the row's
+            // box starts (#1076). Only a card Instagram left room under: a story filling the page has the row
+            // over it by design.
+            boolean intoTop = below && !off;
+            if (intoTop && placed && media.getTranslationY() == 0f && storyTop + media.getHeight() < page.getHeight()) {
+                wanted = clearOf(media, storyTop, rowTop + down + StorySeekBar.emptyAbove(footer));
+            }
             float scale = scale(media, wanted);
-            int lowered = place(media, shift + Math.round(media.getHeight() * (1f - scale)));
-            if (scale < 1f && lowered == 0) {
+            int lowered = place(media, intoTop ? 0 : shift + Math.round(media.getHeight() * (1f - scale)));
+            if (scale < 1f && lowered == 0 && !intoTop) {
                 // Instagram is sliding the card, so it gets its size back with its place.
                 scale = scale(media, 1f);
             }
@@ -741,10 +778,11 @@ public final class StoryButtonsRoom {
             if (!loggedShrunk && scale < 1f) {
                 loggedShrunk = true;
                 int percent = Math.round(scale * 100f);
-                Logger.printDebug(() -> "Move story controls off the story: shrank a story to " + percent
-                        + "% to fit its header above it");
+                Logger.printDebug(() -> intoTop
+                        ? "Keep story buttons below the story: shrank a story to " + percent + "% to keep its buttons off it"
+                        : "Move story controls off the story: shrank a story to " + percent + "% to fit its header above it");
             }
-            int up = off && storyTop != Integer.MIN_VALUE ? raise(held, page, media, storyTop, lowered, spacing, gap, scale) : 0;
+            int up = card && storyTop != Integer.MIN_VALUE ? raise(held, page, media, storyTop, lowered, spacing, gap, scale) : 0;
             if (!logged && down > 0) {
                 logged = true;
                 Logger.printDebug(() -> "Keep story buttons below the story: moved a story's buttons down " + down + " px");
@@ -754,7 +792,7 @@ public final class StoryButtonsRoom {
                 Logger.printDebug(() -> "Move story controls off the story: moved a story's header up " + up + " px");
             }
             View header = held.header.get();
-            if (!off && header != null) {
+            if (!card && header != null) {
                 place(header, 0);
                 arrange(held, 0, 0);
             }
@@ -1179,31 +1217,16 @@ public final class StoryButtonsRoom {
         return highest == Integer.MAX_VALUE ? 0 : highest;
     }
 
-    /** How far down from the window's top the system's bars and any cutout reach, in pixels. */
-    @SuppressWarnings("deprecation")
+    /** How far down from the window's top the system's bars and any cutout reach, in pixels ({@link TabBarGeometry#barsAbove}). */
     static int barsTop(View view) {
         if (barsTopForTests >= 0) return barsTopForTests;
-        WindowInsets insets = view.getRootWindowInsets();
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            return bars.top;
-        }
-        return insets.getSystemWindowInsetTop();
+        return TabBarGeometry.barsAbove(view);
     }
 
-    /** How far up from the window's bottom the system's bars and any keyboard reach, in pixels. */
-    @SuppressWarnings("deprecation")
+    /** How far up from the window's bottom the system's bars and any keyboard reach, in pixels ({@link TabBarGeometry#barsUnder}). */
     static int barsBottom(View view) {
         if (barsBottomForTests >= 0) return barsBottomForTests;
-        WindowInsets insets = view.getRootWindowInsets();
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
-                    | WindowInsets.Type.ime());
-            return bars.bottom;
-        }
-        return insets.getSystemWindowInsetBottom();
+        return TabBarGeometry.barsUnder(view, false);
     }
 
     /**

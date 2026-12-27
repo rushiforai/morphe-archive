@@ -35,8 +35,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
+import app.hushgram.extension.shared.settings.StringSetting;
 
 /**
  * Writes a fetched file into the gallery of the device.
@@ -161,6 +163,12 @@ final class MediaStoreWriter implements Downloader.Sink {
         return published;
     }
 
+    /** On Android 9, the finished file {@link #publishedItem} names, else null. */
+    File publishedFile() {
+        String item = published;
+        return item != null && item.startsWith("file:") ? legacyFile : null;
+    }
+
     /** The MIME the save wrote, as {@link #open} settled it, or null before a file is opened. */
     String savedMime() {
         return savedMime;
@@ -175,24 +183,18 @@ final class MediaStoreWriter implements Downloader.Sink {
     public OutputStream open(String mimeFromServer) throws IOException {
         String mime = mime(mimeFromServer);
         savedMime = mime;
-        Uri picked = SaveTree.usable(context);
-        if (picked == null) {
-            SaveTree.tellIfLost(context);
-        } else {
-            try {
-                return openTree(picked, mime);
-            } catch (IOException | RuntimeException failure) {
-                // The folder went, or won't take the file: the save goes where it would without one.
-                abandon();
-                tree = null;
-                treeParent = null;
-                MediaSave.failure(() -> "could not save into the folder that was picked, so the save goes "
-                        + "to Movies or Pictures", failure);
-                SaveTree.tellRefused(context, picked);
-            }
-        }
+        // Media from a comment goes to the comments' own folder, and a save from a chat to the folder
+        // picked for its kind (#1264), each with the poster's folder inside. Then the folder every
+        // save goes to, and the gallery.
+        StringSetting own = details.comment ? Settings.COMMENT_SAVE_TREE
+            : details.chat ? SaveTree.chatPlace(audio, video) : null;
+        OutputStream into = own == null ? null : openPicked(own, SaveFolder.account(details), mime);
+        if (into == null) into = openPicked(Settings.SAVE_TREE, SaveFolder.treePath(details), mime);
+        if (into != null) return into;
+        // A gallery shows Movies/Instagram and Pictures/Instagram as two albums, so One album for
+        // photos and videos puts videos under Pictures too. MediaStore takes a video there.
         String directory = audio ? audioDirectory()
-            : video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES;
+            : video && !SaveFolder.oneAlbum() ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES;
         // One folder name for both kinds, so a story's photos and its videos land side by side.
         // It's read here, per file, and cleaned where it's read: a slash or a dot segment in the
         // setting can't turn this into a path of the setting's choosing.
@@ -283,11 +285,50 @@ final class MediaStoreWriter implements Downloader.Sink {
     }
 
     /**
-     * A picked folder: the hidden work file in [picked], or in the comment media folder and the
-     * poster's folder there when they apply, on the list of leftovers before a byte goes in.
+     * The save's file in the folder picked as [place], in its folders [path], or null when none is
+     * picked, it's out of reach or it won't take the file: then the save goes where it would without one.
      */
-    private OutputStream openTree(Uri picked, String mime) throws IOException {
-        String path = SaveFolder.treePath(details);
+    private OutputStream openPicked(StringSetting place, String path, String mime) {
+        Uri picked = SaveTree.usable(context, place);
+        if (picked == null) {
+            SaveTree.tellIfLost(context, place);
+            return null;
+        }
+        Exception failure;
+        try {
+            return openTree(picked, path, mime);
+        } catch (IOException | RuntimeException first) {
+            dropTree();
+            failure = first;
+        }
+        // A folder deleted since it was picked is made again, and the save goes in after all.
+        if (SaveTree.madeAgain(context, picked)) {
+            try {
+                return openTree(picked, path, mime);
+            } catch (IOException | RuntimeException second) {
+                dropTree();
+                failure = second;
+            }
+        }
+        MediaSave.failure(() -> "could not save into the folder that was picked" + SaveTree.forWhat(place)
+                + ", so the save goes to " + SaveTree.elsewhere(place), failure);
+        SaveTree.tellRefused(context, picked, place);
+        return null;
+    }
+
+    /** Lets go of a save's start in the picked folder, before it goes somewhere else. */
+    private void dropTree() {
+        abandon();
+        tree = null;
+        treeParent = null;
+    }
+
+    /**
+     * A picked folder: the hidden work file in [picked], or in the folders [path] names there, the
+     * comment media folder and the poster's when they apply, on the list of leftovers before a byte
+     * goes in.
+     */
+    private OutputStream openTree(Uri picked, String path, String mime) throws IOException {
         tree = picked;
         location = SaveTree.label(context, picked) + (path.isEmpty() ? "" : "/" + path);
         treeParent = SaveTree.folder(context, picked, path);
@@ -466,6 +507,29 @@ final class MediaStoreWriter implements Downloader.Sink {
         return video ? "video/mp4" : "image/jpeg";
     }
 
+    /**
+     * What a save of [details] is going to be called, without its ending, when that's known before its
+     * file is opened: null for a name with the time of the save in it (#1196). A name already in the
+     * save folder gets that time added in the end.
+     */
+    static String nameAhead(boolean video, boolean audio, PostDetails details) {
+        Date now = new Date();
+        String name = nameAt(now, video, audio, details);
+        return name != null && name.equals(nameAt(new Date(now.getTime() + 86_401_000L), video, audio, details))
+                ? name : null;
+    }
+
+    private static String nameAt(Date when, boolean video, boolean audio, PostDetails details) {
+        if (FileNameTemplate.byPost()) {
+            String byPost = FileNameTemplate.postName(when, details, false);
+            if (byPost != null) return byPost;
+        }
+        if (audio) return null;
+        String template = FileNameTemplate.current();
+        return video ? FileNameTemplate.videoName(template, when, details)
+                : FileNameTemplate.namesPhotos(template) ? FileNameTemplate.photoName(template, when, details, false) : null;
+    }
+
     private String name(String mime, Uri collection) {
         String suffix = audio ? AUDIO_SUFFIX : EXTENSIONS.get(mime);
         if (suffix == null) suffix = video ? ".mp4" : ".jpg";
@@ -619,13 +683,17 @@ final class MediaStoreWriter implements Downloader.Sink {
         List<String> missing = new ArrayList<>();
         if (FileNameTemplate.usesVideoId(template) && !details.hasVideoId()) missing.add("the video id");
         if (FileNameTemplate.usesOwner(template) && !details.hasOwner()) missing.add("the poster");
+        // A display name the save doesn't know falls back to the account name, so only both missing counts.
+        if (FileNameTemplate.usesDisplayName(template) && !details.hasDisplayName() && !details.hasOwner()) {
+            missing.add("the poster's display name");
+        }
         if (FileNameTemplate.usesPosted(template) && !details.hasPosted()) missing.add("the post date");
         if (FileNameTemplate.usesShortcode(template) && !details.hasShortcode()) missing.add("the post shortcode");
         if (FileNameTemplate.usesCaption(template) && !details.hasCaption()) missing.add("the caption");
         if (missing.isEmpty()) return;
 
-        boolean apart = FileNameTemplate.keepsApart(template, details.hasVideoId(), details.hasOwner(), details.hasPosted(),
-                details.hasShortcode());
+        boolean apart = FileNameTemplate.keepsApart(template, details.hasVideoId(),
+                details.hasOwner() || details.hasDisplayName(), details.hasPosted(), details.hasShortcode());
         String asked = missing.size() == 1 ? missing.get(0)
             : String.join(", ", missing.subList(0, missing.size() - 1)) + " and " + missing.get(missing.size() - 1);
         String has = missing.size() == 1 ? "none" : missing.size() == 2 ? "neither" : "none of them";

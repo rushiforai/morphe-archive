@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -129,9 +131,13 @@ private val GET_COLOR = listOf(listOf("I"), listOf("I", THEME))
  * which other borders and buttons share. Each tab's background goes through the extension between its
  * load and the tab ([tintSavedFilters]), which answers pills in the picked color with Filters in the
  * accent color on (#187).
+ *
+ * The + on Your story at the start of Home's stories tray is a picture with Instagram's blue drawn into
+ * it, named by the theme, which no color read reaches. It goes through the extension as Instagram
+ * loads it ([tintStoryBadge]), which turns the blue into the picked color and keeps the + white (#1238).
  */
 @Suppress("unused")
-val accentColorPatch = bytecodePatch(
+val accentColorPatch = patch(
     name = "Accent color",
     description = "Swaps Instagram's blue on Follow buttons, links and other highlights for purple, pink, red, orange, " +
         "green, teal or your wallpaper's colors (Material You, on Android 12 and newer). Its `Classic colors` switch brings back " +
@@ -140,7 +146,7 @@ val accentColorPatch = bytecodePatch(
     default = true,
 ) {
     category("Interface")
-    dependsOn(settingsPatch, instagramExtensionPatch, accentThemePatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, accentThemePatch, sideTabBarPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
@@ -170,6 +176,7 @@ val accentColorPatch = bytecodePatch(
         tintReelButtons()
         tintReelText()
         tintBarIcons()
+        tintReplyBarIcons()
         tintTextIcons()
         tintMenuIcons()
         tintSavedFilters()
@@ -178,6 +185,7 @@ val accentColorPatch = bytecodePatch(
         tintRepostAnimation()
         tintChipDot()
         dropLikedHeartOutline()
+        tintStoryBadge()
         colorAccentRings(rings)
         enableStatus("accentColor")
     }
@@ -221,7 +229,7 @@ internal class AccentReads(
  * two identical copies of (three in all there). The value read is its one static `(Context, int)int` that resolves its own
  * attribute against the theme and returns TypedValue.data straight from the TypedValue it filled.
  */
-internal fun BytecodePatchContext.findAccentReads(): AccentReads {
+internal fun findAccentReads(): AccentReads {
     val loaders = classesLoadingString(INFLATE_FAILED).flatMap { classDef ->
         classDef.methods.filter { it.isColorStateListLoader() && loadsString(it, INFLATE_FAILED) }
     }
@@ -291,7 +299,7 @@ internal fun BytecodePatchContext.findAccentReads(): AccentReads {
  * the return's own label so a branch to the return passes through it too. The range form takes any
  * register, and move-result writes the answer back over the value.
  */
-internal fun BytecodePatchContext.swapAccentColors() {
+internal fun swapAccentColors() {
     val found = findAccentReads()
     found.loader.filterEveryReturn(PATCH, SWAP_LIST)
     for (read in found.colorReads + found.fallbackReads) {
@@ -325,7 +333,7 @@ internal fun BytecodePatchContext.swapAccentColors() {
  * Each constructor of [TEXT_VIEWS] doing the building, not just calling another of its own, tells the
  * extension of its view at each return, at the return's own label. The range form takes any register.
  */
-internal fun BytecodePatchContext.swapTextViewColors() {
+internal fun swapTextViewColors() {
     tellConstructorsEnd(TEXT_VIEWS, SWAP_TEXT)
 }
 
@@ -336,11 +344,11 @@ internal fun BytecodePatchContext.swapTextViewColors() {
  * profile's top bar stayed blue, and a follow list's sort arrows and the comment composer's GIF and
  * gift buttons kept Instagram's text color with Icons in the accent color on (#187).
  */
-internal fun BytecodePatchContext.swapImageViewTints() {
+internal fun swapImageViewTints() {
     tellConstructorsEnd(IMAGE_VIEWS, SWAP_IMAGE)
 }
 
-private fun BytecodePatchContext.tellConstructorsEnd(types: List<String>, hook: String) {
+private fun tellConstructorsEnd(types: List<String>, hook: String) {
     val constructors = types.flatMap { type ->
         val classDef = classDefByOrNull(type) ?: refuse("no view $type")
         classDef.methods.filter { it.name == "<init>" && !it.callsOwnConstructor() }
@@ -373,10 +381,10 @@ private val TINT_BUILDER_PARAMETERS = List(6) { "I" }
  * The static [SIMPLE_IMAGE_VIEW]'s maybeSetColors builds its tint with, from its normal and active
  * colors and three alphas (`LX/02bS;->A01` on 386014758). The view reads those colors from its XML
  * through TypedArray, which no theme read sees, so the verified badge on a profile stayed blue (#187).
- * Answers null with a warning when maybeSetColors calls no one such static or something jumps onto
+ * Answers null with a note when maybeSetColors calls no one such static or something jumps onto
  * the static's start.
  */
-internal fun BytecodePatchContext.findTintBuilder(): MutableMethod? {
+internal fun findTintBuilder(): MutableMethod? {
     val setColors = classDefByOrNull(SIMPLE_IMAGE_VIEW)?.methods?.singleOrNull { it.name == "maybeSetColors" && it.returnType == "V" }
     val builders = setColors?.code().orEmpty().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .filter { it.returnType == COLOR_STATE_LIST && it.parameterTypes.map(Any::toString) == TINT_BUILDER_PARAMETERS }
@@ -388,11 +396,11 @@ internal fun BytecodePatchContext.findTintBuilder(): MutableMethod? {
         }
     }
     if (builder == null) {
-        patchLog.warning("$PATCH: found no one static building $SIMPLE_IMAGE_VIEW's tint, so badges tinted in a layout keep Instagram's blue")
+        patchLog.info("$PATCH: found no one static building $SIMPLE_IMAGE_VIEW's tint, so badges tinted in a layout keep Instagram's blue")
         return null
     }
     if (0 in builder.jumpTargets()) {
-        patchLog.warning("$PATCH: ${builder.where()} jumps onto its own start, so badges tinted in a layout keep Instagram's blue")
+        patchLog.info("$PATCH: ${builder.where()} jumps onto its own start, so badges tinted in a layout keep Instagram's blue")
         return null
     }
     return mutable(builder)
@@ -403,7 +411,7 @@ internal fun BytecodePatchContext.findTintBuilder(): MutableMethod? {
  * start and takes the answers instead, so an image view tinted with Instagram's blue in a layout takes
  * the picked color (#187). The range form takes any register.
  */
-internal fun BytecodePatchContext.swapImageTints() {
+internal fun swapImageTints() {
     val builder = findTintBuilder() ?: return
     val normal = builder.parameterRegisterNumber(0)
     val active = builder.parameterRegisterNumber(1)
@@ -434,7 +442,7 @@ private fun Method.callsOwnConstructor(): Boolean = code().any { instruction ->
  * extension too. A color AccentColor already swapped comes back as it is, so a read that passes
  * a theme read and one of these ends up the same.
  */
-internal fun BytecodePatchContext.findResourcesColorReads(): List<MutableMethod> {
+internal fun findResourcesColorReads(): List<MutableMethod> {
     val owners = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.superclass == RESOURCES && !classDef.type.startsWith(EXTENSION_ROOT) &&
@@ -474,7 +482,7 @@ private fun MutableMethod.filterEveryColorReturn() {
     }
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

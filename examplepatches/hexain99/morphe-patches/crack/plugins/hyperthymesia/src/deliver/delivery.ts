@@ -22,11 +22,12 @@
 // Sending reads only what is in memory and waits on nothing. Taking the block out can fail or come
 // late: a refused edit, or a reply written while the player is away, leaves the reminder in the
 // stored message for a while, and the player is told when the edit fails.
-import { PROBLEMS, render } from '../compose/preview.ts';
+import type { Composer } from '../compose/composer.ts';
+import { isListed, LIST_ID, PROBLEMS, render } from '../compose/preview.ts';
 import type { Chip, Preview } from '../compose/preview.ts';
 import type { Turn } from '../compose/recall.ts';
 import { reasonOf } from '../store/delivery.ts';
-import type { DeliveryRecord, Reminder } from '../store/delivery.ts';
+import type { DeliveryLog, Reminder } from '../store/delivery.ts';
 import type {
   Block,
   Chip as ChatChip,
@@ -53,10 +54,6 @@ export interface Delivery {
    * does not allow them.
    */
   snapshot(draft: Draft): Snapshot | Held | null;
-  /** Crack refused the message that went out. */
-  refused(chatId: string): void;
-  /** Crack stored a message the player sent. */
-  stored(chatId: string): void;
   /** Whether the chat's rerolls, or its autoPlays, are given reminders now. */
   rerolls(chatId: string, by: 'reroll' | 'autoPlay'): boolean;
   /** That the block went wrong in a stored message, as the chat plugin tells it. */
@@ -87,49 +84,17 @@ export interface Delivery {
   ): void;
   /** Crack stored the player's edit of a message. */
   edited(chatId: string, messageId: string, content: string): void;
-  /**
-   * What the chat shows in place of a stored message's text: the message without its reminders,
-   * from the moment Crack stores it with them until they are taken out. Undefined for any other
-   * text, so a message that still holds them after a failed edit, or that the player changed, shows
-   * as it is.
-   */
-  shown(chatId: string, messageId: string, content: string): string | undefined;
-  onChange(listener: () => void): () => void;
 }
 
 export interface DeliveryDeps {
   /** Whether the chat uses this plugin. */
   ours(chatId: string): boolean;
-  /** Whether the chat's player allowed reminders in its messages. */
+  /** Whether the chat uses this plugin and its player allowed reminders in its messages. */
   consented(chatId: string): boolean;
   /** Whether the chat's rerolls get reminders too. */
   rerolls(chatId: string): boolean;
-  composer: {
-    /** What the chat's input holds now: its preview, and the stored message being edited in it, if any. */
-    state(chatId: string): { preview: Preview | null; editing: string | null };
-    send(chatId: string, message: string): Preview | null;
-    delivered(chatId: string): void;
-    refused(chatId: string): void;
-    remind(
-      chatId: string,
-      text: string,
-      picked: ReadonlyArray<{ nodeId: string; title: string }>,
-      recent: ReadonlyArray<Turn>,
-      excluded: ReadonlyArray<string>,
-      repaired?: ReadonlyArray<string>,
-    ): Promise<Preview | null>;
-  };
-  log: {
-    sent(chatId: string, messageId: string, reminders: ReadonlyArray<Reminder>): Promise<void>;
-    edited(
-      chatId: string,
-      messageId: string,
-      reminders: ReadonlyArray<Reminder>,
-      excluded: ReadonlyArray<string>,
-    ): Promise<void>;
-    forget(chatId: string, messageId: string): Promise<void>;
-    record(chatId: string, messageId: string): Promise<DeliveryRecord | undefined>;
-  };
+  composer: Pick<Composer, 'state' | 'send' | 'remind'>;
+  log: Pick<DeliveryLog, 'sent' | 'edited' | 'forget' | 'record'>;
   /** The note a message's reminders start with. */
   note(): string;
   /** Whether the chat's messages in memory end with a reply. False when they are not in memory. */
@@ -138,10 +103,6 @@ export interface DeliveryDeps {
   recent(chatId: string): Promise<Array<Turn>>;
   /** Whether the chat plugin's record says the stored message, reading `content`, still holds this plugin's block. */
   holdsBlock(chatId: string, messageId: string, content: string): boolean;
-  /** What the chat plugin has the chat show in place of a stored message's text, or undefined. */
-  shown(chatId: string, messageId: string, content: string): string | undefined;
-  /** Calls back when what `shown` answers changes. Returns the undo. */
-  onShown(listener: () => void): () => void;
   /** What a chip's dialog shows of its entry, as the memory page does. Without it, nothing. */
   details?(
     chatId: string,
@@ -163,6 +124,23 @@ const UNSENT: Partial<Record<Chip['status'], NonNullable<ChatChip['unsent']>>> =
   repeat: { label: '중복', note: '앞의 기억과 같은 문장이라 한 번만 붙습니다.' },
 };
 
+/** The chips as the player sees them: one for all the lines of the standing list, after the others. */
+function grouped(chips: ReadonlyArray<Chip>): Array<Chip> {
+  const lines = chips.filter(isListed);
+  const others = chips.filter((chip) => !isListed(chip));
+  return lines.length
+    ? others.concat({
+        nodeId: LIST_ID,
+        revision: 0,
+        title: `늘 붙는 기억 ${lines.length}개`,
+        origin: 'auto',
+        why: { by: 'standing' },
+        statement: lines.map((chip) => chip.statement).join('\n'),
+        status: 'in',
+      })
+    : others;
+}
+
 const CLEANUP_FAILED =
   '기억을 메시지에서 지우지 못했습니다 — 보낸 메시지에 [OOC 기억]이 남아 있습니다. 메시지를 수정해 지울 수 있습니다.';
 const PICKS_LEFT_OUT = '고른 기억을 붙이지 못했습니다 — 메시지는 쓴 그대로 보냈습니다.';
@@ -172,8 +150,6 @@ const REROLL_UNREMINDED = '기억을 메시지에 붙이지 못했습니다 — 
 const REROLL_WAIT_MS = 10_000;
 
 export function createDelivery(deps: DeliveryDeps): Delivery {
-  /** The chats with a message out that Crack has neither stored nor refused. */
-  const leaving = new Set<string>();
   /** The chats whose reroll out was given reminders. */
   const given = new Set<string>();
   /** Per chat, the edit the player confirmed that Crack has not stored yet: the text it saves, and what the message holds once it has. */
@@ -183,8 +159,8 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
   >();
   /** Per chat, the entries the player asked its next reroll to be given besides its own. */
   const repairing = new Map<string, ReadonlyArray<string>>();
-  /** Per draft going out: what the composer made of it, and whether its chat has used the plugin since. */
-  const offers = new WeakMap<Draft, { preview: Preview; alerted: boolean }>();
+  /** Per draft going out: what the composer made of it. */
+  const offers = new WeakMap<Draft, Preview>();
   const toReminder = ({ nodeId, revision, title, origin, statement, why }: Chip): Reminder => ({
     nodeId,
     revision,
@@ -196,7 +172,7 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
       : null),
   });
   const inChips = (preview: Preview): Array<Reminder> =>
-    preview.chips.filter((chip) => chip.status === 'in').map(toReminder);
+    grouped(preview.chips.filter((chip) => chip.status === 'in')).map(toReminder);
   const toChatChip = (chatId: string, chip: Chip): ChatChip => ({
     id: chipId(chip.nodeId, chip.revision),
     title: chip.title,
@@ -208,8 +184,9 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
   });
   const blockText = (chips: ReadonlyArray<Chip>) =>
     render(
-      chips.map((chip) => chip.statement),
+      chips.filter((chip) => !isListed(chip)).map((chip) => chip.statement),
       deps.note(),
+      chips.filter(isListed).map((chip) => chip.statement),
     ).trimStart();
 
   /** Crack stored the message with the block of `chips`, or took the reroll the block was written for. */
@@ -219,14 +196,14 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
       given.add(chatId);
     }
     deps.log
-      .sent(chatId, messageId, chips.map(toReminder))
+      .sent(chatId, messageId, grouped(chips).map(toReminder))
       .catch((error: unknown) =>
         deps.warn(`Cannot record what message ${messageId} was sent with: ${errorMessage(error)}`),
       );
   }
   const block = (chatId: string, chips: ReadonlyArray<Chip>): Block => ({
     text: blockText(chips),
-    chips: chips.map((chip) => toChatChip(chatId, chip)),
+    chips: grouped(chips).map((chip) => toChatChip(chatId, chip)),
     stored: (receipt) => arrived(chatId, chips, receipt),
   });
   /** The picks, and as many of the automatic reminders as there is room for. One that does not fit is left out and the ones after it are still tried, as in the preview. */
@@ -241,9 +218,8 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
       }
       return chosen.length && blockText(chosen).length <= maxLength ? block(chatId, chosen) : null;
     };
-  const repicks = (chatId: string) =>
-    deps.ours(chatId) && deps.consented(chatId) && deps.rerolls(chatId);
-  const repairs = (chatId: string) => deps.ours(chatId) && deps.consented(chatId);
+  const repicks = (chatId: string) => deps.consented(chatId) && deps.rerolls(chatId);
+  const repairs = (chatId: string) => deps.consented(chatId);
   function keep(
     chatId: string,
     messageId: string,
@@ -258,15 +234,9 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
         ),
       );
   }
-  /** What a preview adds to its text. `problem` is called when its picks cannot go out as shown. */
-  function offered(
-    chatId: string,
-    preview: Preview,
-    current: () => boolean,
-    problem: () => void,
-  ): Snapshot | Held | null {
+  /** What a preview adds to its text. */
+  function offered(chatId: string, preview: Preview): Snapshot | Held | null {
     if (preview.problem) {
-      problem();
       return {
         problem: PROBLEMS[preview.problem],
         picks: preview.chips
@@ -280,8 +250,8 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
     const included = preview.chips.filter((chip) => chip.status === 'in');
     const picks = included.filter((chip) => chip.origin === 'manual');
     return {
-      chips: preview.chips.map((chip) => toChatChip(chatId, chip)),
-      current,
+      chips: grouped(preview.chips).map((chip) => toChatChip(chatId, chip)),
+      current: () => deps.consented(chatId),
       cleanup: 'firstChunk',
       minimum: picks.length ? block(chatId, picks) : undefined,
       fit: fitOf(chatId, included),
@@ -359,10 +329,9 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
       if (!deps.ours(chatId)) {
         return;
       }
-      leaving.add(chatId);
       const preview = deps.composer.send(chatId, draft.original);
       if (preview && deps.consented(chatId)) {
-        offers.set(draft, { preview, alerted: false });
+        offers.set(draft, preview);
       }
     },
 
@@ -372,48 +341,19 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
         return forReroll(draft);
       }
       if (draft.kind === 'send') {
-        const offer = offers.get(draft);
-        if (!offer) {
-          return null;
+        const preview = offers.get(draft);
+        if (preview?.problem) {
+          deps.alert(PICKS_LEFT_OUT);
         }
-        return offered(
-          chatId,
-          offer.preview,
-          () => deps.consented(chatId),
-          () => {
-            if (!offer.alerted) {
-              deps.alert(PICKS_LEFT_OUT);
-            }
-            offer.alerted = true;
-          },
-        );
+        return preview ? offered(chatId, preview) : null;
       }
       // What the input holds: shown, and never sent from here.
       const { preview, editing } = deps.composer.state(chatId);
       const shows =
         draft.kind === 'edit'
           ? editing === draft.messageId && repicks(chatId)
-          : editing === null && deps.ours(chatId) && deps.consented(chatId);
-      return preview && shows
-        ? offered(
-            chatId,
-            preview,
-            () => true,
-            () => {},
-          )
-        : null;
-    },
-
-    refused(chatId) {
-      if (leaving.delete(chatId)) {
-        deps.composer.refused(chatId);
-      }
-    },
-
-    stored(chatId) {
-      if (leaving.delete(chatId)) {
-        deps.composer.delivered(chatId);
-      }
+          : editing === null && deps.consented(chatId);
+      return preview && shows ? offered(chatId, preview) : null;
     },
 
     rerolls: (chatId, by) =>
@@ -467,8 +407,5 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
       confirmed.delete(chatId);
       keep(chatId, messageId, edit.reminders, edit.excluded);
     },
-
-    shown: (chatId, messageId, content) => deps.shown(chatId, messageId, content),
-    onChange: (listener) => deps.onShown(listener),
   };
 }

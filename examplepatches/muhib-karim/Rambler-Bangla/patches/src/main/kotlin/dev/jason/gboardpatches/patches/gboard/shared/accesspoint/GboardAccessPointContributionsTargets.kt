@@ -7,4 +7,5 @@ internal object GboardAccessPointContributionsTargets {
         "Lmvg;", "m", listOf("Landroid/content/Context;", "Lniv;", "Lnyt;", "Lwpa;", "Lwpa;"), "Lmvg;",
     )
     val controllerConstructor = GboardMethodTarget("Lmwv;", "<init>", listOf("Landroid/content/Context;", "Lmyc;"), "V")
+    val accessPointList = GboardMethodTarget("Lmwv;", "w", emptyList(), "Ljava/util/List;")
 }

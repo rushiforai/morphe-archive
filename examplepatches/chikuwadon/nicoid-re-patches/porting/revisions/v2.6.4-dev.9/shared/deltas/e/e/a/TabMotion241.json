@@ -1,0 +1,36 @@
+[
+  [
+    41,
+    41,
+    [
+      "\n",
+      ".field private static final PAGE_PROCESS251:J\n"
+    ]
+  ],
+  [
+    105,
+    106,
+    [
+      "    .registers 3\n",
+      "\n",
+      "    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J\n",
+      "\n",
+      "    move-result-wide v1\n",
+      "\n",
+      "    sput-wide v1, Le/e/a/TabMotion241;->PAGE_PROCESS251:J\n",
+      "\n"
+    ]
+  ],
+  [
+    3440,
+    3440,
+    [
+      "    sget-wide v4, Le/e/a/TabMotion241;->PAGE_PROCESS251:J\n",
+      "\n",
+      "    cmp-long v6, v12, v4\n",
+      "\n",
+      "    if-lez v6, :cond_62\n",
+      "\n"
+    ]
+  ]
+]

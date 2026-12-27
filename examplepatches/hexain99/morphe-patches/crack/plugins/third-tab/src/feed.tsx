@@ -87,28 +87,22 @@ function lookup<Exports>(...props: Array<string>): Exports | undefined {
   return palace.modules.lookupModule(palace.modules.withProps<Exports>(...props))[0];
 }
 
-let feedItem: FeedItem | undefined;
-
 /**
  * Crack's FeedItem, or undefined when this version of Crack has none that can be found. Until a
  * creator's page has loaded it, this loads it, by the parts it is made of. Those load with the
  * screen of a single post, which Crack's navigator lists.
  */
 function findFeedItem(): FeedItem | undefined {
-  if (!feedItem) {
-    const { loadDependent, lookupModule, withName } = palace.modules;
-    const named = withName<FeedItem>('FeedItem');
-    [feedItem] = lookupModule(named);
-    if (!feedItem) {
-      const parts = ['FeedView', 'usePressFeedMore', 'useFeedLike'].flatMap(
-        (name) => lookupModule(withName(name))[1] ?? [],
-      );
-      if (parts.length === 3) {
-        [feedItem] = loadDependent(parts, named);
-      }
-    }
+  const { loadDependent, lookupModule, withName } = palace.modules;
+  const named = withName<FeedItem>('FeedItem');
+  const [loaded] = lookupModule(named);
+  if (loaded) {
+    return loaded;
   }
-  return feedItem;
+  const parts = ['FeedView', 'usePressFeedMore', 'useFeedLike'].flatMap(
+    (name) => lookupModule(withName(name))[1] ?? [],
+  );
+  return parts.length === 3 ? loadDependent(parts, named)[0] : undefined;
 }
 
 /** What the tab needs of Crack, or undefined when this version of Crack lacks some of it. */
@@ -241,11 +235,9 @@ function LoadingProgress({ sort }: { sort: Sort }) {
           ? `제작자 ${step.total}명 중 ${step.done}명의 피드를 불러왔어요`
           : '팔로우한 제작자를 확인하고 있어요'}
       </Typo>
-      {Progress ? (
-        <View width={200}>
-          <Progress value={step?.total ? (step.done / step.total) * 100 : 0} />
-        </View>
-      ) : null}
+      <View width={200}>
+        <Progress value={step?.total ? (step.done / step.total) * 100 : 0} />
+      </View>
     </View>
   );
 }

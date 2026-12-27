@@ -64,19 +64,7 @@ export interface SocketDeps {
   send(draft: Draft): Plan | Promise<Plan>;
   /** The plan as it may leave now. Must not throw. */
   confirm(plan: Plan): Plan;
-  messages: Pick<
-    Messages,
-    | 'sending'
-    | 'refused'
-    | 'turn'
-    | 'stored'
-    | 'chunk'
-    | 'replied'
-    | 'stopped'
-    | 'entered'
-    | 'reroll'
-    | 'rerolled'
-  >;
+  messages: Messages;
   warn(message: string): void;
 }
 
@@ -141,8 +129,7 @@ interface Send {
         at: 'out';
         text: string;
         attempt: Attempt | undefined;
-        /** Undefined when the record could not take note of the message. */
-        exchange: Exchange | undefined;
+        exchange: Exchange;
       }
     | { at: 'over' };
 }
@@ -202,12 +189,11 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
     });
   };
 
-  const guarded = <T>(what: string, run: () => T): T | undefined => {
+  const guarded = (what: string, run: () => void): void => {
     try {
-      return run();
+      run();
     } catch (error) {
       deps.warn(`Following ${what} failed: ${errorMessage(error)}`);
-      return undefined;
     }
   };
 
@@ -228,7 +214,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
       text: composition?.text ?? send.original,
       attempt:
         plan && composition?.blocks.length ? { composition, cleanup: plan.cleanup } : undefined,
-      exchange: guarded('a message going out', () => deps.messages.sending(send.room)),
+      exchange: deps.messages.sending(send.room),
     };
     const { chatId } = send.room;
     const waiting = out.get(chatId) ?? [];
@@ -255,7 +241,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
     }
     send.phase = { at: 'over' };
     send.answered();
-    if (how !== 'stored' && exchange) {
+    if (how !== 'stored') {
       guarded('a message Crack did not store', () => deps.messages.refused(exchange));
     }
   }
@@ -343,16 +329,14 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
     const send = waiting[at];
     const { attempt, exchange } = send.phase;
     over(send, 'stored');
-    if (exchange) {
-      guarded('a stored message', () =>
-        deps.messages.stored(
-          exchange,
-          messageId,
-          content,
-          attempt && { original: send.original, ...attempt },
-        ),
-      );
-    }
+    guarded('a stored message', () =>
+      deps.messages.stored(
+        exchange,
+        messageId,
+        content,
+        attempt && { original: send.original, ...attempt },
+      ),
+    );
     for (const placed of attempt?.composition.blocks ?? []) {
       try {
         placed.block.stored?.({ kind: 'send', messageId });
@@ -396,39 +380,31 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
       return emit(...args);
     }
     const [event, payload] = args;
-    if (event === 'enter' && isRecord(payload) && isRecord(this)) {
-      const entering = payload.chatId;
-      if (typeof entering === 'string' && entering) {
-        entered.set(this, entering);
-        const room: Room = { chatId: entering, kind: kindOf(this) };
-        publish({ kind: 'entered', room });
-        // Only once Crack let the player in does it tell of a reply that finishes.
-        const rest = withAnswer(args.slice(2), (accepted) => {
-          if (accepted) {
-            guarded('a chat being entered', () => deps.messages.entered(room));
-          }
-        });
-        return emit(event, payload, ...rest);
-      }
+    const chatId = isRecord(payload) ? payload.chatId : undefined;
+    if (!isRecord(payload) || typeof chatId !== 'string' || !chatId) {
+      return emit(...args);
     }
-    if (event === 'stop' && isRecord(payload)) {
-      const { chatId } = payload;
-      if (typeof chatId === 'string' && chatId) {
-        const room: Room = { chatId, kind: kindOf(this) };
-        const rest = withAnswer(args.slice(2), (accepted) => {
-          if (accepted) {
-            guarded('a stopped reply', () => deps.messages.stopped(room));
-          }
-        });
-        return emit(event, payload, ...rest);
-      }
+    const room: Room = { chatId, kind: kindOf(this) };
+    if (event === 'enter' && isRecord(this)) {
+      entered.set(this, chatId);
+      publish({ kind: 'entered', room });
+      // Only once Crack let the player in does it tell of a reply that finishes.
+      const rest = withAnswer(args.slice(2), (accepted) => {
+        if (accepted) {
+          guarded('a chat being entered', () => deps.messages.entered(room));
+        }
+      });
+      return emit(event, payload, ...rest);
     }
-    if ((event === 'reroll' || event === 'autoPlay') && isRecord(payload)) {
-      const answered = payload.chatId;
-      if (typeof answered !== 'string' || !answered) {
-        return emit(...args);
-      }
-      const room: Room = { chatId: answered, kind: kindOf(this) };
+    if (event === 'stop') {
+      const rest = withAnswer(args.slice(2), (accepted) => {
+        if (accepted) {
+          guarded('a stopped reply', () => deps.messages.stopped(room));
+        }
+      });
+      return emit(event, payload, ...rest);
+    }
+    if (event === 'reroll' || event === 'autoPlay') {
       publish({ kind: 'reroll', room, by: event });
       const holding = deps.messages.reroll(room, event);
       const rest = withAnswer(args.slice(2), (accepted) => {
@@ -444,15 +420,11 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
       // emit returns the socket.
       return this;
     }
-    if (event !== 'send' || !isRecord(payload)) {
-      return emit(...args);
-    }
-    const { chatId, message: original, prevMessageId } = payload;
-    if (typeof chatId !== 'string' || !chatId || typeof original !== 'string' || !original) {
+    const { message: original, prevMessageId } = payload;
+    if (event !== 'send' || typeof original !== 'string' || !original) {
       return emit(...args);
     }
 
-    const room: Room = { chatId, kind: kindOf(this) };
     let answered = () => {};
     const answer = new Promise<void>((resolve) => {
       answered = resolve;

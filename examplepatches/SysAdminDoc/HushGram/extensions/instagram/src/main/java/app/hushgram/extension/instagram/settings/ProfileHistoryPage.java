@@ -49,9 +49,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.hushgram.extension.instagram.download.ProfileHistory;
 import app.hushgram.extension.instagram.download.ProfileHistory.Field;
+import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -74,9 +76,13 @@ final class ProfileHistoryPage {
     private final Drawable nothingYet;
     private final Drawable nothingMatches;
     private List<ProfileHistory.Past> all = Collections.emptyList();
+    /** Undo after Clear. Closing the page makes the clear final. */
+    final UndoBar undo;
 
     private ProfileHistoryPage(Context context, Preference row) {
         dialog = new Dialog(context, palette.theme());
+        undo = new UndoBar(context, palette);
+        dialog.setOnDismissListener(gone -> undo.hide());
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(palette.background);
@@ -95,7 +101,7 @@ final class ProfileHistoryPage {
         title.setAccessibilityHeading(true);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         bar.addView(iconButton(context, palette, SettingsIcons.DELETE, L10n.t(context, "Clear profile history"), v ->
-                HushgramPreferenceFragment.clearProfileHistory(row, row, this::read)),
+                HushgramPreferenceFragment.clearProfileHistory(row, row, this::read, undo)),
                 new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
         root.addView(bar);
 
@@ -141,6 +147,11 @@ final class ProfileHistoryPage {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         list.setEmptyView(empty);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Undo after Clear, under the list as it is under the settings.
+        LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        undoSpace.setMargins(Dim.dp(18), Dim.dp(8), Dim.dp(18), Dim.dp(8));
+        root.addView(undo.view, undoSpace);
 
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {
@@ -307,6 +318,29 @@ final class ProfileHistoryPage {
         }
     };
 
+    static {
+        BackgroundPlay.emptiedInTheBackground(PICTURES);
+    }
+
+    /** A lock per row, so two views of one row share one load. */
+    private static final ConcurrentHashMap<String, Object> LOADING = new ConcurrentHashMap<>();
+
+    /**
+     * Reads or fetches [change]'s old picture once. The list binds its rows as it lays out, so a
+     * row can have two views loading at once: the second waits for the first load and shows its
+     * picture, instead of fetching again or reading back the copy the first one saved.
+     */
+    @Nullable
+    private static Bitmap load(Context application, ProfileHistory.Past change, String key, int size) {
+        synchronized (LOADING.computeIfAbsent(key, ignored -> new Object())) {
+            Bitmap cached = PICTURES.get(key);
+            if (cached != null) return cached;
+            Bitmap bitmap = ProfileHistory.picture(application, change.id, change.entry, size);
+            if (bitmap != null) PICTURES.put(key, bitmap);
+            return bitmap;
+        }
+    }
+
     /** Forgets the pictures shown, for Clear profile history. */
     static void forgetPictures() {
         PICTURES.evictAll();
@@ -405,9 +439,8 @@ final class ProfileHistoryPage {
             Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             int size = Dim.dp(PICTURE_DP);
             Utils.runOnBackgroundThread(() -> {
-                Bitmap bitmap = ProfileHistory.picture(application, change.id, change.entry, size);
+                Bitmap bitmap = load(application, change, key, size);
                 if (bitmap == null) return;
-                PICTURES.put(key, bitmap);
                 Utils.runOnMainThread(() -> {
                     if (key.equals(view.getTag())) fill(view, bitmap);
                 });

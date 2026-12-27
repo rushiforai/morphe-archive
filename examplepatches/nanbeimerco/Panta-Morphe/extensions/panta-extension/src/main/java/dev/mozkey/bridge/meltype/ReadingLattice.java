@@ -137,10 +137,19 @@ public final class ReadingLattice {
         "info", "in", "io", "jp", "kr", "me", "moe", "net", "org", "uk", "us", "xyz"
     ));
 
+    /** Extensions with a digit in them: a particle right after one is Japanese (song.mp3を). */
+    private static final Set<String> DIGIT_EXTENSIONS = new HashSet<>(Arrays.asList(
+        "3g2", "3gp", "3mf", "7z", "bz2", "db3", "f4v", "h264", "h265", "jp2", "m2ts", "m3u", "m3u8", "m4a", "m4b",
+        "m4p", "m4r", "m4v", "mp2", "mp3", "mp4", "ps1", "sqlite3", "woff2", "x264", "x265"
+    ));
+
     private static final Set<String> PRERELEASE_NAMES = new HashSet<>(Arrays.asList(
         "alpha", "beta", "canary", "dev", "edge", "experimental", "final", "hotfix", "insiders", "lts",
         "next", "nightly", "pre", "preview", "rc", "release", "snapshot", "stable", "test", "twilight", "unstable"
     ));
+
+    /** Units that read as romaji too (.5in), and the letters on the way to them. */
+    private static final Set<String> SHORT_UNITS = new HashSet<>(Arrays.asList("i", "in", "mi", "min"));
 
     private static final String[] TRAILING_PARTICLES = {
         "kara", "made", "yori", "ga", "wo", "ni", "de", "no", "to", "mo", "ha", "wa", "ya"
@@ -1269,7 +1278,34 @@ public final class ReadingLattice {
         int start, String pending, boolean manual
     ) {
         if (manual || start != 0 || units.isEmpty() || !".".equals(units.get(0).raw)) return -1;
+        if (isNumberThenJapanese(units, 1, pending)) return -1;
         return dotSuffixEnd(prepared, learning, units, 1, pending);
+    }
+
+    /** Digits and readable romaji from [start] to the end (.10ikoudeha): a number, not a name. */
+    private boolean isNumberThenJapanese(List<RomajiDetector.CompositionUnit> units, int start, String pending) {
+        StringBuilder b = new StringBuilder();
+        for (int i = start; i < units.size(); i++) b.append(units.get(i).raw);
+        String rest = Chars.toLowerAscii(b.append(pending).toString());
+        int n = 0;
+        while (n < rest.length() && Chars.isAsciiDigit(rest.charAt(n))) n++;
+        if (n == 0 || n == rest.length()) return false;
+        String word = rest.substring(n);
+        if (DIGIT_EXTENSIONS.contains(rest) || RomajiDetector.isUnitWord(word) || SHORT_UNITS.contains(word)) return false;
+        for (int i = 0; i < word.length(); i++) if (!Chars.isAsciiLetter(word.charAt(i)) && word.charAt(i) != '-') return false;
+        return isReadableName(word);
+    }
+
+    /** Where a known extension with a digit ends in [label], a particle after it; or -1. */
+    private int particleAfterDigitExtension(String label) {
+        for (int k = 2; k < label.length() && k <= 7; k++) {
+            if (!DIGIT_EXTENSIONS.contains(label.substring(0, k))) continue;
+            String rest = label.substring(k);
+            for (String p : TRAILING_PARTICLES) {
+                if (rest.startsWith(p) && (rest.length() == p.length() || isReadableName(rest.substring(p.length())))) return k;
+            }
+        }
+        return -1;
     }
 
     private int dotSuffixEnd(
@@ -1288,6 +1324,8 @@ public final class ReadingLattice {
         String lastLabel = lower.substring(lastSep + 1);
         int rawEndOfEnd = prepared.rawOffsets[end] + (end == n ? pending.length() : 0);
         if (isKnownSuffix(lower) || isKnownSuffix(lastLabel)) return rawEndOfEnd;
+        int digitExt = particleAfterDigitExtension(lastLabel);
+        if (digitExt > 0) return prepared.rawOffsets[start] + lastSep + 1 + digitExt;
         for (int i = 0; i < lower.length(); i++) {
             char c = lower.charAt(i);
             if (Chars.isAsciiDigit(c) || c == '/' || c == '_' || c == '+') return rawEndOfEnd;

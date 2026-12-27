@@ -1,3 +1,35 @@
+## [1.16.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.15.0...v1.16.0) (2026-12-26)
+
+### ✨ New Features
+
+* **百度地图:** 新增驾车路线车机连接推广隐藏补丁 ([d73adb5](https://github.com/sjshb57/Morphe-Patches/commit/d73adb52a508de20ef002928272a6b0fb2bc909c))
+
+### 🐛 Bug Fixes
+
+* **百度地图:** 修复搜索引导卡仍可跳转到已隐藏 AI 标签的问题 ([004f175](https://github.com/sjshb57/Morphe-Patches/commit/004f175b04f6f28646e0e1b84780b89434751bca))
+
+### 🚀 Updated App Support
+
+* **百度地图:** 适配 22.4.0 并完善搜索 AI 标签、打车浮窗和上车提示隐藏 ([64b4483](https://github.com/sjshb57/Morphe-Patches/commit/64b4483b917d0a0b916e7f23d6632a608208ff6e))
+
+## [1.16.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.16.0-dev.2...v1.16.0-dev.3) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **百度地图:** 修复搜索引导卡仍可跳转到已隐藏 AI 标签的问题 ([004f175](https://github.com/sjshb57/Morphe-Patches/commit/004f175b04f6f28646e0e1b84780b89434751bca))
+
+## [1.16.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.16.0-dev.1...v1.16.0-dev.2) (2026-12-26)
+
+### 🚀 Updated App Support
+
+* **百度地图:** 适配 22.4.0 并完善搜索 AI 标签、打车浮窗和上车提示隐藏 ([64b4483](https://github.com/sjshb57/Morphe-Patches/commit/64b4483b917d0a0b916e7f23d6632a608208ff6e))
+
+## [1.16.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.15.0...v1.16.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* **百度地图:** 新增驾车路线车机连接推广隐藏补丁 ([d73adb5](https://github.com/sjshb57/Morphe-Patches/commit/d73adb52a508de20ef002928272a6b0fb2bc909c))
+
 ## [1.15.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.14.0...v1.15.0) (2026-12-23)
 
 ### ✨ New Features

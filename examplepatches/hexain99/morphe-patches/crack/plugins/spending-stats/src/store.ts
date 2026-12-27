@@ -228,9 +228,6 @@ export function spendingStore(
     async (isCurrent) => {
       if (!ledger) {
         const id = await account.get();
-        if (!isCurrent()) {
-          return;
-        }
         const opened = await openHistory(orm, id);
         if (!isCurrent()) {
           return;

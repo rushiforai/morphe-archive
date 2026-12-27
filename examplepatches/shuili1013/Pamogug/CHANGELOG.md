@@ -1,0 +1,63 @@
+# 變更紀錄 / Changelog
+
+## 2.0.0（尚未發布 / not released yet）
+
+**新增**
+
+- Pamogug App（`tw.pamogug.manager`）：檢查、修補、簽署、安裝、檢查安裝來源、下載 MicroG、備份與匯入金鑰。
+- 普通重型機車與大型重型機車的設定。大型重型機車是實驗功能。
+- 測速照相、科技執法、區間測速的圖示、提示卡、距離、速限、平均車速與提示音，手機與車機都有。區間的路段有自己的顏色，起點與終點有標籤。
+- 執法點資料由 Pamogug 提供，地圖自動取用，更新資料不必重新修補。Pamogug 還不會自己下載新資料。
+- 分辨高架與平面道路的相機與區間。
+- 開啟 `maps.app.goo.gl` 短網址，以及分享選單的「在地圖開啟」。
+- 同時支援 MicroG 的兩種套件名稱（`app.revanced`、`app.morphe`）。
+
+**變更**
+
+- 改為支援 Google 地圖 `26.49.01.1032234246`，不再支援 26.44。
+- 不再需要 Morphe Manager 與 KingInstaller。
+
+**修正**
+
+- 車機上的清單可以捲動（取自 DutchPharaoh 的分支）。
+- Google 從遠端關掉車機的時速表時，車速、距離與平均車速仍會顯示。只在模擬器上測過。
+
+**Added**
+
+- The Pamogug app (`tw.pamogug.manager`): checks, patches, signs and installs, checks the install source, downloads MicroG, backs up and imports the key.
+- A setting for ordinary and large motorcycles. The large one is experimental.
+- Icons, cards, distance, limit, average speed and tones for speed cameras, technology enforcement and average-speed zones, on the phone and the car screen. The road of a zone has its own colour, and its start and end have labels.
+- The enforcement points come from Pamogug and Maps takes them by itself, so new data needs no new patching. Pamogug does not download new data by itself yet.
+- Telling cameras and zones on elevated roads from those on the street below.
+- Opening `maps.app.goo.gl` short links, and "Open in Maps" in the share menu.
+- Support for both package names of MicroG (`app.revanced`, `app.morphe`).
+
+**Changed**
+
+- Now for Google Maps `26.49.01.1032234246`. 26.44 is no longer supported.
+- Morphe Manager and KingInstaller are no longer needed.
+
+**Fixed**
+
+- Lists on the car screen scroll (taken from DutchPharaoh's fork).
+- Speed, distance and average speed stay on the car screen when Google turns its speedometer off remotely. Only tested on an emulator.
+
+## 1.0.3（2026-11-14）
+
+- 新增 `Android Auto template-only app`，並說明能在實體車機使用的安裝方式。
+- Added `Android Auto template-only app` and documented the way of installing that works on a real car screen.
+
+## 1.0.1（2026-11-08）
+
+- 專案改名，修補內容與 1.0.0 相同。
+- Renamed the project. Same patches as 1.0.0.
+
+## 1.0.0（2026-11-08）
+
+- 第一個正式版，支援 Google 地圖 `26.44.06.1006895251`。所需的 Dutch App Patches 修補都合在同一個檔案。
+- First regular release, for Google Maps `26.44.06.1006895251`. One file with the required patches from Dutch App Patches.
+
+## 0.1.0-dev 到 0.5.0（2026-11-07 至 2026-11-08）
+
+- 測試版，見 [Releases](https://github.com/shuili1013/Pamogug/releases)。
+- Test versions, see [Releases](https://github.com/shuili1013/Pamogug/releases).

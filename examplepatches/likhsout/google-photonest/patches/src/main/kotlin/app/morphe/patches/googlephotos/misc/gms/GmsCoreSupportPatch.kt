@@ -10,18 +10,24 @@ import app.morphe.patches.googlephotos.misc.gms.Constants.MORPHE_PHOTOS_PACKAGE_
 import app.morphe.patches.googlephotos.misc.gms.Constants.PHOTOS_PACKAGE_NAME
 import app.morphe.patches.googlephotos.misc.gms.Constants.PHOTOS_PACKAGE_SIGNATURE
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.shared.misc.gms.DEFAULT_GMS_CORE_VENDOR_GROUP_ID
+import app.morphe.patches.shared.misc.gms.MORPHE_GMS_CORE_VENDOR_GROUP_ID
 import app.morphe.patches.shared.misc.gms.PackageNameConfig
 import app.morphe.patches.shared.misc.gms.gmsCoreSupportPatch
 import app.morphe.util.*
 import org.w3c.dom.Element
 
 private var resolvedPackageNameGetter: () -> String? = { MORPHE_PHOTOS_PACKAGE_NAME }
+private var resolvedGmsVendorGetter: () -> String? = { DEFAULT_GMS_CORE_VENDOR_GROUP_ID }
 
 @Suppress("unused")
 val gmsCoreSupportPatch = gmsCoreSupportPatch(
     fromPackageName = PHOTOS_PACKAGE_NAME,
     toPackageName = MORPHE_PHOTOS_PACKAGE_NAME,
     spoofedPackageSignature = PHOTOS_PACKAGE_SIGNATURE,
+    gmsCoreVendorGroupId = {
+        resolvedGmsVendorGetter()?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_GMS_CORE_VENDOR_GROUP_ID
+    },
     mainActivityOnCreateFingerprint = HomeActivityOnCreateFingerprint,
     extensionPatch = sharedExtensionPatch,
     gmsCoreSupportResourcePatchFactory = ::gmsCoreSupportResourcePatch,
@@ -85,6 +91,21 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
     resolvedPackageNameGetter = {
         customPackageNameOption.value?.trim()?.takeIf { it.isNotEmpty() } ?: packageNameOption.value
     }
+
+    val gmsProviderOption = stringOption(
+        key = "gms-provider",
+        default = DEFAULT_GMS_CORE_VENDOR_GROUP_ID,
+        values = mapOf(
+            "Legacy MicroG-RE / ReVanced (app.revanced)" to DEFAULT_GMS_CORE_VENDOR_GROUP_ID,
+            "Morphe MicroG 8.0+ (app.morphe)" to MORPHE_GMS_CORE_VENDOR_GROUP_ID,
+        ),
+        title = "GmsCore / MicroG provider",
+        description = "Select which MicroG / GmsCore package to target. Use \"app.revanced\" for MicroG-RE 7.x / ReVanced GmsCore (app.revanced.android.gms), or \"app.morphe\" for Morphe MicroG 8.0+ (app.morphe.android.gms).",
+        required = false,
+    )
+    resolvedGmsVendorGetter = {
+        gmsProviderOption.value?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_GMS_CORE_VENDOR_GROUP_ID
+    }
 }
 
 private fun gmsCoreSupportResourcePatch() =
@@ -92,6 +113,9 @@ private fun gmsCoreSupportResourcePatch() =
         fromPackageName = PHOTOS_PACKAGE_NAME,
         toPackageName = MORPHE_PHOTOS_PACKAGE_NAME,
         spoofedPackageSignature = PHOTOS_PACKAGE_SIGNATURE,
+        gmsCoreVendorGroupId = {
+            resolvedGmsVendorGetter()?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_GMS_CORE_VENDOR_GROUP_ID
+        },
         executeBlock = {
             document("AndroidManifest.xml").use { doc ->
                 (doc.getNode("manifest") as Element).getAttribute("android:versionCode").toIntOrNull()?.let {

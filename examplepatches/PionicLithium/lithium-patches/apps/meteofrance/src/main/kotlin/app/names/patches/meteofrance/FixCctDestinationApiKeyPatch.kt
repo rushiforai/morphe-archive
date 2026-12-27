@@ -2,12 +2,8 @@ package app.names.patches.meteofrance
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 /**
  * Météo-France 8.8.0 routes the second half of DataTransport's public CCT
@@ -39,25 +35,9 @@ val fixMeteoFranceCctDestinationApiKeyPatch = patch(
     description = "Restores the missing DataTransport CCT API-key fragment in Météo-France 8.8.0.",
     default = true,
 ) {
-    compatibleWith(
-        Compatibility(
-            name = "Météo-France",
-            packageName = "fr.meteo",
-            targets = listOf(AppTarget(version = "8.8.0")),
-        ),
-    )
-    execute {
-        val match = CctDestinationDefaultApiKeyFingerprint.match()
-        val fieldRead = match.instructionMatches.single()
-        val destinationRegister = fieldRead
-            .getInstruction<OneRegisterInstruction>()
-            .registerA
+    compatibleWith(meteoFranceCompatibility)
 
-        // The companion literal in CCTDestination.<clinit> is
-        // "AzSCki82AwsLzKd5O8zo". This is its interleaved counterpart.
-        match.method.replaceInstruction(
-            fieldRead.index,
-            "const-string v$destinationRegister, \"IayckHiZRO1EFl1aGoK\"",
-        )
+    execute {
+        restoreStringReads(CctDestinationDefaultApiKeyFingerprint, "IayckHiZRO1EFl1aGoK")
     }
 }

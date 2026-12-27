@@ -32,12 +32,6 @@ morphe-patcher = "2.9.1"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value on a release run.
 manager-floor = "2.12.0"
-# The Manager floor the README names between releases: the README describes the published release,
-# so it keeps the floor that release needs until the next release moves it. Delete this line once
-# the README names manager-floor. Between releases the fact check holds the README and the bug form
-# to this value; a release run (validate-release-facts.ps1 -VerifyPublishedAsset) holds them to
-# manager-floor.
-readme-manager-floor = "2.11.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Library or version with alias smali not found in version catalog"
 # (plugin 2.3.0 and 2.3.1 take a library entry first and fall back to a bare version like this one). The commit

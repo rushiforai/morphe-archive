@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -284,8 +285,23 @@ public final class ViewingHistory {
     }
 
     /**
+     * The most rows kept with no time limit: {@link #MAX_ENTRIES}, or the 1,000 or 2,000 a Newest
+     * choice of Keep history for saves as that number below zero, never past {@link #CEILING} (#228).
+     * {@link #CEILING} while the settings can't be read.
+     */
+    static int keptRows() {
+        try {
+            if (!Utils.settingsReady()) return CEILING;
+            int value = Settings.VIEWING_HISTORY_DAYS.get();
+            return value < 0 ? Math.min(CEILING, Math.max(MAX_ENTRIES, -value)) : MAX_ENTRIES;
+        } catch (Throwable failure) {
+            return CEILING;
+        }
+    }
+
+    /**
      * Drops into [dropped] the rows Keep history for no longer keeps at [now]: those older than its days,
-     * then the oldest past {@link #CEILING}, or past {@link #MAX_ENTRIES} with no time limit (#228). A row
+     * then the oldest past {@link #CEILING}, or past {@link #keptRows} with no time limit (#228). A row
      * from later than [now], after the phone's clock went back, stays. Hold {@link #LOCK}.
      */
     private static void prune(long now, List<Row> dropped) {
@@ -299,7 +315,7 @@ public final class ViewingHistory {
                 rows.remove();
             }
         }
-        int most = days == 0 ? MAX_ENTRIES : CEILING;
+        int most = days == 0 ? keptRows() : CEILING;
         while (ROWS.size() > most) dropped.add(ROWS.remove(ROWS.size() - 1));
     }
 
@@ -383,6 +399,47 @@ public final class ViewingHistory {
                 HookStatus.threw(FAMILY, "viewing history clear", failure);
                 return false;
             }
+        }
+    }
+
+    /**
+     * {@link #clear}, keeping the file in memory and the pictures aside so Undo can put the list
+     * back. Null when it couldn't be read or wasn't cleared, and then nothing changed or the clear
+     * is final.
+     */
+    @Nullable
+    public static ClearedFiles clearForUndo(Context context) {
+        if (context == null) return null;
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            ClearedFiles held;
+            try {
+                // A row just added is written off the calling thread; what's read is what Undo brings back.
+                if (file(application).equals(loadedFrom)) save(application);
+                held = ClearedFiles.of(file(application));
+            } catch (IOException | RuntimeException failure) {
+                HookStatus.threw(FAMILY, "viewing history clear", failure);
+                return null;
+            }
+            held.setAside(pictures(application));
+            if (clear(application)) return held;
+            // What couldn't be cleared stays, with its pictures.
+            held.putBack();
+            ROWS.clear();
+            loadedFrom = null;
+            return null;
+        }
+    }
+
+    /** Undo after {@link #clearForUndo}: the list and its pictures as they were at the clear. */
+    public static boolean putBack(Context context, ClearedFiles held) {
+        if (context == null) return false;
+        synchronized (LOCK) {
+            boolean back = held.putBack();
+            // Read again from what's on disk now.
+            ROWS.clear();
+            loadedFrom = null;
+            return back;
         }
     }
 
@@ -536,6 +593,8 @@ public final class ViewingHistory {
         if (file.equals(loadedFrom)) return;
         loadedFrom = file;
         ROWS.clear();
+        // Pictures an earlier run's clear set aside for Undo, when it stopped before Undo or a leave.
+        ClearedFiles.dropLeftover(pictures(application));
         try {
             if (!file.isFile()) return;
             for (String line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {

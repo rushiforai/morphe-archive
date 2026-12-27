@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -81,7 +81,7 @@ class HoldToDownloadHookTest {
         val reelBefore = context.method(detector, "onTouch").code().map { it.describe() }
         val makeBefore = context.method(holder, "<init>").code().map { it.describe() }
 
-        val sites = context.findHoldSites(feedState)
+        val sites = findHoldSites(feedState)
         assertEquals("$holder-><init>", "${sites.feedMake.definingClass}->${sites.feedMake.name}")
         assertEquals("$holder->media:$MEDIA", sites.feedMedia.text())
         assertEquals("$holder->state:$feedState", sites.feedState.text())
@@ -118,9 +118,9 @@ class HoldToDownloadHookTest {
     @Test
     fun everyReturnOfTheConstructorKeepsTheFrame() {
         val context = PatchContexts.of(classes())
-        val sites = context.findHoldSites(feedState)
+        val sites = findHoldSites(feedState)
         val make = context.method(holder, "<init>")
-        make.addInstructionsWithLabels(
+        make.addInstructions(
             0,
             """
                 if-eqz p1, :late
@@ -145,7 +145,7 @@ class HoldToDownloadHookTest {
         for (zoomFirst in listOf(true, false)) {
             val context = PatchContexts.of(classes())
             val before = context.method(holder, "onTouch").code().map { it.describe() }
-            val sites = context.findHoldSites(feedState)
+            val sites = findHoldSites(feedState)
             if (zoomFirst) context.method(holder, "onTouch").addInstructions(0, "invoke-static/range { p1 .. p1 }, $ZOOM_TOUCH")
             context.apply { addHoldToDownload(sites) }
             if (!zoomFirst) context.method(holder, "onTouch").addInstructions(0, "invoke-static/range { p1 .. p1 }, $ZOOM_TOUCH")
@@ -175,7 +175,7 @@ class HoldToDownloadHookTest {
         )
         for ((shape, message) in cases) {
             val context = PatchContexts.of(classes(shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findHoldSites(feedState) }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findHoldSites(feedState) }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(message))
             val touches = listOf(holder, detector).mapNotNull { type -> context.classDefByOrNull(type) }
                 .flatMap { context.mutableClassDefBy(it.type).methods }
@@ -243,7 +243,7 @@ class HoldToDownloadHookTest {
                 val classes = classesOf(apk, wanted).values + ExtensionDex.classDef(HOLD_TARGETS) + ExtensionDex.classDef(LONG_PRESS_ZOOM)
                 val context = PatchContexts.of(classes)
 
-                val sites = context.findHoldSites(state)
+                val sites = findHoldSites(state)
                 assertTrue("$what: the touch holder keeps a media frame", sites.feedTouch.definingClass in keeping)
                 assertEquals("$what: the feed state", state, sites.feedState.type)
                 assertEquals("$what: the reel's post", MEDIA, sites.reelMedia.type)
@@ -403,7 +403,7 @@ class HoldToDownloadHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n"))
+        mutable.addInstructions(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n"))
         return ImmutableMethod.of(mutable)
     }
 

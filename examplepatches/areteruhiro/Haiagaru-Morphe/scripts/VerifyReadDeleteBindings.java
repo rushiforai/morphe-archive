@@ -25,7 +25,9 @@ public final class VerifyReadDeleteBindings {
      }
     }
    }
-   if(longHooks!=1||bindHooks<1||gesture!=1||icons<1||xml!=1)throw new AssertionError(apk+" long="+longHooks+" bind="+bindHooks+" gesture="+gesture+" icons="+icons+" xml="+xml);
+   // The native long-click owns dispatch. Binding the dummy toolbar child
+   // steals later taps, so a global layout binding must never be installed.
+   if(longHooks!=1||bindHooks!=0||gesture!=1||icons<1||xml!=1)throw new AssertionError(apk+" long="+longHooks+" bind="+bindHooks+" gesture="+gesture+" icons="+icons+" xml="+xml);
    if(zip.getEntry("assets/haiagaru/licenses/material-icons/LICENSE")==null)throw new AssertionError("Missing Material license");
    System.out.println("PASS "+apk+" refreshLongPress="+longHooks+" lifecycle="+bindHooks+" gesture="+gesture+" iconReturns="+icons+" preference="+xml);
   }

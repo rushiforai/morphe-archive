@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.patches.gboard.shared.accesspoint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import dev.jason.gboardpatches.patches.gboard.shared.*
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.*
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
@@ -15,6 +16,7 @@ internal val gboardAccessPointContributions1803Patch = bytecodePatch(
     execute {
         findMutableMethodOrThrow(GboardAccessPointContributionsTargets.orderFactory).applyAccessPointOrderCatalogDelegate1803()
         findMutableMethodOrThrow(GboardAccessPointContributionsTargets.controllerConstructor).applyAccessPointControllerDelegate1803()
+        findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointList).applyAccessPointVisibilityDelegate()
     }
 }
 
@@ -37,4 +39,15 @@ internal fun MutableMethod.applyAccessPointControllerDelegate1803() {
     val existing = insns.count { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }
     if (existing > 0) { check(existing == 1) { "Duplicate 18.5.4 Access Point controller delegate" }; return }
     addInstructions(returns.single(), RuntimeCallEmitter.invoke(call, "p0, p1"))
+}
+
+internal fun MutableMethod.applyAccessPointVisibilityDelegate() {
+    val call = RuntimeCallId.ACCESS_POINT_VISIBILITY_RUNTIME_FILTER_ACCESS_POINTS
+    val insns = implementation?.instructions ?: error("No instructions in $definingClass->$name")
+    val existing = insns.count { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }
+    if (existing > 0) { check(existing == 1) { "Duplicate 18.5.4 Access Point visibility delegate" }; return }
+    val returns = returnInstructionIndices().filter { insns[it].isOpcode("RETURN_OBJECT") }
+    check(returns.size == 1) { "Expected one Access Point list return, found ${returns.size}" }
+    val reg = (insns[returns.single()] as OneRegisterInstruction).registerA
+    addInstructions(returns.single(), "${RuntimeCallEmitter.invoke(call, "v$reg")}\nmove-result-object v$reg\ncheck-cast v$reg, Ljava/util/List;")
 }

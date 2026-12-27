@@ -1788,9 +1788,16 @@ public final class RamblerAtMentionStripRuntime {
                 || p.contains("microsoft.emmx") || p.contains("microsoft.edge");
     }
 
-    /** Bangla AI smart replies / context chips belong to Bangla and mixed keyboards, never the English layout. */
+    /** Bangla AI smart replies / context chips belong to Bangla and mixed keyboards, never English. */
     private static boolean isBanglaLayoutForAiChips() {
-        try { return GboardRamblerScriptFix.currentLayout3() != 3; } catch (Throwable ignored) { return true; }
+        try {
+            if (GboardRamblerScriptFix.isEnglishUsKeyboard()) return false;
+            int physical = GboardRamblerScriptFix.activeVoiceKeyboard();
+            if (physical == 3) return false;
+            if (physical == 1 || physical == 2) return true;
+            if (GboardRamblerScriptFix.hasExplicitActiveKeyboard()) return false;
+            return GboardRamblerScriptFix.currentLayout3() != 3;
+        } catch (Throwable ignored) { return false; }
     }
 
     private static boolean isNonChatEditorForEmptyReplies(EditorInfo info) {

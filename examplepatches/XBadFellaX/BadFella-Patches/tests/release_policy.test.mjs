@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cosmiconfig } from 'cosmiconfig';
@@ -56,4 +57,26 @@ test('public release notes keep only the public part of pending updates', async 
   assert.match(notes, /support 8\.3\.2\.0/);
   assert.match(notes, /improve playback/);
   assert.doesNotMatch(notes, /another app/);
+});
+
+test('release notes name every app the way Morphe Manager matches it', async () => {
+  const notesConfig = config.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === './tools/public-release-notes.mjs')[1];
+  const modules = readdirSync(new URL('../patches/src/main/kotlin/app/badfella/patches', import.meta.url))
+    .filter(name => name !== 'util');
+  const catalog = JSON.parse(readFileSync(new URL('../patches-list.json', import.meta.url)));
+  const apps = new Map(catalog.patches.flatMap(patch => patch.compatiblePackages ?? [])
+    .map(app => [app.packageName, app.name]));
+  const notes = await generateNotes(notesConfig, {
+    cwd,
+    commits: modules.map((module, index) => ({ hash: String(index).padStart(40, '0'), message: `fix(${module}): change ${module}` })),
+    lastRelease: { gitTag: 'v1.0.0' },
+    nextRelease: { gitTag: 'v1.0.1', version: '1.0.1' },
+    options: { repositoryUrl: 'https://github.com/XBadFellaX/BadFella-Patches.git' },
+  });
+  // Manager compares letters and digits only, against the app name or a segment of its package.
+  const key = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const known = new Set([...apps].flatMap(([pkg, name]) => [key(name), ...pkg.split('.').map(key)]));
+  const scopes = [...notes.matchAll(/^\* \*\*(.+?):\*\*/gm)].map(match => match[1]);
+  assert.equal(scopes.length, modules.length);
+  assert.deepEqual(scopes.filter(scope => !known.has(key(scope))), []);
 });

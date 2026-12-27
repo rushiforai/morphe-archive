@@ -8,18 +8,16 @@ public final class FacebookProfile {
   public static void main(String[] args) throws Exception {
     for (String apk : args) {
       Properties plan = Resolver.resolve(apk);
-      ViewerIcons.apply(apk, plan);
-      System.out.println(apk + " native icon profile " + plan.containsKey("iconResource"));
-      for (String group : "controls origin metadata quality qualityPref reelsSurface saver pagerState".split(" "))
+      for (String group : "controls origin metadata quality qualityPref reelsSurface saver".split(" "))
         if (!"resolved".equals(plan.getProperty(group + ".status")))
           throw new AssertionError(apk + " " + group);
-      System.out.println("Scroll state: " + plan.getProperty("pagerStateSetter"));
+      System.out.println("Viewer seek: " + plan.getProperty("seekStep.status"));
       Set<String> keys = new LinkedHashSet<>();
       Set<String> owners = new HashSet<>();
-      for (String role : ("bind play pause release params playing originSetter metaTitle metaOwner "
+      for (String role : ("seekLayout seekBuilder bind play pause release params playing originSetter metaTitle metaOwner "
           + "metaDescription metaStoryMedia reelsSurfacePause qualitySetter evaluatorGetter "
           + "qualityPrepare qualityFormat qualityMessage evaluate saverGetter saverChanged saverEvaluatorGetter").split(" ")) {
-        if (role.equals("qualityPrepare") && !plan.containsKey(role)) continue;
+        if ((role.startsWith("seek") || role.equals("qualityPrepare")) && !plan.containsKey(role)) continue;
         String key = Objects.requireNonNull(plan.getProperty(role), role);
         keys.add(key);
         owners.add(key.split("\\|")[0]);

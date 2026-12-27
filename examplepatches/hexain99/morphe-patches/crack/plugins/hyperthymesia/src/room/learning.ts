@@ -2,6 +2,7 @@
 // Palace's AI connections and model every such room asks: stored settings every room shares, kept
 // in memory. A room may turn learning on or off for itself; everything else is every room's.
 import { createSwitch, readSettings, storeSettings } from './consent.ts';
+import type { OwnSwitch } from './consent.ts';
 import type { Orm } from '../../../lib/database.ts';
 import { errorMessage } from '../../../lib/util.ts';
 
@@ -42,25 +43,14 @@ const AGENT = 'learn.agent';
 const DEFAULTS: RoomLearning = { auto: true, holdBack: 0, turns: 4, agent: false };
 const DEFAULT_REASONING = { reasoning: 'default', reasoningBudget: 2048 };
 
-export interface Learning {
-  /** Resolves once the stored choices are in memory. It never rejects: what cannot load counts as never given. */
-  loaded: Promise<void>;
+/** Whether each room learns, as a switch, and what it learns with. `onChange` also tells of a change of how or with what every room learns. */
+export interface Learning extends OwnSwitch {
   /** What the room learns with, or undefined when it may not or no model was chosen, also while the choices still load. */
   of(chatId: string): LearnChoice | undefined;
-  /** Whether the room learns: its own choice, or else every room's. */
-  given(chatId: string): boolean;
-  /** Whether every room learns, unless it chose for itself. */
-  common(): boolean;
-  /** The room's own choice, or undefined when it follows every room's. */
-  own(chatId: string): boolean | undefined;
   /** How every room learns. */
   settings(): RoomLearning;
   /** The model every room learns with, or undefined before one was chosen. */
   model(): LearnModel | undefined;
-  /** Stores whether every room learns, then puts it in force. Rejects, with it as it was, when it cannot be stored. */
-  setCommon(on: boolean): Promise<void>;
-  /** Stores the room's own choice, or with null makes it follow every room's. Rejects, with it as it was, when it cannot be stored. */
-  setOwn(chatId: string, on: boolean | null): Promise<void>;
   /** Stores how every room learns, then puts it in force. Rejects, with it as it was, when it cannot be stored. */
   setSettings(next: Partial<RoomLearning>): Promise<void>;
   /**
@@ -68,8 +58,6 @@ export interface Learning {
    * thinks as it does by itself. Rejects, with it as it was, when it cannot be stored.
    */
   setModel(model: Pick<LearnModel, 'credential' | 'model'> & Partial<LearnModel>): Promise<void>;
-  /** Calls back with the room whose own choice changed, and with null when the choices have loaded or every room's changed. */
-  onChange(listener: (chatId: string | null) => void): () => void;
 }
 
 /** `ready` resolves once the database can be read. */
@@ -146,15 +134,11 @@ export function createLearning(
   });
 
   return {
+    ...on,
     loaded,
     of: (chatId) => (on.given(chatId) ? choice : undefined),
-    given: (chatId) => on.given(chatId),
-    common: () => on.common(),
-    own: (chatId) => on.own(chatId),
     settings: () => settings,
     model: () => chosen,
-    setCommon: (value) => on.setCommon(value),
-    setOwn: (chatId, value) => on.setOwn(chatId, value),
     async setSettings(next) {
       await loaded;
       const merged = { ...settings, ...next };

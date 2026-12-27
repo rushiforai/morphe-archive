@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.font
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -60,16 +61,17 @@ class FontHookTest {
         assertTrue("$COMPOSE_TYPEFACE is not in the extension: $declared", COMPOSE_TYPEFACE in declared)
         assertTrue("$CARD_PAINT is not in the extension: $declared", CARD_PAINT in declared)
         assertTrue("$CARD_TEXT is not in the extension: $declared", CARD_TEXT in declared)
+        assertTrue("$LAYOUT_TYPEFACE is not in the extension: $declared", LAYOUT_TYPEFACE in declared)
     }
 
     @Test
     fun everyKeptTypefaceAndEveryTextViewGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
-        val found = context.findFontSites()
+        val found = findFontSites()
         assertEquals(6, found.writes.size)
         assertEquals(2, found.answers.size)
         assertEquals(3, found.emojiCalls.size)
-        context.swapFonts()
+        swapFonts()
 
         assertWritesSwapped("stand-in", context.mutableClassDefBy(HELPER), 6)
         assertAnswersSwapped("stand-in", context.mutableClassDefBy(HELPER).methods.single { it.name == "A0A" }, 2)
@@ -88,7 +90,7 @@ class FontHookTest {
     @Test
     fun theViewIsHandedOnWhenTheSetUpIsCalledOnAnInstance() {
         val context = PatchContexts.of(listOf(helper(), textView(onInstance = true), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
-        context.swapFonts()
+        swapFonts()
 
         assertTextViewHandedOn("stand-in on an instance", context.mutableClassDefBy(IG_TEXT_VIEW).methods.toList())
     }
@@ -97,8 +99,8 @@ class FontHookTest {
     @Test
     fun aCopyOfAGetterIsSwappedToo() {
         val context = PatchContexts.of(listOf(helper(copyLoads = 0), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
-        assertEquals(7, context.findFontSites().writes.size)
-        context.swapFonts()
+        assertEquals(7, findFontSites().writes.size)
+        swapFonts()
 
         assertWritesSwapped("stand-in with a copy", context.mutableClassDefBy(HELPER), 7)
     }
@@ -133,7 +135,7 @@ class FontHookTest {
             "a jump to where a sheet is named" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(jump = true), extension()),
             "no hook in the extension" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findFontSites() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findFontSites() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
         }
     }
@@ -144,7 +146,7 @@ class FontHookTest {
         val stub = helper()
         val context = PatchContexts.of(listOf(stub, textView(calls = 2), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
         val before = stub.methods.associate { it.name to it.code().map { instruction -> instruction.opcode } }
-        assertThrows(PatchException::class.java) { context.swapFonts() }
+        assertThrows(PatchException::class.java) { swapFonts() }
         assertEquals(before, context.classDefBy(HELPER).methods.associate { it.name to it.code().map { instruction -> instruction.opcode } })
     }
 
@@ -156,11 +158,11 @@ class FontHookTest {
     @Test
     fun styledPaintsAndComposeTypefacesGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(paintStyler(), resolver(), extension()))
-        val found = context.findTextFontSites()
+        val found = findTextFontSites()
         assertEquals(listOf(2, 3), found.stylerReturns)
         assertEquals("the paint's register", 4, found.stylerPaint)
         assertEquals(listOf(4 to 1, 8 to 1), found.resolved.map { it.at to it.register })
-        context.hookTextFonts(found)
+        hookTextFonts(found)
 
         val styler = context.mutableClassDefBy(STYLES).methods.single { it.name == "A0C" }
         assertHandedOnBeforeReturns("stand-in", styler, PRISM_PAINT, 4, 2)
@@ -186,7 +188,7 @@ class FontHookTest {
             "a lambda without the cast message" to listOf(paintStyler(), resolver(holdsCast = false), extension()),
             "no hook in the extension" to listOf(paintStyler(), resolver()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findTextFontSites() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findTextFontSites() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
         }
     }
@@ -211,7 +213,7 @@ class FontHookTest {
             }
             val stockReturns = styler.code().count { it.opcode == Opcode.RETURN_VOID }
             val paint = styler.implementation!!.registerCount - 5 + 2
-            val found = context.findTextFontSites()
+            val found = findTextFontSites()
             assertEquals("$label: the styling's returns", stockReturns, found.stylerReturns.size)
             assertEquals("$label: the paint's register", paint, found.stylerPaint)
             val resolver = found.resolver
@@ -219,7 +221,7 @@ class FontHookTest {
                 it.opcode == Opcode.INVOKE_STATIC && it.methodCalled()?.startsWith("$FONT_FAMILY_RESOLVER->") == true
             })
             val stockAnswers = resolver.code().count { it.opcode == Opcode.RETURN_OBJECT }
-            context.hookTextFonts(found)
+            hookTextFonts(found)
 
             assertHandedOnBeforeReturns(label, context.mutableClassDefBy(styler.definingClass).methods.single {
                 it.name == styler.name && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, weight)
@@ -229,6 +231,65 @@ class FontHookTest {
             }, COMPOSE_TYPEFACE, stockAnswers)
         }
         assertEquals("every build", Fixtures.BUILDS, bundles.size)
+    }
+
+    /** The Typeface Litho's TextLayoutBuilder is handed goes through the extension before it's read (#1042). */
+    @Test
+    fun theLayoutBuildersTypefaceGoesThroughTheExtensionFirst() {
+        val context = PatchContexts.of(listOf(layoutBuilder(), extension()))
+        hookLayoutTypeface(findLayoutTypefaceSite())
+
+        assertTypefaceSwappedFirst("stand-in", context.mutableClassDefBy(LAYOUT).methods.single { it.name == "A08" }, 3)
+        assertEquals("the stock code follows", Opcode.CONST_4, context.mutableClassDefBy(LAYOUT).methods.single { it.name == "A08" }.code()[2].opcode)
+    }
+
+    @Test
+    fun anythingTheLayoutHookCantFindExactlyFailsThePatch() {
+        for ((case, classes) in listOf(
+            "no builder" to listOf(extension()),
+            "two builders" to listOf(layoutBuilder(), layoutBuilder(type = "Lfixture/OtherLayout;"), extension()),
+            "no setTypeface" to listOf(layoutBuilder(setters = 0), extension()),
+            "two setTypefaces" to listOf(layoutBuilder(setters = 2), extension()),
+            "a setTypeface that never sets a Paint's" to listOf(layoutBuilder(setsTypeface = false), extension()),
+            "a jump to its start" to listOf(layoutBuilder(jumpToStart = true), extension()),
+            "no hook in the extension" to listOf(layoutBuilder()),
+        )) {
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findLayoutTypefaceSite() } }
+            assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
+        }
+    }
+
+    /** Every fixture build: TextLayoutBuilder's setTypeface hands its Typeface to the extension first thing (#1042). */
+    @Test
+    fun everyBuildSwapsTheLayoutBuildersTypeface() {
+        val bundles = declaredBundles() + Fixtures.otherBuilds()
+        for (bundle in bundles) {
+            val label = if (bundle.name == "base.apk") bundle.parentFile.name else bundle.name
+            val builders = FixtureDex.classesHolding(bundle, LAYOUT_MARKER)
+            assertEquals("$label: classes holding the marker", 1, builders.size)
+            val context = PatchContexts.of(builders + extension())
+            val setter = findLayoutTypefaceSite()
+            val stock = setter.code().size
+            hookLayoutTypeface(setter)
+
+            val hooked = context.mutableClassDefBy(setter.definingClass).methods.single {
+                it.name == setter.name && it.parameterTypes.map(Any::toString) == listOf(TYPEFACE)
+            }
+            assertTypefaceSwappedFirst(label, hooked, setter.implementation!!.registerCount - 1)
+            assertEquals("$label: the stock code follows", stock + 2, hooked.code().size)
+        }
+        assertEquals("every build", Fixtures.BUILDS, bundles.size)
+    }
+
+    /** [method] starts by handing [register] alone to the layout hook and taking its answer back there, once. */
+    private fun assertTypefaceSwappedFirst(what: String, method: MutableMethod, register: Int) {
+        val code = method.code()
+        assertTrue("$what: the hook first", code[0].isHook(LAYOUT_TYPEFACE))
+        assertEquals("$what: handed the Typeface", register, (code[0] as RegisterRangeInstruction).startRegister)
+        assertEquals("$what: alone", 1, (code[0] as RegisterRangeInstruction).registerCount)
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT_OBJECT, code[1].opcode)
+        assertEquals("$what: kept as the Typeface", register, (code[1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: hooks", 1, code.count { it.isHook(LAYOUT_TYPEFACE) })
     }
 
     /**
@@ -241,10 +302,10 @@ class FontHookTest {
         val context = PatchContexts.of(
             listOf(composer(), sticker(), textDrawable(paints = 0, superclass = TEXT_BASE), textDrawable(type = TEXT_BASE), extension()),
         )
-        val found = context.findCardTextSites()
+        val found = findCardTextSites()
         assertEquals(listOf("<init>@3 v1", "<init>@5 v1", "A00@3 v1"), found.paints.map { "${it.method.name}@${it.at} v${it.register}" }.sorted())
         assertEquals(listOf("<init>@11 v2", "<init>@14 v2", "<init>@8 v2", "A01@2 v1"), found.texts.map { "${it.method.name}@${it.at} v${it.register}" }.sorted())
-        context.hookCardText(found)
+        hookCardText(found)
 
         assertHandedOnAfterMade("the composer", context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A00" }, CARD_PAINT, 1)
         val sticker = context.mutableClassDefBy(STICKER).methods
@@ -263,12 +324,12 @@ class FontHookTest {
     fun aCaptionPaintMadeByAStaticTakingNothingIsHandedOnToo() {
         val classes = { builds: Boolean -> listOf(composer(fixedMaker = true), fixedPaints(builds), sticker(), textDrawable(), extension()) }
         val context = PatchContexts.of(classes(true))
-        val found = context.findCardTextSites()
+        val found = findCardTextSites()
         assertEquals(listOf("A00@3 v1"), found.paints.filter { it.method.definingClass == COMPOSER }.map { "${it.method.name}@${it.at} v${it.register}" })
-        context.hookCardText(found)
+        hookCardText(found)
         assertHandedOnAfterMade("the composer", context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A00" }, CARD_PAINT, 1)
 
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(false)).findCardTextSites() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(false)).let { _ -> findCardTextSites() } }
         assertTrue(failure.message, failure.message!!.contains("found 0 TextPaints made where the composer builds"))
     }
 
@@ -286,7 +347,7 @@ class FontHookTest {
             "a jump right after a text drawable is taken in" to listOf(composer(), sticker(jumpAfter = true), textDrawable(), extension()),
             "no hook in the extension" to listOf(composer(), sticker(), textDrawable()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findCardTextSites() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findCardTextSites() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
         }
     }
@@ -320,7 +381,7 @@ class FontHookTest {
             ).values
             val classes = FixtureDex.withStringPools(bundle, (composers + stickers + withSupers(bundle, textTypes) + makers).distinctBy { it.type })
             val context = PatchContexts.of(classes + extension())
-            val found = context.findCardTextSites()
+            val found = findCardTextSites()
 
             val composerTypes = composers.mapTo(HashSet()) { it.type }
             val media = FixtureDex.models(bundle).media
@@ -354,7 +415,7 @@ class FontHookTest {
             assertEquals("$label: the text helper rule's method", found.texts.filter { role(it.method) == "the sticker's text helper" }
                 .map { "${it.method.definingClass}->${it.method.name}" }, helpers)
 
-            context.hookCardText(found)
+            PatchContexts.on(context) { hookCardText(found) }
             val methods = (found.paints + found.texts).map { it.method }.distinctBy { it.sig() }
             for (method in methods) {
                 val patched = context.mutableClassDefBy(method.definingClass).methods.single {
@@ -363,7 +424,92 @@ class FontHookTest {
                 assertHandedOnAfterMade("$label ${role(method)}", patched, CARD_PAINT, found.paints.count { it.method.sig() == method.sig() })
                 assertHandedOnAfterMade("$label ${role(method)}", patched, CARD_TEXT, found.texts.count { it.method.sig() == method.sig() })
             }
-            context.findSharedPostSites()
+            PatchContexts.on(context) { findSharedPostSites() }
+        }
+        assertEquals("every build", Fixtures.BUILDS, bundles.size)
+    }
+
+    /**
+     * #1088: the stickers a video post and a reel shared to a story are drawn as, besides the card,
+     * hand every paint and text drawable they make to the extension, and each one again after they
+     * set a Typeface on it, on every build, one hook alone on its register per place.
+     */
+    @Test
+    fun everyBuildHandsOnTheVideoAndReelStickersText() {
+        val bundles = declaredBundles() + Fixtures.otherBuilds()
+        for (bundle in bundles) {
+            val label = if (bundle.name == "base.apk") bundle.parentFile.name else bundle.name
+            val stickers = SHARED_MEDIA_STICKER_IDS.flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
+            val made = stickers.flatMap { c -> c.methods.flatMap { it.code() } }
+                .mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }.filter { it.startsWith("LX/") }.toSet()
+            val rows = withSupers(bundle, made)
+            val textTypes = (stickers + rows).flatMap { c -> c.methods.flatMap { it.code() } }.mapNotNull { it.reference() }
+                .filter { it.parameterTypes.map(Any::toString) == listOf(CONTEXT, "I") && it.returnType.startsWith("LX/") }
+                .map { it.returnType }.toSet()
+            // 460's x86 video sticker makes its paint with a static taking nothing, whose body the patch reads.
+            val makers = FixtureDex.classes(
+                bundle,
+                (stickers + rows).flatMap { it.methods }.flatMap { it.code() }.mapNotNull { it.reference() }
+                    .filter { it.returnType == TEXT_PAINT && it.parameterTypes.isEmpty() }.map { it.definingClass }.toSet(),
+            ).values
+            val loaded = withSupers(bundle, stickers.mapTo(HashSet()) { it.type }) + rows + withSupers(bundle, textTypes) + makers
+            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loaded.distinctBy { it.type }) + extension())
+            val card = stickers.single { sticker ->
+                sticker.methods.any { it.name == "<init>" && it.parameterTypes.map(Any::toString).containsAll(CARD_STICKER_PARAMETERS) }
+            }.type
+            val found = findSharedMediaTextSites(setOf(card)) ?: throw AssertionError("$label: no video or reel sticker text found")
+            val owners = (found.paints + found.texts).map { it.method.definingClass }.toSet()
+            assertTrue("$label: never the card's own: $owners", card !in owners)
+            val faces = found.texts.filter { site -> site.method.code()[site.at].reference()?.parameterTypes?.map(Any::toString) == listOf(TYPEFACE) }
+            assertTrue("$label: a Typeface set on a text drawable is handed on, of ${found.texts.size}", faces.isNotEmpty())
+
+            // As scripts/injected-mutation-contracts.txt holds them: each class-holding rule's shape
+            // picks its method alone among the classes holding its sticker's name.
+            val video = FixtureDex.classesLoading(bundle, SHARED_MEDIA_STICKER_IDS[0])
+            val reel = FixtureDex.classesLoading(bundle, SHARED_MEDIA_STICKER_IDS[1])
+            val shapes = mapOf<String, (Method) -> Boolean>(
+                "the video sticker's constructor" to { m: Method -> m.isInstance() && m.takes(CONTEXT, "LX/", "Z") && m.returnType == "V" },
+                "the reel sticker's constructor" to { m: Method -> m.isInstance() && m.takes(CONTEXT, USER_SESSION, "LX/") && m.returnType == "V" },
+                "the reel sticker's text maker" to { m: Method ->
+                    m.isInstance() && m.parameterTypes.isEmpty() && m.returnType == "V" && m.code().any { i ->
+                        i.opcode == Opcode.INVOKE_STATIC && i.reference()?.let { it.parameterTypes.map(Any::toString) == listOf(CONTEXT, "I") && it.returnType.startsWith("LX/") } == true
+                    }
+                },
+                "the reel sticker's face setter" to { m: Method -> !m.isInstance() && m.takes("LX/", "LX/") && m.returnType == "V" },
+            )
+            val holders = mapOf(
+                "the video sticker's constructor" to video, "the reel sticker's constructor" to reel,
+                "the reel sticker's text maker" to reel, "the reel sticker's face setter" to reel,
+            )
+            val picked = shapes.mapValues { (role, shape) -> holders.getValue(role).flatMap { c -> c.methods.filter(shape) }.map { it.sig() } }
+            for ((role, methods) in picked) assertEquals("$label: $role rule's method", 1, methods.size)
+            fun role(method: Method): String = picked.entries.firstOrNull { method.sig() in it.value }?.key
+                ?: if (method.name == "<init>" && method.takes(CONTEXT, "Ljava/lang/String;", "I")) "the row's constructor" else method.sig()
+            val hooked = (found.paints.map { role(it.method) + " cardPaint" } + found.texts.map { role(it.method) + " cardText" }).groupingBy { it }.eachCount()
+            assertEquals(
+                "$label: hooks by method, as the contracts hold them",
+                mapOf(
+                    "the video sticker's constructor cardPaint" to 2,
+                    "the video sticker's constructor cardText" to 3,
+                    "the reel sticker's constructor cardText" to 4,
+                    "the reel sticker's text maker cardText" to 1,
+                    "the reel sticker's face setter cardText" to 1,
+                    "the row's constructor cardText" to 2,
+                ),
+                hooked,
+            )
+            PatchContexts.on(context) { hookCardText(found) }
+            for (method in (found.paints + found.texts).map { it.method }.distinctBy { it.sig() }) {
+                val patched = context.mutableClassDefBy(method.definingClass).methods.single {
+                    it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
+                }
+                val code = patched.code()
+                for ((hook, sites) in listOf(CARD_PAINT to found.paints, CARD_TEXT to found.texts)) {
+                    val calls = code.indices.filter { code[it].isHook(hook) }
+                    assertEquals("$label ${method.sig()}: $hook calls", sites.count { it.method.sig() == method.sig() }, calls.size)
+                    for (at in calls) assertEquals("$label ${method.sig()}@$at: alone", 1, (code[at] as RegisterRangeInstruction).registerCount)
+                }
+            }
         }
         assertEquals("every build", Fixtures.BUILDS, bundles.size)
     }
@@ -535,7 +681,7 @@ class FontHookTest {
             method.code().count { it.opcode == Opcode.SPUT_OBJECT && it.field().definingClass == helperClass.type && it.field().name in changeable }
         }
         assertTrue("$label: at least two writes per weight, found $stockWrites", stockWrites >= 6)
-        val found = context.findFontSites()
+        val found = findFontSites()
         assertEquals("$label: writes", stockWrites, found.writes.size)
         assertEquals("$label: emoji lookup calls", lookupCalls, found.emojiCalls.size)
         for (write in found.writes) {
@@ -563,7 +709,7 @@ class FontHookTest {
         assertEquals("$label: answers", stockAnswers.size, found.answers.size)
         assertEquals("$label: the fallback's register", fallback, found.fallback)
         val helperType = holders.single().type
-        context.swapFonts()
+        swapFonts()
 
         val helper = context.mutableClassDefBy(helperType)
         assertWritesSwapped(label, helper, stockWrites)
@@ -740,7 +886,16 @@ class FontHookTest {
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
+    private fun Method.isInstance(): Boolean = !AccessFlags.STATIC.isSet(accessFlags)
+
+    /** Whether [this] takes exactly [types], each written in full or as a prefix ending in `/` (`LX/` for any Redex class). */
+    private fun Method.takes(vararg types: String): Boolean {
+        val taken = parameterTypes.map(Any::toString)
+        return taken.size == types.size && taken.zip(types).all { (type, want) -> if (want.endsWith("/")) type.startsWith(want) else type == want }
+    }
+
     private companion object {
+        const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
         const val HELPER = "Lfixture/PrismFonts;"
         const val REPOSITORY = "Lfixture/Typefaces;"
         const val TYPEFACE = "Landroid/graphics/Typeface;"
@@ -827,6 +982,43 @@ class FontHookTest {
                     ),
                 ),
             )
+        }
+
+        const val LAYOUT = "Lfixture/TextLayoutBuilder;"
+
+        /**
+         * A stand-in shaped like 460's TextLayoutBuilder (`LX/08dV;`): the marker in a void of its own,
+         * and [setters] instance (Typeface) voids that set a Paint's Typeface, or only read it when
+         * [setsTypeface] is false, with a jump back to the first instruction when [jumpToStart] is.
+         */
+        fun layoutBuilder(type: String = LAYOUT, setters: Int = 1, setsTypeface: Boolean = true, jumpToStart: Boolean = false): ClassDef {
+            val methods = mutableListOf(
+                method(
+                    type, "A00", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 2,
+                    """
+                        const-string v0, "$LAYOUT_MARKER"
+                        return-void
+                    """,
+                ),
+            )
+            repeat(setters) { i ->
+                methods += method(
+                    type, "A0" + ('8' + i), listOf(TYPEFACE), "V", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 4,
+                    buildString {
+                        appendLine(":start")
+                        appendLine("const/4 v0, 0x0")
+                        if (setsTypeface) {
+                            appendLine("invoke-virtual { v0, p1 }, $PAINT->setTypeface($TYPEFACE)$TYPEFACE")
+                        } else {
+                            appendLine("invoke-virtual { v0 }, $PAINT->getTypeface()$TYPEFACE")
+                        }
+                        appendLine("const-string v1, \"$LAYOUT_MARKER\"")
+                        if (jumpToStart) appendLine("if-eqz p1, :start")
+                        appendLine("return-void")
+                    },
+                )
+            }
+            return ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null, methods)
         }
 
         const val COMPOSER = "Lfixture/StoryComposer;"
@@ -1234,7 +1426,7 @@ class FontHookTest {
                         type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n")) },
+                ).apply { addInstructions(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n")) },
             )
     }
 }

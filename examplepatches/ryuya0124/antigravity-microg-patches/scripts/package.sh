@@ -13,7 +13,7 @@ cp "$file" "$out/$name"
 cd "$out"
 jq -n --arg ver "$version" --arg url "$repo/releases" --arg name "$name" --arg now "$(date -u +%Y-%m-%dT%H:%M:%S)" '{
   created_at: $now, version: $ver,
-  description: "Run Antigravity on Android with Morphe MicroG 8.0+ (with in-app update notifications) or legacy microG RE 7.x automatically, with faster startup and multi-variant support.",
+  description: "Run Antigravity on Android 13+ with Morphe MicroG 8.0+ (with in-app update notifications) or legacy microG RE 7.x automatically, with faster startup and multi-variant support.",
   download_url: ($url + "/download/v" + $ver + "/" + $name),
   page_url: ($url + "/tag/v" + $ver)
 }' > patches-bundle.json

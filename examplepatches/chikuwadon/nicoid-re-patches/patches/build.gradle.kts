@@ -2,6 +2,7 @@ import java.util.zip.ZipFile
 import java.io.File
 import javax.inject.Inject
 import org.gradle.api.file.FileSystemOperations
+import org.gradle.process.ExecOperations
 
 group = "app.nicoid"
 
@@ -502,7 +503,31 @@ tasks {
     }
 }
 
+abstract class PrivateCandidateExec {
+    @get:Inject abstract val execOps: ExecOperations
+}
+
 tasks.named("buildAndroid") { dependsOn(prepareNicoidHelpers) }
+val privateCandidateVersion = project.version.toString()
+if (Regex("2\\.6\\.4-dev\\.(?:[3-9]|[1-9][0-9]+)").matches(privateCandidateVersion)) {
+    // The plugin first compiles the normal host JAR/D8. Its legacy cumulative
+    // resources are not the Android runtime candidate. Use one canonical builder
+    // in both the CLI and CI, and never allow a mutable external tool/cache to
+    // stand in for validation. Keep all other versions and their task graph intact.
+    val runner = objects.newInstance<PrivateCandidateExec>().execOps
+    val finalizeScript = rootProject.file(".github/scripts/finalize-private-mpp.py")
+    val output = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    val cache = rootProject.layout.buildDirectory.dir("private-candidate-inputs")
+    tasks.named("buildAndroid") {
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Private cumulative candidate must be checked on each build") { true }
+        doLast {
+            runner.exec {
+                commandLine("python3", finalizeScript, output.get().asFile, cache.get().asFile, privateCandidateVersion)
+            }
+        }
+    }
+}
 tasks.named("build") { dependsOn(prepareNicoidHelpers) }
 tasks.named("processResources") { dependsOn(prepareNicoidHelpers) }
 // Gradle 9.8+ validates generated-resource ownership for the source archive.

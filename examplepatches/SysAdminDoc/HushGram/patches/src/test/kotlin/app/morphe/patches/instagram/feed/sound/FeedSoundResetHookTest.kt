@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.sound
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -83,7 +83,7 @@ class FeedSoundResetHookTest {
     fun aStateWithoutOneSetterTheHookCanLeadFails() {
         for (shape in listOf(Shape.TWO_SETTERS, Shape.NO_SETTER, Shape.STORES_ANOTHER, Shape.LOOPS_TO_START)) {
             val context = PatchContexts.of(classes(shape))
-            assertThrows("$shape", PatchException::class.java) { context.findAudioStateReset(factory) }
+            assertThrows("$shape", PatchException::class.java) { findAudioStateReset(factory) }
         }
     }
 
@@ -105,9 +105,9 @@ class FeedSoundResetHookTest {
                 val what = "$name ($read)"
                 val classes = classesOf(apk, wanted).values
                 val context = PatchContexts.of(classes)
-                val (stateFactory, _, _) = context.findAudioState()
+                val (stateFactory, _, _) = findAudioState()
                 val stateType = stateFactory.returnType
-                val setter = context.findAudioStateReset(stateFactory)
+                val setter = findAudioStateReset(stateFactory)
                 assertEquals("$what: on the state", stateType, setter.definingClass)
                 assertEquals("$what: (state, Boolean)", listOf(stateType, boolean), setter.parameterTypes.map(Any::toString))
                 assertTrue("$what: static", AccessFlags.STATIC.isSet(setter.accessFlags))
@@ -211,7 +211,7 @@ class FeedSoundResetHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n"))
+        mutable.addInstructions(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n"))
         return ImmutableMethod.of(mutable)
     }
 

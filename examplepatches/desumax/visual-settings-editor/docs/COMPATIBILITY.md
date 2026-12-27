@@ -46,7 +46,8 @@ developer works in, would break or conflict nearly every week.
   resource `AbstractPreferenceFragment` inflates for the regular screens. That gives titles,
   summaries, list entries and values, order, screens and dependencies.
 - **Values:** `SettingsBridge` uses only `Setting.getSettingFromPath`, `get`, `save`,
-  `isAvailable`, `isSetToDefault` and `resetToDefault`, the same calls the regular screens make.
+  `isAvailable`, `isSetToDefault` and `resetToDefault`, the same calls the regular screens make. Many values at once (`saveAll`) also use
+  `Setting.preferences` and, by reflection, the protected `setValueFromString`; without them each value is saved by itself.
 - **List settings:** the editor moves a list setting to the next entry that the regular screen
   offers (read from the XML). It never invents a value.
 - **The catalogue ships only as preview hints.** The in-app editor is the web preview, so its

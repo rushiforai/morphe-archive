@@ -44,6 +44,14 @@ final class EntryCategory {
             return true;
         });
         entry.addPreference(shortcut);
+        SwitchPreference pauseShortcut = toggle(context, Settings.PAUSE_SHORTCUT, L10n.t("Pause shortcut on the app icon"),
+                L10n.t("Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on."));
+        pauseShortcut.setOnPreferenceChangeListener((preference, value) -> {
+            // Posted, so the shortcut follows the value this change saves.
+            Utils.runOnMainThread(() -> SettingsEntry.shortcutSwitchChanged(context));
+            return true;
+        });
+        entry.addPreference(pauseShortcut);
         entry.addPreference(toggle(context, Settings.SETTINGS_LOGO_PRESS, L10n.t("Open settings from the logo"),
                 wayInSummary(Settings.SETTINGS_LOGO_PRESS)));
         entry.addPreference(toggle(context, Settings.HIDE_MENU_ROW, L10n.t("Hide the HushGram row in Instagram's menu"),
@@ -92,7 +100,7 @@ final class EntryCategory {
         });
         entry.addPreference(follow);
         SwitchPreference instagram = toggle(context, Settings.SETTINGS_INSTAGRAM_LOOK, L10n.t("Instagram settings page"),
-                L10n.t("Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on."));
+                L10n.t("Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black settings page and Light settings page while it's on."));
         instagram.setOnPreferenceChangeListener((preference, value) -> {
             // Posted, so the page redraws with the value this change saves.
             Utils.runOnMainThread(page::applyLook);

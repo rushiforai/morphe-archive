@@ -21,9 +21,8 @@ import java.util.ArrayList;
 import java.util.WeakHashMap;
 
 /**
- * Renders MiniPlayerVisualizer directly on SoundCloud's stock mini-player (footer_controls)
- * when LiquidGlassTabBar is not active. Wraps the original background in a DrawableWrapper so
- * rounded corners, AMOLED colors, and DynamicCoverThemeManager tints remain intact behind the wave.
+ * Renders MiniPlayerVisualizer directly inside SoundCloud's stock mini-player (footer_controls)
+ * when LiquidGlassTabBar is not active. Reacts live to MorphePrefs changes.
  */
 @SuppressWarnings("unused")
 public final class StandaloneMiniPlayerVisualizer {
@@ -42,6 +41,7 @@ public final class StandaloneMiniPlayerVisualizer {
     public static void attach(View bar) {
         if (!(bar instanceof ViewGroup)) return;
         try {
+            MorphePrefs.init(bar.getContext());
             synchronized (ATTACHED) {
                 if (ATTACHED.containsKey(bar)) return;
                 ATTACHED.put(bar, Boolean.TRUE);
@@ -206,7 +206,7 @@ public final class StandaloneMiniPlayerVisualizer {
                     canvas.clipRect(rect);
                 }
 
-                if (visualizer.draw(canvas, page, rect, uniformRadius, density)) {
+                if (visualizer.draw(canvas, page, rect, uniformRadius, density, null, false, true)) {
                     page.postInvalidateOnAnimation();
                 }
             } catch (Throwable t) {
@@ -225,7 +225,8 @@ public final class StandaloneMiniPlayerVisualizer {
     private static final class Controller implements
             View.OnAttachStateChangeListener,
             ViewTreeObserver.OnPreDrawListener,
-            ViewTreeObserver.OnGlobalLayoutListener {
+            ViewTreeObserver.OnGlobalLayoutListener,
+            MorphePrefs.Listener {
 
         private final ViewGroup bar;
         private final float density;
@@ -271,6 +272,21 @@ public final class StandaloneMiniPlayerVisualizer {
             }
         }
 
+        @Override
+        public void onMorphePrefChanged(String key) {
+            if (key != null && key.startsWith(VisualizerConfig.KEY_PREFIX)) {
+                bar.post(() -> {
+                    if (!attached || LiquidGlassTabBar.isActive()) return;
+                    for (int i = 0; i < pages.size(); i++) {
+                        View page = pages.get(i);
+                        if (page != null && page.isAttachedToWindow()) {
+                            page.invalidate();
+                        }
+                    }
+                });
+            }
+        }
+
         void wake() {
             if (!attached || LiquidGlassTabBar.isActive()) return;
             bar.post(() -> {
@@ -288,6 +304,7 @@ public final class StandaloneMiniPlayerVisualizer {
         public void onViewAttachedToWindow(View v) {
             if (attached) return;
             attached = true;
+            MorphePrefs.addListener(this);
             registeredObserver = bar.getViewTreeObserver();
             if (registeredObserver != null && registeredObserver.isAlive()) {
                 registeredObserver.addOnPreDrawListener(this);
@@ -301,6 +318,7 @@ public final class StandaloneMiniPlayerVisualizer {
         @Override
         public void onViewDetachedFromWindow(View v) {
             attached = false;
+            MorphePrefs.removeListener(this);
             try {
                 if (registeredObserver != null && registeredObserver.isAlive()) {
                     registeredObserver.removeOnPreDrawListener(this);
@@ -355,11 +373,11 @@ public final class StandaloneMiniPlayerVisualizer {
             return true;
         }
 
-        private void resolveIds(ContextLike ctx) {
-            if (idsResolved || ctx == null || ctx.view == null) return;
+        private void resolveIds(View view) {
+            if (idsResolved || view == null) return;
             idsResolved = true;
             try {
-                android.content.Context c = ctx.view.getContext();
+                android.content.Context c = view.getContext();
                 String pkg = c.getPackageName();
                 idFollowBtn = c.getResources().getIdentifier("footer_follow_button", "id", pkg);
                 idLikeBtn = c.getResources().getIdentifier("footer_like_button", "id", pkg);
@@ -368,11 +386,6 @@ public final class StandaloneMiniPlayerVisualizer {
                 idPlayerRoot = c.getResources().getIdentifier("player_root", "id", pkg);
             } catch (Throwable ignored) {
             }
-        }
-
-        private static final class ContextLike {
-            final View view;
-            ContextLike(View view) { this.view = view; }
         }
 
         private static boolean isViewPagerClass(Class<?> cls) {
@@ -503,7 +516,7 @@ public final class StandaloneMiniPlayerVisualizer {
         }
 
         private View findAnchorFast(View content) {
-            resolveIds(new ContextLike(content));
+            resolveIds(content);
             View v = idFooterControls > 0 ? content.findViewById(idFooterControls) : null;
             if (v != null && v.isShown()) return v;
             v = idPlayPauseBtn > 0 ? content.findViewById(idPlayPauseBtn) : null;
@@ -625,7 +638,7 @@ public final class StandaloneMiniPlayerVisualizer {
         private void styleMiniPages() {
             View pill = miniPill;
             if (pill == null) return;
-            resolveIds(new ContextLike(pill));
+            resolveIds(pill);
 
             for (int i = pages.size() - 1; i >= 0; i--) {
                 View known = pages.get(i);

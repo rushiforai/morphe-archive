@@ -31,6 +31,8 @@ final class StickerGrid extends BaseAdapter {
                 }
             };
 
+    /** Before the stickers: these words as one, in each look. Null if there are none. */
+    String words;
     /** In the order they were selected. */
     final Set<String> selected = new LinkedHashSet<>();
     private final Context context;
@@ -54,8 +56,51 @@ final class StickerGrid extends BaseAdapter {
     }
 
     /** The same sticker is two pictures, with the edge and without. */
+    private static String key(String id, boolean outlined) {
+        return outlined ? id + "+" : id;
+    }
+
     private String key(String id) {
-        return outlined.contains(id) ? id + "+" : id;
+        return key(id, outlined.contains(id));
+    }
+
+    /** Puts the picture of a sticker into a view that will not be used for anything else. */
+    static void show(Context context, String id, ImageView view) {
+        boolean edge = StickerStore.outlined(context).contains(id);
+        String key = key(id, edge);
+        Bitmap cached = THUMBNAILS.get(key);
+        if (cached != null) {
+            view.setImageBitmap(cached);
+            return;
+        }
+        WORKERS.execute(() -> {
+            Bitmap ready = picture(context, id, key, edge);
+            if (ready != null) KeyboardHost.MAIN.post(() -> view.setImageBitmap(ready));
+        });
+    }
+
+    /** From the memory, or made now. Null if it cannot be read. */
+    private static Bitmap picture(Context context, String id, String key, boolean edge) {
+        Bitmap ready = THUMBNAILS.get(key);
+        if (ready != null) return ready;
+        try {
+            ready = StickerStore.thumbnail(context, id, edge);
+        } catch (IOException e) {
+            Log.w(KeyboardHost.TAG, "No picture for " + id, e);
+        }
+        if (ready == null) return null;
+        ready.prepareToDraw();
+        THUMBNAILS.put(key, ready);
+        return ready;
+    }
+
+    private int before() {
+        return words == null ? 0 : TextSticker.looks();
+    }
+
+    /** The look at this place, or -1 for a sticker. */
+    int lookAt(int position) {
+        return position < before() ? position : -1;
     }
 
     void reload() {
@@ -76,12 +121,12 @@ final class StickerGrid extends BaseAdapter {
 
     @Override
     public int getCount() {
-        return ids.size();
+        return before() + ids.size();
     }
 
     @Override
     public String getItem(int position) {
-        return ids.get(position);
+        return ids.get(position - before());
     }
 
     @Override
@@ -92,7 +137,18 @@ final class StickerGrid extends BaseAdapter {
     @Override
     public View getView(int position, View recycled, ViewGroup parent) {
         Cell view = recycled instanceof Cell ? (Cell) recycled : new Cell();
-        String id = ids.get(position);
+        int look = lookAt(position);
+        if (look >= 0) {
+            view.mark.setVisibility(View.GONE);
+            String key = look + ":" + words;
+            if (key.equals(view.key)) return view;
+            view.key = key;
+            view.image.animate().cancel();
+            view.image.setAlpha(1f);
+            view.image.setImageBitmap(TextSticker.draw(words, look, Math.max(64, cell)));
+            return view;
+        }
+        String id = getItem(position);
         view.mark.setVisibility(selected.contains(id) ? View.VISIBLE : View.GONE);
         String key = key(id);
         if (key.equals(view.key) && view.image.getDrawable() != null) return view;
@@ -110,19 +166,8 @@ final class StickerGrid extends BaseAdapter {
         WORKERS.execute(() -> {
             // Scrolled past already.
             if (view != null && !key.equals(view.key)) return;
-            Bitmap ready = THUMBNAILS.get(key);
-            if (ready == null) {
-                try {
-                    ready = StickerStore.thumbnail(context, id, edge);
-                } catch (IOException e) {
-                    Log.w(KeyboardHost.TAG, "No picture for " + id, e);
-                }
-                if (ready == null) return;
-                ready.prepareToDraw();
-                THUMBNAILS.put(key, ready);
-            }
-            if (view == null) return;
-            Bitmap bitmap = ready;
+            Bitmap bitmap = picture(context, id, key, edge);
+            if (view == null || bitmap == null) return;
             KeyboardHost.MAIN.post(() -> {
                 if (!key.equals(view.key)) return;
                 view.image.setImageBitmap(bitmap);

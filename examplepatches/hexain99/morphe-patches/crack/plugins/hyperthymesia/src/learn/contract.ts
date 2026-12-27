@@ -7,19 +7,21 @@
 // Whether a line establishes something stored again is the model's to say, with a match: the checks
 // only see that the match names a row the request told, of the observation's kind, with the same
 // links, and that its excerpt is in the line. Such a line becomes one more source of that row.
+// So is whether a line changed who a known entity is: such a match gives the entity a new revision.
+// The answer also puts facts on the standing list, which goes with every message, or takes them off.
+// Which facts matter that much is the model's to say, but never against the player.
+import { CUE_KINDS, NODE_KINDS } from '../schema.ts';
 import type { CueKind, NodeKind } from '../schema.ts';
 import type { Change, Confirmation, RoleDraft } from '../store/facts.ts';
-import { CLOSED_PHASES } from '../store/view.ts';
+import { byRecency, isOn, LISTED, markOf, PINNED } from '../store/view.ts';
 import type { Known } from '../store/view.ts';
 import type { Line } from './history.ts';
+import { LIST_BUDGET } from '../compose/preview.ts';
 import { UNEDITED } from '../prompts.ts';
 import type { PromptEdit } from '../prompts.ts';
 import { STANDARD } from './prompt.ts';
 import renderRequest from './request.hbs';
 import { isRecord } from '../../../lib/util.ts';
-
-/** Changes with the request or the checks, so an attempt made under another one is not committed. */
-export const CONTRACT = 10;
 
 /** The most rows of the room a request tells the model. */
 export const KNOWN_LIMIT = 120;
@@ -28,29 +30,25 @@ const BODY_LIMIT = 200;
 const VALUE_LIMIT = 40;
 const CUE_LIMIT = 40;
 const SUMMARY_LIMIT = 160;
+/** The length the request asks for of an entity that changed, which goes on the standing list. */
+const CHANGED_LIMIT = 60;
+/** How many facts on the standing list, and how many relationships nobody decided about, a request tells whatever the batch is about. */
+const LISTED_TOLD = 12;
+const UNLISTED_TOLD = 5;
 const CUES = 4;
-const CUE_KINDS: ReadonlySet<string> = new Set([
-  'alias',
-  'phrase',
-  'question',
-  'action',
-  'condition',
-]);
-
-const isCueKind = (value: string): value is CueKind => CUE_KINDS.has(value);
+const isCueKind = (value: string): value is CueKind => CUE_KINDS.some((kind) => kind === value);
 
 interface RoleRule {
   kinds: ReadonlyArray<NodeKind>;
   many?: boolean;
   required?: boolean;
-  /** Whether the link pins what the target said when it was made. */
+  /** Whether the link pins what the target said when it was made. An entity stays who it is, whatever is said of it later. */
   exact?: boolean;
 }
 
 const ENTITY: ReadonlyArray<NodeKind> = ['entity'];
-const ANY: ReadonlyArray<NodeKind> = ['entity', 'scene', 'rule', 'state', 'promise', 'report'];
 
-const isNodeKind = (value: string): value is NodeKind => ANY.some((kind) => kind === value);
+const isNodeKind = (value: string): value is NodeKind => NODE_KINDS.some((kind) => kind === value);
 
 const ROLES: Record<string, Record<string, RoleRule>> = {
   entity: {},
@@ -67,7 +65,7 @@ const ROLES: Record<string, Record<string, RoleRule>> = {
     item: { kinds: ENTITY },
     condition: { kinds: ENTITY },
   },
-  report: { speaker: { kinds: ENTITY, required: true }, about: { kinds: ANY, exact: true } },
+  report: { speaker: { kinds: ENTITY, required: true }, about: { kinds: NODE_KINDS, exact: true } },
   'state:held_by': {
     subject: { kinds: ENTITY, required: true },
     holder: { kinds: ENTITY, required: true },
@@ -199,15 +197,38 @@ export function knownRows(
   return known.filter((row) => told.has(row));
 }
 
-/** The row the story changed later first. */
-export const byRecency = (a: Known, b: Known): number => b.pos - a.pos || b.revision - a.revision;
+/**
+ * What a learning request tells the model of the room: `knownRows`, with what is on the standing
+ * list first in a room that knows more than a request holds, then the oldest relationships that
+ * nobody decided about, for themselves or their holder, since whom the story left long ago is whom
+ * the list is for and no batch is about them.
+ */
+export function learningRows(
+  known: ReadonlyArray<Known>,
+  ranked: ReadonlyArray<number>,
+): ReadonlyArray<Known> {
+  const decided = new Set(known.flatMap((row) => (row.list ? [row.nodeId] : [])));
+  const open = (row: Known) =>
+    row.predicate === 'relationship' &&
+    ![
+      row.nodeId,
+      ...row.roles.flatMap((role) => (role.name === 'subject' ? [role.target] : [])),
+    ].some((id) => decided.has(id));
+  const recent = [...known].sort(byRecency);
+  const first = [
+    ...recent.filter((row) => isOn(row.list)).slice(0, LISTED_TOLD),
+    ...recent.filter(open).reverse().slice(0, UNLISTED_TOLD),
+  ];
+  return knownRows(known, [...first.map((row) => row.revision), ...ranked]);
+}
 
 /** A known row as the model reads it, by its ID, in a request or a tool's result. */
 export function describeRow(row: Known): string {
   const kind = row.kind === 'state' ? `state:${row.predicate}` : row.kind;
   const value = row.value ? ` value=${row.value}` : '';
   const roles = row.roles.map((role) => ` ${role.name}=${role.target}`).join('');
-  return `${row.nodeId} ${kind} "${row.title}"${value}${roles} — ${row.body}`;
+  const list = row.list ? ` list=${row.list}` : '';
+  return `${row.nodeId} ${kind} "${row.title}"${value}${roles}${list} — ${row.body}`;
 }
 
 /**
@@ -228,8 +249,14 @@ export function buildRequest(
     standard: STANDARD,
     ...edit,
     tools,
-    limits: { title: TITLE_LIMIT, body: BODY_LIMIT, value: VALUE_LIMIT },
-    known: knownRows(known, ranked).map(describeRow),
+    limits: {
+      title: TITLE_LIMIT,
+      body: BODY_LIMIT,
+      value: VALUE_LIMIT,
+      changed: CHANGED_LIMIT,
+      list: LIST_BUDGET,
+    },
+    known: learningRows(known, ranked).map(describeRow),
     context,
     batch,
   });
@@ -240,6 +267,7 @@ interface Held {
   kind: string;
   predicate: string;
   title: string;
+  body: string;
   value: string | null;
   /** The stored revision, or the index of the change that says it now. */
   said: number | { change: number };
@@ -252,6 +280,8 @@ export interface Reading {
   confirmations: Array<Confirmation>;
   /** Why matches were not used, one text each. Their observations are stored as new. */
   unmatched: Array<string>;
+  /** Why changes of the standing list were left out, one text each. The rest of the answer is stored without them. */
+  unlisted: Array<string>;
   /** The model's summary of what the batch learned, in Korean, or '' when it stores nothing. */
   summary: string;
 }
@@ -276,7 +306,7 @@ export function readAnswer(
   makeId: () => string,
   ranked: ReadonlyArray<number> = [],
 ): Reading | { error: string } {
-  return readObservations(parse(answer), batch, known, makeId, knownRows(known, ranked));
+  return readObservations(parse(answer), batch, known, makeId, learningRows(known, ranked));
 }
 
 /**
@@ -315,6 +345,11 @@ function misplaced(listed: ReadonlyArray<unknown>, count: number): string | null
  * what supports that row and nothing else: what refers to it later links to that row. One whose
  * match cannot be used is stored as new, so nothing a line says is lost to a match the checks
  * cannot follow.
+ *
+ * A match that says the line changed a known entity, or one of the answer, gives that entity a new
+ * revision, which cites the line, so the entity says what it said before once the line is deleted.
+ *
+ * A change of the standing list that cannot be used is left out by itself: no memory is lost with it.
  */
 export function readObservations(
   parsed: unknown,
@@ -343,6 +378,7 @@ export function readObservations(
         kind: row.kind,
         predicate: row.predicate,
         title: row.title,
+        body: row.body,
         value: row.value,
         said: row.revision,
         roles: row.roles,
@@ -359,12 +395,12 @@ export function readObservations(
   const seen = new Map<string, string>();
   const supplied = new Map(told.map((row) => [row.nodeId, row]));
 
-  /** The supplied row the observation says it restates, or why its match cannot be used. */
+  /** The supplied row the observation says it restates, or the entity it changes, or why its match cannot be used. */
   function matchOf(
     raw: unknown,
     type: string,
     roles: ReadonlyArray<RoleDraft>,
-  ): { id: string } | { why: string } | null {
+  ): { id: string; changed?: boolean } | { why: string } | null {
     if (raw === undefined || raw === null) {
       return null;
     }
@@ -372,6 +408,12 @@ export function readObservations(
       return { why: 'the match is not an object' };
     }
     const relation = oneLine(raw.relation);
+    if (relation === 'change' && type === 'entity') {
+      const id = refs.get(oneLine(raw.id)) ?? oneLine(raw.id);
+      return held.get(id)?.kind === 'entity'
+        ? { id, changed: true }
+        : { why: `the match names ${id}, which is no known entity` };
+    }
     if (relation !== 'restatement') {
       return { why: `unknown relation ${relation}` };
     }
@@ -422,6 +464,7 @@ export function readObservations(
       kind,
       predicate,
       title: change.title,
+      body: change.body,
       value: change.value,
       said: { change: changes.length - 1 },
       roles: change.roles,
@@ -487,7 +530,11 @@ export function readObservations(
         if (roles.some((role) => role.name === name && (!rule.many || role.target === target))) {
           return drop(`role ${name} is given twice`);
         }
-        roles.push(rule.exact ? { name, target, exact: node.said } : { name, target });
+        roles.push(
+          rule.exact && node.kind !== 'entity'
+            ? { name, target, exact: node.said }
+            : { name, target },
+        );
       }
       const missing = Object.keys(rules).find(
         (name) => rules[name].required && !roles.some((role) => role.name === name),
@@ -529,7 +576,13 @@ export function readObservations(
 
       const match = matchOf(raw.match, type, roles);
       if (match && 'id' in match) {
-        const said = held.get(match.id)?.said;
+        const node = held.get(match.id);
+        if (match.changed && node && (node.title !== title || node.body !== body)) {
+          add({ nodeId: match.id, value: null, ...content, keeps: node.said }, 'entity', 'entity');
+          seen.set(key, match.id);
+          return refer(match.id);
+        }
+        const said = node?.said;
         const cited = confirmations.some(
           (each) =>
             each.rev === said &&
@@ -590,7 +643,9 @@ export function readObservations(
         roles.find((role) => role.name === 'qualifier')?.target,
       );
       const before = existing ? held.get(existing) : undefined;
-      if (existing && before?.value === value) {
+      // A relationship's value is a word or two, so its sentence can change while the value stays.
+      const says = predicate !== 'relationship' || before?.body === body;
+      if (existing && before?.value === value && says) {
         return refer(existing);
       }
       if (predicate === 'phase') {
@@ -598,7 +653,6 @@ export function readObservations(
           return drop('the promise has no phase to move from');
         }
         if (
-          CLOSED_PHASES.includes(before.value || '') ||
           !((NEXT_PHASES[before.value || ''] as ReadonlyArray<string> | undefined) || []).includes(
             value,
           )
@@ -624,11 +678,43 @@ export function readObservations(
       refer(nodeId);
     });
   });
+  const unlisted: Array<string> = [];
+  const marks = new Map(known.map((row) => [row.nodeId, row.list]));
+  (Array.isArray(parsed.list) ? (parsed.list as Array<unknown>) : []).forEach((raw, place) => {
+    const leave = (why: string) => void unlisted.push(`list entry ${place + 1}: ${why}`);
+    if (!isRecord(raw) || typeof raw.on !== 'boolean') {
+      return leave('not an object with "id" and "on"');
+    }
+    const id = refs.get(oneLine(raw.id)) ?? oneLine(raw.id);
+    const node = held.get(id);
+    if (!node || node.predicate === 'phase') {
+      return leave(`"id" names ${id}, which is no known fact that can be on the list`);
+    }
+    const was = marks.get(id);
+    if (was === LISTED.player || was === LISTED.removed) {
+      return leave(`the player decided about ${id}`);
+    }
+    const value = raw.on ? LISTED.on : LISTED.off;
+    if (was === value) {
+      return;
+    }
+    marks.set(id, value);
+    changes.push({
+      nodeId: markOf(id),
+      create: { kind: 'state', predicate: PINNED },
+      title: node.title,
+      body: node.body,
+      value,
+      roles: [{ name: 'subject', target: id }],
+      cues: [],
+      span: { pos: batch[batch.length - 1].pos },
+    });
+  });
   if (failed.length) {
     return { error: `Observations fail the checks: ${failed.join('; ')}` };
   }
   const said = Array.from(changes.length || confirmations.length ? oneLine(parsed.summary) : '');
   const summary =
     said.length > SUMMARY_LIMIT ? `${said.slice(0, SUMMARY_LIMIT - 1).join('')}…` : said.join('');
-  return { changes, confirmations, unmatched, summary };
+  return { changes, confirmations, unmatched, unlisted, summary };
 }

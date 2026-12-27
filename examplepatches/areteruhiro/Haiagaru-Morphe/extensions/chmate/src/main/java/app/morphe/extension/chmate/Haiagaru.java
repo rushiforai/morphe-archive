@@ -478,7 +478,7 @@ public final class Haiagaru {
                             if (startupJobsStarted.get()) AppTrafficUsage.sampleSoon(activity);
                             MediaUploadHosts.resumed(activity);
                             View decor=activity.getWindow().peekDecorView();
-                            if(decor!=null&&shouldHideAds())hideRememberedAdViews(decor);
+                            if(decor!=null&&shouldHideAds())requestAdScan(decor, AdScan.REMEMBERED);
                             NativeToolTabs.resumed(activity);
                             ExternalBoardAuth.resumed(activity);
                             NativeRestore191.onActivityResumed(activity);
@@ -1636,6 +1636,56 @@ public final class Haiagaru {
     }
 
     /** Adjust only a fully fitting list, after ChMate restores its scroll anchor. */
+    public static void installLegacyShortThreadAlignment(View root) {
+        if (root == null) return;
+        if (root instanceof android.view.ViewGroup) {
+            boolean recycler = false;
+            for (Class<?> type = root.getClass(); type != null; type = type.getSuperclass()) {
+                if ("androidx.recyclerview.widget.RecyclerView".equals(type.getName())) {
+                    recycler = true; break;
+                }
+            }
+            if (recycler) {
+                android.view.ViewGroup list = (android.view.ViewGroup) root;
+                android.view.ViewTreeObserver.OnPreDrawListener listener = () -> {
+                    SharedPreferences settings = preferencesOrNull();
+                    if (settings != null && settings.getBoolean("topAlignShortThreads", false))
+                        alignShortList(list);
+                    return true;
+                };
+                root.getViewTreeObserver().addOnPreDrawListener(listener);
+                root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override public void onViewAttachedToWindow(View view) {}
+                    @Override public void onViewDetachedFromWindow(View view) {
+                        if (view.getViewTreeObserver().isAlive())
+                            view.getViewTreeObserver().removeOnPreDrawListener(listener);
+                        view.removeOnAttachStateChangeListener(this);
+                    }
+                });
+                return;
+            }
+            android.view.ViewGroup group = (android.view.ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++)
+                installLegacyShortThreadAlignment(group.getChildAt(i));
+        }
+    }
+
+    private static void alignShortList(android.view.ViewGroup list) {
+        if (list == null || list.getChildCount() == 0 || list.canScrollVertically(-1)
+                || list.canScrollVertically(1)) return;
+        int top = Integer.MAX_VALUE, bottom = Integer.MIN_VALUE;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View child = list.getChildAt(i);
+            top = Math.min(top, child.getTop());
+            bottom = Math.max(bottom, child.getBottom());
+        }
+        int available = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+        if (top <= list.getPaddingTop() || bottom - top > available) return;
+        int offset = list.getPaddingTop() - top;
+        for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).offsetTopAndBottom(offset);
+        list.invalidate();
+    }
+
     public static void alignShortThreadAfterLayout(Object layoutManager) {
         SharedPreferences settings = preferencesOrNull();
         if (settings == null || !settings.getBoolean("topAlignShortThreads", false)
@@ -1648,20 +1698,7 @@ public final class Haiagaru {
                             || !"androidx.recyclerview.widget.RecyclerView".equals(field.getType().getName())) continue;
                     field.setAccessible(true);
                     android.view.ViewGroup list = (android.view.ViewGroup) field.get(layoutManager);
-                    if (list == null || list.getChildCount() == 0 || list.canScrollVertically(-1)
-                            || list.canScrollVertically(1)) return;
-                    int top = Integer.MAX_VALUE;
-                    int bottom = Integer.MIN_VALUE;
-                    for (int i = 0; i < list.getChildCount(); i++) {
-                        android.view.View child = list.getChildAt(i);
-                        top = Math.min(top, child.getTop());
-                        bottom = Math.max(bottom, child.getBottom());
-                    }
-                    int available = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
-                    if (top <= list.getPaddingTop() || bottom - top > available) return;
-                    int offset = list.getPaddingTop() - top;
-                    for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).offsetTopAndBottom(offset);
-                    list.invalidate();
+                    alignShortList(list);
                     return;
                 }
             }
@@ -1680,8 +1717,7 @@ public final class Haiagaru {
     }
 
     public static CharSequence replace5chDomain(CharSequence original) {
-        if (original == null || !isChtoioEnabled()) return original;
-        if (!original.toString().contains("5ch.net")) return original;
+        if (original == null || TextUtils.indexOf(original, "5ch.net") < 0 || !isChtoioEnabled()) return original;
 
         return TextUtils.replace(
                 original,
@@ -1700,6 +1736,15 @@ public final class Haiagaru {
 
     public static String rewrite5chUrl(String original) {
         if (original == null) return null;
+        // This hook runs for every native row URL. Most URLs cannot be rewritten.
+        int scheme = original.indexOf("://");
+        if (scheme < 0) return original;
+        int end = original.indexOf('/', scheme + 3);
+        if (end < 0) end = original.length();
+        if (end - scheme > 260) return original;
+        String authority = original.substring(scheme + 3, end).toLowerCase(java.util.Locale.ROOT);
+        if (!authority.contains("5ch.") && !authority.endsWith(".2ch.net")
+                && !authority.equals("talk.jp")) return original;
         String rewritten = rewriteLegacyTalkBoardResource(original);
         if (!isChtoioEnabled()) return rewritten;
         rewritten = ArchiveThreadLinks.secure(rewritten.replace("5ch.net", "5ch.io"));
@@ -3219,8 +3264,11 @@ public final class Haiagaru {
 
     public static void hideAdView(View view) {
         if (view == null || !shouldHideAds()) return;
+        // Repeated discovery of the same ad must not enqueue four more tasks.
+        boolean watched = view.getTag(0x48690b28) instanceof AdVisibilityWatch;
         watchAdVisibility(view);
         safeCollapseAdView(view);
+        if (watched) return;
         safePostCollapseAdView(view, 0);
         safePostCollapseAdView(view, 300);
         safePostCollapseAdView(view, 1000);
@@ -3354,7 +3402,12 @@ public final class Haiagaru {
         for (int depth = 0; depth < 4 && current.getParent() instanceof ViewGroup; depth++) {
             ViewGroup container = (ViewGroup) current.getParent();
             if (AdContainerSafety.isScreenHost(container.getClass(), container.getId())) return;
+            // An ad may be the only measured child while the rest of the
+            // screen is still being attached. Never collapse a screen-sized
+            // ancestor or a generic framework container.
             String name = container.getClass().getName();
+            if (container.getHeight() <= 0 || container.getHeight() > dp(container.getContext(), 200)
+                    || name.startsWith("android.") || name.startsWith("androidx.")) return;
             if (name.contains("RecyclerView") || name.contains("AbsListView")
                     || name.contains("ScrollView")) {
                 return;
@@ -3435,9 +3488,11 @@ public final class Haiagaru {
         final java.lang.ref.WeakReference<View> target;
         android.view.ViewTreeObserver observer;
         boolean measured;
+        long lastStamp = Long.MIN_VALUE;
         AdVisibilityWatch(View view){target=new java.lang.ref.WeakReference<>(view);measured=view.getHeight()>0;}
         @Override public void onViewAttachedToWindow(View view){
             if(observer!=null&&observer.isAlive())observer.removeOnPreDrawListener(this);
+            lastStamp=Long.MIN_VALUE;
             observer=view.getViewTreeObserver();observer.addOnPreDrawListener(this);
         }
         @Override public void onViewDetachedFromWindow(View view){
@@ -3446,18 +3501,26 @@ public final class Haiagaru {
         }
         @Override public boolean onPreDraw(){
             View view=target.get();
-            if(view==null||!shouldHideAds()||AdContainerSafety.isScreenHost(view.getClass(),view.getId()))return true;
-            measured|=view.getHeight()>0;
+            if(view==null)return true;
+            // Pre-draw runs on every animation frame. Most frames leave the ad
+            // and its wrappers unchanged; do not walk their children again.
             long before=layoutStamp(view);
+            if(before==lastStamp)return true;
+            if(!shouldHideAds()||AdContainerSafety.isScreenHost(view.getClass(),view.getId()))return true;
+            measured|=view.getHeight()>0;
             safeCollapseAdView(view);
             // A previously measured ad may remain GONE while its wrapper is expanded on resume.
             if(measured)try{collapseAdContainer(view,true);}catch(RuntimeException error){Log.w(LOG_TAG,"Unable to collapse resumed ad container",error);}
-            return before==layoutStamp(view);
+            lastStamp=layoutStamp(view);
+            // Never cancel the window's draw. Several ad SDKs restore layout
+            // parameters during traversal; cancelling here can starve all frames.
+            return true;
         }
         private static long layoutStamp(View view){
             long stamp=1;
             for(int depth=0;view!=null&&depth<5;depth++){
                 stamp=stamp*31+view.getVisibility();
+                stamp=stamp*31+view.getHeight();
                 stamp=stamp*31+(view.getLayoutParams()==null?-3:view.getLayoutParams().height);
                 view=view.getParent() instanceof View?(View)view.getParent():null;
             }
@@ -3480,59 +3543,37 @@ public final class Haiagaru {
     /** Reproduces the original version-code >= 494 HomeFragment banner discovery. */
     public static void hideHomeBanner(View root) {
         if (!(root instanceof ViewGroup) || !shouldHideAds()) return;
+        requestAdScan(root, AdScan.HOME);
+    }
 
-        ViewGroup rootGroup = (ViewGroup) root;
-        if (hideRememberedAdViews(rootGroup)) {
-            scheduleKnownAdChecks(rootGroup);
-            return;
-        }
-
-        ViewGroup container = rootGroup.getChildCount() > 0
-                && rootGroup.getChildAt(0) instanceof ViewGroup
-                ? (ViewGroup) rootGroup.getChildAt(0)
-                : rootGroup;
-
-        int frameLayoutHit = 0;
-        for (int i = 0; i < container.getChildCount(); i++) {
-            View child = container.getChildAt(i);
-            if (child instanceof FrameLayout) {
-                frameLayoutHit++;
-                if (frameLayoutHit == 2) {
-                    rememberAdClass(child);
-                    hideAdView(child);
-                    scheduleKnownAdChecks(rootGroup);
-                    return;
-                }
-            }
-        }
-
-        hideRememberedAdViews(rootGroup);
-        scheduleKnownAdChecks(rootGroup);
+    private static boolean scanHomeBanner(View root) {
+        // Child order changes as fragments, toolbars and restored state attach.
+        // A FrameLayout's position cannot identify an ad. Only match the
+        // version's known ad class (or an explicitly configured class).
+        return hideRememberedAdViews(root);
     }
 
     /** Only the identified 191 ad view is safe to hide across arbitrary Fragments. */
     public static void hideLegacyBanner(View root) {
         if (!(root instanceof ViewGroup) || !shouldHideAds()) return;
-        hideKnownLegacyAds(root);
-        root.post(() -> hideKnownLegacyAds(root));
-        root.postDelayed(() -> hideKnownLegacyAds(root), 300);
-        root.postDelayed(() -> hideKnownLegacyAds(root), 1000);
-        root.postDelayed(() -> hideKnownLegacyAds(root), 2500);
+        requestAdScan(root, AdScan.LEGACY);
     }
 
-    private static void hideKnownLegacyAds(View view) {
+    private static boolean hideKnownLegacyAds(View view) {
         // Search options also occupy a FrameLayout subclass. Neither child order
         // nor an adClass persisted by the old positional heuristic identifies ads.
         if (AD_CLASS_191.equals(view.getClass().getName())) {
             hideAdView(view);
-            return;
+            return true;
         }
+        boolean found = false;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                hideKnownLegacyAds(group.getChildAt(i));
+                found |= hideKnownLegacyAds(group.getChildAt(i));
             }
         }
+        return found;
     }
 
     public static void removeMonaKey() {
@@ -3951,6 +3992,23 @@ public final class Haiagaru {
         ThreadSearchOptions.add(search,activity);
         SharedPreferences preferences = preferences(activity);
         LiveSettings settingsLive = new LiveSettings(preferences, () -> {});
+        Switch fastUiAnimations = addSwitch(appearance, activity,
+                text("画面切替のアニメーションを省略", "Skip screen transition animations"),
+                SettingsProfiles.rowValue(preferences, FastUiAnimations.KEY, true));
+        new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(fastUiAnimations, FastUiAnimations.KEY);
+        TextView fastUiAnimationsHelp = new TextView(activity);
+        fastUiAnimationsHelp.setText(text(
+                "オンにするとHOME・スレ・検索の画面切替のアニメーションを省略します。191／226／242共通で初期オンです。オフで標準の遷移に戻します。",
+                "Skip HOME, thread and search screen transition animations on 191, 226 and 242. On by default. Turn off to restore native transitions."));
+        fastUiAnimationsHelp.setTextSize(13);
+        appearance.addView(fastUiAnimationsHelp);
+        Switch threadTextLimit=addSwitch(appearance,activity,text("スレ内の文字サイズの上限を50にする", "Allow thread text sizes up to 50"),
+                SettingsProfiles.rowValue(preferences,ThreadTextSizeLimit.KEY,true));
+        threadTextLimit.setTag(SettingLinkEntry.KEY_TAG,ThreadTextSizeLimit.KEY);
+        settingsLive.toggle(threadTextLimit,ThreadTextSizeLimit.KEY);
+        TextView threadTextLimitHelp=new TextView(activity);
+        threadTextLimitHelp.setText(text("本文とヘッダーの文字サイズを最大50まで選択できます。OFFではChMate標準の上限を使用します。", "Choose body and header text sizes up to 50. When off, use the ChMate default limit."));
+        appearance.addView(threadTextLimitHelp);
         Switch noteIndicators=addSwitch(lists,activity,"メモ済みレスの右下にアイコンを表示（タップで編集）",SettingsProfiles.prefs(activity).getBoolean(ResponseNoteIndicator.KEY,true));
         settingsLive.toggle(noteIndicators, ResponseNoteIndicator.KEY);
         Switch inheritDisplay=addSwitch(lists,activity,"レス順／ツリーを次に開くスレへ引き継ぐ",FeatureSwitches.enabled(ThreadDisplayInheritance.KEY,false));
@@ -4021,7 +4079,7 @@ public final class Haiagaru {
         behavior.addView(readingRecoveryHelp);
         live.toggle(readingRecovery, ReadingPosition.ENABLED);
         Switch topAlignShortThreads = null;
-        if (supportsModernThreadList(activity)) {
+        if (supportsThreadListAlignment(activity)) {
             topAlignShortThreads = addSwitch(
                     appearance, activity,
                     text("レスが少ないスレを上詰めで表示", "Align short threads to the top"),
@@ -4036,8 +4094,8 @@ public final class Haiagaru {
                                 "Use 191/226-style long-press auto-scroll"),
                         legacyAutoReloadEnabled()), LegacyAutoReload.KEY);
                 TextView modeHelp = new TextView(activity);
-                modeHelp.setText(text("オンでは末尾までスクロールしてから間隔を空けて更新します。この設定・通知音・スクロールしない設定の3つをオフにすると、242標準の長押し動作に戻ります。",
-                        "When on, scrolls to the bottom and waits before refreshing. Turn off this switch, the notification sound and keep-position switches to use 242's standard long-press behavior."));
+                modeHelp.setText(text("オンでは191／226と同じく、スクロール中も更新タイマーを動かします。この設定・通知音・スクロールしない設定の3つをオフにすると、242標準の長押し動作に戻ります。",
+                        "When on, the refresh timer runs while scrolling, as in 191/226. Turn off this switch, the notification sound and keep-position switches to use 242's standard long-press behavior."));
                 reload.addView(modeHelp);
                 live.toggle(addSwitch(reload, activity,
                         text("自動リロードの新着時にスクロールしない",
@@ -4049,8 +4107,8 @@ public final class Haiagaru {
                     Integer.toString(autoReloadIntervalSeconds()));
             autoReloadIntervalField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
             TextView autoReloadHelp = new TextView(activity);
-            autoReloadHelp.setText(text("自動スクロールを長押しで開始／停止。現在位置からスクロールし、末尾で待って更新します。新着がない場合は間隔が延びます。板の更新制限を優先し、画面を離れると停止します。",
-                    "Long-press auto-scroll to start/stop. Scrolls from the current position, then waits at the bottom before reloading. Empty updates increase the interval. Board limits are respected; leaving the screen stops it."));
+            autoReloadHelp.setText(text("自動スクロールを長押しで開始／停止。スクロール中も前回の取得時刻から間隔を計り、更新します。新着がない更新が続くと間隔が延びます。画面を離れると停止します。",
+                    "Long-press auto-scroll to start/stop. The refresh timer runs from the last completed load, including while scrolling. Repeated empty updates increase the interval. Leaving the screen stops it."));
             reload.addView(autoReloadHelp);
             addAutoReloadSoundSettings(reload,activity,preferences,live);
         }
@@ -4110,6 +4168,12 @@ public final class Haiagaru {
         Switch hideDroppedThreadsSwitch=addSwitch(lists,activity,
                 "未読・履歴・スレのタブでDAT落ちスレを非表示（ログは削除しない）",
                 SettingsProfiles.rowValue(preferences, HiddenDroppedThreads.KEY, false));
+        Switch threadVisibility=addSwitch(lists,activity,UnreadThreadVisibility.SETTING,UnreadThreadVisibility.enabled());
+        new LiveSettings(FeatureSwitches.prefs(activity), BrowsingHistory::refreshThreadVisibility)
+                .toggle(threadVisibility,UnreadThreadVisibility.ENABLED);
+        Switch tabSortMemory=addSwitch(lists,activity,HomeTabSort.SETTING,HomeTabSort.enabled());
+        new LiveSettings(FeatureSwitches.prefs(activity), () -> {})
+                .toggle(tabSortMemory,HomeTabSort.ENABLED);
         Switch deleteReadLongPress = addSwitch(behavior, activity,
                 text("更新ボタン長押しで既読スレを削除", "Delete read threads by long-pressing Refresh"),
                 SettingsProfiles.rowValue(preferences, DeleteReadThreads.LONG_PRESS_KEY, true));
@@ -4141,7 +4205,13 @@ public final class Haiagaru {
         Switch edgeReporterBoardList=addSwitch(search,activity,
                 text(EdgeReporterOptions.BOARD_LABEL,"Edge reporter IDs: board thread list"),EdgeReporterOptions.board());
         Switch reporterSearchEnabled = addSwitch(search, activity,
-                ReporterSearchUi.ACTION + "を有効にする", ReporterSearchUi.enabled());
+                ReporterSearchUi.SETTING, ReporterSearchUi.enabled());
+        Switch kenmoTitle=addSwitch(search,activity,KenmoArchiveSearch.TITLE_SETTING,KenmoArchiveSearch.titleEnabled());
+        Switch kenmoId=addSwitch(search,activity,KenmoArchiveSearch.ID_SETTING,KenmoArchiveSearch.idEnabled());
+        kenmoTitle.setTag(SettingsSection.KEYWORDS_TAG,ReporterSearchUi.SEARCH_WORDS);
+        kenmoId.setTag(SettingsSection.KEYWORDS_TAG,ReporterSearchUi.SEARCH_WORDS);
+        new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(kenmoTitle,KenmoArchiveSearch.TITLE_ENABLED);
+        new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(kenmoId,KenmoArchiveSearch.ID_ENABLED);
         new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(edgeReporterId, EdgeReporterOptions.MENU);
         new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(edgeReporterBoardList, EdgeReporterOptions.BOARD);
         Button reporterSearch = new Button(activity);
@@ -4262,7 +4332,7 @@ public final class Haiagaru {
                 text("投稿上限・残り文字数・行数・1行上限と超過部分を表示", "Show posting limits, remaining length and excess text"),
                 SettingsProfiles.rowValue(preferences, PostEditorLimits.KEY, true));
         live.toggle(postingLimits,PostEditorLimits.KEY);
-        if ("0.8.10.242 dev".equals(RuntimeVersion.get(activity))) {
+        if (Arrays.asList("0.8.10.191 dev", "0.8.10.226 dev", "0.8.10.242 dev").contains(RuntimeVersion.get(activity))) {
             live.toggle(addSwitch(layout, activity, HIDE_DEVICE_INFO_ONLY_WARNING_LABEL,
                     SettingsProfiles.rowValue(preferences, HIDE_DEVICE_INFO_ONLY_WARNING, true)),
                     HIDE_DEVICE_INFO_ONLY_WARNING);
@@ -4594,7 +4664,15 @@ public final class Haiagaru {
 
         live.toggle(removeMonaKey,"removeMonaKey");live.string(cookieClass,"cookieClass");
         live.string(monaKeyFile,"prefMonaKeyFile");live.string(monaKeyName,"prefMonaKeyName");
-        live.string(adClass,"adClass");live.toggle(chtoio,"chtoio");
+        live.string(adClass,"adClass");
+        adClass.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            @Override public void onTextChanged(CharSequence s,int start,int before,int count) {
+                preferences.edit().putBoolean("adClassExplicit",true).apply();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+        live.toggle(chtoio,"chtoio");
         live.toggle(forceHttps,"forceHttps",()->HttpsTransport.setEnabled(forceHttps.isChecked()));
         live.toggle(update191ProgressSetting,"optimize191UpdateProgress");
         live.toggle(update191ConnectSetting,"fast191UpdateConnect");
@@ -4793,7 +4871,8 @@ public final class Haiagaru {
         Switch imageRotationButton = null;
         try {
             String version = chMateVersion;
-            if ("0.8.10.191 dev".equals(version) || "0.8.10.226 dev".equals(version)) {
+            if ("0.8.10.191 dev".equals(version) || "0.8.10.226 dev".equals(version)
+                    || "0.8.10.242 dev".equals(version)) {
                 imageRotationButton = addSwitch(layout, activity,
                         text("画像ビューアの回転操作", "Image viewer rotation"),
                         SettingsProfiles.rowValue(preferences, "imageViewerRotationButton", true));
@@ -4802,7 +4881,9 @@ public final class Haiagaru {
                                 "Put image rotation in overflow menu (off: show on screen)"),
                         SettingsProfiles.rowValue(preferences, ImageViewerRotationButton.MENU_KEY, true));
                 live.toggle(rotationInMenu, ImageViewerRotationButton.MENU_KEY);
-            } else if ("0.8.10.242 dev".equals(version)) {
+            }
+            if ("0.8.10.191 dev".equals(version) || "0.8.10.226 dev".equals(version)
+                    || "0.8.10.242 dev".equals(version)) {
                 Switch hideBottomActions = addSwitch(layout, activity,
                         ImageViewerRotationButton.HIDE_BOTTOM_ACTIONS_LABEL,
                         SettingsProfiles.rowValue(preferences, ImageViewerRotationButton.HIDE_BOTTOM_ACTIONS, false));
@@ -5893,12 +5974,6 @@ public final class Haiagaru {
                 : configured;
     }
 
-    private static void rememberAdClass(View view) {
-        Context context = view.getContext();
-        if (context == null) return;
-        preferences(context).edit().putString("adClass", view.getClass().getName()).apply();
-    }
-
     private static boolean hideRememberedAdViews(View view) {
         SharedPreferences preferences = preferencesOrNull();
         String savedClass = preferences == null
@@ -5922,27 +5997,46 @@ public final class Haiagaru {
         return hidden;
     }
 
-    private static void scheduleKnownAdChecks(View root) {
-        root.post(() -> hideRememberedAdViews(root));
-        root.postDelayed(() -> hideRememberedAdViews(root), 300);
-        root.postDelayed(() -> hideRememberedAdViews(root), 1000);
-        root.postDelayed(() -> hideRememberedAdViews(root), 2500);
+    // Fragment creation and Activity resume can both request a scan for the same view.
+    // Run after the frame, coalesce requests, and stop retrying once the ad is found.
+    private static final WeakHashMap<View, AdScan> AD_SCANS = new WeakHashMap<>();
+    private static void requestAdScan(View root, int kind) {
+        AdScan scan = AD_SCANS.get(root);
+        if (scan != null) { scan.pending |= kind; return; }
+        scan = new AdScan(root, kind);
+        AD_SCANS.put(root, scan);
+        AdScan scheduled = scan;
+        root.postOnAnimation(() -> STARTUP_MAIN.post(scheduled));
+    }
+    private static final class AdScan implements Runnable {
+        static final int HOME = 1, LEGACY = 2, REMEMBERED = 4;
+        private final WeakReference<View> root;
+        private final long[] delays = {300, 700, 1500};
+        private int pending, attempt;
+        AdScan(View root, int kind) { this.root = new WeakReference<>(root); pending = kind; }
+        @Override public void run() {
+            View view = root.get();
+            if (view == null) return;
+            if (!view.isAttachedToWindow() || !shouldHideAds()) { AD_SCANS.remove(view); return; }
+            if ((pending & HOME) != 0 && scanHomeBanner(view)) pending &= ~HOME;
+            if ((pending & LEGACY) != 0 && hideKnownLegacyAds(view)) pending &= ~LEGACY;
+            if ((pending & REMEMBERED) != 0) { hideRememberedAdViews(view); pending &= ~REMEMBERED; }
+            if (pending != 0 && attempt < delays.length) STARTUP_MAIN.postDelayed(this, delays[attempt++]);
+            else AD_SCANS.remove(view);
+        }
     }
 
     private static String configuredAdClass(SharedPreferences preferences) {
         String savedClass = preferences.getString("adClass", null);
-        if (savedClass == null || savedClass.trim().isEmpty()) return defaultAdClass();
-
-        // A downgrade/upgrade keeps SharedPreferences. Migrate only our built-in
-        // obfuscated defaults; an explicitly entered custom class is preserved verbatim.
-        if ((AD_CLASS_191.equals(savedClass)
-                || AD_CLASS_241.equals(savedClass)
-                || AD_CLASS_242.equals(savedClass)
-                || AD_CLASS_243.equals(savedClass))
-                && !classExists(savedClass)) {
-            return defaultAdClass();
-        }
-        return savedClass;
+        // Older builds also wrote this preference automatically based on child
+        // position. Such values may identify the entire screen. Ignore them
+        // unless the user explicitly edited the class setting.
+        if (savedClass == null || savedClass.trim().isEmpty()
+                || !preferences.getBoolean("adClassExplicit", false)) return defaultAdClass();
+        savedClass = savedClass.trim();
+        if (savedClass.startsWith("android.") || savedClass.startsWith("androidx.")
+                || savedClass.equals("com.android.internal.policy.DecorView")) return defaultAdClass();
+        return classExists(savedClass) ? savedClass : defaultAdClass();
     }
 
     private static boolean supportsLegacyChMatePlus(Context context) {
@@ -5963,12 +6057,13 @@ public final class Haiagaru {
         }
     }
 
-    private static boolean supportsModernThreadList(Context context) {
+    private static boolean supportsThreadListAlignment(Context context) {
         if (context == null) return false;
         try {
             String version = context.getPackageManager()
                     .getPackageInfo(context.getPackageName(), 0).versionName;
-            return "0.8.10.241".equals(version)
+            return "0.8.10.191 dev".equals(version) || "0.8.10.226 dev".equals(version)
+                    || "0.8.10.241".equals(version)
                     || "0.8.10.242 dev".equals(version)
                     || "0.8.10.243 dev".equals(version);
         } catch (Throwable error) {

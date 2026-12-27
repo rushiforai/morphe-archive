@@ -1,0 +1,48 @@
+payload	type	method	common_calls
+nicoid/helpers.mpe	e/e/a/RefreshMotion264	public draw(Landroid/graphics/Canvas;)V	glyph
+nicoid/helpers.mpe	e/e/a/InfoPending312	private constructor <init>(Landroid/app/Activity;Landroid/view/ViewGroup;Landroid/view/View;Landroid/view/View;Landroid/view/View;ZLjava/lang/String;Ljava/lang/String;)V	centered
+nicoid/helpers.mpe	e/e/a/InfoPending312	protected onDraw(Landroid/graphics/Canvas;)V	drawCentered
+nicoid/helpers.mpe	e/e/a/InfoPending312	public release()V	freeze
+nicoid/helpers.mpe	e/e/a/VideoTabInlineController248	private static showInfoLoading266(Landroid/app/Activity;)Landroid/view/View;	body
+nicoid/helpers.mpe	e/e/a/InfoActions262	static glyph(Landroid/widget/Button;I)V	label,unlabel
+nicoid/helpers.mpe	e/e/a/CreatorPage	static loadFollowingChannels(Landroid/app/Activity;Landroid/widget/LinearLayout;Le/e/a/NetworkTask;)V	body
+nicoid/helpers.mpe	e/e/a/CreatorPage	private static loadSeries(Landroid/app/Activity;Ljava/lang/String;Landroid/widget/LinearLayout;)V	body
+nicoid/helpers.mpe	e/e/a/CreatorPage	private static loadShorts(Landroid/app/Activity;Ljava/lang/String;Landroid/widget/LinearLayout;)V	body
+nicoid/helpers.mpe	e/e/a/CreatorPage	private static openChannels(Landroid/app/Activity;)Z	body
+nicoid/helpers.mpe	e/e/a/AccountPage	public static load(Landroid/app/Activity;)V	body
+nicoid/helpers.mpe	e/e/a/MylistFollow190	static show(Landroid/app/Activity;Ljava/lang/String;)V	body
+nicoid/helpers.mpe	e/e/a/VideoDetails	private static loadSeries(Landroid/widget/LinearLayout;Ljava/lang/String;)V	body
+nicoid/helpers.mpe	e/e/a/VideoDetails	public static shortDetails(Landroid/app/Activity;)V	body
+nicoid/helpers.mpe	e/e/a/VideoDetails$TreePage	constructor <init>(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)V	label
+nicoid/helpers.mpe	e/e/a/ChannelPage	public static open(Landroid/app/Activity;)Z	label
+nicoid/helpers.mpe	e/e/a/ChannelPage$Listing	load()V	label
+nicoid/helpers.mpe	e/e/a/NgCommentSettings$ListDialog	refresh()V	label
+nicoid/helpers.mpe	e/e/a/CommentSettings194$Editor	fontUi()V	labelWhen
+nicoid/helpers.mpe	e/e/a/CommentSettings194$Editor	public m44lambda$5$eeaCommentSettings194$Editor()V	label
+nicoid/helpers.mpe	e/e/a/VideoTags224$Editor	load(Ljava/lang/String;Ljava/lang/String;)V	label
+nicoid/helpers.mpe	e/e/a/NicoliveActivity	private updateRecentStatus(Ljava/lang/String;)V	labelWhen
+nicoid/helpers.mpe	e/e/a/NicoliveActivity	load()V	label
+nicoid/helpers.mpe	e/e/a/NicoliveActivity	viewer()V	label
+nicoid/material-slider.mpe	e/e/a/MyPageFollowers300$Page	private load()V	label
+nicoid/material-slider.mpe	e/e/a/FeedFollowChooser271	private updateStatus()V	labelWhen
+nicoid/material-slider.mpe	e/e/a/MyPageSite299	private load()V	body
+nicoid/material-slider.mpe	e/e/a/MyPageSite299	beginDocument(Landroid/webkit/WebView;)V	body
+nicoid/material-slider.mpe	e/e/a/NicoRepoProgress285	public static create(Landroid/content/Context;)Landroid/widget/ProgressBar;	create
+nicoid/material-slider.mpe	e/e/a/NicoRepoProgress285	static optional(Landroid/content/Context;I)Landroid/widget/ProgressBar;	create
+nicoid/material-slider.mpe	e/e/a/NativeTransferTrack295	static copySpinner(Landroid/content/Context;)Landroid/widget/ProgressBar;	create
+nicoid/helpers.mpe	e/e/a/UiControls194	public static apply(Landroid/view/View;)V	nativeRole
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidVideoFragment	public a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;	nativeRole,nativeRole
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidPopupViewService	public c(Z)Z	nativeRole
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidPopupViewService	public onStartCommand(Landroid/content/Intent;II)I	nativeRole
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidVideoInfoActivity	public aLegacy223(Z)V	nativeRole
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidVideoInfoActivity	public onCreate(Landroid/os/Bundle;)V	activity,activity
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidMylistGroupActivity	public a(Ljava/lang/String;Ljava/lang/Boolean;)V	nativeRole
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidMylistGroupActivity	public onCreate(Landroid/os/Bundle;)V	activity
+nicoid/method-delta.dex	e/e/a/a3	public a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;	nativeRole,nativeRole
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidUserVideoListFragment	public a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;	nativeTree
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidVideoListFragment	public a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;	nativeTree,nativeTree
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidCacheManagerActivity	public onCreate(Landroid/os/Bundle;)V	activity,activity
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidFavUserActivity	public onCreate(Landroid/os/Bundle;)V	activity
+nicoid/method-delta.dex	com/sauzask/nicoid/NicoidNicorepoActivity	public onCreate(Landroid/os/Bundle;)V	activity
+nicoid/cast-sdk.zip!entrypoints.dex	com/sauzask/nicoid/NicoidChromecastReceiverSelect	public a(Ljava/lang/String;Ljava/lang/Boolean;)V	nativeRole
+nicoid/cast-sdk.zip!sdk-3.dex	e/e/a/PlayerActions281$OpenPicker	public onClick(Landroid/view/View;)V	circular

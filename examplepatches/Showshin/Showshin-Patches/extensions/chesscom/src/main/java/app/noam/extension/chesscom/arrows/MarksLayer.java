@@ -12,6 +12,7 @@ import java.util.Locale;
 
 import app.noam.extension.chesscom.board.Board;
 import app.noam.extension.chesscom.board.BoardViews;
+import app.noam.extension.chesscom.board.Coordinates;
 
 /**
  * A board's marked squares (under the pieces) or arrows (over the resting pieces), in the
@@ -24,6 +25,13 @@ final class MarksLayer extends View {
     private static final float TAIL_PADDING = 8 * 0.045f;
     /** Stockfish's lines, best first: blue, fading for the weaker ones. */
     private static final int[] ENGINE_COLORS = {0xCC1D6FD6, 0x801D6FD6, 0x501D6FD6};
+    private static final String[] SQUARE_NAMES = new String[64];
+
+    static {
+        for (int sq = 0; sq < 64; sq++) {
+            SQUARE_NAMES[sq] = String.valueOf((char) ('a' + (sq % 8))) + (char) ('1' + (sq / 8));
+        }
+    }
 
     private final ViewGroup pieceView;
     private final View board;
@@ -64,7 +72,8 @@ final class MarksLayer extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (!arrows && marks.squares.isEmpty()) return;
+        boolean coords = !arrows && Coordinates.enabled();
+        if (!arrows && marks.squares.isEmpty() && !coords) return;
         if (arrows && !marks.drawing && marks.arrows.isEmpty() && marks.engineMoves.length == 0 &&
                 Float.isNaN(marks.engineScore) && marks.engineMate == 0) return;
         float size = squareSize;
@@ -75,11 +84,14 @@ final class MarksLayer extends View {
         }
         boolean flip = BoardViews.flip(board);
         if (!arrows) {
-            paint.setColor(Arrows.SQUARE_COLOR);
-            for (int square : marks.squares) {
-                float left = Board.left(square, flip, size), top = Board.top(square, flip, size);
-                canvas.drawRect(left, top, left + size, top + size, paint);
+            if (!marks.squares.isEmpty()) {
+                paint.setColor(Arrows.SQUARE_COLOR);
+                for (int square : marks.squares) {
+                    float left = Board.left(square, flip, size), top = Board.top(square, flip, size);
+                    canvas.drawRect(left, top, left + size, top + size, paint);
+                }
             }
+            if (coords) drawAllCoordinates(canvas, size, flip);
             return;
         }
         int[][] engine = marks.engineMoves;
@@ -99,6 +111,21 @@ final class MarksLayer extends View {
         if (marks.drawing && marks.start != Board.NONE && marks.current != Board.NONE && marks.current != marks.start) {
             drawArrow(canvas, marks.start, marks.current, size, flip);
         }
+    }
+
+    /** Subtle a1–h8 notation in the bottom-left corner of every square (under pieces, clear of 1–8 / a–h / badges). */
+    private void drawAllCoordinates(Canvas canvas, float size, boolean flip) {
+        label.setTextSize(size * 0.17f);
+        float padX = size * 0.07f;
+        float padY = size * 0.06f + label.descent();
+        for (int square = 0; square < 64; square++) {
+            boolean isLight = (((square % 8) + (square / 8)) & 1) == 1;
+            label.setColor(isLight ? 0x66000000 : 0x66FFFFFF);
+            float left = Board.left(square, flip, size);
+            float top = Board.top(square, flip, size);
+            canvas.drawText(SQUARE_NAMES[square], left + padX, top + size - padY, label);
+        }
+        label.setColor(0xFFFFFFFF);
     }
 
     /** A bar on the board's left edge, White's share growing from White's side, and the score. */

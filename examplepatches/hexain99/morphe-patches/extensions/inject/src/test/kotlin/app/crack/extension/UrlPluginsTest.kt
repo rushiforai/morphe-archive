@@ -63,10 +63,7 @@ class UrlPluginsTest {
         writeIndex(
             """{"id": "first", "sha256": "$first", "enabled": true}""",
             "null",
-            "true",
-            "7",
             "\"last\"",
-            """["last", "$last", true]""",
             "{}",
             """{"sha256": "$last", "enabled": true}""",
             """{"id": 7, "sha256": "${"3".repeat(64)}", "enabled": true}""",

@@ -15,6 +15,8 @@ import dev.hyzor.extension.chesscom.Utils;
 public final class TimeControls {
     /** Seconds offered below one minute, left to right on the slider. */
     private static final int[] SUB_MINUTE_SECONDS = {10, 15, 20, 30, 45};
+    /** The minutes slider's own maximum, which tells it from the bonus time slider. */
+    private static final int MINUTES_MAX = 120;
 
     private static Method secPerGame;
     private static Method bonusSecPerMove;
@@ -26,9 +28,12 @@ public final class TimeControls {
         return Features.isEnabled(Features.SHORT_TIME_CONTROLS);
     }
 
-    /** Leftmost slider stop: 0 in the app, lower when sub-minute stops are added. */
-    public static int sliderMin() {
-        return enabled() ? 1 - SUB_MINUTE_SECONDS.length : 0;
+    /**
+     * Leftmost slider stop: 0 in the app, lower when sub-minute stops are added. The bonus time
+     * slider (0 to 60) is drawn by the same code and must keep its 0.
+     */
+    public static float sliderMin(int max) {
+        return enabled() && max == MINUTES_MAX ? 1 - SUB_MINUTE_SECONDS.length : 0;
     }
 
     /** Slider stop for a time: whole minutes as before, or the nearest sub-minute stop. */

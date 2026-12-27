@@ -10,9 +10,8 @@ import { fill } from '../util.ts';
 export type RefinerTopics = Partial<Record<string, boolean>>;
 
 // Functions, not constants, so the texts load when the refiner first needs them, not when the plugin starts.
-export const refinerTopics = (): Partial<
-  Record<string, { label: string; desc: string; group: string }>
-> => prompts.REFINER_TOPICS;
+export const refinerTopics = (): Record<string, { label: string; desc: string; group: string }> =>
+  prompts.REFINER_TOPICS;
 export const refinerTemplates = (): Partial<
   Record<string, { name: string; desc: string; turnHint: number; prompt: string }>
 > => prompts.REFINER_TEMPLATES;
@@ -36,24 +35,22 @@ export function buildDynamicPrompt(topics: RefinerTopics): string {
   return body ? parts.head + body + parts.tail : parts.none;
 }
 
-const squash = (text: string) => text.trim().replace(/\s+/g, ' ');
-
 /** Whether a stored prompt is one the userscript shipped as its default, now or in an older version. */
 export function isStockRefinerPrompt(prompt: string): boolean {
-  const saved = squash(prompt);
+  const saved = normalizeRefinerText(prompt);
   return (
     !saved ||
-    saved === squash(defaultRefinerPrompt()) ||
-    prompts.REFINER_LEGACY_PROMPTS.some((legacy) => squash(legacy) === saved)
+    saved === normalizeRefinerText(defaultRefinerPrompt()) ||
+    prompts.REFINER_LEGACY_PROMPTS.some((legacy) => normalizeRefinerText(legacy) === saved)
   );
 }
 
 /** The template a prompt is, by key, or "custom" for a prompt of the user's own. */
 export function templateOf(prompt: string): string {
-  const saved = squash(prompt);
+  const saved = normalizeRefinerText(prompt);
   return (
     Object.entries(prompts.REFINER_TEMPLATES).find(
-      ([, template]) => squash(template.prompt) === saved,
+      ([, template]) => normalizeRefinerText(template.prompt) === saved,
     )?.[0] || 'custom'
   );
 }
@@ -144,14 +141,8 @@ function callStateText(entry: LoreEntry): string {
 
 /** One value of an entry's free-form detail, as text, or '' for nothing to show. */
 function detailText(value: unknown): string {
-  if (value == null || value === '') {
-    return '';
-  }
   if (Array.isArray(value)) {
     const items: Array<unknown> = value;
-    if (!items.length) {
-      return '';
-    }
     if (typeof items[0] !== 'object') {
       return items.join(', ');
     }
@@ -335,12 +326,6 @@ export function echoesUserMessage(corrected: string, recentMsgs: Array<ChatMessa
       return false;
     }
     const said = normalizeRefinerText(message.message);
-    if (!said) {
-      return false;
-    }
-    if (candidate === said) {
-      return true;
-    }
     const alike =
       Math.min(candidate.length, said.length) / Math.max(candidate.length, said.length) >= 0.92;
     return alike && (candidate.includes(said) || said.includes(candidate));

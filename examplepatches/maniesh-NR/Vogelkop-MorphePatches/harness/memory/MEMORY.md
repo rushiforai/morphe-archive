@@ -10,8 +10,8 @@ this repository's Opera de-ads patches. Stored in the `harness/` section of
 
 - Sandbox (only persistent location): `/home/z/my-project`
 - Local clone of this repo: `/home/z/my-project/.harness/vogelkop`
-- Sandbox backup mirror: `harness/backup/sandbox/` (rsync of the sandbox, filtered)
-- GitHub token: `/home/z/my-project/.vault/github.token` (chmod 600; never commit, never print)
+- Sandbox backup mirror: `harness/backup/sandbox/` (filtered files)
+- Use [existing Git or connector authentication](../README.md#existing-git-authentication). A prepared plan needs publication and verified readback.
 
 ## Standing directives
 
@@ -21,7 +21,7 @@ this repository's Opera de-ads patches. Stored in the `harness/` section of
    the reply only after it returns (no-op when clean; ADR 0004). At rung
    boundaries also write an episode in `memory/episodes/` and update
    `state/NEXT_SESSION.md` before the backup.
-3. Do not hand-edit `backup/sandbox/**` — it is rsync-managed.
+3. Do not hand-edit `backup/sandbox/**` — it is script-managed.
 4. The sandbox is recycled between sessions; anything outside
    `/home/z/my-project` (and every running process) is ephemeral.
 5. This repo is public — never put user-specific or secret material in it.
@@ -38,7 +38,7 @@ this repository's Opera de-ads patches. Stored in the `harness/` section of
 | `procedures/lessons.md` | gotchas and lessons learned |
 | `../state/NEXT_SESSION.md` | working memory / handoff (read every session) |
 | `../state/LATEST.md` | last backup manifest |
-| `../state/MANIFEST.txt` | whole-sandbox file listing (paths + sizes) |
+| `../state/MANIFEST.txt` | filtered file listing (paths + sizes) |
 
 ## Current focus
 

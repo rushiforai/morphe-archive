@@ -5,6 +5,7 @@ import android.util.Log;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.Set;
+import dev.jason.gboardpatches.extension.accesspointvisibility.GboardAccessPointVisibilityRuntime;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsContribution;
 import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
 import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarToggleAccessPointContribution;
@@ -36,6 +37,7 @@ public final class GboardAccessPointContributionsRuntime {
 
     public static void afterControllerCreated(Object controller, Context context) {
         if (controller != null) activeControllerRef = new WeakReference<>(controller);
+        GboardAccessPointVisibilityRuntime.attachContext(context);
         // Built before the first unlock: refresh once settings are readable.
         GboardUnlockRestart.armIfLocked(context);
         try { synchronizeControllerOrderCatalog(controller, context); }

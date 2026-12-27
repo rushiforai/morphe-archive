@@ -1,5 +1,6 @@
 package app.jumpjump.patches.misc
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP_365
 import app.jumpjump.patches.shared.Constants.PACKAGE_NAME
 import app.jumpjump.patches.shared.encodeAdrp
@@ -31,7 +32,7 @@ private const val GET_PKG_ORIG_PROLOGUE_16 = "900b40f9ff6330ebe9020054fe0f1ef8"
 @Suppress("unused")
 val customPackageNamePatch = patch(
     name = "Custom package name",
-    description = "Renames the app package (default: app.jumpjumpvpn.mod) so it installs side-by-side with the original app while keeping the original launcher label (JumpJumpVPN) unless customized, updates provider authorities and internal intent strings, and returns the original package name in libgojni.so for backend compatibility.",
+    description = "Install alongside JumpJumpVPN as app.jumpjumpvpn.mod by default. Optionally change the package ID and launcher name.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP_365)
@@ -117,6 +118,7 @@ val customPackageNamePatch = patch(
         }
 
         if (newPkg == PACKAGE_NAME) {
+            recordFeature("package")
             return@execute
         }
 
@@ -188,5 +190,6 @@ val customPackageNamePatch = patch(
         )
 
         soFile.writeBytes(so)
+        recordFeature("package")
     }
 }

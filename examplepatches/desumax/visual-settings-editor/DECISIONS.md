@@ -4,6 +4,7 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 26 | A tab whose first setting unlocks nearly all the others (`MAIN_SWITCH`) starts with that switch, without a card, above its notes; the others are normal cards, greyed with their controls until it is on. | Max picked design 1 of three; greyed or left out was to be decided by speed, and greyed won (L-32). |
 | Dec 25 | Morphe's own Liquid glass pop-up is not opened from the redesign: its nine settings are cards of the editor, shown in the editor's live preview. No stories for the new 2.8 settings until Max has reviewed them on the PC. | Max: "we should bypass the official one and use our [live] previews, while adapting to the changes the official patches made." |
 | Dec 25 | Original / Morphe changes only the live preview. Cards, dialogs, locks, Reset and the page's colour read `state[k]` (the saved value); only the scenes read `V(k)`. | Max: "Must only be inside the live preview." |
 | Dec 22 | Versions are plain increments released from `main` (0.1.42, 0.1.43), never `-dev.N`; the Release workflow is not run on `dev`. | Max: "The dev tag was a mistake by codex, I wanted numbering to continue as you were doing between releases." |

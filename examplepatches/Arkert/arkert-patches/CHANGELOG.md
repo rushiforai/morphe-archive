@@ -2,67 +2,67 @@
 
 ### 🐛 Bug Fixes
 
-* flatten backmerge plugin configuration ([db6d07d](https://github.com/Arkert/arkert-patches/commit/db6d07d83c0a4b5ccc89d46bb71f8e975bb2706f))
+* flatten backmerge plugin configuration ([6434263](https://github.com/Arkert/arkert-patches/commit/64342636d277b29e03dd2951a3443cd0c8556088))
 
 ## [1.4.2](https://github.com/Arkert/arkert-patches/compare/v1.4.1...v1.4.2) (2026-11-28)
 
 ### 🐛 Bug Fixes
 
-* correct semantic-release backmerge config ([2d026de](https://github.com/Arkert/arkert-patches/commit/2d026de7642c584ffcfb1a4434fcd4fe717dcfea))
+* correct semantic-release backmerge config ([057f790](https://github.com/Arkert/arkert-patches/commit/057f7907b60acdd0802e18b02a2a6c13c54d6f1c))
 
 ## [1.4.1](https://github.com/Arkert/arkert-patches/compare/v1.4.0...v1.4.1) (2026-11-28)
 
 ### 🐛 Bug Fixes
 
-* prevent release backmerge conflicts ([caa3ec4](https://github.com/Arkert/arkert-patches/commit/caa3ec4dc74dc1c042ecd32c2dbab3bf1cae4a2a))
+* prevent release backmerge conflicts ([96d9ec2](https://github.com/Arkert/arkert-patches/commit/96d9ec2faacef48270055e2abc90251c8e73be31))
 
 ## [1.4.0](https://github.com/Arkert/arkert-patches/compare/v1.3.1...v1.4.0) (2026-11-28)
 
 ### ✨ New Features
 
-* enable kicker media preroll suppression by default ([2fb9f4e](https://github.com/Arkert/arkert-patches/commit/2fb9f4eb14bba8392aef0d0d6ba6db336b0f2da1))
+* enable kicker media preroll suppression by default ([edd5776](https://github.com/Arkert/arkert-patches/commit/edd577607b435a5707887d09389a2d9acbca151f))
 
 ## [1.3.1](https://github.com/Arkert/arkert-patches/compare/v1.3.0...v1.3.1) (2026-11-28)
 
 ### 🐛 Bug Fixes
 
-* prevent kicker media playback aborts ([49a4640](https://github.com/Arkert/arkert-patches/commit/49a464029fa7fca6992012c5889178ef0d5c83b9))
+* prevent kicker media playback aborts ([c8c6ec5](https://github.com/Arkert/arkert-patches/commit/c8c6ec55fbcf42a1161737c7cfbac45024f520be))
 
 ## [1.3.0](https://github.com/Arkert/arkert-patches/compare/v1.2.0...v1.3.0) (2026-11-28)
 
 ### ✨ New Features
 
-* optimize Comunio ad loading and layout ([5828a69](https://github.com/Arkert/arkert-patches/commit/5828a697857ef889c8e4a6712eb2b783175eb404))
+* optimize Comunio ad loading and layout ([013c333](https://github.com/Arkert/arkert-patches/commit/013c3339a79801c0b360fec7ba9d342c1eeac334))
 
 ## [1.3.0-dev.1](https://github.com/Arkert/arkert-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-11-28)
 
 ### ✨ New Features
 
-* optimize Comunio ad loading and layout ([5828a69](https://github.com/Arkert/arkert-patches/commit/5828a697857ef889c8e4a6712eb2b783175eb404))
+* optimize Comunio ad loading and layout ([013c333](https://github.com/Arkert/arkert-patches/commit/013c3339a79801c0b360fec7ba9d342c1eeac334))
 
 ## [1.2.0](https://github.com/Arkert/arkert-patches/compare/v1.1.0...v1.2.0) (2026-11-28)
 
 ### ✨ New Features
 
-* add kicker 7.15.2 ad suppression patches ([a1dfaea](https://github.com/Arkert/arkert-patches/commit/a1dfaeac0ea6a5b76a7deaec472476215f90ce01))
+* add kicker 7.15.2 ad suppression patches ([fba6db2](https://github.com/Arkert/arkert-patches/commit/fba6db25395fc644f0267efb05678063361b2d44))
 
 ## [1.2.0-dev.1](https://github.com/Arkert/arkert-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-11-28)
 
 ### ✨ New Features
 
-* add kicker 7.15.2 ad suppression patches ([a1dfaea](https://github.com/Arkert/arkert-patches/commit/a1dfaeac0ea6a5b76a7deaec472476215f90ce01))
+* add kicker 7.15.2 ad suppression patches ([fba6db2](https://github.com/Arkert/arkert-patches/commit/fba6db25395fc644f0267efb05678063361b2d44))
 
 ## [1.1.0](https://github.com/Arkert/arkert-patches/compare/v1.0.0...v1.1.0) (2026-11-28)
 
 ### ✨ New Features
 
-* suppress Comunio interstitials and promotional notices ([2b9941a](https://github.com/Arkert/arkert-patches/commit/2b9941a7d484c011c07d10a411667272e49698d5))
+* suppress Comunio interstitials and promotional notices ([1a6f466](https://github.com/Arkert/arkert-patches/commit/1a6f466d45ddb4ad92e3f2d2fb508d843e351ddf))
 
 ## [1.1.0-dev.1](https://github.com/Arkert/arkert-patches/compare/v1.0.0...v1.1.0-dev.1) (2026-11-28)
 
 ### ✨ New Features
 
-* suppress Comunio interstitials and promotional notices ([2b9941a](https://github.com/Arkert/arkert-patches/commit/2b9941a7d484c011c07d10a411667272e49698d5))
+* suppress Comunio interstitials and promotional notices ([1a6f466](https://github.com/Arkert/arkert-patches/commit/1a6f466d45ddb4ad92e3f2d2fb508d843e351ddf))
 
 ## 1.0.0 (2026-11-17)
 

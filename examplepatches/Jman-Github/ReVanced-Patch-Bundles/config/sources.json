@@ -570,11 +570,6 @@
     "integrations": false,
     "disabled": false
   },
-  "nai64": {
-    "patches": "https://gitlab.com/kmru/nai64patches",
-    "integrations": false,
-    "disabled": false
-  },
   "morphe-google": {
     "patches": "https://github.com/Ripthulhu/morphe-google-patches",
     "integrations": false,
@@ -1392,11 +1387,6 @@
   },
   "jam": {
     "patches": "https://github.com/JamQueueSharing/Jam-Patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "nai64-extra": {
-    "patches": "https://gitlab.com/kmru/nai64extrapatches",
     "integrations": false,
     "disabled": false
   },
@@ -4490,11 +4480,6 @@
     "integrations": false,
     "disabled": false
   },
-  "gearhead-patches": {
-    "patches": "https://github.com/ccloud-admin/gearhead-patches",
-    "integrations": false,
-    "disabled": false
-  },
   "syncit": {
     "patches": "https://github.com/OgunHva/SyncIt",
     "integrations": false,
@@ -6190,11 +6175,6 @@
     "integrations": false,
     "disabled": false
   },
-  "rea-morphe-patches": {
-    "patches": "https://github.com/initguru/rea-morphe-patches",
-    "integrations": false,
-    "disabled": false
-  },
   "morphe-patches-65": {
     "patches": "https://github.com/LinkSheet/morphe-patches",
     "integrations": false,
@@ -6497,6 +6477,46 @@
   },
   "voidpanther-patches": {
     "patches": "https://github.com/VoidPanther0/voidpanther-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "snapchat": {
+    "patches": "https://github.com/caltcoder/snapchat",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-androidtv-patches-cookie": {
+    "patches": "https://github.com/Cookiemonster75/morphe-androidtv-patches-cookie",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-google-photos-2": {
+    "patches": "https://github.com/mahfujarr/morphe-google-photos",
+    "integrations": false,
+    "disabled": false
+  },
+  "beeper-patches": {
+    "patches": "https://github.com/markgyoni/beeper-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "worldbox-morphe-patches": {
+    "patches": "https://github.com/rahmanjimmy504-code/WorldBox-Morphe-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphi-patches": {
+    "patches": "https://github.com/theshoqanebi/morphi-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "carobdplay": {
+    "patches": "https://github.com/wckdg/CarOBDplay",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-patches-72": {
+    "patches": "https://github.com/Adebiisi/morphe-patches",
     "integrations": false,
     "disabled": false
   },

@@ -1,0 +1,11 @@
+package e.e.a;
+import android.content.Context; import android.widget.*;
+class FeedMaterialButtons276 { static Button createClear(Context c,String s) {return null;} }
+class RankingMaterialCheck44 { static CheckBox create(Context c) { return null;} }
+class RankingCheck44 { static CheckBox create(Context c){return null;} }
+class M3Close43 {static void rankingCheck(CompoundButton b){}}
+class PanelUi { static int ink(Context c){return 0;} static int dp(Context c,int n){return n;} static TextView text(Context c,String s,int sp){return null;} }
+class PlaylistVisualD2 { static int surface(Context c){return 0;} static int ink(int c){return 0;} static int accent(Context c,int s){return 0;} static int mix(int a,int b,int p){return 0;} }
+class UiStrings { static String translate(String s){return s;} }
+
+class ExpressiveMotion264 { static final int DEFAULT_MS=420; public static boolean enabled(android.view.View v){return false;} public static boolean systemEnabled(){return false;} public static boolean visible(android.view.View v){return false;} public static android.view.animation.Interpolator effects(){return null;} public static android.view.animation.Interpolator spatial(){return null;} }

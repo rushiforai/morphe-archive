@@ -199,10 +199,8 @@ final class ArtBackdrop {
     private static int screenW, screenH;
 
     /**
-     * Each clip frame (48 px on its longest side), as Metrolist draws it behind the player: a tall
-     * cover's frame mirrored at the seam with a 24dp blur (ClipFrameBleed); anything else the frame
-     * centre-cropped to the whole screen with a 48dp blur (FullscreenBlurredBackdropCanvas). Made
-     * small on its own thread; a frame that comes while one is made is skipped.
+     * A clip frame (48 px on its longest side) becomes the colour mesh behind the player, its seam at
+     * the clip's bottom. Made on its own thread; a frame that comes while one is made is skipped.
      */
     /** Whether live() would take a frame now: the clip's frames are read off the GPU only then. */
     static boolean wantsFrame() {
@@ -370,7 +368,7 @@ final class ArtBackdrop {
         return more || t < 1f || FullArt.hiding();
     }
 
-    /** The clip's last sharp frame where the clip was drawn, fading out above Metrolist's seam as the clip does. */
+    /** The clip's last sharp frame where the clip was drawn, fading out above the seam as the clip does. */
     private static void sharpOver(Canvas c, View v, int bannerTop, float a, Bitmap bmp) {
         float side = FullArt.bannerSide();
         if (side <= 0 || a <= 0f) return;
@@ -378,7 +376,7 @@ final class ArtBackdrop {
         float left = (v.getWidth() - side) / 2f, y0 = bannerTop + FullArt.fadeStart() * H, y1 = bannerTop + FullArt.seam() * H;
         int save = c.saveLayerAlpha(0, bannerTop, v.getWidth(), y1, Math.round(255 * a));
         paint.setAlpha(255);
-        // where the clip was drawn (Metrolist's place for it), inside the banner
+        // where the clip was drawn, inside the banner
         RectF r = AnimatedCover.videoRect(v.getWidth(), H);
         if (r == null) dst.set(left, bannerTop, left + side, bannerTop + side);
         else dst.set(r.left, bannerTop + r.top, r.right, bannerTop + r.bottom);

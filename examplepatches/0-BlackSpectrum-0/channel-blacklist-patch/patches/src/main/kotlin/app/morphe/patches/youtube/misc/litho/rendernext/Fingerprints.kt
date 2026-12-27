@@ -16,12 +16,14 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
+import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.shared.misc.proto.RenderNextEnablementCheckFingerprint
-import app.morphe.patches.youtube.layout.hide.shorts.RenderNextUIFeatureFlagFingerprint
+import app.morphe.util.indexOfFirstInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PAINT_UNIT_PACKAGE =
@@ -239,6 +241,14 @@ internal object ImagePaintUnitDrawFingerprint : Fingerprint(
 )
 
 /**
+ * Loads the animation of a RenderNext animation paint unit, such as the like button of a liked Short.
+ */
+internal object AnimationPaintUnitLoadFingerprint : Fingerprint(
+    interfaces = listOf("Landroid/graphics/drawable/Drawable\$Callback;"),
+    strings = listOf("No AnimatedVectorTypeSource provided for AnimatedVectorType.")
+)
+
+/**
  * Loads the image of an image source that the app makes itself, such as an icon.
  * It reads the type of the icon, whose name is the icon, then gets the drawable of that type.
  * Since 21.42 it is passed the image sources of the image paint unit.
@@ -255,6 +265,20 @@ internal object ImageSourceIconFingerprint : Fingerprint(
             returnType = "Landroid/graphics/drawable/Drawable;",
             parameters = listOf("Landroid/content/Context;", "L"),
             location = MatchAfterWithin(10)
+        )
+    )
+)
+
+/**
+ * Gets the color of the theme that tints the icon of an image source, 21.31+.
+ */
+internal object ImageSourceTintFingerprint : Fingerprint(
+    strings = listOf("Unknown CustomImageSource extension: "),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            returnType = "Ljava/lang/Integer;",
+            parameters = listOf("Landroid/content/Context;", "L")
         )
     )
 )
@@ -319,6 +343,9 @@ internal object NodeViewOnLayoutFingerprint : Fingerprint(
 internal const val NODE_TREE_PROCESSOR_CLASS =
     "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;"
 
+internal const val ELEMENTS_RUNTIME_CLASS =
+    "Lcom/google/android/libraries/multiplatform/elements/runtime/ElementsRuntimeImpl;"
+
 private const val ELEMENTS_RETAINED_STATE_CLASS =
     "Lcom/google/android/libraries/multiplatform/elements/ElementsRetainedState;"
 
@@ -343,6 +370,26 @@ internal object NodeTreeProcessorSetMeasuredElementFingerprint : Fingerprint(
 )
 
 /**
+ * Passes an element that is already parsed to the native code of a RenderNext node tree processor,
+ * such as the items of a horizontal shelf. Matches the methods with and without the size of the list.
+ */
+internal object NodeTreeProcessorSetParsedElementFingerprint : Fingerprint(
+    definingClass = NODE_TREE_PROCESSOR_CLASS,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    custom = { method, _ ->
+        // The parsed element is passed as the pointers of the message and of its arena, and not as bytes.
+        method.indexOfFirstInstruction {
+            val reference = getReference<MethodReference>()
+            reference?.definingClass == NODE_TREE_PROCESSOR_CLASS
+                    && reference.name.startsWith("jniSetElement")
+                    && reference.parameterTypes.size >= 4
+                    && reference.parameterTypes.take(4).all { it == "J" }
+        } >= 0
+    }
+)
+
+/**
  * Attaches a RenderNext node tree processor to the root view that draws its element.
  */
 internal object NodeTreeProcessorAttachFingerprint : Fingerprint(
@@ -351,11 +398,31 @@ internal object NodeTreeProcessorAttachFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("L"),
     filters = listOf(
+        // Runtime of the processor, and the native handle of the processor.
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", type = ELEMENTS_RUNTIME_CLASS),
+        fieldAccess(opcode = Opcode.IGET_WIDE, definingClass = "this", type = "J"),
         methodCall(
-            definingClass = "Lcom/google/android/libraries/multiplatform/elements/runtime/ElementsRuntimeImpl;",
+            definingClass = ELEMENTS_RUNTIME_CLASS,
             name = "jniAttachNodeTreeProcessor"
         )
     )
+)
+
+/**
+ * Applies the layout of an element to its RenderNext root view, which is measured again if its size changed.
+ */
+internal object RootViewApplyLayoutFingerprint : Fingerprint(
+    superclass = "Landroid/view/ViewGroup;",
+    filters = listOf(
+        string("ElementsView.requestLayout")
+    )
+)
+
+internal object RootViewOnMeasureFingerprint : Fingerprint(
+    classFingerprint = RootViewApplyLayoutFingerprint,
+    name = "onMeasure",
+    returnType = "V",
+    parameters = listOf("I", "I")
 )
 
 /**
@@ -433,6 +500,30 @@ internal object RenderNextEnablementCheckResultFingerprint : Fingerprint(
 )
 
 /**
+ * Lets the app draw the elements outside of the lists with RenderNext, such as the overlay of the Shorts player.
+ */
+internal object RenderNextUIFeatureFlagFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        literal(45649743L)
+    )
+)
+
+/**
+ * Attaches again the overlay of the Shorts player drawn with RenderNext, if it's kept for the same Short.
+ */
+internal object RenderNextShortsOverlayFeatureFlagFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        literal(45649742L)
+    )
+)
+
+/**
  * Draws an element outside of a list, such as the overlay of the Shorts player, with RenderNext or Litho.
  * RenderNext needs the width the element is drawn in.
  */
@@ -441,14 +532,14 @@ internal object RenderNextUiPresenterFingerprint : Fingerprint(
     strings = listOf("Presenting RenderNext UI with unknown width"),
     filters = listOf(
         methodCall(reference = { RenderNextUIFeatureFlagFingerprint.method }),
-        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
         methodCall(smali = $$"Landroid/view/View$MeasureSpec;->getMode(I)I")
     )
 )
 
 /**
  * The presenter that draws a RenderNext element in a view of its own.
- * Matches the check that the presentation gives it the services of RenderNext.
+ * Matches the read of the services of RenderNext from their supplier, and the check that the
+ * presentation gives them.
  */
 internal object RenderNextElementsViewPresenterFingerprint : Fingerprint(
     returnType = "V",
@@ -458,8 +549,38 @@ internal object RenderNextElementsViewPresenterFingerprint : Fingerprint(
         "ElementsServices not provided in PresentContext so ElementsView cannot be initialized. Either provide it inside the PresentContext or call present with ElementsServices."
     ),
     filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_INTERFACE, parameters = listOf(), returnType = "Ljava/lang/Object;"),
         checkCast("Lcom/google/android/libraries/multiplatform/elements/ElementsServices;"),
         opcode(Opcode.IF_NEZ, location = MatchAfterWithin(3))
+    )
+)
+
+/**
+ * Gives the services of RenderNext to the presentation of the elements of a list.
+ * Matches the read of the supplier of the services.
+ */
+internal object ElementsServicesDecoratorFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L", "L", "I"),
+    filters = listOf(
+        string("RenderNextPresenter.ELEMENTS_SERVICES_KEY"),
+        fieldAccess(definingClass = "this", opcode = Opcode.IGET_OBJECT),
+        string("RenderNextPresenter.LOCAL_ELEMENTS_SERVICES_KEY")
+    )
+)
+
+/**
+ * Matches the write of the supplier of the services.
+ */
+internal object ElementsServicesDecoratorConstructorFingerprint : Fingerprint(
+    classFingerprint = ElementsServicesDecoratorFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    filters = listOf(
+        fieldAccess(
+            reference = { ElementsServicesDecoratorFingerprint.instructionMatches[1].fieldReference },
+            opcodes = listOf(Opcode.IPUT_OBJECT)
+        )
     )
 )
 

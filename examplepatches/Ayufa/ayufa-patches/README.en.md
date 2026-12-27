@@ -43,19 +43,21 @@ A personal Morphe patch collection — ad removal and small quality-of-life twea
 
 | App | Version | Patches |
 | :--- | :---: | :---: |
-| **Simeji** | `23.8` | 14 |
+| **Simeji** | `23.8` | 15 |
 | **Kakao Talk** | `26.10.1` | 79 |
 | **Twitch** | `32.4.0` | 26 |
 | **Yahoo! Transit** | `8.5.8` | 2 |
 
 <sub>Also includes 1 universal patch (Disable Sentry telemetry).</sub>
 
+<sub>Versions use `major.minor.patch`: major = number of supported apps (4 apps → `4.0.0`), minor = new features, patch = bug fixes; adding an app bumps the major version.</sub>
+
 ### Notes
 
 **Simeji (`23.8`)**
 - With 「アプリ内設定画面を追加」 applied, "Ayufaパッチ設定" appears at the bottom of Simeji's **Settings** tab to toggle every patch without re-patching (all on by default except VIP spoofing).
 - Keep 「変換エンジンの署名検証を回避」 enabled on 23.8, otherwise conversion candidates will not initialize in re-signed builds.
-- Google Sign-In does not work on re-signed APKs; Baidu account (ID/password) login is unaffected.
+- Google Sign-In requires installing MicroG RE 8.0 or later and enabling 「MicroG で Google ログイン」 (off by default) when patching. Baidu account (ID/password) login is unaffected.
 - VIP spoofing only unlocks on-device features (toolbar customization, VIP parts in custom skins). Server-side perks (cloud skins, backup, translation, AI quota) remain unavailable.
 
 **Kakao Talk (`26.10.1`)**
@@ -92,7 +94,7 @@ No. Each patch is verified against the exact target version's bytecode.
 <summary>Why does Google Sign-In fail on Simeji?</summary>
 <br>
 
-Re-signed APKs cannot pass Google Sign-In's package + certificate check. Use a Baidu account (ID/password) instead.
+Re-signed APKs cannot pass Google Play services' package + certificate check. To use Google Sign-In, install MicroG RE 8.0 or later and enable 「MicroG で Google ログイン」 (off by default) when patching. Baidu account (ID/password) login works without it.
 
 </details>
 

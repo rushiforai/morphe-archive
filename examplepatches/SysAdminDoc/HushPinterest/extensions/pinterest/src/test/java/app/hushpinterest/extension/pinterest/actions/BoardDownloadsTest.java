@@ -87,7 +87,7 @@ public class BoardDownloadsTest {
         @Implementation protected static List<?> menuItems(Object menu) { return ((Group) menu).items; }
         @Implementation protected static Object menuHandler(Object menu) { return ((Group) menu).handler; }
         @Implementation protected static Object menuCopy(Object menu, List<?> items, Object handler) { return new Group(items, handler); }
-        @Implementation protected static Object menuRow(int title, int index, String text) { return Arrays.asList(title, index, text); }
+        @Implementation protected static Object menuRow(Object like, int title, int index, String text) { return Arrays.asList(title, index, text); }
         @Implementation protected static int title() { return 7; }
         @Implementation protected static String boardId(Object screen) { return "4242"; }
         @Implementation protected static void dismissMenu(Object screen) { ((Screen) screen).dismissed++; }
@@ -263,13 +263,35 @@ public class BoardDownloadsTest {
     }
 
     /**
+     * Under a board's last pins Pinterest can load its ideas for as long as the list scrolls: other
+     * boards' pins with two of the board's own shown again on every page. Those don't hold the load
+     * open to its time limit: it ends a few seconds after the board's last page.
+     */
+    @Test public void ideasThatShowTheBoardsPinsAgainDontKeepItLoading() throws Exception {
+        HookStatus.clear();
+        BoardList list = new BoardList(activity, 3);
+        list.ideas = true;
+        assertTrue(BoardDownloads.start("77", 80));
+        for (int seconds = 0; seconds < 40 && BoardLoader.running(); seconds++) pass(1_000);
+        settle();
+        assertFalse("the ideas kept the board loading", BoardLoader.running());
+        assertTrue("no ideas came under the board", list.ideasCame > 1);
+        assertEquals(75, BoardDownloads.count("77"));
+        AlertDialog choice = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("Pinterest's list for this board ended at 75 of its 80 pins. If the board has sections, open each one first to include its pins.",
+                visibleMessage(choice.getWindow().getDecorView()).getText().toString());
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains("board load ended: only other boards' pins 1"));
+    }
+
+    /**
      * Pinterest's list of board 77, 25 pins a page: a scroll to its end asks for the next page, which
-     * comes a moment later, through the feed hook first, until there's none left.
+     * comes a moment later, through the feed hook first, until there's none left. With [ideas] on,
+     * pages of ideas follow for as long as it scrolls.
      */
     private static final class BoardList extends androidx.recyclerview.widget.RecyclerView {
         private static final int ROW = 100, PAGE = 25;
-        private int more;
-        private boolean asked;
+        private int more, ideasCame;
+        private boolean asked, ideas;
 
         BoardList(Activity activity, int pages) {
             super(activity);
@@ -283,9 +305,18 @@ public class BoardDownloadsTest {
 
         private void page() {
             asked = false;
-            more--;
-            List<Object> pins = BoardDownloadsTest.page("77", 1000 + getChildCount(), PAGE);
-            assertTrue(BoardDownloads.record(pins));
+            List<Object> pins;
+            if (more > 0) {
+                more--;
+                pins = BoardDownloadsTest.page("77", 1000 + getChildCount(), PAGE);
+                assertTrue(BoardDownloads.record(pins));
+            } else {
+                // The board's first two pins again, then a pin each of other boards.
+                ideasCame++;
+                pins = BoardDownloadsTest.page("77", 1000, 2);
+                for (int n = 2; n < PAGE; n++) pins.add(pin(String.valueOf(90_000 + getChildCount() + n), String.valueOf(900 + n)));
+                assertFalse(BoardDownloads.record(pins));
+            }
             for (Object pin : pins) {
                 View cell = new View(getContext());
                 cell.setTag(pin);
@@ -304,7 +335,7 @@ public class BoardDownloadsTest {
 
         @Override public void scrollBy(int x, int y) {
             scrollTo(0, Math.max(0, Math.min(end(), getScrollY() + y)));
-            if (getScrollY() < end() || more == 0 || asked) return;
+            if (getScrollY() < end() || more == 0 && !ideas || asked) return;
             asked = true;
             postDelayed(this::page, 400);
         }

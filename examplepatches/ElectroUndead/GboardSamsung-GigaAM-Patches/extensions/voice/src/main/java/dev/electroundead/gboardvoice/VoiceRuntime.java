@@ -31,7 +31,11 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class VoiceRuntime {
     private static final String TAG = "GboardVoice";
     private static final int SAMPLE_RATE = 16000;
-    private static final int MAX_RECORD_SECONDS = 90;
+    private static final int MAX_RECORD_SECONDS = 300; // 5 min safety cap
+    private static final long STREAM_PARTIAL_INTERVAL_MS = 1200L;
+    private static final long STREAM_MAX_PARTIAL_INTERVAL_MS = 3500L;
+    private static final int STREAM_MIN_NEW_SAMPLES = SAMPLE_RATE / 2; // 0.5 s
+    private static final double STREAM_SPEECH_RMS_THRESHOLD = 220.0;
 
     private static volatile Context sAppContext;
     private static volatile WeakReference<InputMethodService> sImsRef = new WeakReference<>(null);
@@ -47,11 +51,15 @@ public final class VoiceRuntime {
     private static final AtomicBoolean sDiscard = new AtomicBoolean(false);
     private static final AtomicLong sSessionSeq = new AtomicLong(0L);
     private static final AtomicBoolean sSmartDictationIntercept = new AtomicBoolean(false);
+    private static final AtomicBoolean sPreloadQueued = new AtomicBoolean(false);
     private static volatile Thread sRecordThread;
     private static volatile long sRecordStartedAt;
     private static volatile long sElapsedMs = 0L;
     private static volatile String sLastCommittedText = "";
     private static volatile long sLastCommitAt = 0L;
+    private static volatile String sStopReason = "unknown";
+    private static StreamingTranscriptBuffer sWorkerStreamBuffer; // WORKER thread only
+    private static long sWorkerStreamSessionId = -1L; // WORKER thread only
 
     private VoiceRuntime() {}
 
@@ -89,12 +97,37 @@ public final class VoiceRuntime {
             InputMethodService ims = (InputMethodService) imsObj;
             sImsRef = new WeakReference<>(ims);
             seedAppContext(ims);
+            preloadModelIfNeeded(ims.getApplicationContext());
         }
+    }
+
+    private static void preloadModelIfNeeded(Context ctx) {
+        if (ctx == null || sRecording.get()) return;
+        if (!VoiceSettings.PROVIDER_GIGAAM_DEV.equals(VoiceSettings.getProvider(ctx))) return;
+        final File model = VoiceModelManager.resolveActiveModelFile(ctx);
+        if (model == null) return;
+        final int threads = VoiceSettings.getThreads(ctx);
+        if (TranscribeNative.isModelLoaded(model, threads)) return;
+        if (!sPreloadQueued.compareAndSet(false, true)) return;
+        WORKER.execute(() -> {
+            try {
+                if (!TranscribeNative.isModelLoaded(model, threads)) {
+                    TranscribeNative.preload(model, threads);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Model preload failed", t);
+            } finally {
+                sPreloadQueued.set(false);
+            }
+        });
     }
 
     public static void onInputWindowHidden() {
         if (sRecording.get()) {
-            stopAndTranscribe(true);
+            // Keyboard hidden by app (e.g. scrolling chat in Telegram):
+            // finalize and keep the spoken text instead of discarding it.
+            // Explicit Collapse (⌄) and Cancel buttons already stop with discard=true before hiding.
+            stopAndTranscribe(false, "window_hidden");
         }
     }
 
@@ -109,7 +142,7 @@ public final class VoiceRuntime {
 
     public static void onStopRecognition() {
         if (sRecording.get()) {
-            stopAndTranscribe(false);
+            stopAndTranscribe(false, "stop_recognition");
         }
     }
 
@@ -120,7 +153,7 @@ public final class VoiceRuntime {
             return false;
         }
         if (sRecording.get()) {
-            stopAndTranscribe(false);
+            stopAndTranscribe(false, "voice_button");
         } else {
             startRecording(ctx);
         }
@@ -141,7 +174,7 @@ public final class VoiceRuntime {
         InputMethodService ims = sImsRef.get();
         if (sRecording.get()) {
             if (ims != null) VoiceDictationOverlay.setStatus(ims, "Распознаю…");
-            stopAndTranscribe(false);
+            stopAndTranscribe(false, "overlay_done");
         } else if (ims != null) {
             VoiceDictationOverlay.setStatus(ims, "Распознаю…");
         }
@@ -149,7 +182,7 @@ public final class VoiceRuntime {
 
     public static void cancelDictationFromOverlay() {
         InputMethodService ims = sImsRef.get();
-        stopAndTranscribe(true);
+        stopAndTranscribe(true, "overlay_cancel");
         if (ims != null) VoiceDictationOverlay.dismiss(ims);
     }
 
@@ -166,8 +199,11 @@ public final class VoiceRuntime {
 
     public static void onSmartDictationStop(Object dictation) {
         sSmartDictationIntercept.set(false);
+        // Do not let Gboard's internal Smart Dictation idle/failsafe timers abort an active
+        // GigaAM overlay recording; explicit Done/Cancel, mic toggle, spacebar release, or
+        // hiding the keyboard will stop the session cleanly.
         if (sRecording.get()) {
-            stopAndTranscribe(false);
+            Log.i(TAG, "Ignoring stock smart_dictation_stop while GigaAM recording is active");
         }
     }
 
@@ -179,13 +215,132 @@ public final class VoiceRuntime {
         return !sSmartDictationIntercept.get();
     }
 
+    // Gboard binds collapse_keyboard to this shared header slot in voice mode.
+    private static boolean hitsVoiceCollapse(View view, MotionEvent event) {
+        if (view == null) return false;
+        int id = view.getResources().getIdentifier("key_pos_header_end_extra_key", "id",
+                view.getContext().getPackageName());
+        View key = id == 0 ? null : view.getRootView().findViewById(id);
+        if (key == null || !key.isShown() || !key.isEnabled()) return false;
+        int[] xy = new int[2];
+        key.getLocationOnScreen(xy);
+        float x = event.getRawX() - xy[0], y = event.getRawY() - xy[1];
+        return x >= 0 && x < key.getWidth() && y >= 0 && y < key.getHeight();
+    }
+
+    private static final android.os.Handler sGigaTileHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static volatile boolean sGigaTileLongPressConsumed = false;
+    private static volatile boolean sGigaTileTracking = false;
+    private static volatile boolean sGigaTileDispatchingCancel = false;
+    private static float sGigaTileDownX = 0f;
+    private static float sGigaTileDownY = 0f;
+    private static java.lang.ref.WeakReference<View> sGigaTileHostRef = new java.lang.ref.WeakReference<>(null);
+    private static final Runnable sGigaTileLongPressTask = () -> {
+        if (!sGigaTileTracking) return;
+        sGigaTileTracking = false;
+        sGigaTileLongPressConsumed = true;
+        View host = sGigaTileHostRef.get();
+        if (host != null) {
+            try {
+                host.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                long now = android.os.SystemClock.uptimeMillis();
+                MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, sGigaTileDownX, sGigaTileDownY, 0);
+                sGigaTileDispatchingCancel = true;
+                try {
+                    host.dispatchTouchEvent(cancel);
+                } finally {
+                    sGigaTileDispatchingCancel = false;
+                    cancel.recycle();
+                }
+            } catch (Throwable ignored) {}
+            openQuickMenu(host.getContext());
+        }
+    };
+
+    private static void openQuickMenu(Context ctx) {
+        if (ctx == null) return;
+        try {
+            android.content.Intent intent = new android.content.Intent(ctx, VoiceSettingsActivity.class);
+            intent.putExtra("quick_menu", true);
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(intent);
+        } catch (Throwable ignored) {}
+    }
+
+    private static boolean hitsGigaTile(View root, MotionEvent event) {
+        if (root == null || event == null) return false;
+        int[] rootLoc = new int[2];
+        root.getLocationOnScreen(rootLoc);
+        float rx = rootLoc[0] + event.getX();
+        float ry = rootLoc[1] + event.getY();
+        return findGigaTileAt(root, rx, ry);
+    }
+
+    private static boolean findGigaTileAt(View v, float rx, float ry) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return false;
+        int[] loc = new int[2];
+        v.getLocationOnScreen(loc);
+        if (rx < loc[0] || rx > loc[0] + v.getWidth() || ry < loc[1] || ry > loc[1] + v.getHeight()) {
+            return false;
+        }
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && "GigaAM".contentEquals(cd)) return true;
+        if (v instanceof android.widget.TextView tv) {
+            CharSequence t = tv.getText();
+            if (t != null && "GigaAM".contentEquals(t)) return true;
+        }
+        if (v instanceof android.view.ViewGroup vg) {
+            for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+                if (findGigaTileAt(vg.getChildAt(i), rx, ry)) return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean onSoftKeyboardTouch(View view, MotionEvent event) {
         if (view != null) seedAppContext(view.getContext());
+        if (sGigaTileDispatchingCancel) return false;
         if (sRecording.get() && event != null && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            // Avoid cancelling on the very first touch that started recording (<350 ms)
-            if (System.currentTimeMillis() - sRecordStartedAt > 350L) {
-                stopAndTranscribe(false);
+            InputMethodService ims = sImsRef.get();
+            if (ims != null && hitsVoiceCollapse(view, event)) {
+                stopAndTranscribe(true, "voice_header_collapse");
+                ims.requestHideSelf(0);
                 return true;
+            }
+            if (System.currentTimeMillis() - sRecordStartedAt > 350L) {
+                stopAndTranscribe(false, "keyboard_touch");
+                return true;
+            }
+        }
+        if (!sRecording.get() && view != null && event != null) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                sGigaTileLongPressConsumed = false;
+                sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
+                if (hitsGigaTile(view, event)) {
+                    sGigaTileTracking = true;
+                    sGigaTileDownX = event.getX();
+                    sGigaTileDownY = event.getY();
+                    sGigaTileHostRef = new java.lang.ref.WeakReference<>(view);
+                    sGigaTileHandler.postDelayed(sGigaTileLongPressTask, 500L);
+                } else {
+                    sGigaTileTracking = false;
+                }
+            } else if (action == MotionEvent.ACTION_MOVE && sGigaTileTracking) {
+                int slop = android.view.ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
+                float dx = event.getX() - sGigaTileDownX;
+                float dy = event.getY() - sGigaTileDownY;
+                if (dx * dx + dy * dy > slop * slop) {
+                    sGigaTileTracking = false;
+                    sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                sGigaTileTracking = false;
+                sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
+                if (sGigaTileLongPressConsumed) {
+                    sGigaTileLongPressConsumed = false;
+                    return true;
+                }
             }
         }
         return false;
@@ -196,26 +351,32 @@ public final class VoiceRuntime {
     public static void startFromSpacebar(Context ctx) {
         seedAppContext(ctx);
         if (!sRecording.get()) {
-            startRecording(ctx);
+            startRecording(ctx, true);
         }
     }
 
     public static void stopFromSpacebar() {
         if (sRecording.get()) {
-            stopAndTranscribe(false);
+            InputMethodService ims = sImsRef.get();
+            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Распознаю…");
+            stopAndTranscribe(false, "spacebar_release");
         }
     }
 
     public static void toggleOrStart(Context ctx, boolean forceStart) {
         seedAppContext(ctx);
         if (sRecording.get()) {
-            if (!forceStart) stopAndTranscribe(false);
+            if (!forceStart) stopAndTranscribe(false, "toggle");
             return;
         }
         startRecording(ctx);
     }
 
     private static void startRecording(Context ctx) {
+        startRecording(ctx, false);
+    }
+
+    private static void startRecording(Context ctx, boolean pushToTalk) {
         if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             toast(ctx, "Нужен доступ к микрофону");
             launchSetup(ctx);
@@ -247,22 +408,29 @@ public final class VoiceRuntime {
         sDiscard.set(false);
         sPaused.set(false);
         sElapsedMs = 0L;
+        sStopReason = "max_duration";
+        final boolean streamMode = VoiceSettings.isStreamMode(ctx);
+        final boolean localStreamSupported = streamMode && VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider);
         final long sessionId = sSessionSeq.incrementAndGet();
         sRecordStartedAt = System.currentTimeMillis();
+        Log.i(TAG, "[s=" + sessionId + "] start mode=" + (streamMode ? "stream" : "modal")
+                + " ptt=" + pushToTalk
+                + " localStream=" + localStreamSupported + " provider=" + provider);
         final InputMethodService activeIms = sImsRef.get();
         if (activeIms != null) {
-            VoiceDictationOverlay.show(activeIms);
+            VoiceDictationOverlay.show(activeIms, streamMode, localStreamSupported, pushToTalk);
         } else {
             toast(ctx, "Слушаю… (нажмите ещё раз для вставки)");
         }
 
         final Context appCtx = ctx.getApplicationContext();
-        Thread t = new Thread(() -> recordLoop(appCtx, sessionId), "gboard-voice-rec");
+        Thread t = new Thread(() -> recordLoop(appCtx, sessionId, localStreamSupported), "gboard-voice-rec");
         sRecordThread = t;
         t.start();
     }
 
-    private static void stopAndTranscribe(boolean discard) {
+    private static void stopAndTranscribe(boolean discard, String reason) {
+        sStopReason = reason == null ? "unknown" : reason;
         if (discard) {
             sDiscard.set(true);
             sSessionSeq.incrementAndGet();
@@ -301,7 +469,7 @@ public final class VoiceRuntime {
         try { recorder.release(); } catch (Throwable ignored) {}
     }
 
-    private static void recordLoop(Context ctx, long sessionId) {
+    private static void recordLoop(Context ctx, long sessionId, boolean localStreamEnabled) {
         int minBuf = AudioRecord.getMinBufferSize(
                 SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         int bufSize = Math.max(minBuf * 2, SAMPLE_RATE / 2);
@@ -309,6 +477,12 @@ public final class VoiceRuntime {
         List<short[]> chunks = new ArrayList<>();
         int totalSamples = 0;
         int maxSamples = SAMPLE_RATE * MAX_RECORD_SECONDS;
+        double peakRms = 0.0;
+        boolean speechSeen = false;
+        long lastPartialAt = 0L;
+        int lastPartialSamples = 0;
+        final AtomicBoolean partialQueued = new AtomicBoolean(false);
+        final AtomicLong adaptiveIntervalMs = new AtomicLong(STREAM_PARTIAL_INTERVAL_MS);
 
         try {
             short[] buf = new short[2048];
@@ -344,20 +518,76 @@ public final class VoiceRuntime {
                     System.arraycopy(buf, 0, copy, 0, read);
                     chunks.add(copy);
                     totalSamples += read;
+
+                    double sumSquares = 0.0;
+                    for (short s : copy) sumSquares += (double) s * (double) s;
+                    double rms = Math.sqrt(sumSquares / read);
+                    if (rms > peakRms) peakRms = rms;
+                    if (rms >= STREAM_SPEECH_RMS_THRESHOLD) speechSeen = true;
+
                     if (overlayIms != null && now - lastLevelAt >= 100L) {
                         lastLevelAt = now;
-                        double sumSquares = 0.0;
-                        for (short s : copy) sumSquares += (double) s * (double) s;
-                        double rms = Math.sqrt(sumSquares / read);
                         int level = (int) Math.min(100L, Math.round(rms / 8.0));
                         VoiceDictationOverlay.updateLevel(overlayIms, level, elapsedMs);
+                    }
+
+                    if (localStreamEnabled
+                            && speechSeen
+                            && !partialQueued.get()
+                            && totalSamples - lastPartialSamples >= STREAM_MIN_NEW_SAMPLES
+                            && now - lastPartialAt >= adaptiveIntervalMs.get()) {
+                        lastPartialAt = now;
+                        lastPartialSamples = totalSamples;
+                        final float[] snapshot = flattenPcm(chunks, totalSamples);
+                        partialQueued.set(true);
+                        WORKER.execute(() -> {
+                            File modelFile = VoiceModelManager.resolveActiveModelFile(ctx);
+                            int threads = VoiceSettings.getThreads(ctx);
+                            boolean wasModelWarm = modelFile != null && TranscribeNative.isModelLoaded(modelFile, threads);
+                            long pt0 = SystemClock.elapsedRealtime();
+                            try {
+                                if (!sRecording.get() || sDiscard.get() || sSessionSeq.get() != sessionId) {
+                                    return;
+                                }
+                                StreamingTranscriptBuffer streamBuf = getOrCreateStreamBuffer(sessionId);
+                                String preview = streamBuf.decodeFull(
+                                        snapshot,
+                                        snapshot.length,
+                                        slice -> transcribeWithGigaAmLocal(ctx, slice),
+                                        (idx, from, to, rawChars, totalChars, ms) -> Log.i(
+                                                TAG,
+                                                "[s=" + sessionId + "] chunk#" + idx
+                                                        + " [" + formatSec(from) + ".." + formatSec(to) + "s]"
+                                                        + " rawChars=" + rawChars + " totalChars=" + totalChars
+                                                        + " ms=" + ms));
+                                if (sRecording.get() && !sDiscard.get() && sSessionSeq.get() == sessionId) {
+                                    InputMethodService ims = sImsRef.get();
+                                    if (ims != null && preview != null && !preview.isEmpty()) {
+                                        VoiceDictationOverlay.updateTranscript(ims, preview);
+                                    }
+                                }
+                            } catch (Throwable t) {
+                                Log.w(TAG, "[s=" + sessionId + "] stream partial failed ("
+                                        + formatSec(snapshot.length) + "s)", t);
+                            } finally {
+                                if (wasModelWarm) {
+                                    long spent = SystemClock.elapsedRealtime() - pt0;
+                                    long next = Math.max(STREAM_PARTIAL_INTERVAL_MS,
+                                            Math.min(STREAM_MAX_PARTIAL_INTERVAL_MS, (spent * 3L) / 2L));
+                                    adaptiveIntervalMs.set(next);
+                                } else {
+                                    adaptiveIntervalMs.set(STREAM_PARTIAL_INTERVAL_MS);
+                                }
+                                partialQueued.set(false);
+                            }
+                        });
                     }
                 } else {
                     lastTickAt = now;
                 }
             }
         } catch (Throwable t) {
-            Log.e(TAG, "Recording failed", t);
+            Log.e(TAG, "[s=" + sessionId + "] Recording failed", t);
             toast(ctx, "Ошибка записи: " + t.getMessage());
             sRecording.set(false);
             InputMethodService ims = sImsRef.get();
@@ -369,7 +599,12 @@ public final class VoiceRuntime {
             releaseRecorder(recorder);
         }
 
+        final String stopReason = sStopReason;
+        final double sessionPeakRms = peakRms;
         if (sDiscard.get() || sSessionSeq.get() != sessionId || totalSamples < SAMPLE_RATE / 5) {
+            Log.i(TAG, "[s=" + sessionId + "] aborted reason=" + stopReason
+                    + " discard=" + sDiscard.get() + " dur=" + formatSec(totalSamples)
+                    + "s peakRms=" + Math.round(sessionPeakRms));
             if (!sDiscard.get() && sSessionSeq.get() == sessionId) {
                 toast(ctx, "Речь не распознана");
                 InputMethodService ims = sImsRef.get();
@@ -377,6 +612,59 @@ public final class VoiceRuntime {
             }
             return;
         }
+
+        final float[] finalPcm = flattenPcm(chunks, totalSamples);
+        WORKER.execute(() -> {
+            try {
+                if (sDiscard.get() || sSessionSeq.get() != sessionId) return;
+                long t0 = System.currentTimeMillis();
+                String rawText;
+                int chunkCount = 0;
+                if (localStreamEnabled) {
+                    StreamingTranscriptBuffer streamBuf = getOrCreateStreamBuffer(sessionId);
+                    rawText = streamBuf.decodeFull(
+                            finalPcm,
+                            finalPcm.length,
+                            slice -> transcribeWithGigaAmLocal(ctx, slice),
+                            (idx, from, to, rawChars, totalChars, ms) -> Log.i(
+                                    TAG,
+                                    "[s=" + sessionId + "] chunk#" + idx
+                                            + " [" + formatSec(from) + ".." + formatSec(to) + "s]"
+                                            + " rawChars=" + rawChars + " totalChars=" + totalChars
+                                            + " ms=" + ms));
+                    chunkCount = streamBuf.getChunkCount();
+                    clearStreamBuffer(sessionId);
+                } else {
+                    rawText = transcribeWithConfiguredProvider(ctx, finalPcm);
+                }
+                String text = deduplicatePhrase(rawText);
+                long ms = System.currentTimeMillis() - t0;
+                Log.i(TAG, "[s=" + sessionId + "] final mode=" + (localStreamEnabled ? "stream" : "modal")
+                        + " reason=" + stopReason
+                        + " dur=" + formatSec(finalPcm.length) + "s"
+                        + " peakRms=" + Math.round(sessionPeakRms)
+                        + " chunks=" + chunkCount
+                        + " rawChars=" + (rawText == null ? 0 : rawText.length())
+                        + " outChars=" + text.length()
+                        + " ms=" + ms);
+                if (sDiscard.get() || sSessionSeq.get() != sessionId) return;
+                if (!text.isEmpty()) {
+                    commitTextToEditor(sessionId, text);
+                } else {
+                    toast(ctx, "Речь не распознана");
+                    InputMethodService ims = sImsRef.get();
+                    if (ims != null) VoiceDictationOverlay.dismiss(ims);
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "[s=" + sessionId + "] Transcription failed", t);
+                toast(ctx, "Ошибка распознавания: " + t.getMessage());
+                InputMethodService ims = sImsRef.get();
+                if (ims != null) VoiceDictationOverlay.dismiss(ims);
+            }
+        });
+    }
+
+    private static float[] flattenPcm(List<short[]> chunks, int totalSamples) {
         float[] pcm = new float[totalSamples];
         int pos = 0;
         for (short[] c : chunks) {
@@ -384,29 +672,34 @@ public final class VoiceRuntime {
                 pcm[pos++] = s / 32768.0f;
             }
         }
-        final float[] finalPcm = pcm;
-        WORKER.execute(() -> {
-            try {
-                if (sDiscard.get() || sSessionSeq.get() != sessionId) return;
-                long t0 = System.currentTimeMillis();
-                String text = deduplicatePhrase(transcribeWithConfiguredProvider(ctx, finalPcm));
-                long ms = System.currentTimeMillis() - t0;
-                Log.i(TAG, "Transcribed in " + ms + "ms: " + text);
-                if (sDiscard.get() || sSessionSeq.get() != sessionId) return;
-                if (text != null && !text.isEmpty()) {
-                    commitTextToEditor(text);
-                } else {
-                    toast(ctx, "Речь не распознана");
-                    InputMethodService ims = sImsRef.get();
-                    if (ims != null) VoiceDictationOverlay.dismiss(ims);
-                }
-            } catch (Throwable t) {
-                Log.e(TAG, "Transcription failed", t);
-                toast(ctx, "Ошибка распознавания: " + t.getMessage());
-                InputMethodService ims = sImsRef.get();
-                if (ims != null) VoiceDictationOverlay.dismiss(ims);
-            }
-        });
+        return pcm;
+    }
+
+    private static StreamingTranscriptBuffer getOrCreateStreamBuffer(long sessionId) {
+        if (sWorkerStreamBuffer == null || sWorkerStreamSessionId != sessionId) {
+            sWorkerStreamBuffer = new StreamingTranscriptBuffer();
+            sWorkerStreamSessionId = sessionId;
+        }
+        return sWorkerStreamBuffer;
+    }
+
+    private static void clearStreamBuffer(long sessionId) {
+        if (sWorkerStreamSessionId == sessionId) {
+            sWorkerStreamBuffer = null;
+            sWorkerStreamSessionId = -1L;
+        }
+    }
+
+    private static String transcribeWithGigaAmLocal(Context ctx, float[] pcm) {
+        File model = VoiceModelManager.resolveActiveModelFile(ctx);
+        if (model == null) {
+            throw new IllegalStateException("Модель GigaAM-Dev не скачана");
+        }
+        return TranscribeNative.transcribe(model, pcm, VoiceSettings.getLanguage(ctx), VoiceSettings.getThreads(ctx));
+    }
+
+    private static String formatSec(int samples) {
+        return String.format(java.util.Locale.US, "%.1f", samples / (double) SAMPLE_RATE);
     }
 
     static String deduplicatePhrase(String raw) {
@@ -454,18 +747,28 @@ public final class VoiceRuntime {
         return TranscribeNative.transcribe(model, pcm, lang, VoiceSettings.getThreads(ctx));
     }
 
-    private static void commitTextToEditor(String rawText) {
+    private static void commitTextToEditor(long sessionId, String rawText) {
         MAIN.post(() -> {
-            InputMethodService ims = sImsRef.get();
-            if (ims == null) return;
-            InputConnection ic = ims.getCurrentInputConnection();
-            if (ic == null) return;
             String trimmed = rawText.trim();
             if (trimmed.isEmpty()) return;
 
+            InputMethodService ims = sImsRef.get();
+            if (ims == null) {
+                Log.w(TAG, "[s=" + sessionId + "] commit skipped: no active IMS");
+                copyToClipboardFallback(getAppContext(), trimmed, true);
+                return;
+            }
+            InputConnection ic = ims.getCurrentInputConnection();
+            if (ic == null) {
+                Log.w(TAG, "[s=" + sessionId + "] commit skipped: no InputConnection");
+                VoiceDictationOverlay.dismiss(ims);
+                copyToClipboardFallback(ims, trimmed, true);
+                return;
+            }
+
             long now = System.currentTimeMillis();
             if (trimmed.equalsIgnoreCase(sLastCommittedText) && (now - sLastCommitAt) < 2500L) {
-                Log.w(TAG, "Skipped duplicate commit within 2.5s: " + trimmed);
+                Log.w(TAG, "[s=" + sessionId + "] Skipped duplicate commit within 2.5s: " + trimmed);
                 return;
             }
 
@@ -473,7 +776,7 @@ public final class VoiceRuntime {
             if (before != null) {
                 String beforeTrim = before.toString().trim();
                 if (beforeTrim.endsWith(trimmed) && (now - sLastCommitAt) < 5000L) {
-                    Log.w(TAG, "Skipped duplicate commit already present before cursor: " + trimmed);
+                    Log.w(TAG, "[s=" + sessionId + "] Skipped duplicate commit already present before cursor");
                     return;
                 }
             }
@@ -485,22 +788,34 @@ public final class VoiceRuntime {
                     out = " " + out;
                 }
             }
-            ic.commitText(out, 1);
+            boolean committed = ic.commitText(out, 1);
+            Log.i(TAG, "[s=" + sessionId + "] commitText ok=" + committed + " chars=" + out.length());
+            VoiceDictationOverlay.dismiss(ims);
+            if (!committed) {
+                copyToClipboardFallback(ims, trimmed, true);
+                return;
+            }
             sLastCommittedText = trimmed;
             sLastCommitAt = now;
-            VoiceDictationOverlay.dismiss(ims);
             VoiceSettings.addHistoryEntry(ims, trimmed);
             if (VoiceSettings.isCopyToClipboard(ims)) {
-                try {
-                    ClipboardManager cm = (ClipboardManager) ims.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("GigaAM", trimmed));
-                    }
-                } catch (Throwable t) {
-                    Log.w(TAG, "Clipboard copy failed", t);
-                }
+                copyToClipboardFallback(ims, trimmed, false);
             }
         });
+    }
+
+    private static void copyToClipboardFallback(Context ctx, String trimmed, boolean notify) {
+        if (ctx == null) return;
+        if (notify) VoiceSettings.addHistoryEntry(ctx, trimmed);
+        try {
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("GigaAM", trimmed));
+                if (notify) toast(ctx, "Клавиатура скрыта — текст скопирован в буфер");
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Clipboard copy failed", t);
+        }
     }
 
     private static void launchSetup(Context ctx) {

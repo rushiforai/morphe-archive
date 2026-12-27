@@ -15,10 +15,10 @@ val chillWallpaperPremiumPatch = patch(
     dependsOn(removePairipProtectionPatch)
 
     execute {
-        // 1. Force jy0.b() to return -1 (0xFFFFFFFF / 65535), activating all Ultimate Chill Pass & Lifetime subscription bitmask flags
+        // 1. Force subscription bitmask evaluator to return -1 (activating all Ultimate Chill Pass & Lifetime subscription flags)
         ChillWallpaperGetSubscriptionBitmaskFingerprint.method.returnEarly(-1)
 
-        // 2. Force jy0.d() to return 31 (0x1F), activating all feature packs & pro options
+        // 2. Force feature pack bitmask evaluator to return 31 (activating all feature packs & pro options)
         ChillWallpaperGetFeaturePackBitmaskFingerprint.method.returnEarly(31)
     }
 }

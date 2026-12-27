@@ -17,7 +17,7 @@ public class SpotifyCanvasTest {
     }
 
     @Test
-    public void matchesLikeMetrolist() {
+    public void matchRules() {
         assertTrue(SpotifyCanvas.matches("Poker Face", "Lady Gaga", null, 0, "Poker Face", "Lady Gaga", null, 0, "Lady Gaga", "Lady Gaga"));
         // the primary artist is enough when the others differ
         assertTrue(SpotifyCanvas.matches("Midnight Sun", "Zara Larsson & Muni Long", null, 0, "Midnight Sun", "Zara Larsson, Muni Long",

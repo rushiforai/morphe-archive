@@ -18,7 +18,7 @@ public class ArtistHeaderTest {
     }
 
     @Test
-    public void profileNamesMatchLikeMetrolist() {
+    public void profileNamesAreCompared() {
         assertEquals("guns n' roses", ArtistHeader.profileName("  Guns N’  Roses "));
     }
 

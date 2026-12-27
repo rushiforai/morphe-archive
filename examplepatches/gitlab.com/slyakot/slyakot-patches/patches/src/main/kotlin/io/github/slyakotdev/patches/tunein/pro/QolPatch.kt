@@ -12,33 +12,87 @@ import io.github.slyakotdev.patches.tunein.shared.Constants.COMPATIBILITY_TUNEIN
 @Suppress("unused")
 val qolPatch = patch(
     name = "Skip walls & prompts",
-    description = "Skips the sign-in registration wall (goes straight to Home), disables " +
-        "TuneIn's in-app update prompts so this older version keeps working, never shows " +
-        "the rate-this-app prompt, removes the splash delay, and auto-plays the last " +
-        "station immediately in the background on launch with no continue-listening card " +
-        "(respects the Autoplay toggle in Settings).",
+    description = "Skips unprompted sign-in registration walls (startup, play, and favorite " +
+        "prompts) while keeping Profile → LOGIN / SIGN UP working, disables TuneIn's in-app " +
+        "update prompts so this older version keeps working, never shows the rate-this-app " +
+        "prompt, removes the splash delay, and auto-plays the last station immediately in " +
+        "the background on launch with no continue-listening card (respects the Autoplay " +
+        "toggle in Settings).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TUNEIN)
 
     execute {
-        // 1. Skip the registration wall: forward straight to HomeActivity (clearing
-        //    anything above it) and finish, instead of showing sign-in.
+        // 1. Skip unprompted sign-in registration walls (startup onboarding, play/favorite
+        //    prompts) while preserving explicit sign-in from Profile -> "LOGIN / SIGN UP":
+        //    - Disable play-action and post-favorite regwall triggers directly so they
+        //      never kick the user out of Now Playing.
+        //    - Tag the explicit Profile login Intent with `slyakot_explicit_login=true`.
+        //    - In RegWallActivity.onCreate, allow tagged explicit logins through; for all
+        //      other launches, forward straight to HomeActivity with FLAG_ACTIVITY_NEW_TASK
+        //      | FLAG_ACTIVITY_CLEAR_TOP (0x14000000 = 0x14 << 0x18) and finish.
+        ShouldShowRegWallPlayFingerprint.matchOrNull()?.method?.addInstructions(
+            0,
+            """
+                const/4 t0, 0x0
+                return t0
+            """,
+        )
+        MaybeShowRegWallFavoriteFingerprint.matchOrNull()?.method?.addInstructions(
+            0,
+            "return-void",
+        )
+        UserProfileLoginClickFingerprint.matchOrNull()?.let { loginMatch ->
+            val loginMethod = loginMatch.method
+            val instructions = loginMethod.implementation!!.instructions.toList()
+            val regWallClassIndex = instructions.indices.firstOrNull { index ->
+                instructions[index].opcode == Opcode.CONST_CLASS &&
+                    (instructions[index] as? ReferenceInstruction)?.reference?.toString() ==
+                    "Ltunein/ui/activities/signup/RegWallActivity;"
+            } ?: -1
+            check(regWallClassIndex >= 0) { "Could not locate RegWallActivity class load in UserProfileFragment login lambda" }
+            val intentInitIndex = (regWallClassIndex + 1 until instructions.size).firstOrNull { index ->
+                instructions[index].opcode == Opcode.INVOKE_DIRECT &&
+                    (instructions[index] as? ReferenceInstruction)?.reference?.toString() ==
+                    "Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V"
+            } ?: -1
+            check(intentInitIndex >= 0) { "Could not locate RegWall Intent constructor in UserProfileFragment login lambda" }
+            // Reuse v1 and v2 (both dead right after Intent.<init>(v2, v1)) so register
+            // indices stay within v0..v15 (invoke() has 17 locals).
+            loginMethod.addInstructions(
+                intentInitIndex + 1,
+                """
+                    const-string v1, "slyakot_explicit_login"
+                    const/4 v2, 0x1
+                    invoke-virtual {v0, v1, v2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+                """,
+            )
+        }
         RegWallOnCreateFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             """
+                invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+                move-result-object t0
+                if-eqz t0, :skip_regwall
+                const-string t1, "slyakot_explicit_login"
+                const/4 t2, 0x0
+                invoke-virtual {t0, t1, t2}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
+                move-result t0
+                if-nez t0, :orig_start
+                :skip_regwall
                 invoke-super {p0, p1}, Ltunein/ui/activities/TuneInBaseActivity;->onCreate(Landroid/os/Bundle;)V
                 new-instance t0, Landroid/content/Intent;
                 const-class t1, Ltunein/ui/activities/HomeActivity;
                 invoke-direct {t0, p0, t1}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
                 const/16 t2, 0x14
-                shl-int/lit8 t2, t2, 0x1c
+                shl-int/lit8 t2, t2, 0x18
                 invoke-virtual {t0, t2}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
                 move-result-object t0
                 invoke-virtual {p0, t0}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
                 invoke-virtual {p0}, Landroid/app/Activity;->finish()V
                 return-void
             """,
+            ExternalLabel("orig_start", 0),
         )
 
         // 2. Disable in-app update prompts: HomeActivity only starts the Play Core

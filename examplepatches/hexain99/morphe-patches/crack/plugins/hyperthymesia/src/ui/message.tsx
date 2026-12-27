@@ -29,13 +29,14 @@
 // Under a row, in both layouts and outside what Crack draws of the message, a line each names the changes
 // to the chat's memories that happened after it (room/timeline.ts), but for the learning runs. A line
 // opens its step in the change history. A row with more than STEPS_SHOWN folds them into one line.
+import { storyRoom } from '../app.ts';
 import type { App } from '../app.ts';
 import type { Flag } from '../check/continuity.ts';
 import { statement } from '../compose/recall.ts';
 import type { LogItem } from '../store/changelog.ts';
 import type { Reminder } from '../store/delivery.ts';
 import { inspectSent } from './composer.tsx';
-import { countsOf, headlineOf, openChange } from './screens.tsx';
+import { countsOf, headlineOf, onlyChangeOf, openChange } from './screens.tsx';
 import { crackHook, useChatIdOfScreen } from '../../../lib/chat-screen.ts';
 import { crack, findDesignSystem, showToast } from '../../../lib/crack.ts';
 import {
@@ -43,14 +44,14 @@ import {
   ErrorBoundary,
   Fragment,
   h,
-  isFunctionComponent,
+  wrapFunction,
   native,
   useContext,
   useEffect,
   useState,
-  useSyncExternalStore,
+  useStored,
 } from '../../../lib/react.ts';
-import type { Component, Node } from '../../../lib/react.ts';
+import type { Node } from '../../../lib/react.ts';
 import { errorMessage, isRecord } from '../../../lib/util.ts';
 
 /** The props of EpisodeChatMessage the wrapper reads. Crack passes more, which the wrapper passes on. */
@@ -146,7 +147,7 @@ function inspectFlag(
   }).then(
     (answer) => {
       if (answer === 'secondary') {
-        app.continuity?.dismiss(chatId);
+        app.continuity?.close(chatId);
       }
       if (answer !== 'primary' || !repairs) {
         return;
@@ -192,10 +193,10 @@ interface ChatBubbleProps {
 /** How many changes after one message each get a line of their own. */
 const STEPS_SHOWN = 3;
 
-/** What a change did, on one line. A change of one entry is told by the entry's name. */
+/** What a change did, on one line. A change of one entry, or of its place on the standing list, is told by its name. */
 function lineOf(item: LogItem): string {
   const headline = headlineOf(item);
-  const named = item.changes.length === 1 && !item.rewound && !item.collections?.length;
+  const named = onlyChangeOf(item) && !item.rewound && !item.collections?.length;
   const line = named ? headline : `${headline} · ${countsOf(item)}`;
   return item.cause === 'reset' ? line : `기억 · ${line}`;
 }
@@ -214,10 +215,7 @@ function StepsAfter(props: { app: App; chatId: string; messageId: string }) {
   const { app, chatId, messageId } = props;
   const sortOrder = useSortOrder();
   const [unfolded, setUnfolded] = useState(false);
-  const steps = useSyncExternalStore(
-    (onChange) => app.timeline.onChange(onChange),
-    () => app.timeline.after(chatId, sortOrder, messageId),
-  );
+  const steps = useStored(app.timeline, () => app.timeline.after(chatId, sortOrder, messageId));
   useEffect(() => app.timeline.open(chatId, sortOrder), [chatId, sortOrder]);
   if (!steps || !findDesignSystem()) {
     return null;
@@ -282,22 +280,16 @@ const idsOf = (messageGroup: unknown): Array<string> =>
 /** Wraps Crack's EpisodeChatMessage, MessageWrapper, and ChatBubble. Returns the undo. */
 export function installMessageUi(app: App): () => void {
   const Sent = createContext<SentRow>(NONE);
-  const unwrapRow = palace.react.wrapComponent<unknown>('EpisodeChatMessage', (Original) => {
-    if (!isFunctionComponent<MessageRowProps>(Original)) {
-      return Original;
-    }
-    const EpisodeChatMessage = Original;
+  const unwrapRow = wrapFunction<MessageRowProps>('EpisodeChatMessage', (EpisodeChatMessage) => {
     function HyperthymesiaChatMessage(props: MessageRowProps) {
       const chatId = useChatIdOfScreen();
       const message = userMessage(props.messageGroup);
       const messageId = message ? message._id : null;
       // The row also takes what editing and copying start from out of its messages, so they get the typed text too.
-      const typed = useSyncExternalStore(
-        (onChange) => app.delivery.onChange(onChange),
-        () =>
-          chatId !== null && message
-            ? app.delivery.shown(chatId, message._id, message.content)
-            : undefined,
+      const typed = useStored(app.messages, () =>
+        chatId !== null && message
+          ? app.messages?.shown(storyRoom(chatId), message._id, message.content)
+          : undefined,
       );
       const messageGroup =
         typed !== undefined && Array.isArray(props.messageGroup)
@@ -305,17 +297,12 @@ export function installMessageUi(app: App): () => void {
               isRecord(each) && each._id === messageId ? { ...each, content: typed } : each,
             )
           : props.messageGroup;
-      const reminders = useSyncExternalStore(
-        (onChange) => app.deliveries.onChange(onChange),
-        () =>
-          chatId !== null && messageId !== null
-            ? app.deliveries.reminders(chatId, messageId)
-            : undefined,
+      const reminders = useStored(app.deliveries, () =>
+        chatId !== null && messageId !== null
+          ? app.deliveries.reminders(chatId, messageId)
+          : undefined,
       );
-      const flag = useSyncExternalStore(
-        (onChange) => (app.continuity ? app.continuity.onChange(onChange) : () => {}),
-        () => flagged(app, chatId, props.messageGroup),
-      );
+      const flag = useStored(app.continuity, () => flagged(app, chatId, props.messageGroup));
       const reroll = useReroll();
       useEffect(() => {
         if (chatId !== null && messageId !== null) {
@@ -365,11 +352,7 @@ export function installMessageUi(app: App): () => void {
       );
     };
   });
-  const unwrapParts = palace.react.wrapComponent<unknown>('MessageWrapper', (Original) => {
-    if (!isFunctionComponent<MessageWrapperProps>(Original)) {
-      return Original;
-    }
-    const MessageWrapper: Component<MessageWrapperProps> = Original;
+  const unwrapParts = wrapFunction<MessageWrapperProps>('MessageWrapper', (MessageWrapper) => {
     return function HyperthymesiaMessageWrapper(props: MessageWrapperProps) {
       const { chatId, reminders, inspect } = useContext(Sent);
       if (inspect && props.role !== 'user' && findDesignSystem()) {
@@ -395,11 +378,7 @@ export function installMessageUi(app: App): () => void {
       );
     };
   });
-  const unwrapBubble = palace.react.wrapComponent<unknown>('ChatBubble', (Original) => {
-    if (!isFunctionComponent<ChatBubbleProps>(Original)) {
-      return Original;
-    }
-    const ChatBubble: Component<ChatBubbleProps> = Original;
+  const unwrapBubble = wrapFunction<ChatBubbleProps>('ChatBubble', (ChatBubble) => {
     return function HyperthymesiaChatBubble(props: ChatBubbleProps) {
       const { chatId, reminders, inspect } = useContext(Sent);
       if (chatId === null || (!reminders.length && !inspect) || !findDesignSystem()) {

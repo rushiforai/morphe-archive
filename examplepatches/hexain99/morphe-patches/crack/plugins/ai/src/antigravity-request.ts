@@ -16,16 +16,7 @@ import {
   toGeminiSchema,
 } from '../../node_modules/@cortexkit/antigravity-auth-core/dist/transform/gemini.js';
 import { isRecord } from '../../lib/util.ts';
-import { sseData } from './util.ts';
-
-function parse(body: string): Record<string, unknown> {
-  try {
-    const parsed: unknown = JSON.parse(body);
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
+import { parse, sseData } from './util.ts';
 
 /** A conversation's IDs, which every request of one call names. */
 export type AntigravitySession = ReturnType<typeof createAgyRequestSessionContext>;
@@ -99,7 +90,6 @@ export function antigravityBody(
   /** `model` is the route, from wireModel. */
   call: { model: string; projectId: string },
   session: AntigravitySession,
-  now = Date.now(),
 ): string {
   const claude = call.model.startsWith('claude-');
   const generationConfig: Record<string, unknown> = isRecord(generateContent.generationConfig)
@@ -124,7 +114,7 @@ export function antigravityBody(
   }
   normalizeGeminiTools(request);
   placeToolResults(request.contents, claude);
-  const metadata = buildAgyAgentRequestMetadata(session, request, call.model, now);
+  const metadata = buildAgyAgentRequestMetadata(session, request, call.model, Date.now());
   request.labels = metadata.labels;
   request.sessionId = metadata.sessionId;
   orderAgyRequestPayloadInPlace(request);

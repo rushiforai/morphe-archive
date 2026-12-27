@@ -25,9 +25,7 @@ export function mentionAt(draft: string, cursor: number): Mention | null {
 export function withoutMention(draft: string, mention: Mention): string {
   const before = draft.slice(0, mention.start);
   const after = draft.slice(mention.end);
-  return before && after && /\s$/.test(before) && /^\s/.test(after)
-    ? before + after.slice(1)
-    : before + after;
+  return /\s$/.test(before) && /^\s/.test(after) ? before + after.slice(1) : before + after;
 }
 
 /**

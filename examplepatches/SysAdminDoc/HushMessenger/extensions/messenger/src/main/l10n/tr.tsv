@@ -185,6 +185,7 @@ call_captions_shown_title	Altyazıları şu dilde göster
 call_captions_shown_hint	Altyazılar telefonda bu dile çevrilir. Liste telefonunun bildirdiği dillerdir, son satır ise bildiği diğer dilleri açar.
 call_captions_phone_language	Telefonun dili (%1$s)
 call_captions_detect	Dili algıla
+call_captions_detect_needs_two	Altyazıların konuşulan dili algılaması için telefonunda bu dillerden ikisi olmalı. İndirilecek olarak işaretli birini seç, sonra 'Dili algıla' seçeneğini bulmak için bu listeyi yeniden aç.
 call_captions_untranslated_choice	Konuşulduğu gibi, çeviri yok
 call_captions_loading	Telefonunda neler olduğuna bakılıyor
 call_captions_download	%1$s (önce indirilir)
@@ -214,6 +215,8 @@ local_pin_kept	Bu telefonda sabitlendi
 local_pin_removed	Sabitleme kaldırıldı
 pinned_chats_by_activity	Sabitlenen sohbetleri son mesaja göre sırala
 pinned_chats_by_activity_help	Sabitlenen sohbetlerini son mesajlarına göre, en yenisi başta olacak şekilde sıralar; hem Messenger'ın tuttuklarını hem bu telefonda sabitlenenleri. Diğer sohbetlerin yerinde kalır. Bu, Daha fazla sohbet sabitle kapalıyken de çalışır ve o zaman Messenger'ın tuttuklarını sıralar.
+exact_time_full	Tarihi ve saati her zaman göster
+exact_time_full_help	Listendeki her sohbet, son mesajının geldiği tarihi yılıyla birlikte ve saatini telefonunun tarih sırasıyla gösterir; bugün için yalnızca saat, bu hafta için gün adı yerine. Daha çok yer kaplar, bu yüzden son mesajın daha azı görünür.
 hidden_chats_hide	Sohbet listesinden gizle
 hidden_chats_show	Sohbet listesinde göster
 hidden_chats_hidden	Sohbet listenden gizlendi
@@ -600,6 +603,16 @@ tab_badges_keep_menu	Menü rozetini koru
 tab_badges_keep_facebook	Facebook düğmesinin rozetini koru
 experimental	Deneysel
 new_setting	Yeni
+new_setting_mark	Yeni ayarları işaretle
+new_setting_mark_off	Kapalı
+new_setting_mark_visit	Sayfadan çıkana kadar
+new_setting_mark_3d	3 gün
+new_setting_mark_7d	7 gün
+new_setting_mark_help_off	Bir güncellemenin eklediği ayarlara nokta konmaz.
+new_setting_mark_help_visit	Bir güncellemenin eklediği her ayar, bulunduğu sayfadan çıkana kadar bir noktayla işaretlenir.
+new_setting_mark_help_days	Bir güncellemenin eklediği her ayar, sayfasını ilk açtığından itibaren %1$s boyunca bir noktayla işaretlenir.
+new_setting_mark_hint	Bir güncellemenin eklediği her ayarın yanındaki noktanın ne kadar kalacağını seç.
+new_setting_mark_picked	Yeni ayarlar: %1$s
 choice_on	Açık: %s
 choice_off	Kapalı: %s
 appearance	Görünüm

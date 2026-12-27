@@ -10,7 +10,7 @@ public final class WsolaBridge {
 
     private static final Map<Object, WsolaEngine> ENGINES =
             Collections.synchronizedMap(new WeakHashMap<>());
-    private static volatile boolean enabled = true; // можно привязать к настройке
+    private static volatile boolean enabled = true;
 
     private WsolaBridge() {}
 
@@ -21,10 +21,19 @@ public final class WsolaBridge {
     private static WsolaEngine engine(Object processor) {
         WsolaEngine e = ENGINES.get(processor);
         if (e == null) {
-            e = new WsolaEngine();
-            ENGINES.put(processor, e);
+            synchronized (ENGINES) {
+                e = ENGINES.get(processor);
+                if (e == null) {
+                    e = new WsolaEngine();
+                    ENGINES.put(processor, e);
+                }
+            }
         }
         return e;
+    }
+
+    public static void onSeekOrTrackChange() {
+        // Handled safely on the audio thread inside WsolaEngine.configure()/flush()/reset().
     }
 
     public static boolean shouldIntercept(Object processor) {
@@ -81,7 +90,6 @@ public final class WsolaBridge {
         return engine(processor).getMediaDuration(playoutDuration);
     }
 
-    // Заполняются патчером в Morphe (как в LyricsBridge / TrackDownloadBridge)
     public static int readFormatSampleRate(Object audioFormat) { return 44100; }
     public static int readFormatChannels(Object audioFormat) { return 2; }
     public static int readFormatEncoding(Object audioFormat) { return 2; }

@@ -213,7 +213,7 @@ module.exports = [
       const { p, ctx } = await open("index.html", { touch: true });
       await p.evaluate(() => { setPicker(false); $("scroller").scrollTop = 600; window.__clicks = 0; document.addEventListener("click", () => window.__clicks++, true); }); await sleep(400);
       const cdp = await ctx.newCDPSession(p);
-      const tp = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
+      const tp = (type, y, timestamp) => cdp.send("Input.dispatchTouchEvent", { type, timestamp, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
       const s0 = await p.evaluate(() => $("scroller").scrollTop);
       await tp("touchStart", 700);
       for (let y = 700; y >= 400; y -= 10) { await tp("touchMove", y); await sleep(16); }
@@ -224,9 +224,10 @@ module.exports = [
       ok(await p.evaluate(() => window.__clicks) === 0, "the drag tapped what was under the finger");
       // a quick flick goes on after the finger lifts, then stops
       const f0 = await p.evaluate(() => $("scroller").scrollTop);
-      await tp("touchStart", 700);
-      for (let y = 700; y >= 460; y -= 40) { await tp("touchMove", y); await sleep(8); }
-      await tp("touchEnd", 460);
+      // (8 ms apart by the finger's own times: on a slow machine it otherwise rested over 40 ms before it lifted, which is no flick)
+      let at = Date.now() / 1000; await tp("touchStart", 700, at);
+      for (let y = 700; y >= 460; y -= 40) { await tp("touchMove", y, at += .008); await sleep(8); }
+      await tp("touchEnd", 460, at += .008);
       const f1 = await p.evaluate(() => $("scroller").scrollTop); await sleep(1500);
       const f2 = await p.evaluate(() => $("scroller").scrollTop); await sleep(300);
       const f3 = await p.evaluate(() => $("scroller").scrollTop);
@@ -245,13 +246,13 @@ module.exports = [
           // frame times as the phone gives them: the start of the frame, before the touch that started the fling
           const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => cb(t - 30)); }); await sleep(400);
         const cdp = await ctx.newCDPSession(p);
-        const tp = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
+        const tp = (type, y, timestamp) => cdp.send("Input.dispatchTouchEvent", { type, timestamp, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
         const runs = [];
         for (let k = 0; k < 3; k++) {
           await p.evaluate(() => { $("scroller").scrollTop = 300; }); await sleep(300);
           await p.evaluate(() => { const sc = $("scroller"); window.__min = Infinity; window.__on = true; const f = () => { if (!window.__on) return; window.__min = Math.min(window.__min, sc.scrollTop); requestAnimationFrame(f); }; f(); });
           const f0 = await p.evaluate(() => $("scroller").scrollTop);
-          await tp("touchStart", 700); for (let y = 700; y >= 460; y -= 40) { await tp("touchMove", y); await sleep(8); } await tp("touchEnd", 460); await sleep(900);
+          let at = Date.now() / 1000; await tp("touchStart", 700, at); for (let y = 700; y >= 460; y -= 40) { await tp("touchMove", y, at += .008); await sleep(8); } await tp("touchEnd", 460, at += .008); await sleep(3000);
           const r = await p.evaluate(() => { window.__on = false; return { min: window.__min, end: $("scroller").scrollTop }; });
           runs.push({ f0: Math.round(f0), min: Math.round(r.min), end: Math.round(r.end) });
         }
@@ -446,13 +447,13 @@ module.exports = [
       const r = await p.evaluate(async () => {
         setPicker(false); setPref("morphe_niconico_comments", true); setPref("morphe_niconico_comments_separate_portrait", false); commit(); quickSection("danmaku"); await new Promise(r => setTimeout(r, 700));
         const row = k => document.querySelector(`#list [data-row="morphe_niconico_comments_${k}"]`);
-        const lock = !!row("separate_portrait")?.querySelector(".kidbtn.kidoff");
+        const grey = !!row("portrait_font_size")?.matches(".asleep"); // (cards of their own under the main switch since Dec 26, no lock pill)
         toggle("morphe_niconico_comments_separate_portrait"); await new Promise(r => setTimeout(r, 900));
         const rows = [...document.querySelectorAll("#list [data-row]")].filter(e => e.offsetParent).map(e => e.dataset.row);
         const at = x => rows.indexOf("morphe_niconico_comments_" + x);
-        return { lock, below: ["portrait_display_area", "portrait_font_size", "portrait_travel_duration"].every(x => at(x) > at("separate_portrait")) };
+        return { grey, below: ["portrait_display_area", "portrait_font_size", "portrait_travel_duration"].every(x => at(x) > at("separate_portrait")) };
       });
-      ok(r.lock, "Separate settings for portrait has no lock pill while its settings are hidden");
+      ok(r.grey, "the portrait settings are not greyed out while Separate settings for portrait is off");
       ok(r.below, "the portrait settings are not below Separate settings for portrait");
       await ctx.close();
     },

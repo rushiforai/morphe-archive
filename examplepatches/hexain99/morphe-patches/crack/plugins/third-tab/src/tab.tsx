@@ -15,11 +15,10 @@ import type { ParamListBase } from '@react-navigation/native';
 import type { ReactElement } from 'react';
 import { findDesignSystem } from '../../lib/crack.ts';
 import type { IconProps } from '../../lib/crack.ts';
-import { defines } from '../../lib/modules.ts';
+import { hookFunction } from '../../lib/modules.ts';
 import { cloneElement, h } from '../../lib/react.ts';
 import type { Component, Node } from '../../lib/react.ts';
 import type { Navigation } from '../../lib/screen.tsx';
-import { isFunction } from '../../lib/util.ts';
 import { useThirdTab } from './choice.ts';
 import type { ThirdTab } from './choice.ts';
 
@@ -102,34 +101,25 @@ function withTab(children: Node, { route, label, icon, Screen }: Tab): Node {
 
 // The navigator is made when BottomTabNavigation's module loads, during Crack's entry module, so the
 // hook goes in before that.
-export function installTabs(
-  { onCleanup, logger }: PalacePluginApi,
-  tabs: Record<Exclude<ThirdTab, 'kuji'>, Tab>,
-) {
-  onCleanup(
-    palace.modules.getModules(
-      defines<{ createBottomTabNavigator: () => TabNavigator }>({
-        createBottomTabNavigator: isFunction,
-      }),
-      (exports, id) => {
-        onCleanup(
-          palace.patcher.after(exports, 'createBottomTabNavigator', (made) => {
-            const Navigator = made.Navigator;
-            made.Navigator = (props) => {
-              const tab = useThirdTab();
-              return h(
-                Navigator,
-                tab === 'kuji'
-                  ? props
-                  : Object.assign({}, props, { children: withTab(props.children, tabs[tab]) }),
-              );
-            };
-            return made;
-          }),
-        );
-        logger.log(`Choosing the third tab through module ${id}`);
-      },
-      { max: 1 },
-    ),
+export function installTabs(api: PalacePluginApi, tabs: Record<Exclude<ThirdTab, 'kuji'>, Tab>) {
+  hookFunction<{ createBottomTabNavigator: () => TabNavigator }>(
+    api,
+    'createBottomTabNavigator',
+    (exports, id) => {
+      api.logger.log(`Choosing the third tab through module ${id}`);
+      return palace.patcher.after(exports, 'createBottomTabNavigator', (made) => {
+        const Navigator = made.Navigator;
+        made.Navigator = (props) => {
+          const tab = useThirdTab();
+          return h(
+            Navigator,
+            tab === 'kuji'
+              ? props
+              : Object.assign({}, props, { children: withTab(props.children, tabs[tab]) }),
+          );
+        };
+        return made;
+      });
+    },
   );
 }

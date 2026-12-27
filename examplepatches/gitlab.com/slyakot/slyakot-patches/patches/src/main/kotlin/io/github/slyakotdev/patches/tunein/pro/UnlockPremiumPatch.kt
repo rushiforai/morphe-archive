@@ -43,6 +43,22 @@ val unlockPremiumPatch = patch(
             """,
         )
 
+        // Suppress display/banner/interstitial ad ranking in AdRanker so Browse and
+        // Now Playing never request banner ads even if Unlock Premium is enabled
+        // without Block telemetry & tracking.
+        listOf(
+            AdRankerGetRankingsFingerprint,
+            AdRankerGetFilteredRankingsFingerprint,
+        ).forEach { fingerprint ->
+            fingerprint.matchOrNull()?.method?.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x0
+                    return-object v0
+                """,
+            )
+        }
+
         // Suppress premium upsells: make both upsell activities finish immediately on
         // launch. This kills the first-play splash and the pay pages behind premium
         // station taps / GO PREMIUM buttons (premium streams themselves are authorized
@@ -229,7 +245,10 @@ val unlockPremiumPatch = patch(
                     if-eqz t0, :title_done
                     instance-of t1, v1, Los/C;
                     if-eqz t1, :title_done
-                    const-string t1, "Premium"
+                    sget-object t1, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
+                    invoke-virtual {t0, t1}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
+                    move-result-object t0
+                    const-string t1, "premium"
                     invoke-virtual {t0, t1}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
                     move-result t1
                     if-nez t1, :skip_item

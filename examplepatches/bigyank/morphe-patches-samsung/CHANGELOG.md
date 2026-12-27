@@ -1,3 +1,15 @@
+## [1.8.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.7.0...v1.8.0) (2026-12-26)
+
+### ✨ New Features
+
+* return to Health after browser sign-in ([fdc812b](https://github.com/bigyank/morphe-patches-samsung/commit/fdc812bfeb66114aeed0189a49cc2e2de0d9538d))
+
+## [1.8.0-dev.1](https://github.com/bigyank/morphe-patches-samsung/compare/v1.7.0...v1.8.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* return to Health after browser sign-in ([fdc812b](https://github.com/bigyank/morphe-patches-samsung/commit/fdc812bfeb66114aeed0189a49cc2e2de0d9538d))
+
 ## [1.7.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.6.0...v1.7.0) (2026-12-25)
 
 ### 🐛 Bug Fixes

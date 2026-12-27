@@ -89,14 +89,90 @@ object UpdateVisibleItemsFingerprint : Fingerprint(
 )
 
 /**
- * `RegWallActivity.onCreate(Bundle)` in 40.0. The QoL patch forwards straight to
- * HomeActivity from here so the sign-in wall is skipped however it was launched.
+ * `RegWallActivity.onCreate(Bundle)` in 40.0. The QoL patch forwards unprompted
+ * regwall launches straight to HomeActivity while allowing explicit user taps on
+ * Profile -> "LOGIN / SIGN UP" (tagged by [UserProfileLoginClickFingerprint]).
  */
 object RegWallOnCreateFingerprint : Fingerprint(
     definingClass = "Ltunein/ui/activities/signup/RegWallActivity;",
     name = "onCreate",
     parameters = listOf("Landroid/os/Bundle;"),
     returnType = "V",
+)
+
+/**
+ * `UserProfileFragment`'s "LOGIN / SIGN UP" button click lambda (`LXt/c;->invoke`) in
+ * 40.0, which creates the `RegWallActivity` intent and starts it. Tagging this intent
+ * lets [RegWallOnCreateFingerprint] allow explicit account sign-in while still skipping
+ * forced onboarding/play/favorite walls.
+ */
+object UserProfileLoginClickFingerprint : Fingerprint(
+    definingClass = "LXt/c;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+/**
+ * `RegWallController.shouldShowRegWallPlayAction(String)` in 40.0 (`Lwt/a;`), which
+ * triggers an unprompted sign-in wall when tuning certain stations.
+ */
+object ShouldShowRegWallPlayFingerprint : Fingerprint(
+    definingClass = "Lwt/a;",
+    name = "shouldShowRegWallPlayAction",
+    isStatic = true,
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "Z",
+)
+
+/**
+ * `RegWallControllerWrapper.maybeShowRegWallAfterFavoriteAdd(Context)` in 40.0 (`Lwt/b;`),
+ * which pops up an unprompted sign-in wall after favoriting a station.
+ */
+object MaybeShowRegWallFavoriteFingerprint : Fingerprint(
+    definingClass = "Lwt/b;",
+    name = "maybeShowRegWallAfterFavoriteAdd",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+)
+
+/**
+ * `AdRanker.getRankings(String, int)` in 40.0 (`LVi/c;`), which resolves the ranked ad
+ * networks for a screen. Returning null disables display/interstitial/banner ad requests
+ * even when `Unlock Premium` is used without `Block telemetry & tracking`.
+ */
+object AdRankerGetRankingsFingerprint : Fingerprint(
+    definingClass = "LVi/c;",
+    name = "getRankings",
+    parameters = listOf("Ljava/lang/String;", "I"),
+    returnType = "[LOi/b;",
+)
+
+/**
+ * `AdRanker.getRankings(String, int, AdRankingFilter)` in 40.0 (`LVi/c;`), the filtered
+ * overload used by `hasKnownAdProvider` and `getRequestAdInfo` (e.g. Browse banners).
+ */
+object AdRankerGetFilteredRankingsFingerprint : Fingerprint(
+    definingClass = "LVi/c;",
+    name = "getRankings",
+    parameters = listOf("Ljava/lang/String;", "I", "LVi/o;"),
+    returnType = "[LOi/b;",
+)
+
+/**
+ * `AppThemeSettings.getTheme()` in 40.0 (`Lft/h;`). Reads the persisted `app_theme`
+ * preference with fallback `Lft/g;->LIGHT`. The OLED patch changes the fallback to
+ * `Lft/g;->USE_SYSTEM` so TuneIn follows Android's system dark mode out of the box
+ * while preserving explicit Light/Dark/System choices in Settings.
+ */
+object AppThemeGetThemeFingerprint : Fingerprint(
+    definingClass = "Lft/h;",
+    name = "getTheme",
+    parameters = listOf(),
+    returnType = "Lft/g;",
+    filters = listOf(
+        string("app_theme"),
+    ),
 )
 
 /**
@@ -714,6 +790,70 @@ object NonceControllerFetchFingerprint : Fingerprint(
     name = "fetchNonce",
     parameters = listOf("Lcm/f;"),
     returnType = "Ljava/lang/Object;",
+)
+
+/** `OmSdkWrapper.init()` (`LIq/f;`) — IAB Open Measurement instream ad tracking SDK. */
+object OmSdkInitFingerprint : Fingerprint(
+    definingClass = "LIq/f;",
+    name = "init",
+    parameters = listOf(),
+    returnType = "V",
+)
+
+/** `ExperimentSettings.isOmSdkAdsTrackingEnabled()` (`Lft/s;`). */
+object OmSdkEnabledFingerprint : Fingerprint(
+    definingClass = "Lft/s;",
+    name = "isOmSdkAdsTrackingEnabled",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** `OneTrustCmp.overrideDataSubjectIdentifier(Continuation)` (`Lvj/e;`). */
+object OneTrustOverrideSubjectFingerprint : Fingerprint(
+    definingClass = "Lvj/e;",
+    name = "overrideDataSubjectIdentifier",
+    parameters = listOf("Lcm/f;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+/** `OneTrustCmp.downloadCmpData(Continuation)` (`Lvj/e;`) — skips `cdn.cookielaw.org` startup SDK init. */
+object OneTrustDownloadCmpFingerprint : Fingerprint(
+    definingClass = "Lvj/e;",
+    name = "downloadCmpData",
+    parameters = listOf("Lcm/f;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+/** `OneTrustCmp.shouldShowBanner()` (`Lvj/e;`) — suppresses consent banner popups. */
+object OneTrustShouldShowBannerFingerprint : Fingerprint(
+    definingClass = "Lvj/e;",
+    name = "shouldShowBanner",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/**
+ * `MeasurementManager.Companion.obtain(Context)` (`Lj5/b$a;`) — Privacy Sandbox AdServices
+ * measurement API. Returning null cleanly disables AdServices measurement binding.
+ */
+object AdServicesMeasurementObtainFingerprint : Fingerprint(
+    definingClass = "Lj5/b\$a;",
+    name = "obtain",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Lj5/b;",
+)
+
+/**
+ * `AppEventsLoggerImpl.Companion.activateApp(Application, String)` — called on every
+ * `TuneInBaseActivity.onCreate` via `FacebookAuthenticationHelper`; stubbing it prevents
+ * Facebook App Events activation and avoids crashing when `FacebookInitProvider` is disabled.
+ */
+object FacebookActivateAppFingerprint : Fingerprint(
+    definingClass = "Lcom/facebook/appevents/AppEventsLoggerImpl\$Companion;",
+    name = "activateApp",
+    parameters = listOf("Landroid/app/Application;", "Ljava/lang/String;"),
+    returnType = "V",
 )
 
 // ── Unlock developer settings (40.0) ──────────────────────────────────────────

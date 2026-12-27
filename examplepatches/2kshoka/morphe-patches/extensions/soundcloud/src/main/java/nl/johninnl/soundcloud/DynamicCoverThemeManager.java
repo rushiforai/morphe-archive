@@ -3,6 +3,7 @@ package nl.johninnl.soundcloud;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Application;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -11,8 +12,11 @@ import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
@@ -29,6 +33,7 @@ import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.PathInterpolator;
@@ -49,11 +54,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Dynamically themes SoundCloud natively across BOTH:
- * - Jetpack Compose (reactive MutableState / MutableLongState read by ColorResources_androidKt,
- *   SoundCloud ThemeKt, and live androidx.compose.material.Colors instances) — fully opaque,
- *   zero RenderNode staleness, zero transparent Comments/modals;
- * - Classic Android Views (DecorView window background, player track_page_background, bars,
- *   cards, system bars) with smooth 3-stop CrossfadeGradientDrawable transitions.
+ * - Jetpack Compose (reactive MutableState / MutableLongState for surface, background, dialog,
+ *   elevated header/menu tokens, and divider/border tokens while preserving lightness & alpha);
+ * - Classic Android Views & BottomSheetDialogs (NavigationToolbar, CollapsingAppBar,
+ *   context_view_divider, fullScreenTrackBottomMenu, window-space gradients on split-pane
+ *   tablet containers and RailTabBar, plus menu dividers).
  *
  * Pure Android SDK (no androidx imports).
  */
@@ -66,17 +71,24 @@ public final class DynamicCoverThemeManager {
     private static final String STYLE_AMOLED = "amoled";
     private static final String STYLE_SUBTLE = "subtle";
 
+    private static final String CLS_NAV_TOOLBAR = "com.soundcloud.android.ui.components.toolbars.NavigationToolbar";
+    private static final String CLS_COLLAPSING_APPBAR = "com.soundcloud.android.ui.components.toolbars.CollapsingAppBar";
+    private static final String CLS_SEARCH_BAR_VIEW = "com.soundcloud.android.ui.components.toolbars.SearchBarView";
+
     private static final int ROLE_NONE = 0;
     private static final int ROLE_FULL_GRADIENT = 1;
     private static final int ROLE_TOP_BAR = 2;
     private static final int ROLE_BOTTOM_BAR = 3;
     private static final int ROLE_CARD = 4;
+    private static final int ROLE_DIVIDER = 5;
 
     private static final int RES_NONE = 0;
     private static final int RES_DARK_BG = 1;
     private static final int RES_DARK_SURFACE = 2;
     private static final int RES_DARK_DIALOG = 3;
-    private static final int RES_LIGHT_SURFACE = 4;
+    private static final int RES_DARK_ELEVATED = 4;
+    private static final int RES_DARK_DIVIDER = 5;
+    private static final int RES_LIGHT_SURFACE = 6;
 
     private static final long LAYOUT_SCAN_DEBOUNCE_MS = 220L;
     private static final long COMPOSE_FRAME_INTERVAL_MS = 24L;
@@ -85,13 +97,14 @@ public final class DynamicCoverThemeManager {
     private static final String[] BLACKLIST_TOKENS = {
             "artwork", "waveform", "scrim", "overlay", "badge", "avatar",
             "button", "btn", "play_control", "seek", "slider", "progress",
-            "divider", "icon", "qr", "tooltip", "snackbar", "toast",
+            "icon", "qr", "tooltip", "snackbar", "toast",
             "shimmer", "indicator", "thumb"
     };
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
     private static final WeakHashMap<Activity, ActivityThemeHolder> HOLDERS = new WeakHashMap<>();
+    private static final WeakHashMap<View, DialogThemeHolder> DIALOG_HOLDERS = new WeakHashMap<>();
     private static final WeakHashMap<Object, MaterialColorsEntry> MATERIAL_COLORS = new WeakHashMap<>();
     private static final SparseArray<String> ENTRY_NAME_CACHE = new SparseArray<>();
     private static final PathInterpolator EASE_OUT_CUBIC = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
@@ -107,6 +120,18 @@ public final class DynamicCoverThemeManager {
     private static int resLightModeSurface;
     private static int resLightSurface;
 
+    private static int resDarkGray;
+    private static int resDarkOverlay;
+    private static int resDarkModeOverlay;
+    private static int resDarkModeHighlight;
+    private static int resDarkModeImageBorders;
+    private static int resGrey800;
+    private static int resGrey900;
+    private static int resGrey950;
+    private static int resZinc800;
+    private static int resZinc900;
+    private static int resZinc950;
+
     private static int primaryDarkBgArgb = 0xFF121212;
     private static int primaryDarkDialogArgb = 0xFF121212;
     private static int primaryLightSurfaceArgb = 0xFFFFFFFF;
@@ -116,6 +141,8 @@ public final class DynamicCoverThemeManager {
     private static Object composeSurfaceState;
     private static Object composeDialogState;
     private static Object composeLightSurfaceState;
+    // Packs animated blend strength byte in alpha (bits 24..31) + animated cover hue RGB (bits 0..23).
+    private static Object composeTintState;
     private static boolean loggedComposeWriteError;
 
     // Current animated Compose state values.
@@ -131,6 +158,10 @@ public final class DynamicCoverThemeManager {
     private static int toComposeDialog;
     private static int fromComposeLight;
     private static int toComposeLight;
+    private static int fromComposeAccent = 0xFF808080;
+    private static int toComposeAccent = 0xFF808080;
+    private static float fromTintStrength;
+    private static float toTintStrength;
     private static float composeProgress = 1f;
     private static long lastComposeWriteMs;
 
@@ -138,6 +169,7 @@ public final class DynamicCoverThemeManager {
     private static long lastWrittenComposeSurface = -1L;
     private static long lastWrittenComposeDialog = -1L;
     private static long lastWrittenComposeLight = -1L;
+    private static long lastWrittenComposeTint = -1L;
 
     private static volatile WeakReference<Activity> resumedActivityRef;
     private static volatile WidgetPaletteExtractor.PaletteColors latestPalette;
@@ -242,13 +274,8 @@ public final class DynamicCoverThemeManager {
         loadColorTokens(app);
 
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            @Override
-            public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
-            }
-
-            @Override
-            public void onActivityStarted(Activity activity) {
-            }
+            @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) {}
+            @Override public void onActivityStarted(Activity activity) {}
 
             @Override
             public void onActivityResumed(Activity activity) {
@@ -266,31 +293,120 @@ public final class DynamicCoverThemeManager {
             @Override
             public void onActivityPaused(Activity activity) {
                 ActivityThemeHolder holder = HOLDERS.get(activity);
-                if (holder != null) {
-                    holder.cancelPendingScan();
-                }
+                if (holder != null) holder.cancelPendingScan();
                 Activity cur = resumedActivityRef != null ? resumedActivityRef.get() : null;
-                if (cur == activity) {
-                    resumedActivityRef = null;
-                }
+                if (cur == activity) resumedActivityRef = null;
             }
 
-            @Override
-            public void onActivityStopped(Activity activity) {
-            }
-
-            @Override
-            public void onActivitySaveInstanceState(Activity activity, Bundle outState) {
-            }
+            @Override public void onActivityStopped(Activity activity) {}
+            @Override public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
 
             @Override
             public void onActivityDestroyed(Activity activity) {
                 ActivityThemeHolder holder = HOLDERS.remove(activity);
-                if (holder != null) {
-                    holder.dispose();
-                }
+                if (holder != null) holder.dispose();
             }
         });
+    }
+
+    private static final WeakHashMap<View, Boolean> HOOKED_TOOLBARS = new WeakHashMap<>();
+
+    /** Hooked on NavigationToolbar.<init> and CollapsingAppBar.<init> so headers never flash black. */
+    public static void onToolbarCreated(View view) {
+        if (view == null || !enabledCached) return;
+        if (HOOKED_TOOLBARS.containsKey(view)) return;
+        HOOKED_TOOLBARS.put(view, Boolean.TRUE);
+        applyToolbarImmediate(view);
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                applyToolbarImmediate(v);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+            }
+        });
+    }
+
+    private static void applyToolbarImmediate(View view) {
+        if (!enabledCached || !hasActiveTheme) return;
+        boolean dark = activeIsDark;
+        if (!dark && !shouldTintLightTheme()) return;
+        WidgetPaletteExtractor.PaletteColors palette = resolveActivePalette();
+        if (palette == null) return;
+
+        ThemeColors colors = deriveThemeColors(palette, dark);
+        long liveLong = dark ? lastWrittenComposeSurface : lastWrittenComposeLight;
+        int liveColor = isValidSrgbComposeColor(liveLong) ? composeColorToArgb(liveLong) : colors.composeSurface;
+
+        Activity activity = resumedActivityRef != null ? resumedActivityRef.get() : null;
+        ActivityThemeHolder holder = activity != null ? HOLDERS.get(activity) : null;
+        if (holder != null) {
+            ManagedTarget existing = holder.targets.get(view);
+            if (existing != null && view.getBackground() == existing.getOwnerBackground()) {
+                existing.snapTo(colors);
+                return;
+            }
+            ColorDrawable cd = new ColorDrawable(liveColor);
+            view.setBackground(cd);
+            SolidTarget st = new SolidTarget(cd, cd, ROLE_TOP_BAR, liveColor);
+            st.toColor = colors.composeSurface;
+            st.progress = composeProgress;
+            holder.targets.put(view, st);
+        } else {
+            view.setBackground(new ColorDrawable(liveColor));
+        }
+    }
+
+    /** Hooked globally on Dialog.show() to theme BottomSheetDialog track/playlist/profile menus & dividers. */
+    public static void onDialogShow(Dialog dialog) {
+        if (dialog == null) return;
+        dialog.show();
+        if (!enabledCached || !hasActiveTheme) return;
+        if (!activeIsDark && !shouldTintLightTheme()) return;
+        try {
+            Context ctx = dialog.getContext();
+            if (ctx == null || !"com.soundcloud.android".equals(ctx.getPackageName())) return;
+            final Window w = dialog.getWindow();
+            if (w == null) return;
+            final View decor = w.getDecorView();
+            if (decor == null) return;
+            decor.post(() -> registerAndBindDialog(w, decor));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void registerAndBindDialog(Window window, View decor) {
+        if (!decor.isAttachedToWindow() || !hasActiveTheme) return;
+        if (containsExtensionView(decor, 0)) return;
+        WidgetPaletteExtractor.PaletteColors palette = resolveActivePalette();
+        if (palette == null) return;
+        boolean dark = isDarkTheme(decor.getContext());
+        if (!dark && !shouldTintLightTheme()) return;
+
+        DialogThemeHolder holder = DIALOG_HOLDERS.get(decor);
+        if (holder == null) {
+            holder = new DialogThemeHolder(decor);
+            DIALOG_HOLDERS.put(decor, holder);
+            decor.addOnAttachStateChangeListener(holder);
+            holder.attachObserver();
+        }
+        ThemeColors colors = deriveThemeColors(palette, dark);
+        holder.scanAndSnap(colors);
+    }
+
+    private static boolean containsExtensionView(View v, int depth) {
+        if (v == null || depth > 4) return false;
+        if (v.getClass().getName().startsWith("nl.johninnl.soundcloud.")) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            int n = Math.min(vg.getChildCount(), 12);
+            for (int i = 0; i < n; i++) {
+                if (containsExtensionView(vg.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
     }
 
     private static void loadColorTokens(Context ctx) {
@@ -305,6 +421,18 @@ public final class DynamicCoverThemeManager {
             resLightModeSurface = res.getIdentifier("light_mode_surface", "color", pkg);
             resLightSurface = res.getIdentifier("light_surface", "color", pkg);
 
+            resDarkGray = res.getIdentifier("dark_gray", "color", pkg);
+            resDarkOverlay = res.getIdentifier("dark_overlay", "color", pkg);
+            resDarkModeOverlay = res.getIdentifier("dark_mode_overlay", "color", pkg);
+            resDarkModeHighlight = res.getIdentifier("dark_mode_highlight", "color", pkg);
+            resDarkModeImageBorders = res.getIdentifier("dark_mode_image_borders", "color", pkg);
+            resGrey800 = res.getIdentifier("extended_palette_grey_800", "color", pkg);
+            resGrey900 = res.getIdentifier("extended_palette_grey_900", "color", pkg);
+            resGrey950 = res.getIdentifier("extended_palette_grey_950", "color", pkg);
+            resZinc800 = res.getIdentifier("extended_palette_zinc_800", "color", pkg);
+            resZinc900 = res.getIdentifier("extended_palette_zinc_900", "color", pkg);
+            resZinc950 = res.getIdentifier("extended_palette_zinc_950", "color", pkg);
+
             int cDarkMode = recordKnownColor(ctx, resDarkModeSurface, EXPECTED_DARK_BG_COLORS);
             int cDarkSurface = recordKnownColor(ctx, resDarkSurface, EXPECTED_DARK_BG_COLORS);
             int cDesignBg = recordKnownColor(ctx, resDesignDarkBg, EXPECTED_DARK_BG_COLORS);
@@ -318,16 +446,8 @@ public final class DynamicCoverThemeManager {
             else if (cDesignBg != 0) primaryDarkBgArgb = cDesignBg;
             else if (cDesignSurf != 0) primaryDarkBgArgb = cDesignSurf;
 
-            if (cDialog != 0) primaryDarkDialogArgb = cDialog;
-            else primaryDarkDialogArgb = primaryDarkBgArgb;
-
-            if (cLightSurface != 0) primaryLightSurfaceArgb = cLightSurface;
-            else if (cLightMode != 0) primaryLightSurfaceArgb = cLightMode;
-
-            Log.i(TAG, "loaded tokens: darkBg=0x" + Integer.toHexString(primaryDarkBgArgb)
-                    + " dialog=0x" + Integer.toHexString(primaryDarkDialogArgb)
-                    + " ids=[" + resDarkModeSurface + "," + resDarkSurface + ","
-                    + resDesignDarkBg + "," + resDesignDarkSurface + "," + resDialogDark + "]");
+            primaryDarkDialogArgb = cDialog != 0 ? cDialog : primaryDarkBgArgb;
+            primaryLightSurfaceArgb = cLightSurface != 0 ? cLightSurface : (cLightMode != 0 ? cLightMode : 0xFFFFFFFF);
         } catch (Throwable t) {
             Log.w(TAG, "loadColorTokens failed", t);
         }
@@ -352,10 +472,12 @@ public final class DynamicCoverThemeManager {
             long seedDark = argbToComposeColor(primaryDarkBgArgb);
             long seedDialog = argbToComposeColor(primaryDarkDialogArgb);
             long seedLight = argbToComposeColor(primaryLightSurfaceArgb);
+            long seedTint = argbToComposeColor(0x00808080);
             composeBgState = createComposeColorState(seedDark);
             composeSurfaceState = createComposeColorState(seedDark);
             composeDialogState = createComposeColorState(seedDialog);
             composeLightSurfaceState = createComposeColorState(seedLight);
+            composeTintState = createComposeColorState(seedTint);
             fromComposeBg = primaryDarkBgArgb;
             toComposeBg = primaryDarkBgArgb;
             fromComposeSurface = primaryDarkBgArgb;
@@ -368,7 +490,7 @@ public final class DynamicCoverThemeManager {
             lastWrittenComposeSurface = seedDark;
             lastWrittenComposeDialog = seedDialog;
             lastWrittenComposeLight = seedLight;
-            Log.i(TAG, "compose states created: " + composeBgState.getClass().getSimpleName());
+            lastWrittenComposeTint = seedTint;
         } catch (Throwable t) {
             Log.e(TAG, "failed to create compose states", t);
         }
@@ -381,6 +503,14 @@ public final class DynamicCoverThemeManager {
             return RES_DARK_SURFACE;
         }
         if (resId == resDialogDark) return RES_DARK_DIALOG;
+        if (resId == resDarkGray || resId == resDarkOverlay || resId == resDarkModeOverlay
+                || resId == resDarkModeHighlight || resId == resGrey900 || resId == resGrey950
+                || resId == resZinc900 || resId == resZinc950) {
+            return RES_DARK_ELEVATED;
+        }
+        if (resId == resDarkModeImageBorders || resId == resGrey800 || resId == resZinc800) {
+            return RES_DARK_DIVIDER;
+        }
         if (resId == resLightSurface || resId == resLightModeSurface) return RES_LIGHT_SURFACE;
         return RES_NONE;
     }
@@ -406,12 +536,24 @@ public final class DynamicCoverThemeManager {
             }
         }
 
-        // Always read the reactive Compose state inside @Composable so Compose subscribes immediately.
         if (kind == RES_LIGHT_SURFACE) {
             long reactive = composeLightSurfaceState != null ? readComposeColorState(composeLightSurfaceState) : -1L;
             return (hasActiveTheme && !activeIsDark && shouldTintLightTheme() && reactive != -1L)
                     ? reactive
                     : origComposeColor;
+        }
+
+        if (kind == RES_DARK_ELEVATED || kind == RES_DARK_DIVIDER) {
+            long packed = composeTintState != null ? readComposeColorState(composeTintState) : -1L;
+            if (!hasActiveTheme || !activeIsDark || packed == -1L || !isValidSrgbComposeColor(origComposeColor)) {
+                return origComposeColor;
+            }
+            int packedArgb = composeColorToArgb(packed);
+            float strength = ((packedArgb >>> 24) & 0xFF) / 255f;
+            if (kind == RES_DARK_DIVIDER) strength *= 0.85f;
+            if (strength <= 0.01f) return origComposeColor;
+            int tinted = tintPreservingLuminance(composeColorToArgb(origComposeColor), packedArgb | 0xFF000000, strength);
+            return argbToComposeColor(tinted);
         }
 
         Object state = (kind == RES_DARK_BG) ? composeBgState
@@ -440,9 +582,7 @@ public final class DynamicCoverThemeManager {
         if (!dark && !shouldTintLightTheme()) {
             return origComposeColor;
         }
-
-        int origArgb = composeColorToArgb(origComposeColor);
-        if (!isColorMatch(origArgb, ROLE_FULL_GRADIENT, dark)) {
+        if (!isColorMatch(composeColorToArgb(origComposeColor), ROLE_FULL_GRADIENT, dark)) {
             return origComposeColor;
         }
         return reactive;
@@ -487,8 +627,7 @@ public final class DynamicCoverThemeManager {
 
             ArrayList<Object> matchedBgStates = new ArrayList<>();
             for (Object state : candidateStates) {
-                Object innerVal = readMutableState(state);
-                long composeColor = unboxComposeColor(innerVal);
+                long composeColor = unboxComposeColor(readMutableState(state));
                 if (!isValidSrgbComposeColor(composeColor)) continue;
                 int argb = composeColorToArgb(composeColor);
                 if (Color.alpha(argb) < 240) continue;
@@ -505,7 +644,6 @@ public final class DynamicCoverThemeManager {
             }
 
             if (matchedBgStates.isEmpty()) return null;
-            Log.i(TAG, "registered MaterialTheme.Colors: isDark=" + isDark + " slots=" + matchedBgStates.size());
             return new MaterialColorsEntry(isDark, matchedBgStates);
         } catch (Throwable t) {
             Log.w(TAG, "inspectMaterialColors failed", t);
@@ -557,22 +695,18 @@ public final class DynamicCoverThemeManager {
         if (shouldWaitForPlayback() && !CoverPaletteTracker.hasExtractedPalette()) {
             return null;
         }
-        if (latestPalette != null) return latestPalette;
-        return CoverPaletteTracker.getTargetPalette();
+        return latestPalette != null ? latestPalette : CoverPaletteTracker.getTargetPalette();
     }
 
     private static void dispatchPaletteOnMain(WidgetPaletteExtractor.PaletteColors next) {
         Activity activity = resumedActivityRef != null ? resumedActivityRef.get() : null;
         if (activity == null || activity.isFinishing() || activity.isDestroyed() || !isEligibleActivity(activity)) {
-            // App is backgrounded: snap Compose state so it's ready instantly on return.
             boolean dark = activeIsDark;
             if (dark || shouldTintLightTheme()) {
-                ThemeColors tc = deriveThemeColors(next, dark);
-                snapComposeColors(tc);
+                snapComposeColors(deriveThemeColors(next, dark));
             }
             return;
         }
-
         ActivityThemeHolder holder = getOrCreateHolder(activity);
         holder.attachObserver();
         holder.animateTo(next);
@@ -589,6 +723,10 @@ public final class DynamicCoverThemeManager {
             toComposeSurface = colors.composeSurface;
             fromComposeDialog = colors.composeDialog;
             toComposeDialog = colors.composeDialog;
+            fromComposeAccent = colors.accent;
+            toComposeAccent = colors.accent;
+            fromTintStrength = colors.tintStrength;
+            toTintStrength = colors.tintStrength;
         } else {
             fromComposeLight = colors.composeBg;
             toComposeLight = colors.composeBg;
@@ -605,6 +743,8 @@ public final class DynamicCoverThemeManager {
                 fromComposeBg = primaryDarkBgArgb;
                 fromComposeSurface = primaryDarkBgArgb;
                 fromComposeDialog = primaryDarkDialogArgb;
+                fromComposeAccent = next.accent;
+                fromTintStrength = 0f;
             } else {
                 fromComposeLight = primaryLightSurfaceArgb;
             }
@@ -614,6 +754,8 @@ public final class DynamicCoverThemeManager {
                 fromComposeBg = WidgetPaletteExtractor.lerpArgb(fromComposeBg, toComposeBg, p);
                 fromComposeSurface = WidgetPaletteExtractor.lerpArgb(fromComposeSurface, toComposeSurface, p);
                 fromComposeDialog = WidgetPaletteExtractor.lerpArgb(fromComposeDialog, toComposeDialog, p);
+                fromComposeAccent = WidgetPaletteExtractor.lerpArgb(fromComposeAccent, toComposeAccent, p);
+                fromTintStrength = fromTintStrength + (toTintStrength - fromTintStrength) * p;
             } else {
                 fromComposeLight = WidgetPaletteExtractor.lerpArgb(fromComposeLight, toComposeLight, p);
             }
@@ -622,6 +764,8 @@ public final class DynamicCoverThemeManager {
             toComposeBg = next.composeBg;
             toComposeSurface = next.composeSurface;
             toComposeDialog = next.composeDialog;
+            toComposeAccent = next.accent;
+            toTintStrength = next.tintStrength;
         } else {
             toComposeLight = next.composeBg;
         }
@@ -644,6 +788,11 @@ public final class DynamicCoverThemeManager {
                 long surfLong = argbToComposeColor(WidgetPaletteExtractor.lerpArgb(fromComposeSurface, toComposeSurface, composeProgress));
                 long dlgLong = argbToComposeColor(WidgetPaletteExtractor.lerpArgb(fromComposeDialog, toComposeDialog, composeProgress));
 
+                int curAccent = WidgetPaletteExtractor.lerpArgb(fromComposeAccent, toComposeAccent, composeProgress);
+                float curStrength = Math.max(0f, Math.min(1f, fromTintStrength + (toTintStrength - fromTintStrength) * composeProgress));
+                int packedTintArgb = (Math.round(curStrength * 255f) << 24) | (curAccent & 0x00FFFFFF);
+                long tintLong = argbToComposeColor(packedTintArgb);
+
                 if (composeBgState != null && bgLong != lastWrittenComposeBg) {
                     writeComposeColorState(composeBgState, bgLong);
                     lastWrittenComposeBg = bgLong;
@@ -655,6 +804,10 @@ public final class DynamicCoverThemeManager {
                 if (composeDialogState != null && dlgLong != lastWrittenComposeDialog) {
                     writeComposeColorState(composeDialogState, dlgLong);
                     lastWrittenComposeDialog = dlgLong;
+                }
+                if (composeTintState != null && tintLong != lastWrittenComposeTint) {
+                    writeComposeColorState(composeTintState, tintLong);
+                    lastWrittenComposeTint = tintLong;
                 }
                 for (MaterialColorsEntry entry : MATERIAL_COLORS.values()) {
                     if (entry != null && entry.isDark) {
@@ -751,38 +904,44 @@ public final class DynamicCoverThemeManager {
 
     private static final class ThemeColors {
         final boolean isDark;
+        final boolean isAmoledBottom;
         final int top;
         final int mid;
         final int bottom;
-        final int topBar;
         final int bottomBar;
         final int card;
         final int composeBg;
         final int composeSurface;
         final int composeDialog;
+        final int accent;
+        final float tintStrength;
 
         ThemeColors(
                 boolean isDark,
+                boolean isAmoledBottom,
                 int top,
                 int mid,
                 int bottom,
-                int topBar,
                 int bottomBar,
                 int card,
                 int composeBg,
                 int composeSurface,
-                int composeDialog
+                int composeDialog,
+                int accent,
+                float tintStrength
         ) {
             this.isDark = isDark;
+            this.isAmoledBottom = isAmoledBottom;
             this.top = top;
             this.mid = mid;
             this.bottom = bottom;
-            this.topBar = topBar;
             this.bottomBar = bottomBar;
             this.card = card;
             this.composeBg = composeBg;
             this.composeSurface = composeSurface;
             this.composeDialog = composeDialog;
+            this.accent = accent;
+            this.tintStrength = tintStrength;
         }
     }
 
@@ -793,16 +952,15 @@ public final class DynamicCoverThemeManager {
             int bottom = 0xFFFFFFFF;
             int bar = WidgetPaletteExtractor.lerpArgb(0xFFFFFFFF, palette.primaryAccent, 0.06f) | 0xFF000000;
             int card = WidgetPaletteExtractor.lerpArgb(0xFFFFFFFF, palette.secondaryAccent, 0.04f) | 0xFF000000;
-            return new ThemeColors(false, top, mid, bottom, mid, bar, card, mid, mid, card);
+            return new ThemeColors(false, false, top, mid, bottom, bar, card, mid, mid, card, palette.primaryAccent, 0.16f);
         }
 
         String style = getGradientStyle();
         if (STYLE_AMOLED.equals(style)) {
             int top = clampHsl(WidgetPaletteExtractor.lerpArgb(palette.glassTint, palette.primaryAccent, 0.28f), 0.48f, 0.10f, 0.17f);
             int mid = clampHsl(WidgetPaletteExtractor.lerpArgb(0xFF040406, palette.secondaryAccent, 0.12f), 0.36f, 0.035f, 0.075f);
-            int bottom = 0xFF000000;
             int card = clampHsl(WidgetPaletteExtractor.lerpArgb(0xFF0C0C0F, palette.primaryAccent, 0.09f), 0.30f, 0.065f, 0.105f);
-            return new ThemeColors(true, top, mid, bottom, mid, 0xFF000000, card, mid, mid, card);
+            return new ThemeColors(true, true, top, mid, 0xFF000000, 0xFF000000, card, mid, mid, card, palette.primaryAccent, 0.34f);
         }
 
         if (STYLE_SUBTLE.equals(style)) {
@@ -810,16 +968,44 @@ public final class DynamicCoverThemeManager {
             int mid = clampHsl(WidgetPaletteExtractor.lerpArgb(0xFF08080B, palette.secondaryAccent, 0.09f), 0.28f, 0.04f, 0.07f);
             int bottom = clampHsl(WidgetPaletteExtractor.lerpArgb(0xFF040406, palette.primaryAccent, 0.04f), 0.24f, 0.015f, 0.035f);
             int card = clampHsl(WidgetPaletteExtractor.lerpArgb(0xFF121216, palette.primaryAccent, 0.06f), 0.26f, 0.07f, 0.105f);
-            return new ThemeColors(true, top, mid, bottom, mid, 0xFF050507, card, mid, mid, card);
+            return new ThemeColors(true, false, top, mid, bottom, 0xFF050507, card, mid, mid, card, palette.primaryAccent, 0.24f);
         }
 
-        // Default: STYLE_FULL — unified velvety color across Compose + rich 3-stop gradient on Player/window
+        // Default: STYLE_FULL
         int top = clampHsl(WidgetPaletteExtractor.lerpArgb(palette.glassTint, palette.primaryAccent, 0.30f), 0.50f, 0.12f, 0.19f);
         int mid = clampHsl(WidgetPaletteExtractor.lerpArgb(palette.glassTint, palette.secondaryAccent, 0.18f), 0.42f, 0.065f, 0.115f);
         int bottom = clampHsl(WidgetPaletteExtractor.lerpArgb(0xFF060608, palette.secondaryAccent, 0.10f), 0.34f, 0.025f, 0.055f);
         int bottomBar = clampHsl(WidgetPaletteExtractor.lerpArgb(0xFF050507, palette.primaryAccent, 0.09f), 0.32f, 0.02f, 0.05f);
         int card = clampHsl(WidgetPaletteExtractor.lerpArgb(mid, 0xFFFFFFFF, 0.05f), 0.30f, 0.095f, 0.145f);
-        return new ThemeColors(true, top, mid, bottom, mid, bottomBar, card, mid, mid, card);
+        return new ThemeColors(true, false, top, mid, bottom, bottomBar, card, mid, mid, card, palette.primaryAccent, 0.42f);
+    }
+
+    private static int tintPreservingLuminance(int origArgb, int coverAccentRgb, float blendStrength) {
+        int origAlpha = Color.alpha(origArgb);
+        if (origAlpha == 0) return origArgb;
+        float[] origHsl = new float[3];
+        float[] accHsl = new float[3];
+        rgbToHsl((origArgb >>> 16) & 0xFF, (origArgb >>> 8) & 0xFF, origArgb & 0xFF, origHsl);
+        rgbToHsl((coverAccentRgb >>> 16) & 0xFF, (coverAccentRgb >>> 8) & 0xFF, coverAccentRgb & 0xFF, accHsl);
+
+        if (accHsl[1] < 0.08f) {
+            origHsl[1] = Math.min(origHsl[1], 0.05f);
+        } else {
+            origHsl[0] = accHsl[0];
+            origHsl[1] = Math.min(0.40f, Math.max(origHsl[1], accHsl[1] * blendStrength));
+            if (origHsl[2] < 0.03f && origHsl[1] > 0.05f) {
+                origHsl[2] = 0.045f * blendStrength;
+            }
+        }
+        return (origAlpha << 24) | (hslToRgb(origHsl) & 0x00FFFFFF);
+    }
+
+    private static int sampleGradientStop(int top, int mid, int bottom, float t) {
+        float c = Math.max(0f, Math.min(1f, t));
+        if (c <= 0.5f) {
+            return WidgetPaletteExtractor.lerpArgb(top, mid, c * 2f);
+        }
+        return WidgetPaletteExtractor.lerpArgb(mid, bottom, (c - 0.5f) * 2f);
     }
 
     private static int clampHsl(int argb, float maxSat, float minLight, float maxLight) {
@@ -875,7 +1061,18 @@ public final class DynamicCoverThemeManager {
         return 0xFF000000 | (ri << 16) | (gi << 8) | bi;
     }
 
+    private static boolean isDividerColor(int color) {
+        int a = Color.alpha(color);
+        if (a < 12) return false;
+        float[] hsl = new float[3];
+        rgbToHsl((color >>> 16) & 0xFF, (color >>> 8) & 0xFF, color & 0xFF, hsl);
+        if (a < 240) return hsl[1] <= 0.18f;
+        double lum = WidgetPaletteExtractor.relativeLuminance(color);
+        return lum <= 0.38 && hsl[1] <= 0.22f;
+    }
+
     private static boolean isColorMatch(int color, int role, boolean isDark) {
+        if (role == ROLE_DIVIDER) return isDividerColor(color);
         if (Color.alpha(color) < 240) return false;
         if (isDark && EXPECTED_DARK_BG_COLORS.contains(color)) return true;
         if (!isDark && EXPECTED_LIGHT_SURFACE_COLORS.contains(color)) return true;
@@ -930,6 +1127,15 @@ public final class DynamicCoverThemeManager {
         return false;
     }
 
+    private static boolean isExactScToolbar(View view) {
+        String cls = view.getClass().getName();
+        return CLS_NAV_TOOLBAR.equals(cls) || CLS_COLLAPSING_APPBAR.equals(cls);
+    }
+
+    private static boolean isExactSheetGap(String entryName) {
+        return "context_view_divider".equals(entryName) || "fullscreentrackbottommenu".equals(entryName);
+    }
+
     // ---- Wrapper unwrapping for classic Views ----
 
     private static final class BgSlot {
@@ -947,6 +1153,7 @@ public final class DynamicCoverThemeManager {
     }
 
     private static BgSlot resolveBgSlot(Drawable ownerBg) {
+        if (ownerBg == null) return null;
         Drawable parent = null;
         int layerIdx = -1;
         Drawable cur = ownerBg;
@@ -1008,61 +1215,56 @@ public final class DynamicCoverThemeManager {
         }
     }
 
-    // ---- Allocation-free crossfade drawable ----
+    // ---- Window-space synchronized crossfade gradient drawable (zero alloc per frame) ----
 
-    private static final class CrossfadeGradientDrawable extends Drawable {
-        private final GradientDrawable fromDrawable;
-        private final GradientDrawable toDrawable;
-        private final int[] fromColors = new int[3];
-        private final int[] toColors = new int[3];
+    private static final class WindowSpaceGradientDrawable extends Drawable {
+        private final WeakReference<View> hostRef;
+        private final boolean isWindowRoot;
+        private final Paint fromPaint = new Paint(Paint.DITHER_FLAG);
+        private final Paint toPaint = new Paint(Paint.DITHER_FLAG);
+        private final int[] loc = new int[2];
+
+        private int fromTop, fromMid, fromBottom;
+        private int toTop, toMid, toBottom;
         private int masterAlpha = 255;
         private float progress = 1f;
 
-        CrossfadeGradientDrawable(int top, int mid, int bottom) {
-            fromColors[0] = top;
-            fromColors[1] = mid;
-            fromColors[2] = bottom;
-            toColors[0] = top;
-            toColors[1] = mid;
-            toColors[2] = bottom;
+        private int lastWinTop = Integer.MIN_VALUE;
+        private int lastWinH = -1;
+        private int builtFrom0, builtFrom1, builtFrom2;
+        private int builtTo0, builtTo1, builtTo2;
 
-            fromDrawable = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, mid, bottom});
-            fromDrawable.mutate();
-            fromDrawable.setDither(true);
-
-            toDrawable = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, mid, bottom});
-            toDrawable.mutate();
-            toDrawable.setDither(true);
+        WindowSpaceGradientDrawable(View host, boolean isWindowRoot, int top, int mid, int bottom) {
+            this.hostRef = host != null ? new WeakReference<>(host) : null;
+            this.isWindowRoot = isWindowRoot;
+            this.fromTop = top;
+            this.fromMid = mid;
+            this.fromBottom = bottom;
+            this.toTop = top;
+            this.toMid = mid;
+            this.toBottom = bottom;
+            fromPaint.setStyle(Paint.Style.FILL);
+            toPaint.setStyle(Paint.Style.FILL);
         }
 
         void snapTo(int top, int mid, int bottom) {
-            fromColors[0] = top;
-            fromColors[1] = mid;
-            fromColors[2] = bottom;
-            toColors[0] = top;
-            toColors[1] = mid;
-            toColors[2] = bottom;
-            fromDrawable.setColors(new int[]{top, mid, bottom});
-            toDrawable.setColors(new int[]{top, mid, bottom});
+            fromTop = top; fromMid = mid; fromBottom = bottom;
+            toTop = top; toMid = mid; toBottom = bottom;
             progress = 1f;
             invalidateSelf();
         }
 
         void beginTransition(int newTop, int newMid, int newBottom) {
-            if (toColors[0] == newTop && toColors[1] == newMid && toColors[2] == newBottom && progress >= 1f) {
+            if (toTop == newTop && toMid == newMid && toBottom == newBottom && progress >= 1f) {
                 return;
             }
             float p = Math.max(0f, Math.min(1f, progress));
-            fromColors[0] = WidgetPaletteExtractor.lerpArgb(fromColors[0], toColors[0], p);
-            fromColors[1] = WidgetPaletteExtractor.lerpArgb(fromColors[1], toColors[1], p);
-            fromColors[2] = WidgetPaletteExtractor.lerpArgb(fromColors[2], toColors[2], p);
-            fromDrawable.setColors(new int[]{fromColors[0], fromColors[1], fromColors[2]});
-
-            toColors[0] = newTop;
-            toColors[1] = newMid;
-            toColors[2] = newBottom;
-            toDrawable.setColors(new int[]{newTop, newMid, newBottom});
-
+            fromTop = WidgetPaletteExtractor.lerpArgb(fromTop, toTop, p);
+            fromMid = WidgetPaletteExtractor.lerpArgb(fromMid, toMid, p);
+            fromBottom = WidgetPaletteExtractor.lerpArgb(fromBottom, toBottom, p);
+            toTop = newTop;
+            toMid = newMid;
+            toBottom = newBottom;
             progress = 0f;
             invalidateSelf();
         }
@@ -1072,27 +1274,61 @@ public final class DynamicCoverThemeManager {
             invalidateSelf();
         }
 
-        @Override
-        protected void onBoundsChange(Rect bounds) {
-            super.onBoundsChange(bounds);
-            fromDrawable.setBounds(bounds);
-            toDrawable.setBounds(bounds);
+        private void syncShaders(Rect b) {
+            int winTop = 0;
+            int winH = b.height();
+            if (!isWindowRoot) {
+                View host = hostRef != null ? hostRef.get() : null;
+                if (host != null && host.isAttachedToWindow()) {
+                    host.getLocationInWindow(loc);
+                    winTop = loc[1];
+                    View root = host.getRootView();
+                    if (root != null && root.getHeight() > 0) {
+                        winH = root.getHeight();
+                    }
+                }
+            }
+            if (winH <= 0) winH = Math.max(1, b.height());
+
+            if (lastWinTop != winTop || lastWinH != winH
+                    || builtFrom0 != fromTop || builtFrom1 != fromMid || builtFrom2 != fromBottom
+                    || builtTo0 != toTop || builtTo1 != toMid || builtTo2 != toBottom) {
+                lastWinTop = winTop;
+                lastWinH = winH;
+                builtFrom0 = fromTop; builtFrom1 = fromMid; builtFrom2 = fromBottom;
+                builtTo0 = toTop; builtTo1 = toMid; builtTo2 = toBottom;
+
+                float y0 = -winTop;
+                float y1 = winH - winTop;
+                fromPaint.setShader(new LinearGradient(
+                        0f, y0, 0f, y1,
+                        new int[]{fromTop, fromMid, fromBottom},
+                        null,
+                        Shader.TileMode.CLAMP));
+                toPaint.setShader(new LinearGradient(
+                        0f, y0, 0f, y1,
+                        new int[]{toTop, toMid, toBottom},
+                        null,
+                        Shader.TileMode.CLAMP));
+            }
         }
 
         @Override
         public void draw(Canvas canvas) {
-            if (getBounds().isEmpty()) return;
+            Rect b = getBounds();
+            if (b.isEmpty()) return;
+            syncShaders(b);
             if (progress >= 1f) {
-                toDrawable.setAlpha(masterAlpha);
-                toDrawable.draw(canvas);
+                toPaint.setAlpha(masterAlpha);
+                canvas.drawRect(b, toPaint);
             } else if (progress <= 0f) {
-                fromDrawable.setAlpha(masterAlpha);
-                fromDrawable.draw(canvas);
+                fromPaint.setAlpha(masterAlpha);
+                canvas.drawRect(b, fromPaint);
             } else {
-                fromDrawable.setAlpha(masterAlpha);
-                fromDrawable.draw(canvas);
-                toDrawable.setAlpha(Math.round(progress * masterAlpha));
-                toDrawable.draw(canvas);
+                fromPaint.setAlpha(masterAlpha);
+                canvas.drawRect(b, fromPaint);
+                toPaint.setAlpha(Math.round(progress * masterAlpha));
+                canvas.drawRect(b, toPaint);
             }
         }
 
@@ -1104,8 +1340,8 @@ public final class DynamicCoverThemeManager {
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
-            fromDrawable.setColorFilter(colorFilter);
-            toDrawable.setColorFilter(colorFilter);
+            fromPaint.setColorFilter(colorFilter);
+            toPaint.setColorFilter(colorFilter);
         }
 
         @Override
@@ -1124,32 +1360,17 @@ public final class DynamicCoverThemeManager {
 
     private static final class GradientTarget implements ManagedTarget {
         final Drawable ownerBg;
-        final CrossfadeGradientDrawable drawable;
+        final WindowSpaceGradientDrawable drawable;
 
-        GradientTarget(Drawable ownerBg, CrossfadeGradientDrawable drawable) {
+        GradientTarget(Drawable ownerBg, WindowSpaceGradientDrawable drawable) {
             this.ownerBg = ownerBg;
             this.drawable = drawable;
         }
 
-        @Override
-        public Drawable getOwnerBackground() {
-            return ownerBg;
-        }
-
-        @Override
-        public void beginTransition(ThemeColors target) {
-            drawable.beginTransition(target.top, target.mid, target.bottom);
-        }
-
-        @Override
-        public void snapTo(ThemeColors target) {
-            drawable.snapTo(target.top, target.mid, target.bottom);
-        }
-
-        @Override
-        public void applyProgress(float fraction) {
-            drawable.setProgress(fraction);
-        }
+        @Override public Drawable getOwnerBackground() { return ownerBg; }
+        @Override public void beginTransition(ThemeColors t) { drawable.beginTransition(t.top, t.mid, t.bottom); }
+        @Override public void snapTo(ThemeColors t) { drawable.snapTo(t.top, t.mid, t.bottom); }
+        @Override public void applyProgress(float f) { drawable.setProgress(f); }
     }
 
     private static final class SolidTarget implements ManagedTarget {
@@ -1168,22 +1389,19 @@ public final class DynamicCoverThemeManager {
             this.toColor = initialColor;
         }
 
-        @Override
-        public Drawable getOwnerBackground() {
-            return ownerBg;
-        }
+        @Override public Drawable getOwnerBackground() { return ownerBg; }
 
         private int pickColor(ThemeColors t) {
-            if (role == ROLE_TOP_BAR) return t.topBar;
+            // Top bars and bottom-sheet gaps match composeSurface seamlessly with zero horizontal step.
+            if (role == ROLE_TOP_BAR) return t.composeSurface;
             if (role == ROLE_BOTTOM_BAR) return t.bottomBar;
             return t.card;
         }
 
         @Override
         public void beginTransition(ThemeColors target) {
-            int next = pickColor(target);
             fromColor = WidgetPaletteExtractor.lerpArgb(fromColor, toColor, progress);
-            toColor = next;
+            toColor = pickColor(target);
             progress = 0f;
         }
 
@@ -1211,29 +1429,95 @@ public final class DynamicCoverThemeManager {
         }
     }
 
+    private static final class DividerTarget implements ManagedTarget {
+        final Drawable ownerBg;
+        final Drawable innerDrawable;
+        final int origColor;
+        int fromColor;
+        int toColor;
+        float progress = 1f;
+
+        DividerTarget(Drawable ownerBg, Drawable innerDrawable, int origColor) {
+            this.ownerBg = ownerBg;
+            this.innerDrawable = innerDrawable;
+            this.origColor = origColor;
+            this.fromColor = origColor;
+            this.toColor = origColor;
+        }
+
+        @Override public Drawable getOwnerBackground() { return ownerBg; }
+
+        private int computeDividerColor(ThemeColors target) {
+            return tintPreservingLuminance(origColor, target.accent, target.tintStrength * 0.85f);
+        }
+
+        @Override
+        public void beginTransition(ThemeColors target) {
+            fromColor = WidgetPaletteExtractor.lerpArgb(fromColor, toColor, progress);
+            toColor = computeDividerColor(target);
+            progress = 0f;
+        }
+
+        @Override
+        public void snapTo(ThemeColors target) {
+            int next = computeDividerColor(target);
+            fromColor = next;
+            toColor = next;
+            progress = 1f;
+            writeColor(next);
+        }
+
+        @Override
+        public void applyProgress(float fraction) {
+            progress = Math.max(0f, Math.min(1f, fraction));
+            writeColor(WidgetPaletteExtractor.lerpArgb(fromColor, toColor, progress));
+        }
+
+        private void writeColor(int color) {
+            if (innerDrawable instanceof ColorDrawable) {
+                ((ColorDrawable) innerDrawable).setColor(color);
+            } else if (innerDrawable instanceof GradientDrawable) {
+                ((GradientDrawable) innerDrawable).setColor(color);
+            }
+        }
+    }
+
     private static final class RoundedGradientTarget implements ManagedTarget {
         final Drawable ownerBg;
         final GradientDrawable drawable;
+        final WeakReference<View> hostRef;
+        final int[] loc = new int[2];
         final int[] fromStops = new int[3];
         final int[] toStops = new int[3];
         final int[] curStops = new int[3];
         float progress = 1f;
 
-        RoundedGradientTarget(Drawable ownerBg, GradientDrawable drawable, int startColor) {
+        RoundedGradientTarget(View host, Drawable ownerBg, GradientDrawable drawable, int startColor) {
+            this.hostRef = new WeakReference<>(host);
             this.ownerBg = ownerBg;
             this.drawable = drawable;
             this.drawable.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
-            fromStops[0] = startColor;
-            fromStops[1] = startColor;
-            fromStops[2] = startColor;
-            toStops[0] = startColor;
-            toStops[1] = startColor;
-            toStops[2] = startColor;
+            fromStops[0] = startColor; fromStops[1] = startColor; fromStops[2] = startColor;
+            toStops[0] = startColor; toStops[1] = startColor; toStops[2] = startColor;
         }
 
-        @Override
-        public Drawable getOwnerBackground() {
-            return ownerBg;
+        @Override public Drawable getOwnerBackground() { return ownerBg; }
+
+        private void sampleWindowStops(ThemeColors t, int[] out) {
+            View host = hostRef.get();
+            if (host != null && host.isAttachedToWindow() && host.getHeight() > 0) {
+                View root = host.getRootView();
+                int winH = root != null && root.getHeight() > 0 ? root.getHeight() : host.getHeight();
+                host.getLocationInWindow(loc);
+                float t0 = loc[1] / (float) winH;
+                float t1 = (loc[1] + host.getHeight() * 0.5f) / (float) winH;
+                float t2 = (loc[1] + host.getHeight()) / (float) winH;
+                out[0] = sampleGradientStop(t.top, t.mid, t.bottom, t0);
+                out[1] = sampleGradientStop(t.top, t.mid, t.bottom, t1);
+                out[2] = sampleGradientStop(t.top, t.mid, t.bottom, t2);
+            } else {
+                out[0] = t.top; out[1] = t.mid; out[2] = t.bottom;
+            }
         }
 
         @Override
@@ -1242,25 +1526,19 @@ public final class DynamicCoverThemeManager {
             for (int i = 0; i < 3; i++) {
                 fromStops[i] = WidgetPaletteExtractor.lerpArgb(fromStops[i], toStops[i], p);
             }
-            toStops[0] = target.top;
-            toStops[1] = target.mid;
-            toStops[2] = target.bottom;
+            sampleWindowStops(target, toStops);
             progress = 0f;
         }
 
         @Override
         public void snapTo(ThemeColors target) {
-            fromStops[0] = target.top;
-            fromStops[1] = target.mid;
-            fromStops[2] = target.bottom;
-            toStops[0] = target.top;
-            toStops[1] = target.mid;
-            toStops[2] = target.bottom;
-            curStops[0] = target.top;
-            curStops[1] = target.mid;
-            curStops[2] = target.bottom;
+            sampleWindowStops(target, toStops);
+            for (int i = 0; i < 3; i++) {
+                fromStops[i] = toStops[i];
+                curStops[i] = toStops[i];
+            }
             progress = 1f;
-            drawable.setColors(new int[]{target.top, target.mid, target.bottom});
+            drawable.setColors(new int[]{toStops[0], toStops[1], toStops[2]});
         }
 
         @Override
@@ -1273,6 +1551,394 @@ public final class DynamicCoverThemeManager {
         }
     }
 
+    // ---- Shared View-tree binding helper ----
+
+    private static void scanViewTree(
+            View root,
+            int containerW,
+            int screenH,
+            float density,
+            ThemeColors target,
+            boolean bindAtInitialColors,
+            boolean isDialog,
+            WeakHashMap<View, ManagedTarget> targets,
+            int[] tmpLoc
+    ) {
+        if (root == null) return;
+        Resources res = root.getResources();
+        scanNode(root, res, containerW, screenH, density, target, bindAtInitialColors, isDialog, targets, tmpLoc, 0);
+    }
+
+    private static void scanNode(
+            View view,
+            Resources res,
+            int containerW,
+            int screenH,
+            float density,
+            ThemeColors target,
+            boolean bindAtInitialColors,
+            boolean isDialog,
+            WeakHashMap<View, ManagedTarget> targets,
+            int[] tmpLoc,
+            int depth
+    ) {
+        if (view == null || depth > MAX_TREE_DEPTH) return;
+        if (view.getClass().getName().startsWith("nl.johninnl.soundcloud.")) return;
+
+        String entryName = getEntryNameCached(res, view.getId());
+        boolean forceBind = isExactScToolbar(view) || isExactSheetGap(entryName);
+
+        ManagedTarget existing = targets.get(view);
+        Drawable bg = view.getBackground();
+        if (existing != null && bg == existing.getOwnerBackground()) {
+            // Already managed; still descend into children.
+        } else if (bg != null || forceBind) {
+            tryBindView(view, bg, entryName, forceBind, containerW, screenH, density, target, bindAtInitialColors, isDialog, targets, tmpLoc);
+        }
+
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            int count = vg.getChildCount();
+            for (int i = 0; i < count; i++) {
+                scanNode(vg.getChildAt(i), res, containerW, screenH, density, target, bindAtInitialColors, isDialog, targets, tmpLoc, depth + 1);
+            }
+        }
+    }
+
+    private static void bindForcedSurface(View view, ThemeColors target, boolean bindAtInitialColors, WeakHashMap<View, ManagedTarget> targets) {
+        // Keep an existing binding: rebinding on every scan would cancel its crossfade.
+        ManagedTarget existing = targets.get(view);
+        if (existing != null && view.getBackground() == existing.getOwnerBackground()) return;
+        int seed = target.isDark ? primaryDarkBgArgb : primaryLightSurfaceArgb;
+        ColorDrawable cd = new ColorDrawable(bindAtInitialColors ? seed : target.composeSurface);
+        view.setBackground(cd);
+        SolidTarget st = new SolidTarget(cd, cd, ROLE_TOP_BAR, seed);
+        if (!bindAtInitialColors) st.snapTo(target);
+        targets.put(view, st);
+    }
+
+    private static void tryBindView(
+            View view,
+            Drawable bg,
+            String entryName,
+            boolean forceBind,
+            int containerW,
+            int screenH,
+            float density,
+            ThemeColors target,
+            boolean bindAtInitialColors,
+            boolean isDialog,
+            WeakHashMap<View, ManagedTarget> targets,
+            int[] tmpLoc
+    ) {
+        if (bg instanceof WindowSpaceGradientDrawable) {
+            WindowSpaceGradientDrawable wgd = (WindowSpaceGradientDrawable) bg;
+            if (!bindAtInitialColors && !targets.containsKey(view)) {
+                wgd.snapTo(target.top, target.mid, target.bottom);
+            }
+            targets.put(view, new GradientTarget(bg, wgd));
+            return;
+        }
+
+        // Exact SoundCloud headers & bottom-sheet gaps from verified APK layouts.
+        if (isExactScToolbar(view) || "context_view_divider".equals(entryName)) {
+            bindForcedSurface(view, target, bindAtInitialColors, targets);
+            return;
+        }
+        if ("fullscreentrackbottommenu".equals(entryName)) {
+            BgSlot rawMenuSlot = resolveBgSlot(bg);
+            if (rawMenuSlot == null) {
+                bindForcedSurface(view, target, bindAtInitialColors, targets);
+                return;
+            }
+        }
+
+        if (bg == null) return;
+        if (view instanceof ImageView || view instanceof TextView || view instanceof ProgressBar) return;
+        if (CLS_SEARCH_BAR_VIEW.equals(view.getClass().getName())) return;
+        if (isBlacklistedName(entryName)) return;
+
+        int role = classifyRole(view, entryName, containerW, screenH, density, isDialog, tmpLoc);
+        if (role == ROLE_NONE) return;
+
+        BgSlot rawSlot = resolveBgSlot(bg);
+        if (rawSlot == null) return;
+
+        int origColor;
+        if (rawSlot.inner instanceof ColorDrawable) {
+            origColor = ((ColorDrawable) rawSlot.inner).getColor();
+            if (!isColorMatch(origColor, role, target.isDark)) return;
+        } else {
+            GradientDrawable gd = (GradientDrawable) rawSlot.inner;
+            if (gd.getShape() != GradientDrawable.RECTANGLE) return;
+            ColorStateList csl = gd.getColor();
+            if (csl != null) {
+                origColor = csl.getDefaultColor();
+                if (!isColorMatch(origColor, role, target.isDark)) return;
+            } else {
+                int[] cols = gd.getColors();
+                if (cols == null || cols.length == 0) return;
+                for (int c : cols) {
+                    if (!isColorMatch(c, role, target.isDark)) return;
+                }
+                origColor = cols[0];
+            }
+        }
+
+        Drawable mutatedOwner = bg.mutate();
+        if (mutatedOwner != bg) {
+            view.setBackground(mutatedOwner);
+        }
+        BgSlot slot = resolveBgSlot(mutatedOwner);
+        if (slot == null) return;
+
+        if (role == ROLE_DIVIDER) {
+            DividerTarget dt = new DividerTarget(mutatedOwner, slot.inner, origColor);
+            if (!bindAtInitialColors) dt.snapTo(target);
+            targets.put(view, dt);
+            return;
+        }
+
+        // Top bars use solid composeSurface to blend seamlessly with Compose bodies underneath.
+        boolean useWindowGradient = !isDialog
+                && (role == ROLE_FULL_GRADIENT
+                || (role == ROLE_BOTTOM_BAR && !target.isAmoledBottom));
+
+        if (slot.inner instanceof ColorDrawable) {
+            if (useWindowGradient) {
+                WindowSpaceGradientDrawable wgd = bindAtInitialColors
+                        ? new WindowSpaceGradientDrawable(view, false, origColor, origColor, origColor)
+                        : new WindowSpaceGradientDrawable(view, false, target.top, target.mid, target.bottom);
+                replaceSlotDrawable(view, slot, wgd);
+                Drawable newOwner = (slot.parent == null) ? wgd : mutatedOwner;
+                targets.put(view, new GradientTarget(newOwner, wgd));
+            } else {
+                SolidTarget st = new SolidTarget(mutatedOwner, slot.inner, role, origColor);
+                if (!bindAtInitialColors) st.snapTo(target);
+                targets.put(view, st);
+            }
+            return;
+        }
+
+        GradientDrawable gd = (GradientDrawable) slot.inner;
+        if (useWindowGradient) {
+            if (hasRoundedCorners(gd)) {
+                RoundedGradientTarget rt = new RoundedGradientTarget(view, mutatedOwner, gd, origColor);
+                if (!bindAtInitialColors) rt.snapTo(target);
+                targets.put(view, rt);
+            } else {
+                WindowSpaceGradientDrawable wgd = bindAtInitialColors
+                        ? new WindowSpaceGradientDrawable(view, false, origColor, origColor, origColor)
+                        : new WindowSpaceGradientDrawable(view, false, target.top, target.mid, target.bottom);
+                replaceSlotDrawable(view, slot, wgd);
+                Drawable newOwner = (slot.parent == null) ? wgd : mutatedOwner;
+                targets.put(view, new GradientTarget(newOwner, wgd));
+            }
+        } else {
+            SolidTarget st = new SolidTarget(mutatedOwner, gd, role, origColor);
+            if (!bindAtInitialColors) st.snapTo(target);
+            targets.put(view, st);
+        }
+    }
+
+    private static int classifyRole(
+            View view,
+            String entryName,
+            int containerW,
+            int screenH,
+            float density,
+            boolean isDialog,
+            int[] tmpLoc
+    ) {
+        if ("track_page_background".equals(entryName) || "player_track_page".equals(entryName)) {
+            return ROLE_FULL_GRADIENT;
+        }
+        if ("player_bottom_bar".equals(entryName) || "footer_controls".equals(entryName)) {
+            return ROLE_BOTTOM_BAR;
+        }
+
+        int w = view.getWidth();
+        int h = view.getHeight();
+        if (w <= 0 || h <= 0) return ROLE_NONE;
+
+        if (!(view instanceof ViewGroup)
+                && w >= containerW * 0.50f
+                && h >= 1
+                && h <= Math.max(4, Math.round(2.5f * density))) {
+            return ROLE_DIVIDER;
+        }
+
+        String viewCls = view.getClass().getName();
+        if (!isDialog && (viewCls.endsWith(".RailTabBar") || viewCls.contains("NavigationRail")) && h >= screenH * 0.50f) {
+            return ROLE_FULL_GRADIENT;
+        }
+
+        if (isDialog) {
+            if ("fullscreentrackbottommenu".equals(entryName)) return ROLE_TOP_BAR;
+            if (w >= containerW * 0.60f && h >= 28f * density) return ROLE_CARD;
+            return ROLE_NONE;
+        }
+
+        if (w >= containerW * 0.80f && h >= screenH * 0.45f) {
+            return ROLE_FULL_GRADIENT;
+        }
+
+        ViewParent parent = view.getParent();
+        String parentCls = parent != null ? parent.getClass().getName() : "";
+        boolean inScrollingList = parentCls.contains("RecyclerView")
+                || parentCls.contains("ListView")
+                || parentCls.contains("Lazy");
+
+        boolean isHeaderName = entryName.contains("toolbar")
+                || entryName.contains("app_bar")
+                || entryName.contains("appbar")
+                || entryName.contains("header")
+                || entryName.contains("top_bar")
+                || entryName.contains("topbar")
+                || entryName.contains("action_bar")
+                || entryName.contains("status_bar");
+        boolean isHeaderClass = viewCls.contains("Toolbar")
+                || viewCls.contains("AppBar")
+                || viewCls.contains("CollapsingToolbar")
+                || viewCls.contains("ActionBar");
+
+        if (!inScrollingList && (isHeaderName || isHeaderClass) && w >= containerW * 0.70f && h >= 1 && h < screenH * 0.48f) {
+            return ROLE_TOP_BAR;
+        }
+
+        if (!inScrollingList && w >= containerW * 0.80f && h >= 1 && h <= Math.round(screenH * 0.42f)) {
+            view.getLocationInWindow(tmpLoc);
+            int topY = tmpLoc[1];
+            if (topY <= screenH * 0.22f) return ROLE_TOP_BAR;
+            if (h >= 40f * density && h <= 145f * density && topY + h >= screenH * 0.72f) return ROLE_BOTTOM_BAR;
+        }
+
+        if (w >= containerW * 0.60f && h >= 48f * density && h < screenH * 0.45f) {
+            return ROLE_CARD;
+        }
+
+        return ROLE_NONE;
+    }
+
+    // ---- Dialog / BottomSheet holder ----
+
+    private static final class DialogThemeHolder implements View.OnAttachStateChangeListener {
+        final WeakReference<View> decorRef;
+        final WeakHashMap<View, ManagedTarget> targets = new WeakHashMap<>();
+        final int[] tmpLoc = new int[2];
+        boolean observerAttached;
+        boolean scanScheduled;
+        boolean scanning;
+        long lastScanMs;
+        int lastLoggedCount = -1;
+
+        final Runnable scanRunnable = new Runnable() {
+            @Override
+            public void run() {
+                scanScheduled = false;
+                if (scanning) return;
+                View decor = decorRef.get();
+                if (decor == null || !decor.isAttachedToWindow() || !hasActiveTheme) return;
+                WidgetPaletteExtractor.PaletteColors palette = resolveActivePalette();
+                if (palette == null) return;
+                boolean dark = isDarkTheme(decor.getContext());
+                if (!dark && !shouldTintLightTheme()) return;
+                scanning = true;
+                lastScanMs = SystemClock.uptimeMillis();
+                try {
+                    scanAndSnap(deriveThemeColors(palette, dark));
+                } finally {
+                    scanning = false;
+                }
+            }
+        };
+
+        final ViewTreeObserver.OnGlobalLayoutListener layoutListener = () -> {
+            if (scanning || scanScheduled) return;
+            long elapsed = SystemClock.uptimeMillis() - lastScanMs;
+            if (elapsed >= LAYOUT_SCAN_DEBOUNCE_MS) {
+                scanRunnable.run();
+            } else {
+                scanScheduled = true;
+                MAIN.postDelayed(scanRunnable, LAYOUT_SCAN_DEBOUNCE_MS - elapsed);
+            }
+        };
+
+        DialogThemeHolder(View decor) {
+            this.decorRef = new WeakReference<>(decor);
+        }
+
+        void attachObserver() {
+            if (observerAttached) return;
+            View decor = decorRef.get();
+            if (decor == null) return;
+            ViewTreeObserver vto = decor.getViewTreeObserver();
+            if (vto != null && vto.isAlive()) {
+                vto.addOnGlobalLayoutListener(layoutListener);
+                observerAttached = true;
+            }
+        }
+
+        void scanAndSnap(ThemeColors colors) {
+            View decor = decorRef.get();
+            if (decor == null || !decor.isAttachedToWindow()) return;
+            DisplayMetrics dm = decor.getResources().getDisplayMetrics();
+            if (dm == null) return;
+            int cw = decor.getWidth() > 0 ? decor.getWidth() : dm.widthPixels;
+            scanViewTree(decor, cw, dm.heightPixels, dm.density, colors, false, true, targets, tmpLoc);
+            for (ManagedTarget t : targets.values()) {
+                t.snapTo(colors);
+            }
+            int sz = targets.size();
+            if (sz != lastLoggedCount) {
+                lastLoggedCount = sz;
+                Log.i(TAG, "dialog bound: " + sz + " w=" + cw + " h=" + decor.getHeight());
+            }
+        }
+
+        void beginTransition(ThemeColors next) {
+            Iterator<Map.Entry<View, ManagedTarget>> it = targets.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<View, ManagedTarget> e = it.next();
+                View v = e.getKey();
+                ManagedTarget t = e.getValue();
+                if (v == null || v.getBackground() != t.getOwnerBackground()) {
+                    it.remove();
+                    continue;
+                }
+                t.beginTransition(next);
+            }
+        }
+
+        void applyProgress(float fraction) {
+            for (Map.Entry<View, ManagedTarget> e : targets.entrySet()) {
+                View v = e.getKey();
+                ManagedTarget t = e.getValue();
+                if (v != null && v.getBackground() == t.getOwnerBackground()) {
+                    t.applyProgress(fraction);
+                }
+            }
+        }
+
+        @Override public void onViewAttachedToWindow(View v) {}
+
+        @Override
+        public void onViewDetachedFromWindow(View v) {
+            MAIN.removeCallbacks(scanRunnable);
+            scanScheduled = false;
+            if (observerAttached) {
+                ViewTreeObserver vto = v.getViewTreeObserver();
+                if (vto != null && vto.isAlive()) {
+                    vto.removeOnGlobalLayoutListener(layoutListener);
+                }
+                observerAttached = false;
+            }
+            v.removeOnAttachStateChangeListener(this);
+            targets.clear();
+            DIALOG_HOLDERS.remove(v);
+        }
+    }
+
     // ---- Per-Activity classic View controller ----
 
     private static final class ActivityThemeHolder {
@@ -1280,9 +1946,11 @@ public final class DynamicCoverThemeManager {
         final WeakHashMap<View, ManagedTarget> targets = new WeakHashMap<>();
         final int[] tmpLoc = new int[2];
 
-        CrossfadeGradientDrawable windowBg;
+        WindowSpaceGradientDrawable windowBg;
         boolean observerAttached;
         boolean scanScheduled;
+        boolean scanning;
+        long lastScanMs;
         boolean currentIsDark = true;
         boolean ownsStatusBar;
         boolean ownsNavBar;
@@ -1291,6 +1959,7 @@ public final class DynamicCoverThemeManager {
         int fromNavColor;
         int toNavColor;
         float barProgress = 1f;
+        int lastLoggedTargets = -1;
 
         ThemeColors activeColors;
 
@@ -1298,25 +1967,36 @@ public final class DynamicCoverThemeManager {
             @Override
             public void run() {
                 scanScheduled = false;
-                if (activeColors == null) return;
+                if (scanning || activeColors == null) return;
                 Activity activity = activityRef.get();
                 if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
                 boolean isDark = isDarkTheme(activity);
                 activeIsDark = isDark;
                 if (!isDark && !shouldTintLightTheme()) return;
-                if (isDark != currentIsDark) {
-                    WidgetPaletteExtractor.PaletteColors p = resolveActivePalette();
-                    if (p != null) applyImmediately(p);
-                    return;
+                scanning = true;
+                lastScanMs = SystemClock.uptimeMillis();
+                try {
+                    if (isDark != currentIsDark) {
+                        WidgetPaletteExtractor.PaletteColors p = resolveActivePalette();
+                        if (p != null) applyImmediately(p);
+                        return;
+                    }
+                    scanAndBindViews(activity, activeColors, false);
+                } finally {
+                    scanning = false;
                 }
-                scanAndBindViews(activity, activeColors, false);
             }
         };
 
         final ViewTreeObserver.OnGlobalLayoutListener layoutListener = () -> {
-            if (activeColors == null || scanScheduled) return;
-            scanScheduled = true;
-            MAIN.postDelayed(scanRunnable, LAYOUT_SCAN_DEBOUNCE_MS);
+            if (scanning || activeColors == null || scanScheduled) return;
+            long elapsed = SystemClock.uptimeMillis() - lastScanMs;
+            if (elapsed >= LAYOUT_SCAN_DEBOUNCE_MS) {
+                scanRunnable.run();
+            } else {
+                scanScheduled = true;
+                MAIN.postDelayed(scanRunnable, LAYOUT_SCAN_DEBOUNCE_MS - elapsed);
+            }
         };
 
         ActivityThemeHolder(Activity activity) {
@@ -1421,6 +2101,10 @@ public final class DynamicCoverThemeManager {
                 t.beginTransition(next);
             }
 
+            for (DialogThemeHolder dh : DIALOG_HOLDERS.values()) {
+                if (dh != null) dh.beginTransition(next);
+            }
+
             startAnimator(this, getTransitionMs());
         }
 
@@ -1439,8 +2123,8 @@ public final class DynamicCoverThemeManager {
                 }
             }
             windowBg = bindFromExisting
-                    ? new CrossfadeGradientDrawable(seed, seed, seed)
-                    : new CrossfadeGradientDrawable(target.top, target.mid, target.bottom);
+                    ? new WindowSpaceGradientDrawable(decor, true, seed, seed, seed)
+                    : new WindowSpaceGradientDrawable(decor, true, target.top, target.mid, target.bottom);
             if (decor != null && decor.getWidth() > 0 && decor.getHeight() > 0) {
                 windowBg.setBounds(0, 0, decor.getWidth(), decor.getHeight());
             }
@@ -1463,7 +2147,7 @@ public final class DynamicCoverThemeManager {
                 fromStatusColor = bindFromExisting
                         ? curStatus
                         : WidgetPaletteExtractor.lerpArgb(fromStatusColor, toStatusColor, barProgress);
-                toStatusColor = target.topBar;
+                toStatusColor = target.composeSurface;
             }
 
             int curNav = window.getNavigationBarColor();
@@ -1506,168 +2190,23 @@ public final class DynamicCoverThemeManager {
                     t.applyProgress(clamped);
                 }
             }
+            for (DialogThemeHolder dh : DIALOG_HOLDERS.values()) {
+                if (dh != null) dh.applyProgress(clamped);
+            }
             writeComposeColors(clamped, clamped >= 1f || clamped <= 0f);
         }
 
         private void scanAndBindViews(Activity activity, ThemeColors target, boolean bindAtInitialColors) {
             View content = activity.findViewById(android.R.id.content);
             if (content == null) return;
-            Resources res = activity.getResources();
-            DisplayMetrics dm = res.getDisplayMetrics();
+            DisplayMetrics dm = activity.getResources().getDisplayMetrics();
             if (dm == null || dm.widthPixels <= 0 || dm.heightPixels <= 0) return;
-
-            scanNode(content, res, dm.widthPixels, dm.heightPixels, dm.density, target, bindAtInitialColors, 0);
-        }
-
-        private void scanNode(
-                View view,
-                Resources res,
-                int screenW,
-                int screenH,
-                float density,
-                ThemeColors target,
-                boolean bindAtInitialColors,
-                int depth
-        ) {
-            if (view == null || depth > MAX_TREE_DEPTH) return;
-            if (view.getClass().getName().startsWith("nl.johninnl.soundcloud.")) return;
-
-            ManagedTarget existing = targets.get(view);
-            Drawable bg = view.getBackground();
-            if (existing != null && bg == existing.getOwnerBackground()) {
-                // Already managed; still descend into children.
-            } else if (bg != null) {
-                tryBindView(view, bg, res, screenW, screenH, density, target, bindAtInitialColors);
+            scanViewTree(content, dm.widthPixels, dm.heightPixels, dm.density, target, bindAtInitialColors, false, targets, tmpLoc);
+            int sz = targets.size();
+            if (sz != lastLoggedTargets) {
+                lastLoggedTargets = sz;
+                Log.i(TAG, "scan: " + activity.getClass().getSimpleName() + " targets=" + sz);
             }
-
-            if (view instanceof ViewGroup) {
-                ViewGroup vg = (ViewGroup) view;
-                int count = vg.getChildCount();
-                for (int i = 0; i < count; i++) {
-                    scanNode(vg.getChildAt(i), res, screenW, screenH, density, target, bindAtInitialColors, depth + 1);
-                }
-            }
-        }
-
-        private void tryBindView(
-                View view,
-                Drawable bg,
-                Resources res,
-                int screenW,
-                int screenH,
-                float density,
-                ThemeColors target,
-                boolean bindAtInitialColors
-        ) {
-            if (view instanceof ImageView || view instanceof TextView || view instanceof ProgressBar) {
-                return;
-            }
-            if (bg instanceof CrossfadeGradientDrawable) {
-                targets.put(view, new GradientTarget(bg, (CrossfadeGradientDrawable) bg));
-                return;
-            }
-
-            String entryName = getEntryNameCached(res, view.getId());
-            if (isBlacklistedName(entryName)) return;
-
-            int role = classifyRole(view, entryName, screenW, screenH, density);
-            if (role == ROLE_NONE) return;
-
-            BgSlot rawSlot = resolveBgSlot(bg);
-            if (rawSlot == null) return;
-
-            int origColor;
-            if (rawSlot.inner instanceof ColorDrawable) {
-                origColor = ((ColorDrawable) rawSlot.inner).getColor();
-                if (!isColorMatch(origColor, role, target.isDark)) return;
-            } else {
-                GradientDrawable gd = (GradientDrawable) rawSlot.inner;
-                if (gd.getShape() != GradientDrawable.RECTANGLE) return;
-                ColorStateList csl = gd.getColor();
-                if (csl != null) {
-                    origColor = csl.getDefaultColor();
-                    if (!isColorMatch(origColor, role, target.isDark)) return;
-                } else {
-                    int[] cols = gd.getColors();
-                    if (cols == null || cols.length == 0) return;
-                    for (int c : cols) {
-                        if (!isColorMatch(c, role, target.isDark)) return;
-                    }
-                    origColor = cols[0];
-                }
-            }
-
-            Drawable mutatedOwner = bg.mutate();
-            if (mutatedOwner != bg) {
-                view.setBackground(mutatedOwner);
-            }
-            BgSlot slot = resolveBgSlot(mutatedOwner);
-            if (slot == null) return;
-
-            if (slot.inner instanceof ColorDrawable) {
-                if (role == ROLE_FULL_GRADIENT) {
-                    CrossfadeGradientDrawable cgd = bindAtInitialColors
-                            ? new CrossfadeGradientDrawable(origColor, origColor, origColor)
-                            : new CrossfadeGradientDrawable(target.top, target.mid, target.bottom);
-                    replaceSlotDrawable(view, slot, cgd);
-                    targets.put(view, new GradientTarget(mutatedOwner, cgd));
-                } else {
-                    SolidTarget st = new SolidTarget(mutatedOwner, slot.inner, role, origColor);
-                    if (!bindAtInitialColors) st.snapTo(target);
-                    targets.put(view, st);
-                }
-                return;
-            }
-
-            GradientDrawable gd = (GradientDrawable) slot.inner;
-            if (role == ROLE_FULL_GRADIENT) {
-                if (hasRoundedCorners(gd)) {
-                    RoundedGradientTarget rt = new RoundedGradientTarget(mutatedOwner, gd, origColor);
-                    if (!bindAtInitialColors) rt.snapTo(target);
-                    targets.put(view, rt);
-                } else {
-                    CrossfadeGradientDrawable cgd = bindAtInitialColors
-                            ? new CrossfadeGradientDrawable(origColor, origColor, origColor)
-                            : new CrossfadeGradientDrawable(target.top, target.mid, target.bottom);
-                    replaceSlotDrawable(view, slot, cgd);
-                    targets.put(view, new GradientTarget(mutatedOwner, cgd));
-                }
-            } else {
-                SolidTarget st = new SolidTarget(mutatedOwner, gd, role, origColor);
-                if (!bindAtInitialColors) st.snapTo(target);
-                targets.put(view, st);
-            }
-        }
-
-        private int classifyRole(View view, String entryName, int screenW, int screenH, float density) {
-            if ("track_page_background".equals(entryName) || "player_track_page".equals(entryName)) {
-                return ROLE_FULL_GRADIENT;
-            }
-            if ("player_bottom_bar".equals(entryName) || "footer_controls".equals(entryName)) {
-                return ROLE_BOTTOM_BAR;
-            }
-
-            int w = view.getWidth();
-            int h = view.getHeight();
-            if (w <= 0 || h <= 0) return ROLE_NONE;
-
-            if (w >= screenW * 0.80f && h >= screenH * 0.45f) {
-                return ROLE_FULL_GRADIENT;
-            }
-
-            if (w >= screenW * 0.82f && h >= 40f * density && h <= 145f * density) {
-                view.getLocationInWindow(tmpLoc);
-                int topY = tmpLoc[1];
-                if (topY <= screenH * 0.22f) return ROLE_TOP_BAR;
-                if (topY + h >= screenH * 0.72f) return ROLE_BOTTOM_BAR;
-                return ROLE_CARD;
-            }
-
-            if (w >= screenW * 0.60f && h >= 48f * density && h < screenH * 0.45f) {
-                return ROLE_CARD;
-            }
-
-            return ROLE_NONE;
         }
     }
 

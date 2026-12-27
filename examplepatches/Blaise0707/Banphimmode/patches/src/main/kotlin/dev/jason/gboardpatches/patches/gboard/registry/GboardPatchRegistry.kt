@@ -28,6 +28,8 @@ import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardVietExtr
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardVietExtrasSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardKeyEventPatch
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardLanguageKeySoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.keypresshaptics.gboardKeypressHapticsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.keypresshaptics.gboardKeypressHapticsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardTouchFilterPatch
 import dev.jason.gboardpatches.patches.gboard.features.vietextras.gboardVietnameseTelexSwipePatch
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.applyGboardApplicationDisplayName
@@ -102,6 +104,24 @@ val gboardSplitKeyboardPatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
+val gboardKeypressHapticsPatch = gboardPublicResourcePatch(
+    featureId = "keypress_haptics",
+    name = "Keypress Vibration Intensity Control",
+    description = "Rung phím: chỉnh theo độ mạnh thay vì rung dài hay ngắn.\n" +
+        "Control keypress vibration intensity instead of duration.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardVietExtrasSettingsPatch,
+        gboardKeypressHapticsFeatureMarkerPatch,
+        gboardKeypressHapticsFlagValuePatch,
+    )
+}
+
+@Suppress("unused")
 val gboardClipboardEnhancementsPatch = gboardPublicResourcePatch(
     featureId = "clipboard_enhancements",
     name = "Clipboard Enhancements",
@@ -145,8 +165,8 @@ val gboardClipboardContentLimitPatch = gboardPublicResourcePatch(
 val gboardVietnameseTelexSwipePublicPatch = gboardPublicResourcePatch(
     featureId = "vietnamese_telex_swipe",
     name = "Vietnamese Telex Swipe",
-    description = "Vuốt đủ phím Telex (nhuw ra như), tự sửa ưo thành ươ, giữ dấu khi kéo dài chữ.\n" +
-        "Swipe whole Telex spellings, complete ươ, keep the marks on stretched words.",
+    description = "Vuốt Telex (nhuw ra như), quen dần với từ bạn hay viết, tự sửa ưo thành ươ.\n" +
+        "Swipe Telex spellings, prefer the words you use, complete ươ.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -183,8 +203,8 @@ val gboardLanguageKeyPatch = gboardPublicResourcePatch(
 val gboardImageStickersPatch = gboardPublicResourcePatch(
     featureId = "image_stickers",
     name = "Image Stickers",
-    description = "Biến ảnh của bạn thành sticker và gửi ngay từ bàn phím.\n" +
-        "Turn your own images into stickers and send them from the keyboard.",
+    description = "Biến ảnh hoặc chữ bạn gõ thành sticker, gắn từ, chia sẻ cả gói.\n" +
+        "Turn your own images and words into stickers, and share packs of them.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -205,8 +225,8 @@ val gboardImageStickersPatch = gboardPublicResourcePatch(
 val gboardTextShortcutsPublicPatch = gboardPublicResourcePatch(
     featureId = "text_shortcuts",
     name = "Text Shortcuts",
-    description = "Gõ tắt: tự thay cụm viết tắt bằng câu đầy đủ khi bấm cách.\n" +
-        "Replace typed shortcuts by their full text automatically.",
+    description = "Gõ tắt, tính nhẩm 125*3, gợi ý cụm từ hay dùng và sticker theo từ.\n" +
+        "Text shortcuts, sums, phrases you use often, and stickers for words.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -215,6 +235,7 @@ val gboardTextShortcutsPublicPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardVietExtrasFeatureMarkerPatch("dev.jason.gboardpatches.feature.text_shortcuts"),
         gboardVietExtrasSettingsPatch,
+        gboardVietExtrasKeyboardPatch,
         gboardTextShortcutsPatch,
     )
 }
@@ -314,6 +335,7 @@ object GboardPublishedPatchCatalog {
         "clipboard_custom_character_limit",
         "enable_cursor_trackpad_mode",
         "enable_split_keyboard",
+        "keypress_haptics",
         "vietnamese_telex_swipe",
         "language_key",
         "image_stickers",
@@ -324,6 +346,7 @@ object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardCursorTrackpadPatch,
         gboardSplitKeyboardPatch,
+        gboardKeypressHapticsPatch,
         gboardClipboardEnhancementsPatch,
         gboardClipboardContentLimitPatch,
         gboardVietnameseTelexSwipePublicPatch,

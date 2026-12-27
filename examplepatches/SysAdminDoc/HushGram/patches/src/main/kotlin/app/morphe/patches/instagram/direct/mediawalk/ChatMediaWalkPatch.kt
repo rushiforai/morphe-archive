@@ -5,11 +5,13 @@
 package app.morphe.patches.instagram.direct.mediawalk
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -31,7 +33,9 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
@@ -77,7 +81,7 @@ internal const val ATTACHMENT_CAST = "null cannot be cast to non-null type com.i
 internal const val THREAD_ENTRY = "ThreadEntry not found"
 
 /** What Instagram's converter of a shared post's attachment to media asks for its media. */
-internal val BytecodePatchContext.MEDIA_CACHE: String get() = modelMediaCache
+internal val MEDIA_CACHE: String get() = modelMediaCache
 
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
@@ -243,7 +247,7 @@ private class PageCall(
  * constants in the callee, which only hands everything on to the full builder. There the stub calls
  * that full builder, with what the callee would have handed it and a tap's flags (see [forwarded]).
  */
-private fun BytecodePatchContext.pageCall(viewer: ClassDef): PageCall {
+private fun pageCall(viewer: ClassDef): PageCall {
     val candidates = viewer.fields.map { it.type }.filter { it.startsWith("L") }.distinct()
         .mapNotNull { classDefByOrNull(it) }
         .flatMap { held ->
@@ -351,7 +355,7 @@ private fun wrapOf(code: List<Instruction>, type: MethodReference): MethodRefere
  * is the public static method from the media's wrapper to [type] whose every reference is, in order,
  * what the reader reads off the wrapper and off [type]. Null when no such method exists.
  */
-private fun BytecodePatchContext.typeWrittenOut(code: List<Instruction>, at: Int, type: String): MethodReference? {
+private fun typeWrittenOut(code: List<Instruction>, at: Int, type: String): MethodReference? {
     val last = code.getOrNull(at) ?: return null
     if (last.opcode != Opcode.SGET_OBJECT || last.field()?.definingClass != type) return null
     val wrapper = code.take(at).filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.called() }
@@ -398,7 +402,7 @@ private sealed class Handed {
  * [PAGE_FLAGS] instead. The message's answer on expiring sits ahead of them and gets nothing, since a
  * walk leaves expiring messages out.
  */
-private fun BytecodePatchContext.forwarded(
+private fun forwarded(
     holder: ClassDef,
     cut: MethodReference,
     own: List<PageArgument>,
@@ -484,7 +488,12 @@ private fun BytecodePatchContext.forwarded(
  * The attachment a current shared post holds, and how a page is made of one: through media made of it
  * where the build has a converter ([preview]), from the attachment's own image where it doesn't ([paged]).
  */
-private class SharedPost(val attachment: MethodReference, val preview: SharedPreview?, val paged: AttachmentPage?)
+private class SharedPost(
+    val attachment: MethodReference,
+    val preview: SharedPreview?,
+    val paged: AttachmentPage?,
+    val album: AlbumChildren? = null,
+)
 
 /** Instagram's converter of an attachment to media, and the id and image of the post it previews. */
 private class SharedPreview(val convert: MethodReference, val previewId: FieldReference, val preview: FieldReference)
@@ -493,7 +502,9 @@ private class SharedPreview(val convert: MethodReference, val previewId: FieldRe
  * A current shared post's page as Instagram's own pager of a chat's media makes it where the build makes
  * no media of an attachment: [image] makes the attachment's image and [info] the image info of its
  * preview [url] and [sizes]. The viewer's full builder takes one of each, at [imageAt] and [infoAt], no
- * media, and the [kind] the viewer's builder pages such a page as, at [kindAt].
+ * media, and the [kind] the viewer's builder pages such a page as, at [kindAt]. Such a page has no media
+ * to say which post it shows, so [post] is the id the image is made with, [held] the page's own field
+ * holding the image and [product] the attachment's product type of the post it shares (see [postOf]).
  */
 private class AttachmentPage(
     val image: MethodReference,
@@ -504,6 +515,9 @@ private class AttachmentPage(
     val imageAt: Int,
     val infoAt: Int,
     val kindAt: Int,
+    val post: FieldReference,
+    val held: FieldReference,
+    val product: MethodReference,
 )
 
 /** One place Instagram makes a [page] of an attachment's image and image info, as [attachmentPage] reads it. */
@@ -511,7 +525,7 @@ private class PagerMake(val page: String, val image: MethodReference, val url: F
     val key get() = "$page ${image.text()} ${url.text()} ${sizes.text()} ${info.text()}"
 }
 
-private fun BytecodePatchContext.sharedPost(page: PageCall): SharedPost {
+private fun sharedPost(page: PageCall): SharedPost {
     val message = page.message
     val getters = classesLoadingString(ATTACHMENT_CAST).flatMap { it.methods }.filter { method ->
         method.isStatic() && method.types() == listOf(message) && method.returnType.startsWith("L") && method.returnType != STRING &&
@@ -528,7 +542,7 @@ private fun BytecodePatchContext.sharedPost(page: PageCall): SharedPost {
         val anywhere = mutableListOf<String>()
         classDefForEach { owner -> owner.methods.filter { it.converts() }.mapTo(anywhere) { it.text() } }
         if (anywhere.isNotEmpty()) refuse("no method making media of an attachment asks the media cache, but $anywhere make it some other way")
-        return SharedPost(getter, null, attachmentPage(page, attachment))
+        return SharedPost(getter, null, attachmentPage(page, attachment), albumChildren(attachment))
     }
     val converter = converters.singleOrNull() ?: refuse("no one method makes media of an attachment: ${converters.map { it.text() }}")
     val code = converter.code()
@@ -552,7 +566,7 @@ private fun BytecodePatchContext.sharedPost(page: PageCall): SharedPost {
  * and one image info that the walk's own call leaves empty, and every call of it from a method taking
  * that page must hand it one and the same kind constant. Anything else refuses.
  */
-private fun BytecodePatchContext.attachmentPage(page: PageCall, attachment: String): AttachmentPage {
+private fun attachmentPage(page: PageCall, attachment: String): AttachmentPage {
     val where = page.call.text()
     val pages = classDefBy(page.builder).methods.filter { method -> method.code().any { it.called()?.text() == where } }
         .flatMap { it.types() }.distinct()
@@ -578,7 +592,79 @@ private fun BytecodePatchContext.attachmentPage(page: PageCall, attachment: Stri
     }.distinctBy { it.text() }
     val kind = kinds.singleOrNull()
         ?: refuse("the viewer's builder pages a ${make.page} as no one kind, in ${pagings.size} methods taking one: ${kinds.map { it.text() }}")
-    return AttachmentPage(make.image, make.url, make.sizes, make.info, kind, imageAt, infoAt, kindAt)
+    val (post, held, product) = postOf(page, attachment, make.image)
+    return AttachmentPage(make.image, make.url, make.sizes, make.info, kind, imageAt, infoAt, kindAt, post, held, product)
+}
+
+private const val PRODUCT_TYPE = "Lcom/instagram/model/mediatype/ProductType;"
+private const val LONG_TEXT = "Ljava/lang/String;->valueOf(J)Ljava/lang/String;"
+
+/**
+ * Which post a page made of an attachment shows, since it holds no media to say so. The attachment is a
+ * plain class with no schema of its own (460: GenericFBAttachment, 02Za on 386614099, its JSON writer
+ * 02Yy naming the fields), so this is read off what Instagram's code does with it: the id is the one
+ * wide field of the attachment the [image] make turns into text, which makes it the image's own id
+ * (05CV.A01 reads 02Za.A0N, written as preview_media_fbid). The page keeps that image in its one field
+ * of the image's type, which the tap delegate's copies of a page keep, and the attachment's one getter
+ * of a product type says whether the post is a reel or an album (02Za.A02, which reads ig_product_type).
+ */
+private fun postOf(page: PageCall, attachment: String, image: MethodReference): Triple<FieldReference, FieldReference, MethodReference> {
+    val make = classDefBy(image.definingClass).methods.singleOrNull {
+        it.name == image.name && it.returnType == image.returnType && it.types() == image.parameterTypes.map(Any::toString)
+    } ?: refuse("${image.text()} isn't on its class")
+    val code = make.code()
+    val ids = code.indices.filter { code[it].called()?.text() == LONG_TEXT }.mapNotNull { at ->
+        code.getOrNull(originAt(code, at, firstArgument(code[at])))?.takeIf { it.opcode == Opcode.IGET_WIDE }?.field()
+            ?.takeIf { it.definingClass == attachment && it.type == "J" }
+    }.distinctBy { it.text() }
+    val post = ids.singleOrNull() ?: refuse("${image.text()} makes its image's id of no one long of the attachment: ${ids.map { it.text() }}")
+    val holds = classDefBy(page.item).fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == image.returnType }
+    val held = holds.singleOrNull() ?: refuse("${page.item} holds no one ${image.returnType}: ${holds.size}")
+    val products = classDefBy(attachment).methods.filter { method ->
+        !method.isStatic() && AccessFlags.PUBLIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == PRODUCT_TYPE
+    }
+    val product = products.singleOrNull() ?: refuse("$attachment has no one getter of its $PRODUCT_TYPE: ${products.map { it.text() }}")
+    return Triple(post, held, product)
+}
+
+/** Loaded where the attachment's reader reads the attachments one holds itself, which a shared album's holds one of for each photo. */
+internal const val CHILDREN = "children"
+
+/** The attachments a current shared album's own holds (#350): the list of their entries, and the field of an entry holding one. */
+private class AlbumChildren(val list: FieldReference, val held: FieldReference)
+
+/**
+ * Where the attachment's reader reads [CHILDREN] (460: 02Yy, into 02Za.A27 on 386614099), it reads each
+ * entry through a reader of its own, a singleton (0A1c), and puts the entries in a list of the
+ * attachment. That reader makes an entry (0CmN) of one field, the attachment it holds. Optional: an album
+ * this can't read keeps its cover in a walk, and a tap on it stays Instagram's.
+ */
+private fun albumChildren(attachment: String): AlbumChildren? {
+    val reads = classesLoadingString(CHILDREN).flatMap { it.methods }.flatMap { method ->
+        val code = method.code()
+        code.indices.filter { stringLoadedAt(code, it) == CHILDREN }.mapNotNull { at ->
+            val case = (at + 1 until code.size).takeWhile { stringLoadedAt(code, it) == null }.map { code[it] }
+            val list = case.firstOrNull { it.opcode == Opcode.IPUT_OBJECT && it.field()?.definingClass == attachment }?.field()
+                ?.takeIf { it.type == LIST } ?: return@mapNotNull null
+            // The case also reads the JSON reader's token constants, singletons of their own type too.
+            val held = case.mapNotNull { step -> step.takeIf { it.opcode == Opcode.SGET_OBJECT }?.field()?.takeIf { it.type == it.definingClass }?.type }
+                .distinct().mapNotNull { reader -> entryOf(reader, attachment) }.distinctBy { it.text() }.singleOrNull()
+                ?: return@mapNotNull null
+            AlbumChildren(list, held)
+        }
+    }.distinctBy { "${it.list.text()} ${it.held.text()}" }
+    return reads.singleOrNull() ?: run {
+        patchLog.warning("$PATCH: no one list of $attachment is read as its \"$CHILDREN\" with an entry of one (${reads.size}), so a shared album keeps its cover.")
+        null
+    }
+}
+
+/** The one field of an entry [reader] makes, when that's an [attachment] in a class of that one field, or null. */
+private fun entryOf(reader: String, attachment: String): FieldReference? {
+    val holds = (classDefByOrNull(reader)?.methods ?: emptyList()).flatMap { it.code() }
+        .filter { it.opcode == Opcode.IPUT_OBJECT && it.field()?.type == attachment && it.field()?.definingClass != attachment }
+        .mapNotNull { it.field() }.distinctBy { it.text() }
+    return holds.singleOrNull()?.takeIf { field -> classDefByOrNull(field.definingClass)?.fields?.count { !AccessFlags.STATIC.isSet(it.accessFlags) } == 1 }
 }
 
 /** The registers a call reads, in order. */
@@ -644,7 +730,7 @@ private fun madeOf(method: Method, page: String, attachment: String): List<Pager
 /** The store's reader of a chat's messages and how the opener gets the store for a session. */
 private class Store(val type: String, val read: Method, val get: MethodReference)
 
-private fun BytecodePatchContext.store(open: Method): Store {
+private fun store(open: Method): Store {
     // Two public methods have this shape. One trims what the other returns, so the reader is the one that
     // doesn't call a sibling of its own shape. The string can sit in a helper of the reader, depending on the build.
     val readers = classesLoadingString(THREAD_ENTRY).filter { type -> type.methods.any { loadsString(it, THREAD_ENTRY) } }
@@ -672,19 +758,19 @@ private fun BytecodePatchContext.store(open: Method): Store {
 }
 
 /** Refuses a member a class outside Instagram's package can't reach, which would only fail on the phone. */
-private fun BytecodePatchContext.requireClassReachable(type: String) {
+private fun requireClassReachable(type: String) {
     val owner = classDefByOrNull(type) ?: refuse("no class $type")
     if (!AccessFlags.PUBLIC.isSet(owner.accessFlags)) refuse("$type isn't public")
 }
 
-private fun BytecodePatchContext.requireReachable(field: FieldReference) {
+private fun requireReachable(field: FieldReference) {
     requireClassReachable(field.definingClass)
     val found = classDefBy(field.definingClass).fields.singleOrNull { it.name == field.name && it.type == field.type }
         ?: refuse("${field.text()} isn't on its class")
     if (!AccessFlags.PUBLIC.isSet(found.accessFlags)) refuse("${field.text()} isn't public")
 }
 
-private fun BytecodePatchContext.requireReachable(method: MethodReference) {
+private fun requireReachable(method: MethodReference) {
     requireClassReachable(method.definingClass)
     val found = classDefBy(method.definingClass).methods.singleOrNull {
         it.name == method.name && it.returnType == method.returnType && it.types() == method.parameterTypes.map(Any::toString)
@@ -702,7 +788,7 @@ private fun receiver(step: Instruction): Int = when (step) {
 }
 
 /** The call a stub makes on [method]'s class: an interface's call when the class is one. */
-private fun BytecodePatchContext.invokeOn(method: MethodReference): String =
+private fun invokeOn(method: MethodReference): String =
     if (AccessFlags.INTERFACE.isSet(classDefBy(method.definingClass).accessFlags)) "invoke-interface" else "invoke-virtual"
 
 /** A tap on a post shared to a chat, and what the extension needs to open the viewer from it. */
@@ -726,7 +812,7 @@ private class SharedTap(
  * delegate, which hands it unchanged to a method of the same name and shape loading [SHARED_OPEN].
  * The tap's message comes from the chat's message lookup, by the id Instagram's code reads off a tap.
  */
-private fun BytecodePatchContext.sharedTap(open: Method, page: PageCall): SharedTap {
+private fun sharedTap(open: Method, page: PageCall): SharedTap {
     val opener = open.types()
     val shows = methodsCalling(MEDIA_VIEWER, open.name).filter { method ->
         val types = method.types()
@@ -820,7 +906,7 @@ private fun BytecodePatchContext.sharedTap(open: Method, page: PageCall): Shared
     )
 }
 
-internal fun BytecodePatchContext.findMediaWalk(): MediaWalkSite {
+internal fun findMediaWalk(): MediaWalkSite {
     val viewer = classDefByOrNull(MEDIA_VIEWER) ?: refuse("no $MEDIA_VIEWER")
     val pager = classDefByOrNull(REBOUND_VIEW_PAGER) ?: refuse("no $REBOUND_VIEW_PAGER")
 
@@ -888,15 +974,16 @@ internal fun BytecodePatchContext.findMediaWalk(): MediaWalkSite {
     for (type in listOf(
         MEDIA_VIEWER, REBOUND_VIEW_PAGER, MEDIA, USER_SESSION, page.builder, page.message, page.item, attachmentType, store.type, directionType,
         tap.show.definingClass, tap.rectMaker.definingClass, tap.keyGet.definingClass, tap.store.definingClass, tap.find.definingClass, MESSAGE_ID,
-    )) requireClassReachable(type)
+    ) + listOfNotNull(shared.album?.held?.definingClass)) requireClassReachable(type)
     for (field in listOf(
         session, activity, page.kind, page.sender, itemMedia, albumMode, tap.session, tap.keyField, tap.messageId,
-    ) + listOfNotNull(shared.preview?.previewId, shared.preview?.preview, shared.paged?.url, shared.paged?.sizes, shared.paged?.kind)) requireReachable(field)
+    ) + listOfNotNull(shared.preview?.previewId, shared.preview?.preview, shared.paged?.url, shared.paged?.sizes, shared.paged?.kind,
+        shared.paged?.post, shared.paged?.held, shared.album?.list, shared.album?.held)) requireReachable(field)
     for (method in listOf(
         builderOf, page.read, page.call, page.wrap, page.type, page.time, page.firstText, page.secondText, page.expiring,
         shared.attachment, store.read, store.get, legacy, direction, reverse, mediaType,
         tap.show, tap.rectMaker, tap.keyGet, tap.store, tap.find,
-    ) + listOfNotNull(shared.preview?.convert, shared.paged?.image, shared.paged?.info)) requireReachable(method)
+    ) + listOfNotNull(shared.preview?.convert, shared.paged?.image, shared.paged?.info, shared.paged?.product)) requireReachable(method)
 
     val declared = classDefBy(MEDIA_WALK).methods.map { it.name }.toSet()
     val stubs = stubs(page, shared, store, legacy, direction, directionOf, reverse, session, activity, builderOf, itemMedia, mediaIdCall(PATCH)) +
@@ -922,7 +1009,7 @@ internal fun BytecodePatchContext.findMediaWalk(): MediaWalkSite {
 }
 
 /** The bodies a shared post's tap reads its chat and opens the viewer through. */
-private fun BytecodePatchContext.tapStubs(tap: SharedTap, builderOf: Method, albumMode: FieldReference, mediaType: Method): List<WalkStub> {
+private fun tapStubs(tap: SharedTap, builderOf: Method, albumMode: FieldReference, mediaType: Method): List<WalkStub> {
     val owner = tap.show.definingClass
     return listOf(
         WalkStub("mediaType", 2, """
@@ -1077,7 +1164,8 @@ private fun stubs(
             move-result-object v0
             return-object v0
         """),
-    ) + previewStubs(shared.preview, attachment) + listOfNotNull(shared.paged?.let { attachmentItem(page, attachment, it) }) + listOf(
+    ) + previewStubs(shared.preview, attachment) + shared.paged?.let { listOf(attachmentItem(page, attachment, it)) + postStubs(page, attachment, it) }.orEmpty() +
+        albumStubs(attachment, shared.album) + listOf(
         sharedItem(page, itemMedia),
         WalkStub("itemMedia", 2, """
             check-cast p0, ${page.item}
@@ -1169,6 +1257,63 @@ private fun attachmentItem(page: PageCall, attachment: String, made: AttachmentP
     }
 
 /**
+ * Which post a page [attachmentItem] made shows ([postOf]): the id its image is made with, 0 where the
+ * attachment has no preview image to show the post by, the name of the post's product type, and the
+ * image the page holds.
+ */
+private fun postStubs(page: PageCall, attachment: String, made: AttachmentPage): List<WalkStub> = listOf(
+    WalkStub("postId", 3, """
+        check-cast p0, $attachment
+        iget-object v0, p0, ${made.url.text()}
+        if-nez v0, :shown
+        const-wide/16 v0, 0x0
+        return-wide v0
+        :shown
+        iget-wide v0, p0, ${made.post.text()}
+        return-wide v0
+    """),
+    WalkStub("postType", 2, """
+        check-cast p0, $attachment
+        invoke-virtual { p0 }, ${made.product.text()}
+        move-result-object v0
+        if-nez v0, :typed
+        const/4 v0, 0x0
+        return-object v0
+        :typed
+        invoke-virtual { v0 }, Ljava/lang/Enum;->name()$STRING
+        move-result-object v0
+        return-object v0
+    """),
+    WalkStub("itemImage", 2, """
+        check-cast p0, ${page.item}
+        iget-object v0, p0, ${made.held.text()}
+        return-object v0
+    """),
+)
+
+/**
+ * What a current shared album's attachment holds ([albumChildren]): the list of entries, and the
+ * attachment an entry holds, null for anything else in the list.
+ */
+private fun albumStubs(attachment: String, album: AlbumChildren?): List<WalkStub> = if (album == null) emptyList() else listOf(
+    WalkStub("albumEntries", 2, """
+        check-cast p0, $attachment
+        iget-object v0, p0, ${album.list.text()}
+        return-object v0
+    """),
+    WalkStub("childAttachment", 2, """
+        instance-of v0, p0, ${album.held.definingClass}
+        if-nez v0, :held
+        const/4 v0, 0x0
+        return-object v0
+        :held
+        check-cast p0, ${album.held.definingClass}
+        iget-object v0, p0, ${album.held.text()}
+        return-object v0
+    """),
+)
+
+/**
  * A stub [name] taking the builder, a message and what goes in v4, of type [held], and calling the page
  * builder with what [PageCall.arguments] says for each argument, unless [instead] has its own lines.
  */
@@ -1225,7 +1370,7 @@ private fun replaced(stub: Method, registers: Int): MutableMethod = ImmutableMet
     stub.hiddenApiRestrictions, ImmutableMethodImplementation(registers, emptyList(), null, null),
 ).toMutable()
 
-internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
+internal fun applyMediaWalk(site: MediaWalkSite) {
     val walk = mutableClassDefBy(MEDIA_WALK)
     for (stub in site.stubs) {
         val old = walk.methods.single { it.name == stub.name }
@@ -1236,7 +1381,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
     val hold = mutableClassDefBy(site.hold.definingClass).methods.single {
         it.name == site.hold.name && it.parameterTypes.map(Any::toString) == site.hold.types()
     }
-    hold.addInstructionsWithLabels(
+    hold.addInstructions(
         0,
         """
             invoke-static { }, $WALK_HOLD
@@ -1252,7 +1397,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
     val tap = mutableClassDefBy(site.tap.definingClass).methods.single {
         it.name == site.tap.name && it.parameterTypes.map(Any::toString) == site.tap.types()
     }
-    tap.addInstructionsWithLabels(
+    tap.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -1271,7 +1416,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
         it.name == site.open.name && it.parameterTypes.map(Any::toString) == site.open.types()
     }
     open.addInstructions(site.pagerWrite + 1, "invoke-static/range { v${site.pagerRegister} .. v${site.pagerRegister} }, $WALK_PAGER")
-    open.addInstructionsWithLabels(
+    open.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -1293,7 +1438,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
 }
 
 @Suppress("unused")
-val chatMediaWalkPatch = bytecodePatch(
+val chatMediaWalkPatch = patch(
     name = "Swipe through a chat's photos and posts",
     description = "Open a photo, video or shared post from a chat and swipe up through the chat's other photos, videos and shared " +
         "posts, in chat order. Starts off. Turn it on in HushGram settings > Messages.",

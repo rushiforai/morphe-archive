@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,8 @@ import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.L10n;
+import app.hushpinterest.extension.shared.ResourceType;
+import app.hushpinterest.extension.shared.ResourceUtils;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 
@@ -96,38 +99,69 @@ public final class BoardShuffle {
         return best;
     }
 
-    /** How many steps from the board's grid the search for its list goes. */
+    /** How many steps from the board's grid, or a screen over it, the search for its list goes. */
     private static final int STEPS = 4;
-    /** How many objects that search looks at, and how many items of one collection. */
-    private static final int LOOKED_AT = 400, ITEMS = 16;
+    /** How many objects one search looks at, and how many items of one collection. */
+    private static final int LOOKED_AT = 3000, ITEMS = 16;
+
+    /** The id androidx tags a screen's own view with, pointing at the screen. Its name stays. */
+    private static final String SCREEN_TAG = "fragment_container_view_tag";
+
+    /** The tag's id for a test, whose resources don't have it. */
+    static int tagForTests;
 
     /**
      * The list [board]'s pins are shown from, for a menu whose screen doesn't keep it: of the paged
-     * lists the board's grid on screen reaches in a few steps, through its adapter and what that
-     * holds, the one with the most of the board's pins. Null when there's no grid or no such list.
+     * lists the screens holding the board's grid reach in a few steps, nearest screen first, and then
+     * the grid itself through its adapter, the one showing the most of the pins in view. Null when
+     * there's no grid or no such list.
      */
     static Object shown(String board) {
         Activity activity = Utils.getActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
         ViewGroup grid = BoardLoader.list(activity, board);
-        return grid == null ? null : near(grid, board);
+        if (grid == null) return null;
+        Set<String> visible = new HashSet<>();
+        for (Object pin : GridDownloads.snapshot(grid)) if (board.equals(BoardDownloads.boardOf(pin))) visible.add(PinMedia.id(pin));
+        List<Object> starts = screens(grid);
+        starts.add(grid);
+        for (Object start : starts) {
+            Object list = near(start, board, visible);
+            if (list != null) return list;
+        }
+        return null;
     }
 
-    /** [list] for what [grid] holds, nearest first, up to [STEPS] away. */
-    static Object near(Object grid, String board) {
+    /** The screens [grid] sits in, nearest first: each one androidx tagged on the grid or a view over it. */
+    private static List<Object> screens(View grid) {
+        List<Object> screens = new ArrayList<>();
+        int tag = tagForTests != 0 ? tagForTests : ResourceUtils.getIdentifier(grid.getContext(), ResourceType.ID, SCREEN_TAG);
+        if (tag == 0) return screens;
+        for (View at = grid; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            Object screen = at.getTag(tag);
+            if (screen != null && !(screen instanceof View) && !screens.contains(screen)) screens.add(screen);
+        }
+        return screens;
+    }
+
+    /**
+     * [list] for what [start] holds, up to [STEPS] away: the one with the most of the board's pins
+     * that are in [visible], then the most of the board's pins.
+     */
+    static Object near(Object start, String board, Set<String> visible) {
         Object best = null;
-        int most = 0;
+        long most = 0;
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        seen.add(grid);
-        List<Object> step = Collections.singletonList(grid);
+        seen.add(start);
+        List<Object> step = Collections.singletonList(start);
         for (int steps = 0; steps <= STEPS && !step.isEmpty(); steps++) {
             List<Object> next = new ArrayList<>();
             for (Object at : step) {
-                List<?> rows = at == grid ? null : rows(at);
+                List<?> rows = at == start ? null : rows(at);
                 if (rows != null) {
-                    int pins = spots(rows, board).size();
-                    if (pins > most) {
-                        most = pins;
+                    long fit = fit(rows, board, visible);
+                    if (fit > most) {
+                        most = fit;
                         best = at;
                     }
                     continue;
@@ -137,6 +171,14 @@ public final class BoardShuffle {
             step = next;
         }
         return best;
+    }
+
+    /** How well [rows] fits the grid: the board's pins it holds that are in [visible] first, then all the board's it holds. */
+    private static long fit(List<?> rows, String board, Set<String> visible) {
+        List<Integer> spots = spots(rows, board);
+        long inView = 0;
+        for (int spot : spots) if (visible.contains(PinMedia.id(rows.get(spot)))) inView++;
+        return inView * (MOST + 1L) + spots.size();
     }
 
     /** What the search goes on into from [owner]: a collection's first items, or its fields' objects of the app's own. */
@@ -190,6 +232,21 @@ public final class BoardShuffle {
         synchronized (ORIGINAL) {
             return ORIGINAL.containsKey(list) ? L10n.t("Original order") : L10n.t("Shuffle");
         }
+    }
+
+    /**
+     * The board page menu's row was tapped: shuffles [board]'s list, or puts it back, looking for the
+     * list now when the menu opened without it, as it does before the board's pins show.
+     */
+    static void pageChosen(Object list, String board) {
+        if (!active()) return;
+        Object found = list != null ? list : shown(board);
+        if (found == null) {
+            HookStatus.counted(FamilyNames.DOWNLOAD_BOARD, "board to shuffle not found");
+            Utils.showToastShort(L10n.t("This board has no pins to shuffle yet."));
+            return;
+        }
+        chosen(found, board);
     }
 
     /** The row was tapped: shuffles [list]'s pins of [board], or puts them back when they're shuffled. */

@@ -54,4 +54,4 @@ Prefer **new fingerprints** for stable SDK methods; use **targeted dex scans** o
 
 ## Commit messages
 
-Use [conventional commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `bump:`) — releases are automated via semantic-release.
+Use [conventional commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `bump:`) — releases are automated via semantic-release: stable releases from `main`, `x.y.z-dev.N` pre-releases from `dev`.

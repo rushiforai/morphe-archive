@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 3 patches. Supported Truecaller versions: 26.49.9.
+Version 1.18.0, 3 patches. Supported Truecaller versions: 26.49.9.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

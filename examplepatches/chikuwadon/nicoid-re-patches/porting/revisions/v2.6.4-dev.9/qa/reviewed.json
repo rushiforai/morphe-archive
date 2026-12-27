@@ -1,0 +1,92 @@
+{
+  "mpp": "5010f35e7e1586908086b49f05f95a980c726b1c031bec5b110587ced78d7fc7",
+  "apk": "bcb55816ebfb5d5e28e7060cb2bf7b3f6771f337368bb73ec00ee275eb969acf",
+  "root": "f8857b7b24c81b31ce2d7fe2e305fa590343ae884a58210782c089c6f2d54cc3",
+  "registries": {
+    "app/nicoid/patches/LegacyOkHttpPrune262.class": "8a2eb7279e8ae084dfec249fb67a5f6508d42e0d2a30575e9877ddf21b7e6c8d",
+    "app/nicoid/patches/MaterialPilotExtension.class": "6a1334d24eca1c0625065179c8966b340dab5d4a390ee4aac9e783ca8fcd16df"
+  },
+  "root_types": {
+    "Lapp/nicoid/patches/LegacyOkHttpPrune262;": "36acbaf02e698161c33d66e74970bf417d68e60c7939802e40adf1cacc44b7c6",
+    "Lapp/nicoid/patches/MaterialPilotExtension;": "74b6f990c514e417727fc72ab75203c37e12be24cc9f380b4b2d0a985ddf6a28"
+  },
+  "payloads": {
+    "nicoid/helpers.mpe": {
+      "changed": {
+        "Le/e/a/CreatorChildTabs268;": "679dfad7f0abd7d683afa73dcd9546856d8d6e65d866ce67cff83ca5db080f52",
+        "Le/e/a/FeedRefresh209;": "c631bc7e9b32db8aaeb811a3359012400f13c27d2c1bf4fb71ed2a298b012433",
+        "Le/e/a/FollowFeed;": "6192faef5640f2858dec42fdfdbd9c496c069b7c33b617677650e12d73e77ae9",
+        "Le/e/a/ListSignal264;": "56bb6c673cc707722ce199f3c662eedc089847578724b8d800e1dcfdaffc5418",
+        "Le/e/a/LocalPlaylists;": "558c81c0362937d3be30ec7d6aec92e3a1f6885cfc39061a05494d726c5c7ae4",
+        "Le/e/a/MiniSession225$Session;": "d8c2c2de4fcea943f6ac4bdb7ac69357e37673907e8d39e9c2d4e966c3a063bc",
+        "Le/e/a/MultiTabs227$Host;": "3edd537158556ca6892b7a4519c9920c23adcf9fd78deb7aa3030dcdd45c1e4e",
+        "Le/e/a/NicoliveActivity;": "08fcfb014c5abe7c4407b67b93ab8335342251ee4c313c430653c5838d97a8c3",
+        "Le/e/a/PageCache;": "80f73c738d087f9f9d6bfb5abdbc622fd151436d688a3d3aca118dd8589438c1",
+        "Le/e/a/PatchVersion237;": "d7cfd57371e02c2d5a4138bdafa85c29e103608cb65b221ef700e922765fb085",
+        "Le/e/a/Refresh192;": "8b781d61b2bfa66bbe8c71beb8706ecfe093ff5fbce66958894e1b29741d2492",
+        "Le/e/a/SearchSwipe;": "827afbc146ebc035806a6e7dc89be3ce1292ed2eeac16b17f6cf1ba235e2161a",
+        "Le/e/a/SelectionSurface263;": "0fd4f546edb7076f13379a3e10fb5f7d6002fa1b4ffb738060ce49112cdbd85e",
+        "Le/e/a/SeriesPlayback;": "fa9ab86c33dd36c3b25e4af6e3e7405835f1de786805ba2d03b43b537ea94442",
+        "Le/e/a/TabMotion241;": "a279f345fd29739741649e5a6dacb7f04d97e2626d457d3a2c7c83b5688851dd",
+        "Le/e/a/TabPager233;": "3dd07d386a70f85443c629b38b8c1043a9bbee1fdcacf1c9df0e205912554da9",
+        "Le/e/a/TabPreview235;": "ecc0b3c2217f4c4717220159c904719e38f8f206201e2db07906fc803adb307d",
+        "Le/e/a/TabRoutes228;": "da1b8339b6221820ef04822f5303c35ac54020176f5339bad21644723b6f2d74",
+        "Le/e/a/VideoTabInlineController248;": "41fe86acadf1307fe53bfaee93e8699f295632544550354e5645438cf3c61dc3"
+      },
+      "added": {
+        "Le/e/a/PredictiveBack264;": "2749013b948576baf2036a92aeda04e592be2d86f101cf5c6444b825eb4db55e",
+        "Le/e/a/RefreshMotion264;": "36ab7a646cd87f6921767dcac9907f19d42e107ead2f194fabf0079d3790f975",
+        "Le/e/a/TabPreview309$1;": "fa27e68dc8a9b9df13a57aff755711b54ec047e23c69ea1866f54732fb8703f5",
+        "Le/e/a/TabPreview309$Entry;": "dc67d04aabc4dba35a20cb4426c7d17ecf67fe7a0f43206860b921bfe9d659a0",
+        "Le/e/a/TabPreview309;": "702eb75a6f92135a04817cbbcd254a02cda2631a33639a31435704fb109a7903",
+        "Le/e/a/TabWarmBudget309;": "52d580623fd30137dfaf65be0e052df1ebbb92ba12bc87e33a6e247faa184151"
+      },
+      "sha256": "4ac30d480b650de9e76533e5f3813b37f89abe4e5533a6a810a99d30af9ee96b"
+    },
+    "nicoid/material-slider.mpe": {
+      "changed": {
+        "Le/e/a/PlayerPanel311$State;": "0ecd2d0830d37049b6e6880301843fa36edff078e225c4ffbedf0e9be0d30396"
+      },
+      "added": {},
+      "sha256": "396581fdf8064716c675500df84fd66d041669846cd2b681043615968e5581c3"
+    }
+  },
+  "apk_scope": {
+    "changed": {
+      "Le/e/a/CreatorChildTabs268;": "4ae769f02f5c909efe59dd83cdaf9cb65a15ca7fc2ba66d55b1aeab194e0834e",
+      "Le/e/a/FeedRefresh209;": "c631bc7e9b32db8aaeb811a3359012400f13c27d2c1bf4fb71ed2a298b012433",
+      "Le/e/a/FollowFeed;": "bd6693a7f4e8d6a6375cb0f4b0f9eb4cc63d83e7cc684573f7cdd6917a82e7f4",
+      "Le/e/a/ListSignal264;": "56bb6c673cc707722ce199f3c662eedc089847578724b8d800e1dcfdaffc5418",
+      "Le/e/a/LocalPlaylists;": "aa5cca1fdf5a3ac05f9fbc5ba0514320cb6d0929f3ccf1c6c7151db4da8fa51b",
+      "Le/e/a/MiniSession225$Session;": "60e25594afd56085afcf19116c238abe2534d4e1a0dff3ae7c1927eee2989b12",
+      "Le/e/a/MultiTabs227$Host;": "19e858460814ea0557f99808463df1f6a64f137b56bea7cea978c4011869253c",
+      "Le/e/a/NicoliveActivity;": "518b720ab5b0411d8d316b12ac84241e0d6958b0badea3d9d88d350eb112ebc6",
+      "Le/e/a/PageCache;": "80f73c738d087f9f9d6bfb5abdbc622fd151436d688a3d3aca118dd8589438c1",
+      "Le/e/a/PatchVersion237;": "d7cfd57371e02c2d5a4138bdafa85c29e103608cb65b221ef700e922765fb085",
+      "Le/e/a/PlayerPanel311$State;": "d531a392b52e6082ad7263dd7f7486f19be77909e08fff732f21ab8ad00e58b8",
+      "Le/e/a/Refresh192;": "d94bd300d05ea7f809ab4c0696c80fa552c11b5e5b3fdf3c5a9f900300822e2b",
+      "Le/e/a/SearchSwipe;": "827afbc146ebc035806a6e7dc89be3ce1292ed2eeac16b17f6cf1ba235e2161a",
+      "Le/e/a/SelectionSurface263;": "0fd4f546edb7076f13379a3e10fb5f7d6002fa1b4ffb738060ce49112cdbd85e",
+      "Le/e/a/SeriesPlayback;": "e0dfa30a36767da267a5e5ea2f713a54406053a9d40d1ffd72d3747381a8e3c0",
+      "Le/e/a/TabMotion241;": "18387c244ccb362672e078d5df4c3af3e9fbfa09fb3011ef2828669ffc14b7d9",
+      "Le/e/a/TabPager233;": "3dd07d386a70f85443c629b38b8c1043a9bbee1fdcacf1c9df0e205912554da9",
+      "Le/e/a/TabPreview235;": "ecc0b3c2217f4c4717220159c904719e38f8f206201e2db07906fc803adb307d",
+      "Le/e/a/TabRoutes228;": "a7ed8a420d9a4a35bf70e5ffb8eb5d4755eb4dcc839b83ffad14505c8766c61d",
+      "Le/e/a/VideoTabInlineController248;": "7ba5518ad3e5ef7c1531147b3c01b4e8a30adde5cfcc285a889e239eb60146fc"
+    },
+    "added": {
+      "Le/e/a/PredictiveBack264;": "2749013b948576baf2036a92aeda04e592be2d86f101cf5c6444b825eb4db55e",
+      "Le/e/a/RefreshMotion264;": "36ab7a646cd87f6921767dcac9907f19d42e107ead2f194fabf0079d3790f975",
+      "Le/e/a/TabPreview309$1;": "fa27e68dc8a9b9df13a57aff755711b54ec047e23c69ea1866f54732fb8703f5",
+      "Le/e/a/TabPreview309$Entry;": "dc67d04aabc4dba35a20cb4426c7d17ecf67fe7a0f43206860b921bfe9d659a0",
+      "Le/e/a/TabPreview309;": "702eb75a6f92135a04817cbbcd254a02cda2631a33639a31435704fb109a7903",
+      "Le/e/a/TabWarmBudget309;": "52d580623fd30137dfaf65be0e052df1ebbb92ba12bc87e33a6e247faa184151"
+    }
+  },
+  "applied_encoding": {
+    "Le/e/a/MyPageSite299;": {
+      "old": "111ee17598762e061c26792f4decd630ff746669f748034447add58acbc82b3d",
+      "new": "2d91385e2dab667a57adf703010ba6c6d193f289e2c0fd859923956ebdf25fe1"
+    }
+  }
+}

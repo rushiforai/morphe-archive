@@ -30,31 +30,37 @@ public final class GboardClipboardHeaderTapTest {
     private final Object keyboard = new Object();
     private final Harness harness = new Harness();
     private Activity activity;
-    private FrameLayout header;
+    private FrameLayout inputArea, header;
     private LinearLayout icons;
     private View anchor, recycler;
 
     @Before public void setUp() {
         activity = Robolectric.buildActivity(Activity.class).setup().get();
+        inputArea = new FrameLayout(activity);
+        inputArea.setId(android.R.id.inputArea);
         header = new FrameLayout(activity); icons = new LinearLayout(activity);
+        View hideButton = new View(activity);
+        hideButton.setClickable(true);
         anchor = new View(activity); icons.addView(anchor); recycler = new View(activity);
-        header.addView(icons); header.addView(recycler); activity.setContentView(header);
+        header.addView(hideButton); header.addView(icons); header.addView(recycler);
+        inputArea.addView(header); activity.setContentView(inputArea);
         GboardClipboardHeaderActions.attach(keyboard, header, icons, anchor, null, recycler, harness, harness);
         layout();
     }
 
-    @After public void tearDown() { GboardClipboardHeaderActions.close(keyboard); activity.finish(); }
+    @After public void tearDown() {
+        GboardClipboardInlineSearch.dismiss(header);
+        GboardClipboardHeaderActions.close(keyboard);
+        activity.finish();
+    }
 
-    @Test public void searchTapOpensClipboardSearch() {
+    @Test public void searchTapOpensInlineClipboardSearchInsideKeyboard() {
         ImageButton search = button(SEARCH);
         assertNotNull("search button must be attached to the header", search);
         assertEquals(View.VISIBLE, search.getVisibility());
         tap(search);
-        Intent started = Shadows.shadowOf(activity).getNextStartedActivity();
-        assertNotNull("tapping search must start the settings activity", started);
-        assertEquals(GboardPatchesSettingsActivity.class.getName(), started.getComponent().getClassName());
-        assertTrue(started.getBooleanExtra(GboardPatchesSettingsActivity.EXTRA_CLIPBOARD_SEARCH, false));
-        assertTrue((started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        assertTrue("tapping search must open the in-keyboard search overlay", GboardClipboardInlineSearch.isShowing(header));
+        assertNull("tapping search must not open a separate activity", Shadows.shadowOf(activity).getNextStartedActivity());
     }
 
     @Test public void searchTapStillWorksAfterSelectAllButtonWasCreatedThenHidden() {
@@ -69,8 +75,16 @@ public final class GboardClipboardHeaderTapTest {
         ImageButton search = button(SEARCH);
         assertNotNull(search);
         tap(search);
-        assertNotNull("hiding the select-all button during the tap must not cancel the search click",
-                Shadows.shadowOf(activity).getNextStartedActivity());
+        assertTrue("hiding the select-all button during the tap must not cancel the search click",
+                GboardClipboardInlineSearch.isShowing(header));
+    }
+
+    @Test public void inlineSearchOverlayUsesThePanelSharedByHeaderRowAndList() {
+        FrameLayout panel = new FrameLayout(activity);
+        FrameLayout headerRow = new FrameLayout(activity);
+        View list = new View(activity);
+        panel.addView(headerRow); panel.addView(list);
+        assertSame(panel, GboardClipboardInlineSearch.findPanelContainer(headerRow, list));
     }
 
     @Test public void selectAllTapInvokesSelection() {

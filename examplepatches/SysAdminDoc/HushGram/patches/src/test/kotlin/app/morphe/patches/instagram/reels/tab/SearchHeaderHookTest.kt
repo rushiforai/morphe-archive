@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.tab
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -66,7 +66,7 @@ class SearchHeaderHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes + ExtensionDex.classDef(SEARCH_BUTTON))
-            val failure = assertThrows(PatchException::class.java) { context.findSearchButton(hooks(context)) }
+            val failure = assertThrows(PatchException::class.java) { findSearchButton(hooks(context)) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val stubs = context.mutableClassDefBy(SEARCH_BUTTON).methods.filter { it.name == SEARCH_SELECT_STUB || it.name == SEARCH_PAGING_STUB }
             assertTrue("$expected: a stub was written", stubs.all { stub -> stub.code().map { it.opcode } == listOf(Opcode.CONST_4, Opcode.RETURN) })
@@ -97,8 +97,8 @@ class SearchHeaderHookTest {
             val activity = FixtureDex.classes(bundle, setOf(MAIN_ACTIVITY)).values.single()
             val context = PatchContexts.of((enums + hosts + builders + activity + ExtensionDex.classDef(SEARCH_BUTTON)).distinctBy { it.type })
 
-            val found = context.findReelsTab()
-            val hook = context.findSearchButton(found)
+            val found = findReelsTab()
+            val hook = findSearchButton(found)
             val hostType = found.switch.definingClass
             assertEquals("$name: the tab enum", found.tabType, hook.tabType)
             assertTrue("$name: the activity's host ${hook.host}", hook.host.startsWith("$MAIN_ACTIVITY->") && hook.host.endsWith(":$hostType"))
@@ -107,7 +107,7 @@ class SearchHeaderHookTest {
             val calls = activity.methods.count { method -> method.code().any { it.referenceText() == hook.select } }
             assertTrue("$name: $MAIN_ACTIVITY switches tabs through ${hook.select} itself", calls >= 1)
 
-            context.addSearchButton(hook)
+            addSearchButton(hook)
 
             val selectMethod = context.mutableClassDefBy(SEARCH_BUTTON).methods.single { it.name == SEARCH_SELECT_STUB }
             val select = selectMethod.code()
@@ -203,7 +203,7 @@ class SearchHeaderHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

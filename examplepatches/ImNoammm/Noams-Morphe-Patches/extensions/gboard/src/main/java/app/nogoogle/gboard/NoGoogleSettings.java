@@ -37,6 +37,7 @@ public final class NoGoogleSettings {
     public static final String KEEP_LTR = "keep_ltr";
     // Keyboard: the bottom row's height (BottomRow): "stock" | percent of Gboard's
     public static final String BOTTOM_ROW_HEIGHT = "bottom_row_height";
+    public static final String OWN_FONT = "own_font"; // Fonts
     // Keyboard: options behind Gboard's feature flags (KeyboardExtras)
     public static final String LANGUAGE_KEY_AT_ONCE = "language_key_at_once";
     public static final String LANGUAGE_PER_APP = "language_per_app";
@@ -159,6 +160,7 @@ public final class NoGoogleSettings {
             case EMAIL_ENDINGS:
             case BLACK_THEME:
             case ROUNDED_TOP:
+            case OWN_FONT:
             case HIDE_SYMBOLS:
             case EMOJI_ROW:
             case NEW_EMOJIS:

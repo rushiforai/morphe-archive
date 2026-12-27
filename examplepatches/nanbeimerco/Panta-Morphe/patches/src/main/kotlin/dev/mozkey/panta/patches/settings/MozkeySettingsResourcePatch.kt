@@ -16,6 +16,8 @@ internal const val MOZKEY_SETTINGS_ACTIVITY_CLASS = "dev.mozkey.bridge.SettingsA
 internal const val MOZKEY_TUTORIAL_ACTIVITY_CLASS = "dev.mozkey.bridge.TutorialActivity"
 private const val MOZKEY_TUTORIAL_TITLE = "使い方"
 internal const val FIT_ACTIVITY_CLASS = "dev.mozkey.bridge.FitActivity"
+internal const val GLASS_ACTIVITY_CLASS = "dev.mozkey.bridge.GlassActivity"
+private const val GLASS_TITLE = "液体ガラス"
 internal const val FIT_FRAGMENT_CLASS = "dev.mozkey.bridge.FitSettingsFragment"
 internal const val FIT_ENTRY_KEY = "panta_fit"
 private const val FIT_PAGE_PATH = "res/xml/setting_panta_fit.xml"
@@ -58,6 +60,7 @@ internal val mozkeySettingsResourcePatch = resourcePatch(
                     val settingsDocuments = listOf(settingsDocument, legacySettingsDocument)
                     applyMozkeySettings(manifestDocument, settingsDocuments)
                     if (fits) applyFitSettings(manifestDocument, settingsDocuments)
+                    if (fits) applyGlassSettings(manifestDocument)
                 }
             }
         }
@@ -146,6 +149,14 @@ internal fun applyMozkeySettings(
     settingsDocuments.forEach { doc ->
         insertMozkeySettingsEntry(doc, packageName)
     }
+}
+
+/** The screen of the 「液体ガラス」 themes: opened from Gboard's theme list, no entry of its own. */
+internal fun applyGlassSettings(manifestDocument: Document) {
+    val application = manifestDocument.documentElement.childElements("application").firstOrNull()
+        ?: error("Could not find <application> in AndroidManifest.xml")
+    registerActivity(manifestDocument, application, GLASS_ACTIVITY_CLASS, GLASS_TITLE)
+        .setAndroidAttribute("windowSoftInputMode", "stateVisible|adjustResize")
 }
 
 /**

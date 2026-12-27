@@ -1,6 +1,6 @@
-// The statistics screen, 통계 보기, and the three screens its rows open. All show what the store has
+// The statistics screen, 통계 보기, and the four screens its rows open. All show what the store has
 // read so far, for the period chosen on the first one, and draw again as it reads more. The lists of
-// modes and extras are worked out only when one of them opens.
+// modes and extras and the prices per turn are worked out only when one of them opens.
 import { crack } from '../../lib/crack.ts';
 import { ButtonRow, LinkRow, Note, Section } from '../../lib/kit.tsx';
 import { crackExport } from '../../lib/modules.ts';
@@ -16,6 +16,7 @@ import type { Bar, Breakdown, Period, Ranked } from './summary.ts';
 export const TITLE = '통계 보기';
 const STORIES = '많이 쓴 스토리';
 const MODES = '많이 쓴 대화 모드';
+const PER_TURN = '턴당 크래커 (페이블챗 제외)';
 const EXTRAS = '추가 기능에 쓴 크래커';
 
 const PERIODS: Array<[Period, string]> = [
@@ -43,7 +44,9 @@ const EXTRA_ROWS: Array<[keyof Breakdown['extras'], string, string]> = [
 ];
 
 const crackers = (count: number) => `${formatCount(count)}개`;
-const won = (price: number) => `${formatCount(price)}원`;
+/** An average or median, to a tenth. */
+const price = (value: number) => crackers(Math.round(value * 10) / 10);
+const won = (amount: number) => `${formatCount(amount)}원`;
 const periodName = (period: Period) =>
   `최근 ${PERIODS.find(([each]) => each === period)?.[1] ?? ''}`;
 
@@ -264,7 +267,7 @@ export function spendingScreens(store: SpendingStore) {
     return <Note text="이용내역을 불러오는 중… 표시된 값은 일부임." />;
   }
 
-  /** Reads the modes and extras when a list of them opens. */
+  /** Reads the modes and extras when a screen that needs them opens. */
   function BreakdownPage(props: {
     title: string;
     navigation: Navigation;
@@ -345,6 +348,30 @@ export function spendingScreens(store: SpendingStore) {
       )}
     </BreakdownPage>
   ));
+
+  const perTurnScreen = defineScreen('spending-stats/per-turn', ({ navigation }) => {
+    const { View } = crack();
+    return (
+      <BreakdownPage title={PER_TURN} navigation={navigation}>
+        {({ perTurn: { count, average, median }, unknownMode }) => (
+          <Fragment>
+            {count ? (
+              <View row gap={8}>
+                <Card label="평균" value={price(average)} note={`${formatCount(count)}턴 기준`} />
+                <Card label="중앙값" value={price(median)} note={`${formatCount(count)}턴 기준`} />
+              </View>
+            ) : (
+              <Note text="이 기간에 가격을 계산할 수 있는 턴이 없음." />
+            )}
+            <Note text="크래커를 쓴 답변마다 한 턴으로 셈. 재생성한 답변도 따로 셈." />
+            {unknownMode ? (
+              <Note text={`모드를 알 수 없어 뺀 크래커: ${crackers(unknownMode)}`} />
+            ) : null}
+          </Fragment>
+        )}
+      </BreakdownPage>
+    );
+  });
 
   const extrasScreen = defineScreen('spending-stats/extras', ({ navigation }) => (
     <BreakdownPage title={EXTRAS} navigation={navigation}>
@@ -463,6 +490,13 @@ export function spendingScreens(store: SpendingStore) {
             onPress={() => modesScreen.open()}
           />
           <LinkRow
+            label={PER_TURN}
+            desc={breakdownText(({ perTurn: { count, average, median } }) =>
+              count ? `평균 ${price(average)} · 중앙값 ${price(median)}` : '없음',
+            )}
+            onPress={() => perTurnScreen.open()}
+          />
+          <LinkRow
             label={EXTRAS}
             desc={breakdownText(({ extras }) =>
               crackers(sum(EXTRA_ROWS.map(([name]) => extras[name]))),
@@ -474,5 +508,5 @@ export function spendingScreens(store: SpendingStore) {
     );
   });
 
-  return { main, all: [main, storiesScreen, modesScreen, extrasScreen] };
+  return { main, all: [main, storiesScreen, modesScreen, perTurnScreen, extrasScreen] };
 }

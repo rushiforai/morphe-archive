@@ -6,18 +6,8 @@ import type { Exchange } from '../ask/asker.ts';
 import type { App } from '../app.ts';
 import { SETTINGS_PLACE } from '../../../ai/src/api.ts';
 import { crack, crackIcon, keyboardScreenLayout } from '../../../lib/crack.ts';
-import type { IconProps } from '../../../lib/crack.ts';
-import { ButtonRow, Note, Spinner } from '../../../lib/kit.tsx';
-import {
-  Fragment,
-  h,
-  native,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from '../../../lib/react.ts';
-import type { Component } from '../../../lib/react.ts';
+import { ButtonRow, IconAction, Note, Spinner } from '../../../lib/kit.tsx';
+import { Fragment, h, native, useEffect, useRef, useState, useStored } from '../../../lib/react.ts';
 import { useVisits } from '../../../lib/screen.tsx';
 import type { Navigation } from '../../../lib/screen.tsx';
 import { errorMessage } from '../../../lib/util.ts';
@@ -58,29 +48,6 @@ function doingOf(doing: Extract<Exchange, { state: 'asking' }>['doing']): string
     default:
       return '생각하는 중';
   }
-}
-
-function RoundButton(props: {
-  icon: Component<IconProps>;
-  label: string;
-  variant: 'primary' | 'plain';
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const { Button, IconButton, ThemedIcon } = crack();
-  const { icon, label, variant, disabled, onPress } = props;
-  return IconButton && ThemedIcon ? (
-    <IconButton
-      variant={variant}
-      size="medium"
-      Icon={<ThemedIcon icon={icon} />}
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-    />
-  ) : (
-    <Button variant={variant} size="default" label={label} disabled={disabled} onPress={onPress} />
-  );
 }
 
 /** What became of a question, under it. */
@@ -221,14 +188,8 @@ export function Ask(props: {
   const scroll = useRef<ScrollView | null>(null);
   /** The questions the list last scrolled down for, so that showing more memories leaves it in place. */
   const followed = useRef<ReadonlyArray<Exchange> | null>(null);
-  const exchanges = useSyncExternalStore(
-    (onChange) => asker?.onChange(onChange) || (() => {}),
-    () => asker?.of(chatId),
-  );
-  useSyncExternalStore(
-    (onChange) => app.learning.onChange(onChange),
-    () => app.learning.model(),
-  );
+  const exchanges = useStored(asker, () => asker?.of(chatId));
+  useStored(app.learning, () => app.learning.model());
   useEffect(() => {
     let shown = true;
     Promise.all([app.view(chatId), app.learning.loaded, app.ai?.ready]).then(
@@ -268,12 +229,7 @@ export function Ask(props: {
         onBackPress={() => navigation.goBack()}
         RightSlot={
           exchanges.length ? (
-            <RoundButton
-              icon={ClearIcon}
-              label="대화 지우기"
-              variant="plain"
-              onPress={() => asker.clear(chatId)}
-            />
+            <IconAction icon={ClearIcon} label="대화 지우기" onPress={() => asker.clear(chatId)} />
           ) : undefined
         }
       />
@@ -366,14 +322,14 @@ export function Ask(props: {
           </View>
           <View pb={6}>
             {asking ? (
-              <RoundButton
+              <IconAction
                 icon={StopIcon}
                 label="멈추기"
                 variant="primary"
                 onPress={() => asker.stop(chatId)}
               />
             ) : (
-              <RoundButton
+              <IconAction
                 icon={SendIcon}
                 label="묻기"
                 variant="primary"

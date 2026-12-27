@@ -14,7 +14,7 @@ import type { Room } from '../../chat/src/api.ts';
 import type { ChatKind } from '../../lib/chat-screen.ts';
 import type { CrackRequest } from '../../lib/crack-chat.ts';
 import { crackExport } from '../../lib/modules.ts';
-import { isRecord } from '../../lib/util.ts';
+import { isRecord, text as textOf } from '../../lib/util.ts';
 
 export interface Mode {
   /** Crack's `crackerModel`. */
@@ -43,8 +43,6 @@ const chatKeys = lazyExport<ChatQueryKeys>('chatQueryKeys');
 const characterChatKeys = lazyExport<CharacterChatQueryKeys>('characterChatQueryKeys');
 
 const SERVICES: Record<ChatKind, string> = { episode: 'story', character: 'character' };
-
-const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 /** The entries of an answer's `models`, in Crack's order. */
 function entriesOf(data: unknown): Array<{ id: string; mode: Mode }> {

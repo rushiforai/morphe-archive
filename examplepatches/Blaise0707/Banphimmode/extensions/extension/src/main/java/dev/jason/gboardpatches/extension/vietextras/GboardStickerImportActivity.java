@@ -23,7 +23,8 @@ public final class GboardStickerImportActivity extends Activity {
         super.onCreate(savedInstanceState);
         Intent intent = getIntent();
         String action = intent == null ? null : intent.getAction();
-        if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+        if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)
+                || Intent.ACTION_VIEW.equals(action)) {
             if (savedInstanceState == null) importAll(collect(intent));
             else finish();
             return;
@@ -77,6 +78,21 @@ public final class GboardStickerImportActivity extends Activity {
     }
 
     private void importAll(Set<Uri> uris) {
+        if (uris.size() != 1) {
+            importPictures(uris);
+            return;
+        }
+        Uri only = uris.iterator().next();
+        new Thread(() -> {
+            boolean pack = BackupScreens.isZip(this, only);
+            runOnUiThread(() -> {
+                if (pack) BackupScreens.offer(this, only, this::finish);
+                else importPictures(uris);
+            });
+        }, "sticker-look").start();
+    }
+
+    private void importPictures(Set<Uri> uris) {
         Context app = getApplicationContext();
         if (uris.size() > 5) {
             Toast.makeText(app, "Đang thêm " + uris.size() + " ảnh, đợi chút",

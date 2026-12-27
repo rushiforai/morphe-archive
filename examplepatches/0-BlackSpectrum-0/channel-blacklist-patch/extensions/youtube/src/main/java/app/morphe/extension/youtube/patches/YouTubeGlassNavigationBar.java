@@ -7,7 +7,9 @@
 
 package app.morphe.extension.youtube.patches;
 
+import android.app.Activity;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -15,6 +17,7 @@ import android.graphics.drawable.Drawable;
 import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -38,6 +41,7 @@ import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.shared.ui.glass.GlassNavigationBarLayout;
 import app.morphe.extension.youtube.ambientlight.ShortsAmbientColors;
 import app.morphe.extension.youtube.patches.NavigationBarPatch.NavigationBarStyle;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassNavBar;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
@@ -386,6 +390,24 @@ public final class YouTubeGlassNavigationBar {
     }
 
     /**
+     * Called from {@link FixPagePaddingPatch}. The pages are laid out behind the bar.
+     *
+     * @return The full height of the bar with the room below the buttons, also while the app hides the bar,
+     *         or zero if it is not known yet or the bar is a navigation rail along the side.
+     */
+    static int getPageRoom() {
+        if (!ENABLED) return 0;
+
+        View pivotBar = currentPivotBar.get();
+        final int base = baseHeight;
+        if (pivotBar == null || base <= 0
+                || (pivotBar.getWidth() > 0 && pivotBar.getWidth() <= 2 * base)) {
+            return 0;
+        }
+        return Math.max(0, base + pivotBar.getPaddingBottom() + heightDelta);
+    }
+
+    /**
      * Injection point helper.
      * <p>
      * The room below the buttons is the room the app leaves for the system navigation buttons.
@@ -545,16 +567,6 @@ public final class YouTubeGlassNavigationBar {
         }
     }
 
-    private static void restoreButtonBackgrounds() {
-        for (Map.Entry<View, Drawable> entry : appButtonBackgrounds.entrySet()) {
-            View button = entry.getKey();
-            if (button.getBackground() instanceof GlassCapsuleDrawable.ButtonRipple) {
-                button.setBackground(entry.getValue());
-            }
-        }
-        appButtonBackgrounds.clear();
-    }
-
     static void apply(View bottomBarContainer) {
         View pivotBar = bottomBarContainer.findViewById(PIVOT_BAR);
         if (pivotBar == null || pivotBar == currentPivotBar.get()) return;
@@ -562,6 +574,7 @@ public final class YouTubeGlassNavigationBar {
 
         CapsuleHost capsuleHost = new CapsuleHost(pivotBar);
         GlassCapsuleDrawable glass = new GlassCapsuleDrawable(pivotBar, capsuleHost, OPACITY_SCALE, false, getRimScale());
+        glass.setUniformRim(Settings.NAVIGATION_BAR_GLASS_EDGE_MATCH_PLAYER.get());
         currentDrawable = new WeakReference<>(glass);
 
         // The height the app gives the bar, without the room below the buttons.
@@ -621,6 +634,7 @@ public final class YouTubeGlassNavigationBar {
                         }
                     }
                     glass.updateStyle();
+                    clearSystemNavigationBarColor(pivotBar);
 
                     // Without system navigation buttons, the app never sets the room below the buttons,
                     // so it is set here, for the capsule to float above the bottom of the screen.
@@ -656,7 +670,7 @@ public final class YouTubeGlassNavigationBar {
                             final int selected = buttons.views.indexOf(getSelectedTabView());
                             final int kept = KEEP_SETTINGS_BUTTON
                                     ? buttons.views.indexOf(getTabView(NavigationButton.SETTINGS)) : -1;
-                            final int[] layout = GlassNavigationBarLayout.getButtonsLayout(pivotBar.getWidth(),
+                            int[] layout = GlassNavigationBarLayout.getButtonsLayout(pivotBar.getWidth(),
                                     buttons.views.size(), selected, kept, contentWidth, buttons.minWidth,
                                     WIDTH_PERCENT, BUTTON_SPACING, MARGIN_HORIZONTAL, false);
                             final int shown = layout[0];
@@ -713,7 +727,7 @@ public final class YouTubeGlassNavigationBar {
                     pivotBar.setPadding(appPadding[0], appPadding[1],
                             appPadding[2], pivotBar.getPaddingBottom());
                     GlassNavigationBarLayout.showHiddenButtons(hiddenButtons);
-                    restoreButtonBackgrounds();
+                    GlassCapsuleDrawable.ButtonRipple.restoreBackgrounds(appButtonBackgrounds);
                     heightDelta = 0;
                     capsuleHost.capsuleTop = 0;
                 }
@@ -730,6 +744,31 @@ public final class YouTubeGlassNavigationBar {
             skippedFrames[0] = 0;
             return true;
         });
+    }
+
+    /**
+     * In the Shorts player, the app gives the system navigation buttons an opaque background, which until
+     * Android 15 is drawn over the bar covering them and cuts the bottom of the capsule off. The bar fills
+     * the room behind the buttons itself, so the background is cleared, as it is in the other pages.
+     * The app sets the color of the page again when another page is opened.
+     */
+    @SuppressWarnings("deprecation")
+    private static void clearSystemNavigationBarColor(View pivotBar) {
+        if (!ShortsPlayerState.isOpen()) return;
+
+        Activity activity = Utils.getActivity();
+        if (activity == null) return;
+        Window window = activity.getWindow();
+        View root = pivotBar.getRootView();
+        if (Color.alpha(window.getNavigationBarColor()) == 0 || window.peekDecorView() != root) return;
+
+        // The bar can also end above the buttons, and then does not fill the room behind them.
+        int[] location = new int[2];
+        pivotBar.getLocationInWindow(location);
+        if (location[1] + pivotBar.getHeight() < root.getHeight()) return;
+
+        Logger.printDebug(() -> "Clearing the system navigation bar color over the glass navigation bar");
+        window.setNavigationBarColor(Color.TRANSPARENT);
     }
 
     /**
@@ -751,6 +790,11 @@ public final class YouTubeGlassNavigationBar {
 
         CapsuleHost(View host) {
             this.host = host;
+        }
+
+        @Override
+        public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
+            return LiquidGlassNavBar.drawNavigationBar(drawable, this, canvas, capsule);
         }
 
         @Override

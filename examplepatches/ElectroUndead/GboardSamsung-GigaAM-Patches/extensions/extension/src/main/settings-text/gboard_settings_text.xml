@@ -26890,4 +26890,142 @@ Added localizations for all icons and labels in the tools menu: they now automat
     <translation locale="nl">Sluiten</translation>
     <translation locale="sw">Funga</translation>
   </string>
+
+    <string name="gboard_patches_spacebar_browser_title">
+        <translation locale="en">Preferred Search Browser</translation>
+        <translation locale="ru">Браузер для поиска</translation>
+        <translation locale="uk">Браузер для пошуку</translation>
+        <translation locale="es">Navegador preferido para búsquedas</translation>
+        <translation locale="pt">Navegador preferido para pesquisa</translation>
+        <translation locale="de">Bevorzugter Browser für die Suche</translation>
+        <translation locale="fr">Navigateur préféré pour la recherche</translation>
+        <translation locale="it">Browser preferito per la ricerca</translation>
+        <translation locale="pl">Preferowana przeglądarka do wyszukiwania</translation>
+        <translation locale="tr">Arama için tercih edilen tarayıcı</translation>
+        <translation locale="ar">المتصفح المفضّل للبحث</translation>
+        <translation locale="fa">مرورگر ترجیحی برای جستجو</translation>
+        <translation locale="hi">खोज के लिए पसंदीदा ब्राउज़र</translation>
+        <translation locale="zh">首选搜索浏览器</translation>
+        <translation locale="ja">検索に使用するブラウザ</translation>
+        <translation locale="ko">검색에 사용할 브라우저</translation>
+        <translation locale="id">Browser pilihan untuk penelusuran</translation>
+        <translation locale="vi">Trình duyệt ưu tiên để tìm kiếm</translation>
+        <translation locale="nl">Voorkeursbrowser voor zoeken</translation>
+        <translation locale="sw">Kivinjari unachopendelea kwa utafutaji</translation>
+    </string>
+
+    <string name="gboard_patches_spacebar_combined_summary">
+        <translation locale="en">Search selected text. With no selection, hold and slide to move the cursor.</translation>
+        <translation locale="ru">Поиск выделенного текста. Если текст не выделен, удерживайте пробел и ведите пальцем, чтобы перемещать курсор.</translation>
+        <translation locale="uk">Пошук виділеного тексту. Якщо нічого не виділено, утримуйте пробіл і ведіть пальцем, щоб рухати курсор.</translation>
+        <translation locale="es">Busca el texto seleccionado. Si no hay selección, mantén pulsada la barra y desliza para mover el cursor.</translation>
+        <translation locale="pt">Pesquise o texto selecionado. Sem seleção, mantenha a barra de espaço pressionada e deslize para mover o cursor.</translation>
+        <translation locale="de">Markierten Text suchen. Ohne Auswahl die Leertaste gedrückt halten und wischen, um den Cursor zu bewegen.</translation>
+        <translation locale="fr">Recherchez le texte sélectionné. Sans sélection, maintenez la barre d’espace et faites glisser pour déplacer le curseur.</translation>
+        <translation locale="it">Cerca il testo selezionato. Senza selezione, tieni premuta la barra spaziatrice e scorri per spostare il cursore.</translation>
+        <translation locale="pl">Wyszukaj zaznaczony tekst. Bez zaznaczenia przytrzymaj spację i przesuń palcem, aby poruszać kursorem.</translation>
+        <translation locale="tr">Seçili metni arayın. Seçim yoksa imleci hareket ettirmek için boşluk tuşunu basılı tutup kaydırın.</translation>
+        <translation locale="ar">ابحث عن النص المحدد. إذا لم تحدد نصًا، اضغط مطولًا على مفتاح المسافة واسحب لتحريك المؤشر.</translation>
+        <translation locale="fa">متن انتخاب‌شده را جستجو کنید. بدون انتخاب متن، کلید فاصله را نگه دارید و برای حرکت مکان‌نما انگشتتان را بکشید.</translation>
+        <translation locale="hi">चुना हुआ टेक्स्ट खोजें। अगर कुछ नहीं चुना है, तो कर्सर ले जाने के लिए स्पेसबार दबाकर स्लाइड करें।</translation>
+        <translation locale="zh">搜索所选文字。未选择文字时，长按空格键并滑动即可移动光标。</translation>
+        <translation locale="ja">選択したテキストを検索します。未選択時はスペースキーを長押ししてスライドするとカーソルが移動します。</translation>
+        <translation locale="ko">선택한 텍스트를 검색합니다. 선택한 텍스트가 없으면 스페이스바를 길게 누른 채 밀어 커서를 이동하세요.</translation>
+        <translation locale="id">Cari teks yang dipilih. Jika tidak ada pilihan, tahan dan geser tombol spasi untuk memindahkan kursor.</translation>
+        <translation locale="vi">Tìm kiếm văn bản đã chọn. Nếu chưa chọn, hãy nhấn giữ và trượt trên phím cách để di chuyển con trỏ.</translation>
+        <translation locale="nl">Zoek de geselecteerde tekst. Houd zonder selectie de spatiebalk ingedrukt en veeg om de cursor te verplaatsen.</translation>
+        <translation locale="sw">Tafuta maandishi yaliyochaguliwa. Bila uteuzi, shikilia na utelezeshe kwenye upau wa nafasi ili kusogeza kishale.</translation>
+    </string>
+
+    <string name="gboard_patches_spacebar_cursor_control">
+        <translation locale="en">Cursor Control</translation>
+        <translation locale="ru">Управление курсором</translation>
+        <translation locale="uk">Керування курсором</translation>
+        <translation locale="es">Control del cursor</translation>
+        <translation locale="pt">Controle do cursor</translation>
+        <translation locale="de">Cursorsteuerung</translation>
+        <translation locale="fr">Contrôle du curseur</translation>
+        <translation locale="it">Controllo cursore</translation>
+        <translation locale="pl">Sterowanie kursorem</translation>
+        <translation locale="tr">İmleç kontrolü</translation>
+        <translation locale="ar">التحكم في المؤشر</translation>
+        <translation locale="fa">کنترل مکان‌نما</translation>
+        <translation locale="hi">कर्सर नियंत्रण</translation>
+        <translation locale="zh">光标控制</translation>
+        <translation locale="ja">カーソル操作</translation>
+        <translation locale="ko">커서 제어</translation>
+        <translation locale="id">Kontrol kursor</translation>
+        <translation locale="vi">Điều khiển con trỏ</translation>
+        <translation locale="nl">Cursorbediening</translation>
+        <translation locale="sw">Udhibiti wa kishale</translation>
+    </string>
+
+    <string name="gboard_patches_spacebar_gestures_section">
+        <translation locale="en">Spacebar gestures</translation>
+        <translation locale="ru">Жесты на пробеле</translation>
+        <translation locale="uk">Жести на пробілі</translation>
+        <translation locale="es">Gestos en la barra espaciadora</translation>
+        <translation locale="pt">Gestos na barra de espaço</translation>
+        <translation locale="de">Gesten auf der Leertaste</translation>
+        <translation locale="fr">Gestes sur la barre d’espace</translation>
+        <translation locale="it">Gesti sulla barra spaziatrice</translation>
+        <translation locale="pl">Gesty na spacji</translation>
+        <translation locale="tr">Boşluk tuşu hareketleri</translation>
+        <translation locale="ar">إيماءات مفتاح المسافة</translation>
+        <translation locale="fa">حرکات کلید فاصله</translation>
+        <translation locale="hi">स्पेसबार जेस्चर</translation>
+        <translation locale="zh">空格键手势</translation>
+        <translation locale="ja">スペースキーのジェスチャー</translation>
+        <translation locale="ko">스페이스바 동작</translation>
+        <translation locale="id">Gestur bilah spasi</translation>
+        <translation locale="vi">Cử chỉ phím cách</translation>
+        <translation locale="nl">Spatiebalkgebaren</translation>
+        <translation locale="sw">Ishara za kitufe cha nafasi</translation>
+    </string>
+
+    <string name="gboard_patches_spacebar_long_press_summary">
+        <translation locale="en">Move the cursor or search Google for the selected text.</translation>
+        <translation locale="ru">Перемещайте курсор или ищите выделенный текст в Google.</translation>
+        <translation locale="uk">Переміщуйте курсор або шукайте виділений текст у Google.</translation>
+        <translation locale="es">Mueve el cursor o busca el texto seleccionado en Google.</translation>
+        <translation locale="pt">Mova o cursor ou pesquise o texto selecionado no Google.</translation>
+        <translation locale="de">Cursor bewegen oder markierten Text mit Google suchen.</translation>
+        <translation locale="fr">Déplacez le curseur ou recherchez le texte sélectionné sur Google.</translation>
+        <translation locale="it">Sposta il cursore o cerca il testo selezionato su Google.</translation>
+        <translation locale="pl">Przesuwaj kursor lub wyszukuj zaznaczony tekst w Google.</translation>
+        <translation locale="tr">İmleci hareket ettirin veya seçili metni Google’da arayın.</translation>
+        <translation locale="ar">حرّك المؤشر أو ابحث عن النص المحدد في Google.</translation>
+        <translation locale="fa">نشانگر را حرکت دهید یا متن انتخاب‌شده را در Google جستجو کنید.</translation>
+        <translation locale="hi">कर्सर ले जाएँ या चुने हुए टेक्स्ट को Google पर खोजें।</translation>
+        <translation locale="zh">移动光标或使用 Google 搜索所选文字。</translation>
+        <translation locale="ja">カーソルを移動するか、選択したテキストを Google で検索します。</translation>
+        <translation locale="ko">커서를 이동하거나 선택한 텍스트를 Google에서 검색합니다.</translation>
+        <translation locale="id">Pindahkan kursor atau cari teks yang dipilih di Google.</translation>
+        <translation locale="vi">Di chuyển con trỏ hoặc tìm văn bản đã chọn trên Google.</translation>
+        <translation locale="nl">Verplaats de cursor of zoek de geselecteerde tekst met Google.</translation>
+        <translation locale="sw">Sogeza kishale au utafute maandishi yaliyochaguliwa kwenye Google.</translation>
+    </string>
+
+    <string name="gboard_patches_spacebar_long_press_title">
+        <translation locale="en">Spacebar Long-Press Action</translation>
+        <translation locale="ru">Долгое нажатие на пробел</translation>
+        <translation locale="uk">Тривале натискання пробілу</translation>
+        <translation locale="es">Mantener pulsada la barra espaciadora</translation>
+        <translation locale="pt">Ao manter a barra de espaço pressionada</translation>
+        <translation locale="de">Leertaste gedrückt halten</translation>
+        <translation locale="fr">Appui prolongé sur la barre d’espace</translation>
+        <translation locale="it">Pressione prolungata della barra spaziatrice</translation>
+        <translation locale="pl">Przytrzymanie spacji</translation>
+        <translation locale="tr">Boşluk tuşuna uzun basma</translation>
+        <translation locale="ar">الضغط المطوّل على مفتاح المسافة</translation>
+        <translation locale="fa">نگه داشتن کلید فاصله</translation>
+        <translation locale="hi">स्पेसबार को दबाकर रखने पर कार्रवाई</translation>
+        <translation locale="zh">长按空格键的操作</translation>
+        <translation locale="ja">スペースキーの長押し操作</translation>
+        <translation locale="ko">스페이스바 길게 누르기</translation>
+        <translation locale="id">Tindakan tekan lama bilah spasi</translation>
+        <translation locale="vi">Thao tác khi nhấn giữ phím cách</translation>
+        <translation locale="nl">Spatiebalk ingedrukt houden</translation>
+        <translation locale="sw">Kitendo cha kubonyeza na kushikilia kitufe cha nafasi</translation>
+    </string>
 </settings-text>

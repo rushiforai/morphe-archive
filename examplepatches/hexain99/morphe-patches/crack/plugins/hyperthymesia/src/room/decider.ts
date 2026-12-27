@@ -1,8 +1,7 @@
 // The one of Palace's AI connections every room's decision model checks ask, when the player chose
 // one apart from the connection rooms learn with, and the decision model they ask when that
 // connection offers more than one: stored settings, kept in memory.
-import { inArray } from 'drizzle-orm/sql';
-import { setting } from '../schema.ts';
+import { readSettings, storeSettings } from './consent.ts';
 import type { Orm } from '../../../lib/database.ts';
 import { errorMessage } from '../../../lib/util.ts';
 
@@ -29,22 +28,15 @@ export function createDecider(
   ready: Promise<void>,
   warn: (message: string) => void,
 ): Decider {
-  const chosen = new Map<string, string>();
+  let chosen = new Map<string, string>();
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
 
   const loaded = ready
-    .then(() =>
-      orm
-        .select()
-        .from(setting)
-        .where(inArray(setting.name, [CREDENTIAL, MODEL])),
-    )
+    .then(() => readSettings(orm, [CREDENTIAL, MODEL]))
     .then(
-      (rows) => {
-        for (const row of rows) {
-          chosen.set(row.name, row.value);
-        }
+      (named) => {
+        chosen = named;
         notify();
       },
       (error: unknown) =>
@@ -55,10 +47,7 @@ export function createDecider(
 
   async function store(name: string, value: string) {
     await loaded;
-    await orm
-      .insert(setting)
-      .values({ name, value })
-      .onConflictDoUpdate({ target: setting.name, set: { value } });
+    await storeSettings(orm, { [name]: value });
     chosen.set(name, value);
     notify();
   }

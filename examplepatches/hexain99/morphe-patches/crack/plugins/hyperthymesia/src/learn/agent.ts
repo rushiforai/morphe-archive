@@ -9,7 +9,7 @@ import * as v from 'valibot';
 import type { AgentTool } from '../../../ai/src/api.ts';
 import { parametersOf } from '../../../lib/tool-schema.ts';
 import type { Known } from '../store/view.ts';
-import { knownRows, readObservations } from './contract.ts';
+import { learningRows, readObservations } from './contract.ts';
 import type { Reading } from './contract.ts';
 import type { Line } from './history.ts';
 import { lookupTools } from './lookup.ts';
@@ -36,6 +36,14 @@ const Observation = v.object({
 });
 const Answer = v.object({
   messages: v.array(v.object({ line: v.number(), observations: v.array(Observation) })),
+  list: v.optional(
+    v.array(
+      v.object({
+        id: v.string(),
+        on: v.boolean(),
+      }),
+    ),
+  ),
   summary: v.string(),
 });
 
@@ -53,7 +61,7 @@ export function learningTools(
   rank?: Rank,
   sources?: Sources,
 ): Record<string, AgentTool> {
-  const told = new Set(knownRows(known, ranked));
+  const told = new Set(learningRows(known, ranked));
   const { read, ...more } = lookupTools({
     rows: known,
     told: (rows) => rows.forEach((row) => told.add(row)),
@@ -65,7 +73,7 @@ export function learningTools(
     read,
     submit: {
       description:
-        'Hands in the whole answer for the batch and checks it. Refuses an answer with an observation that fails a check, and says which observations failed and why. Says of an accepted answer how many changes it would store, how many lines it would add as sources of stored facts, and why it stores matched observations as new. A later accepted submission replaces this one.',
+        'Hands in the whole answer for the batch and checks it. Refuses an answer with an observation that fails a check, and says which observations failed and why. Says of an accepted answer how many changes it would store, how many lines it would add as sources of stored facts, why it stores matched observations as new, and why it leaves entries of "list" out. A later accepted submission replaces this one.',
       parameters: parametersOf(Answer),
       execute(input) {
         const reading = readObservations(input, batch, known, makeId, [...told]);
@@ -79,6 +87,7 @@ export function learningTools(
           changes: reading.changes.length,
           sources: reading.confirmations.length,
           storedAsNew: reading.unmatched,
+          leftOutOfList: reading.unlisted,
         };
       },
     },

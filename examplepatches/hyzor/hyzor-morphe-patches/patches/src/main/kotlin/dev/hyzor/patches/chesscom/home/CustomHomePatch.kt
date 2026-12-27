@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
+import dev.hyzor.patches.chesscom.shared.classHolding
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -27,8 +28,8 @@ private val REDESIGN_SECTIONS = listOf(
     "DailyGameSection(", "ActivityFeedSection(",
 )
 private const val ACTIVITIES = "Lcom/chess/home/play/RecommendedActivitiesSection;"
-/** 4.10.36 replaced the online-now users List with this interface (Loaded wraps it, NotLoaded is empty). */
-private const val ONLINE_NOW = "Lcom/chess/home/play/p2;"
+/** The online-now users: an interface whose Loaded class, which prints this, wraps the List. */
+private const val ONLINE_NOW_LOADED = "Loaded(users="
 
 @Suppress("unused")
 val customHomePatch = patch(
@@ -45,13 +46,15 @@ val customHomePatch = patch(
 
         // The redesigned Home: its Content receives every section in its constructor.
         val content = HomeContentToStringFingerprint.originalClassDef
+        val onlineNow = classHolding(ONLINE_NOW_LOADED).interfaces.singleOrNull()
+            ?: throw PatchException("The online-now users' interface was not found")
         mutableClassDefBy(content).methods.filter { it.name == "<init>" }.maxByOrNull { it.parameterTypes.size }
             ?.apply {
                 val hooks = parameterTypes.mapIndexedNotNull { index, parameter ->
                     val type = parameter.toString()
                     val method = when {
                         type == ACTIVITIES -> "recommendedActivities"
-                        type == ONLINE_NOW -> "onlineNow"
+                        type == onlineNow -> "onlineNow"
                         sectionPrefix(type) != null -> "section"
                         else -> return@mapIndexedNotNull null
                     }

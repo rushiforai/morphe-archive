@@ -47,6 +47,27 @@ internal fun BytecodePatchContext.patchOpenTabsRefresh(version:String){
     val thread=mutableClassDefBy(if(old)"Lo/pa;" else "Ljp/syoboi/a2chMate/ui/reslist/ResListFragment;")
     val board=mutableClassDefBy(if(old)"Lo/r8lambdaGCnF6WpW_bFarRe7yCX2B6KzQ;" else if(middle)"Lo/Yhp5;" else "Ljp/syoboi/a2chMate/ui/threadlist/ThreadListFragment;")
 
+    // Response RecyclerViews can end an animation after a holder was detached.
+    // Legacy ListViews are unaffected by the shared attachment helper.
+    val viewParams=listOf("Landroid/view/View;","Landroid/os/Bundle;")
+    val stabilize="invoke-static/range {p1 .. p1}, Lapp/morphe/extension/chmate/ResponseListStability;->attach(Landroid/view/View;)V"
+    val responseView=thread.methods.singleOrNull { it.name=="onViewCreated" && it.parameterTypes==viewParams && it.returnType=="V" }
+    if(responseView!=null) responseView.addInstructions(0,stabilize)
+    else thread.methods.add(MutableMethod(ImmutableMethod(thread.type,"onViewCreated",
+        viewParams.map { ImmutableMethodParameter(it,emptySet(),null) },"V",1,emptySet(),emptySet(),
+        ImmutableMethodImplementation(3,emptyList(),emptyList(),emptyList()))).apply {
+        addInstructions(0,"""
+            $stabilize
+            invoke-super/range {p0 .. p2}, ${thread.superclass}->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V
+            return-void
+        """.trimIndent())
+    })
+    if(!old){
+        val listBase=mutableClassDefBy("Ljp/syoboi/a2chMate/fragment/RoidonListFragment;")
+        val create=listBase.methods.single { it.name=="onViewCreated" && it.parameterTypes==viewParams && it.returnType=="V" }
+        create.addInstructions(0,stabilize)
+    }
+
     val paging = "Lapp/morphe/extension/chmate/BakusaiListPaging;"
     val boardView = board.methods.single {
         it.name == "onViewCreated" && it.parameterTypes == listOf("Landroid/view/View;", "Landroid/os/Bundle;")

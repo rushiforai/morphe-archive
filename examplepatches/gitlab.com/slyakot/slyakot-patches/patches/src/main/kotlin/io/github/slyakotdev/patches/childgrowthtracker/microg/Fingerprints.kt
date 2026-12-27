@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * (`d71.onGetCredential(...)` in A.2026.11.12).
  *
  * It requests a Google ID token with `setIsSystemProviderRequired(true)`, which restricts
- * the request to pre-installed system credential providers. MicroG RE's Google ID provider
+ * the request to pre-installed system credential providers. MicroG's Google ID provider
  * is user-installed, so the flag must be cleared for MicroG to be offered.
  */
 object CredentialManagerGoogleIdFingerprint : Fingerprint(

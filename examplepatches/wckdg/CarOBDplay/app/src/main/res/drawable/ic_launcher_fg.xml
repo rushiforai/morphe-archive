@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- track -->
+    <path android:strokeColor="#2A2A31" android:strokeWidth="5" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M54,30 A24,24 0 1,1 53.99,30" />
+    <!-- red to white progress -->
+    <path android:strokeColor="#E1251B" android:strokeWidth="5" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M54,30 A24,24 0 0,1 78,54" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M78,54 A24,24 0 0,1 54,78" />
+    <!-- centre mark -->
+    <path android:fillColor="#FFFFFF" android:pathData="M45,52 h18 v4 h-18 z" />
+    <path android:fillColor="#E1251B" android:pathData="M51,46 h6 v3 h-6 z" />
+</vector>

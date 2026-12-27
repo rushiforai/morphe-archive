@@ -1,3 +1,8 @@
+// Adapted from heval99/Heval-Morphe-Patches (GPL-3.0), v3.3.0.
+// https://github.com/heval99/Heval-Morphe-Patches/blob/v3.3.0/patches/src/main/kotlin/app/template/patches/shared/CheckedInstructions.kt
+// Copyright (C) 2026 heval99 and contributors.
+// Modified by ByXuXy88 for XuXy Browser Patches, December 2026: adapted the import for the local patcher API.
+
 package app.template.patches.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction

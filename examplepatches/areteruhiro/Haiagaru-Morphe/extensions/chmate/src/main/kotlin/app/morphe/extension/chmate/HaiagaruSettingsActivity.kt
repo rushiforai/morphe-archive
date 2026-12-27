@@ -27,6 +27,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -45,18 +47,42 @@ class HaiagaruSettingsActivity : HaiagaruComposeActivity() {
         screen.refresh()
     }
     private var gestures: HaiagaruSettingsGestures? = null
+    private var editingSearch = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferences.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
-        // Set match-parent before attaching or composing. activity-compose creates
-        // a wrap-content root, which API 26 measures as 0x0 on the first pass.
+        // Keep a native recovery control available while Compose initializes.
+        val host = android.widget.FrameLayout(this)
         val content = ComposeView(this).apply {
-            layoutParams = android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT)
-            setContent { HaiagaruUi.Theme { screen.Content() } }
+            layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
         }
-        setContentView(content)
+        val recovery = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setBackgroundColor(HaiagaruUi.toolTabHeaderColors(this@HaiagaruSettingsActivity)[0])
+        }
+        recovery.addView(android.widget.TextView(this).apply { text = "設定を読み込み中…" })
+        recovery.addView(android.widget.Button(this).apply {
+            text = "ChMate UIで設定を開く"
+            setOnClickListener {
+                SettingsAppearance.useChMate(this@HaiagaruSettingsActivity)
+                startActivity(NativeToolTabs.settingsIntent(this@HaiagaruSettingsActivity))
+                finish()
+            }
+        })
+        host.addView(content)
+        host.addView(recovery, android.widget.FrameLayout.LayoutParams(-1, -1))
+        content.setContent {
+            HaiagaruUi.Theme { screen.Content() }
+            SideEffect {
+                content.post {
+                    if (content.width > 0 && content.height > 0 && content.hasComposition)
+                        host.removeView(recovery)
+                }
+            }
+        }
+        setContentView(host)
         gestures = HaiagaruSettingsGestures(this, window.decorView,
             { onBackPressedDispatcher.onBackPressed() }, { screen.top() }, { screen.bottom() }).also { it.setCloseAction { finish() } }
         if (savedInstanceState == null) window.decorView.post {
@@ -104,6 +130,10 @@ class HaiagaruSettingsActivity : HaiagaruComposeActivity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        // Compose consumes the pointer only after Activity.dispatchTouchEvent.
+        // Reserve a search-field touch through its entire drag/selection sequence.
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) editingSearch = screen.searchContains(event)
+        if (editingSearch) return super.dispatchTouchEvent(event)
         val router = gestures
         if (router != null) {
             val intercepted = router.isIntercepted
@@ -124,6 +154,10 @@ internal class SettingsScreenController(
     private val intent: Intent,
     private val embedded: Boolean,
 ) {
+    private var searchBounds: Rect? = null
+    fun searchContains(event: MotionEvent): Boolean =
+        searchBounds?.contains(Offset(event.x, event.y)) == true
+
     private var revision by mutableIntStateOf(0)
     @Volatile private var preferencesChanged = false
     fun hasPreferenceChanges(): Boolean = preferencesChanged
@@ -334,7 +368,8 @@ internal class SettingsScreenController(
                     SettingsSearchField(searchQuery, {
                     if (selected >= 0) categoryQuery = it.take(160) else query = it.take(160)
                 }, if (selected >= 0) (if (english) "Search this category" else "このカテゴリ内を検索")
-                    else if (english) "Find a setting" else "設定を検索") }
+                    else if (english) "Find a setting" else "設定を検索",
+                    onPositioned = { searchBounds = it }) }
                 LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (selected < 0 && query.isBlank()) {

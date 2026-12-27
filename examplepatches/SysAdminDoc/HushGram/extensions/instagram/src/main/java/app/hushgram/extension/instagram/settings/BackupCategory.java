@@ -17,7 +17,8 @@ import android.preference.PreferenceScreen;
 
 import java.util.Set;
 
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
+import app.hushgram.extension.instagram.direct.ChatAccounts;
+import app.hushgram.extension.instagram.settings.SettingsRowBasics.Row;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Settings backup category of HushGram settings. */
@@ -34,10 +35,17 @@ final class BackupCategory {
         page.exportConfiguration.setOrder(HushgramPreferenceFragment.EXPORT_ORDER);
         page.exportConfiguration.setPersistent(false);
         page.exportConfiguration.setTitle(L10n.t("Export HushGram settings"));
-        // With the profile picture patch in, the file carries the saved profiles too.
-        page.exportConfiguration.setSummary(build.contains(PatchFamily.PROFILE_PICTURE)
-                ? L10n.t("Choose a file for your installed patches' settings and saved profiles. Your login and history "
-                        + "stay on this device.")
+        // With the profile picture patch in, the file carries the saved profiles too, and with Save
+        // comments in, the saved comments (#1243).
+        boolean profiles = build.contains(PatchFamily.PROFILE_PICTURE);
+        boolean comments = build.contains(PatchFamily.COMMENT_COPY) && PatchFamily.commentAuthorInBuild();
+        page.exportConfiguration.setSummary(profiles && comments
+                ? L10n.t("Choose a file for your installed patches' settings, saved profiles and saved comments. Your "
+                        + "login and history stay on this device.")
+                : profiles ? L10n.t("Choose a file for your installed patches' settings and saved profiles. Your login "
+                        + "and history stay on this device.")
+                : comments ? L10n.t("Choose a file for your installed patches' settings and saved comments. Your login "
+                        + "and history stay on this device.")
                 : L10n.t("Choose a file for your installed patches' settings. Accounts and history stay on this device."));
         page.exportConfiguration.setOnPreferenceClickListener(p -> { page.pickConfiguration(false); return true; });
         backup.addPreference(mark(page.exportConfiguration, SettingsIcons.EXPORT));
@@ -75,6 +83,18 @@ final class BackupCategory {
         resetAll.setOnPreferenceClickListener(p -> { page.resetAllSettings(); return true; });
         backup.addPreference(mark(resetAll, SettingsIcons.SETTINGS));
         page.resetAllConfiguration = resetAll;
+        // Which account is in front comes from Lock your messages' screen hook (#1199).
+        if (build.contains(PatchFamily.MESSAGES_LOCK)) {
+            Preference perAccount = toggle(context, Settings.SETTINGS_PER_ACCOUNT, L10n.t("Settings per account"),
+                    L10n.t("Each account you switch to keeps its own HushGram settings, starting from the ones you have "
+                            + "now. The locks, Pause, fonts and pictures stay the same on every account."));
+            perAccount.setOrder(HushgramPreferenceFragment.PER_ACCOUNT_ORDER);
+            perAccount.setOnPreferenceChangeListener((preference, value) -> {
+                AccountSettings.flipped(Boolean.TRUE.equals(value), ChatAccounts.active());
+                return true;
+            });
+            backup.addPreference(perAccount);
+        }
         page.showConfiguration();
     }
 }

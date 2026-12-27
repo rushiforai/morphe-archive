@@ -1,0 +1,19 @@
+{
+ "county": "連江縣",
+ "source": "matsu-daily-2026",
+ "sources": {
+  "matsu-daily-2026": {
+   "agency": "連江縣政府（馬祖日報）",
+   "title": "新增四支固定測速的新聞；警察局還沒有公布清單",
+   "updated": null,
+   "url": "https://www.matsu-news.gov.tw/",
+   "licence": "新聞裡的事實（地點、速限、日期），沒有複製文字"
+  }
+ },
+ "rows": [
+  {"section": "新聞", "no": 1, "town": "南竿鄉", "place": "介壽村中隴", "items": "超速", "status": "pending", "limit": "35", "active": {"from": "2027-04-01"}, "notes": [["unconfirmed", "只有馬祖日報的新聞，沒有警察局的清單和座標"], ["not_active", "2027-04-01 起才取締（依報導）"]]},
+  {"section": "新聞", "no": 2, "town": "南竿鄉", "place": "福澳村中華電信、郵局前", "items": "超速", "status": "pending", "limit": "35", "active": {"from": "2027-04-01"}, "notes": [["unconfirmed", "只有馬祖日報的新聞，沒有警察局的清單和座標"], ["not_active", "2027-04-01 起才取締（依報導）"]]},
+  {"section": "新聞", "no": 3, "town": "北竿鄉", "place": "坂里遊客中心前", "items": "超速", "status": "pending", "limit": "35", "active": {"from": "2027-04-01"}, "notes": [["unconfirmed", "只有馬祖日報的新聞，沒有警察局的清單和座標"], ["not_active", "2027-04-01 起才取締（依報導）"]]},
+  {"section": "新聞", "no": 4, "town": "北竿鄉", "place": "塘岐村中山路入村前", "items": "超速", "status": "pending", "limit": "35", "active": {"from": "2027-04-01"}, "notes": [["unconfirmed", "只有馬祖日報的新聞，沒有警察局的清單和座標"], ["not_active", "2027-04-01 起才取締（依報導）"]]}
+ ]
+}

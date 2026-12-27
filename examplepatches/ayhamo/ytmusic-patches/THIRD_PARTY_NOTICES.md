@@ -6,15 +6,14 @@ This project is licensed under the GPL-3.0 (`LICENSE`). It contains or is based 
 |---|---|---|---|
 | Morphe patches and patches template | build setup; the patches call Morphe's code in the app | GPL-3.0, with the terms in `NOTICE` | https://github.com/MorpheApp/morphe-patches |
 | AutoMix (heydavidf), the base of Automix, through the YT Music Extension | `extension/music/automix/` (ported and changed) | AGPL-3.0 | https://github.com/heydavidf/automix |
-| Metrolist | animated covers, blurred full-screen art and canvas lookup in `extension/music/features/` (ported and changed) | GPL-3.0 | https://github.com/MetrolistGroup/Metrolist |
+| Metrolist | in `extension/music/features/` (ported and changed): the Spotify canvas lookup (`SpotifyCanvas`), the artist picture and video lookup (`ArtistHeader`), the full-screen art's zoom and fade bounds (`ArtBleed`, `FullArt`), black bar removal (`AnimatedCover`), how the canvas sources that are on are saved (`CanvasSettings`) | GPL-3.0 | https://github.com/MetrolistGroup/Metrolist |
+| Prism | in `extension/music/features/` (ported and changed): choosing the music video and its loop (`VideoCanvas`, `ClipGate`, `ClipJudge`), the best part (`BestPart`), the Apple album page lookup (`AppleCanvas`) | GPL-3.0 | https://github.com/Yigder/Prism |
 | Essentia | `EssentiaKey.java`, a Java port of its key finder | AGPL-3.0 | https://github.com/MTG/essentia |
 | Beat This! (`final0`, int8 ONNX) | `beat_this_final0_q8.onnx` | MIT | https://github.com/CPJKU/beat_this |
 | FireRedVAD (speech, singing and music model), by FireRedTeam | `fireredvad_aed.onnx`; its mean and scale in `SingingModel.java` | Apache-2.0 (`LICENSES/Apache-2.0.txt`) | https://github.com/FireRedTeam/FireRedVAD |
 | ONNX Runtime 1.32.0 | `libonnxruntime.so`, `libonnxruntime4j_jni.so` | MIT; the libraries inside it: `LICENSES/ONNX-Runtime-ThirdPartyNotices.txt` | https://github.com/microsoft/onnxruntime |
 | Microsoft 1DS telemetry client, part of ONNX Runtime's official build and switched off here (`Models.java`) | inside `libonnxruntime.so` | Apache-2.0 (`LICENSES/Apache-2.0.txt`) | https://github.com/microsoft/cpp_client_telemetry |
 | Signalsmith Stretch 1.4.0 and Signalsmith Linear 0.6.6 | inside `libautomix_loopmix.so` | MIT | https://github.com/Signalsmith-Audio/signalsmith-stretch, https://github.com/Signalsmith-Audio/linear |
-
-Parts are based on [Prism](https://github.com/Yigder/Prism), GPL-3.0.
 
 The AGPL-3.0 text is in `LICENSES/AGPL-3.0.txt`. Section 13 of both licenses allows combining the two; the AGPL parts stay under the AGPL.
 

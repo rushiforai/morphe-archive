@@ -295,6 +295,69 @@ public class ViewWatcherTest {
         assertFalse(ViewWatcher.joined(activity, unwanted));
     }
 
+    private static final int REPEATS = 2000;
+
+    /** The bytes this thread makes running [work] [REPEATS] times, or -1 where the JVM can't count them. */
+    private static long allocated(Runnable work) throws Exception {
+        Object threads = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null);
+        Class<?> counting = Class.forName("com.sun.management.ThreadMXBean");
+        if (!counting.isInstance(threads) || !(Boolean) counting.getMethod("isThreadAllocatedMemorySupported").invoke(threads)) {
+            return -1;
+        }
+        counting.getMethod("setThreadAllocatedMemoryEnabled", boolean.class).invoke(threads, true);
+        Method bytes = counting.getMethod("getThreadAllocatedBytes", long.class);
+        long thread = Thread.currentThread().getId();
+        for (int i = 0; i < REPEATS; i++) work.run();
+        long before = (Long) bytes.invoke(threads, thread);
+        for (int i = 0; i < REPEATS; i++) work.run();
+        return (Long) bytes.invoke(threads, thread) - before;
+    }
+
+    @Test
+    public void aKnownViewIdIsAnsweredWithNothingMade() throws Exception {
+        ResourceIdCache ids = new ResourceIdCache();
+        String pkg = Utils.resourcePackage(activity);
+        ids.putForTests(pkg, "row_feed_follow", 0x7f0b1234);
+        assertEquals(0x7f0b1234, ids.resolve(activity.getResources(), pkg, "row_feed_follow", false));
+
+        long made = allocated(() -> ids.resolve(activity.getResources(), pkg, "row_feed_follow", false));
+        org.junit.Assume.assumeTrue(made >= 0);
+        // A key built per lookup made a string of at least 40 bytes each time.
+        assertTrue("bytes made for " + REPEATS + " lookups: " + made, made < REPEATS * 8L);
+    }
+
+    /** A member that does nothing in its frames, so what a frame makes is the watcher's own. */
+    private static final class Quiet implements ViewWatcher.Member {
+        @Override public boolean wanted() {
+            return true;
+        }
+
+        @Override public boolean preDraw(Activity owner, boolean laidOut) {
+            return false;
+        }
+
+        @Override public boolean followsScrolls() {
+            return true;
+        }
+    }
+
+    @Test
+    public void aFrameGoesThroughItsMembersWithNothingMade() throws Exception {
+        Runnable preDraw = () -> tree().dispatchOnPreDraw();
+        long bare = allocated(preDraw);
+        org.junit.Assume.assumeTrue(bare >= 0);
+        Quiet[] quiet = {new Quiet(), new Quiet(), new Quiet()};
+        for (Quiet member : quiet) ViewWatcher.join(activity, member);
+        try {
+            long watched = allocated(preDraw);
+            // A copy of the members per frame made a list and its array, at least 56 bytes each time.
+            assertTrue("bytes made by " + REPEATS + " frames: " + watched + ", " + bare + " with no member",
+                    watched - bare < REPEATS * 8L);
+        } finally {
+            for (Quiet member : quiet) ViewWatcher.leave(activity, member);
+        }
+    }
+
     @Test
     public void theThreeViewHelpersOnTogetherAddOnePreDrawListener() throws Exception {
         int preDraws = preDraws();

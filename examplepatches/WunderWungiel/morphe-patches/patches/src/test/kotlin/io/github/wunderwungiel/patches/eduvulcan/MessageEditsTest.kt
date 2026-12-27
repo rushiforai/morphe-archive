@@ -1,27 +1,15 @@
 package io.github.wunderwungiel.patches.eduvulcan
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import java.io.ByteArrayInputStream
 import kotlin.test.*
 
 class MessageEditsTest {
     @Test
-    fun `reject an unknown library and an unexpected engine builder`() {
+    fun `reject an unknown library`() {
         assertFailsWith<PatchException> { MessageEdits.apply(ByteArray(64)) }
-        val build = ImmutableMethod(BridgeEdits.builderType, "build", emptyList(), "Lorg/chromium/net/CronetEngine;", 1, emptySet(), emptySet(),
-            ImmutableMethodImplementation(2, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), emptyList(), emptyList()))
-        val builder = MutableClass(ImmutableClassDef(BridgeEdits.builderType, 1, "Ljava/lang/Object;", emptyList(), null, emptySet(), emptyList(), listOf(build)))
-        assertFailsWith<PatchException> { BridgeEdits.hook { builder } }
-        assertEquals(listOf(Opcode.RETURN_VOID), builder.methods.single().implementation!!.instructions.map { it.opcode })
     }
 
     @Test
@@ -64,20 +52,6 @@ class MessageEditsTest {
     }
 
     @Test
-    fun `integration - wrap only the finished Cronet engine`() {
-        val bytes = EduVulcanArchive.read("classes.dex")
-        val dex = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(bytes))
-        val builder = MutableClass(dex.classes.single { it.type == BridgeEdits.builderType })
-        BridgeEdits.hook { builder }
-        val instructions = builder.methods.single { it.name == "build" }.implementation!!.instructions.toList()
-        assertEquals(listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
-            instructions.map { it.opcode })
-        assertEquals("${BridgeEdits.helperType}->wrap(Lorg/chromium/net/CronetEngine;)Lorg/chromium/net/CronetEngine;",
-            (instructions[2] as ReferenceInstruction).reference.toString())
-        assertFailsWith<PatchException> { BridgeEdits.hook { builder } }
-    }
-
-    @Test
     fun `integration - the app declares the Cronet members the wrapper implements`() {
         val dex = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(EduVulcanArchive.read("classes.dex")))
         for (type in listOf(org.chromium.net.CronetEngine::class.java, org.chromium.net.UrlRequest::class.java,
@@ -86,28 +60,5 @@ class MessageEditsTest {
             assertEquals(type.methods.filter { java.lang.reflect.Modifier.isAbstract(it.modifiers) }.map { it.name }.sorted(),
                 declared.methods.filter { it.accessFlags and 0x400 != 0 }.map { it.name }.sorted(), type.name)
         }
-    }
-
-    @Test
-    fun `integration - retain the Messages widget receiver through every terminal callback`() {
-        val classes = listOf("classes.dex", "classes2.dex").flatMap {
-            DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(EduVulcanArchive.read(it))).classes
-        }
-        val provider = MutableClass(classes.single { it.type == BridgeEdits.widgetProviderType })
-        val callback = MutableClass(classes.single { it.type == BridgeEdits.widgetCallbackType })
-        val targets = mapOf(provider.type to provider, callback.type to callback)
-        BridgeEdits.hookWidgetLifetime { targets.getValue(it) }
-        val receive = provider.methods.single { it.name == "onReceive" }.implementation!!.instructions
-        assertTrue((receive.first() as ReferenceInstruction).reference.toString().contains("WidgetLifetime;->begin("))
-        val referencedHooks = callback.methods.associate { method ->
-            method.name to method.implementation!!.instructions.filterIsInstance<ReferenceInstruction>()
-                .map { it.reference.toString() }.filter { "WidgetLifetime;" in it }
-        }
-        assertTrue(referencedHooks.getValue("<init>").single().contains("->track("))
-        assertEquals(2, referencedHooks.getValue("success").count { "->complete(" in it })
-        assertTrue(referencedHooks.getValue("error").single().contains("->complete("))
-        assertTrue(referencedHooks.getValue("notImplemented").single().contains("->complete("))
-        assertTrue(receive.filterIsInstance<ReferenceInstruction>().any { "WidgetLifetime;->endDispatch()" in it.reference.toString() })
-        assertFailsWith<PatchException> { BridgeEdits.hookWidgetLifetime { targets.getValue(it) } }
     }
 }

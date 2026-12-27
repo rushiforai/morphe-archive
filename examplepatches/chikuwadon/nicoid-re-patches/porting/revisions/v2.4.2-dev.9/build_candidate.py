@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the integrated candidate from the audited dev.8 bundle."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 from io import BytesIO
 from pathlib import Path
@@ -295,17 +296,25 @@ def build(base, inputs, output):
     api.require(bool(cp), "Missing smali inputs")
     with TemporaryDirectory() as directory, ZipFile(base) as source:
         work = Path(directory)
-        compiled = compile_runtime(work, inputs, cp)
-        helper_dir = work / "helpers"
-        classes = api.disassemble(source.read("nicoid/helpers.mpe"), helper_dir, cp)
+        # Host compilation and Android runtime payloads have disjoint inputs/output
+        # directories; retain both audits, but overlap the independent work.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            host_result = pool.submit(compile_cast_host, source, work, inputs, cp)
+            compiled = compile_runtime(work, inputs, cp)
+            helper_dir = work / "helpers"
+            classes = api.disassemble(source.read("nicoid/helpers.mpe"), helper_dir, cp)
+            helper_result = assemble(classes, helper_dir, cp, edit_helpers(classes))
+            sdk_result = patch_sdk(source.read("nicoid/cast-sdk.zip"), work, cp, compiled)
+            delta_result = patch_delta(source.read("nicoid/method-delta.dex"), work, cp)
+            host_updates = host_result.result()
         updates = {
-            "nicoid/helpers.mpe": assemble(classes, helper_dir, cp, edit_helpers(classes)),
-            "nicoid/cast-sdk.zip": patch_sdk(source.read("nicoid/cast-sdk.zip"), work, cp, compiled),
-            "nicoid/method-delta.dex": patch_delta(source.read("nicoid/method-delta.dex"), work, cp),
+            "nicoid/helpers.mpe": helper_result,
+            "nicoid/cast-sdk.zip": sdk_result,
+            "nicoid/method-delta.dex": delta_result,
             "META-INF/MANIFEST.MF": replace(source.read("META-INF/MANIFEST.MF"),
                 f"Version: {OLD}\r\n".encode(), f"Version: {VERSION}\r\n".encode()),
         }
-        updates.update(compile_cast_host(source, work, inputs, cp))
+        updates.update(host_updates)
         api.require(updates.keys() <= set(source.namelist()), "Missing baseline entries")
         with ZipFile(output, "x") as target:
             for entry in source.infolist():

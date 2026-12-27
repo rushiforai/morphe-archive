@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://wmts.nlsc.gov.tw data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>台灣執法點地圖</title>
+<style>{{LEAFLET_CSS}}</style>
+<style>
+:root {
+  color-scheme: light;
+  --ground: #fff; --soft: #f1f3f4; --line: #dadce0; --ink: #202124; --quiet: #5f6368; --link: #0b57d0; --sea: #e8eef2;
+  --speed: #d45e00; --enforcement: #6d1fb5; --zone: #007982; --zone-ink: #fff; --shade: 0 1px 4px rgb(0 0 0 / .3);
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --ground: #1f2023; --soft: #2d2f33; --line: #44474c; --ink: #e8eaed; --quiet: #a9adb3; --link: #a8c7fa; --sea: #14181c;
+  --speed: #e8710a; --enforcement: #8430ce; --zone: #5fe88a; --zone-ink: #0b2a12; --shade: 0 1px 5px rgb(0 0 0 / .7);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 15px/1.5 system-ui, "Microsoft JhengHei UI", "Noto Sans TC", sans-serif; color: var(--ink); background: var(--ground); display: grid; grid-template: "panel map" 1fr / 372px 1fr; overflow: hidden; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+a { color: var(--link); }
+#panel { grid-area: panel; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--ground); z-index: 2; }
+#top { padding: 14px 16px 10px; }
+#top h1 { font-size: 18px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#theme { font-size: 13px; border: 1px solid var(--line); background: none; border-radius: 14px; padding: 3px 11px; font-weight: 400; white-space: nowrap; }
+#search { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+#tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 8px; }
+#tabs button { flex: 1; border: 0; background: none; padding: 9px 4px; border-bottom: 3px solid transparent; color: var(--quiet); white-space: nowrap; }
+#tabs [aria-selected=true] { color: var(--ink); border-color: var(--link); font-weight: 600; }
+#body { overflow-y: auto; flex: 1; padding: 14px 16px 24px; }
+#body section[hidden] { display: none; }
+#count { color: var(--quiet); font-size: 13px; padding: 8px 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; }
+#count button { border: 0; background: none; color: var(--link); padding: 0; }
+.kinds { display: grid; gap: 6px; margin-bottom: 14px; }
+.kinds button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: none; }
+.kinds button span:nth-of-type(1) { flex: 1; }
+.kinds [aria-pressed=false] { opacity: .5; border-style: dashed; }
+.kinds [aria-pressed=false] span:first-of-type { text-decoration: line-through; }
+.number { color: var(--quiet); font-variant-numeric: tabular-nums; }
+label.field { display: block; margin-bottom: 12px; font-size: 13px; color: var(--quiet); }
+label.field select { display: block; width: 100%; margin-top: 3px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); color: var(--ink); font-size: 15px; }
+h2 { font-size: 14px; margin: 18px 0 6px; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list button { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 9px 2px; }
+.list button:hover, .codes button:hover, .kinds button:hover { background: var(--soft); }
+.list small, .codes small { display: block; color: var(--quiet); font-size: 13px; }
+.list svg { flex: none; margin-top: 1px; }
+.codes button { display: flex; width: 100%; gap: 10px; text-align: left; border: 1px solid transparent; border-bottom-color: var(--line); background: none; padding: 8px 8px; }
+.codes button > span:first-child { flex: 1; }
+.codes [aria-pressed=true] { border-color: var(--link); border-radius: 8px; background: var(--soft); }
+.more { width: 100%; border: 1px solid var(--line); background: none; border-radius: 8px; padding: 8px; margin-top: 10px; }
+#about p, #about li { font-size: 14px; } #about ul { padding-left: 20px; margin: 6px 0; }
+#about .legend { list-style: none; padding: 0; } #about .legend li { display: flex; gap: 10px; align-items: center; margin: 7px 0; } #about .legend svg { flex: none; }
+pre { white-space: pre-wrap; font-size: 11px; }
+#stage { grid-area: map; position: relative; z-index: 0; min-width: 0; }
+#map { position: absolute; inset: 0; background: var(--sea); font: inherit; }
+[data-theme=dark] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.4) contrast(.72) brightness(1.02); }
+.leaflet-control-attribution { font-size: 11px; background: color-mix(in srgb, var(--ground) 85%, transparent) !important; color: var(--quiet); }
+.leaflet-control-attribution a { color: var(--link); }
+.leaflet-bar a, .leaflet-bar a:hover { background: var(--ground); color: var(--ink); border-color: var(--line); }
+.leaflet-bar a.leaflet-disabled { background: var(--soft); color: var(--quiet); }
+#offline { position: absolute; z-index: 800; top: 12px; left: 50%; transform: translateX(-50%); background: var(--ground); padding: 6px 14px; border-radius: 16px; box-shadow: var(--shade); font-size: 13px; width: max-content; max-width: 80%; }
+#card { position: absolute; z-index: 1100; right: 14px; top: 14px; width: 344px; max-height: calc(100% - 50px); overflow-y: auto; background: var(--ground); border-radius: 12px; box-shadow: var(--shade); padding: 14px 16px 16px; }
+#card[hidden], #offline[hidden] { display: none; }
+#card header { display: flex; gap: 10px; align-items: flex-start; }
+#card header svg { flex: none; }
+#card h2 { margin: 0; font-size: 17px; line-height: 1.35; flex: 1; }
+#close { border: 0; background: none; font-size: 22px; line-height: 1; padding: 2px 6px; margin: -2px -8px 0 0; color: var(--quiet); }
+#card dl { display: grid; grid-template-columns: 84px 1fr; gap: 5px 8px; margin: 12px 0 0; }
+#card dt { color: var(--quiet); } #card dd { margin: 0; overflow-wrap: anywhere; } #card dd small { color: var(--quiet); display: block; font-size: 13px; }
+#card .way { display: flex; gap: 10px; align-items: center; } #card .way svg { flex: none; }
+#card ul { margin: 4px 0 0; padding-left: 18px; }
+#card .warn { border-left: 3px solid #d93025; padding: 2px 0 2px 10px; margin-top: 14px; font-size: 14px; } #card .warn b { display: block; }
+#card .warn button, #card .link { border: 0; background: none; color: var(--link); padding: 0; text-decoration: underline; }
+#card details { margin-top: 12px; font-size: 13px; } #card summary { cursor: pointer; color: var(--quiet); }
+#card details dl { grid-template-columns: 90px 1fr; gap: 1px 8px; margin: 6px 0 10px; }
+@media (max-width: 720px) {
+  body { grid-template: "top" auto "map" 1fr "tabs" auto / 1fr; }
+  #panel { display: contents; }
+  #top { grid-area: top; display: flex; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); z-index: 4; background: var(--ground); }
+  #top h1 { margin: 0; order: 2; } #top h1 span { display: none; } #theme { padding: 8px 12px; border-radius: 8px; }
+  #tabs { grid-area: tabs; border: 0; border-top: 1px solid var(--line); z-index: 4; background: var(--ground); padding-bottom: env(safe-area-inset-bottom); }
+  #tabs button { border-bottom: 0; border-top: 3px solid transparent; padding: 10px 4px; }
+  #body { grid-area: map; align-self: end; z-index: 3; max-height: 62%; background: var(--ground); box-shadow: 0 -2px 8px rgb(0 0 0 / .25); border-radius: 14px 14px 0 0; padding-bottom: 52px; width: 100%; }
+  #count { grid-area: map; align-self: start; justify-self: center; z-index: 2; margin-top: 8px; background: var(--ground); border: 0; border-radius: 16px; box-shadow: var(--shade); padding: 3px 14px; min-height: 0; }
+  body:not(.open) #body { display: none; }
+  #card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 62%; border-radius: 14px 14px 0 0; }
+  body.open #card { display: none; }
+  #offline { top: 46px; } .leaflet-control-scale { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div id="top">
+    <h1><span>台灣執法點地圖</span><button id="theme" type="button"></button></h1>
+    <input id="search" type="search" placeholder="搜尋地址、路名、縣市或編號" aria-label="搜尋">
+  </div>
+  <div id="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="filter">篩選</button>
+    <button type="button" role="tab" data-tab="problems">有問題的</button>
+    <button type="button" role="tab" data-tab="about">圖例與來源</button>
+  </div>
+  <div id="body">
+    <section id="filter">
+      <div class="kinds" id="kinds"></div>
+      <label class="field">縣市<select id="county"></select></label>
+      <label class="field">取締項目<select id="item"></select></label>
+      <label class="field">資料來源<select id="source"></select></label>
+      <div id="results"></div>
+    </section>
+    <section id="problems" hidden><p style="margin-top:0">點一項，地圖就只留那一類。上面的篩選和搜尋也一起算。</p><div class="codes" id="codes"></div></section>
+    <section id="about" hidden></section>
+  </div>
+  <div id="count" aria-live="polite"><span></span><button type="button" id="reset" hidden>清除篩選</button></div>
+</div>
+<div id="stage"><div id="map"></div><div id="offline" hidden>底圖讀不到，點和縣市界線仍可使用</div><div id="card" role="region" aria-label="這個點的資料" hidden></div></div>
+<template id="licence">{{LEAFLET_LICENCE}}</template>
+<script type="application/json" id="borders">{{BORDERS}}</script>
+<script type="application/json" id="points">{{POINTS}}</script>
+<script>{{LEAFLET_JS}}</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const data = JSON.parse($("points").textContent);
+const KIND = { speed: "測速照相", enforcement: "科技執法", zone: "區間測速" };
+const ITEM = { speed: "測速", average: "區間平均速率", red: "闖紅燈", pedestrian: "未停讓行人", wrongway: "逆向行駛", lane: "未依標線行駛", turn: "違規轉彎",
+  ban: "禁行車種", box: "未淨空路口", sidewalk: "占用人行道", belt: "未繫安全帶", junction: "路口違規（未寫明項目）" };
+const HOW = { text: "依來源文字", km_posts: "由里程推算", destination: "由「往某地」的位置推算", local_list: "依縣市警察局的資料", ends: "由起點往終點的方位" };
+const STATUS = { official: "官方資料", pending: "待確認", confirmed: "已確認", maybe_removed: "可能已移除" };
+const LEVEL = { surface: "平面", elevated: "高架", unknown: "不明" };
+const PLACE = { published: "", minutes_and_seconds: "公布的座標是度分秒寫法，已換算", swapped: "公布的經緯度寫反，已對調", junction: "路口的位置，不是相機的位置", km_posts: "由國道里程樁推算，不是相機的位置", unknown: "" };
+const PROBLEM = {
+  no_position: ["位置不明", "公布的座標是錯的，畫不出來"], county_mismatch: ["座標不在寫的縣市", "超出縣市界線 100 公尺以上"],
+  km_mismatch: ["座標和里程對不上", "和同一條路其他測速點比較"], shared_position: ["不同地點，座標一樣", "至少有一個是錯的"],
+  position_corrected: ["座標已修正", "已依里程驗證"], sources_disagree: ["兩份資料矛盾", "速限、方向或區間里程不同"],
+  maybe_same: ["可能重複", "像是同一支，但不能確定，沒有合併"], zone_length_odd: ["區間長度可疑", "里程和兩端距離不合"],
+  zone_open: ["區間缺起點或終點", "資料只有一個位置"], delisted: ["可能已移除", "縣市警察局的新公告已經沒有"], unconfirmed: ["待確認", "不在目前的官方名單"], not_active: ["目前沒有在取締", "還沒開始，或暫停使用"], remark: ["備註", "公告裡的其他說明"], no_heading: ["沒有方向", "沒寫、看不出來，或整理時沒有保留"], no_limit: ["沒有速限", "會測速，但資料沒寫速限"],
+};
+const eight = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
+const compass = degrees => eight[Math.round(degrees / 45) % 8];
+const number = n => n.toLocaleString("zh-TW");
+
+// A later version only adds. What is not known is left out, one point at a time.
+let skipped = 0;
+const readable = data.format === "tw-enforcement-points" && data.version === 1;
+const points = (readable ? data.points : []).filter(p => { const known = KIND[p.kind] && p.dir && Array.isArray(p.problems) || (skipped++, false); return known; });
+const byId = new Map(points.map(p => [p.id, p]));
+const roadName = p => p.road ? p.road.name : "";
+for (const p of points) {
+  p.known = p.lat !== null;
+  p.text = [p.id, p.address, p.county, p.town, roadName(p), ...p.items.map(i => ITEM[i]), KIND[p.kind], ...p.records.map(r => r.Address)].join(" ").replace(/臺/g, "台").toLowerCase();
+}
+
+function make(tag, attributes, ...children) {
+  const svg = ["svg", "path", "circle", "rect", "g", "line", "polygon"].includes(tag);
+  const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attributes || {})) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  e.append(...children.flat().filter(c => c != null && c !== ""));
+  return e;
+}
+
+// ---- the icons: the glyphs of the app, each on a ground of its own shape, 24 by 24 -------------------------
+
+const SHAPE = { speed: "M12 0.6a11.4 11.4 0 1 0 0 22.8a11.4 11.4 0 1 0 0-22.8z", enforcement: "M5 1.2h14a3.8 3.8 0 0 1 3.8 3.8v14a3.8 3.8 0 0 1-3.8 3.8h-14a3.8 3.8 0 0 1-3.8-3.8v-14a3.8 3.8 0 0 1 3.8-3.8z",
+  zone: "M6.6 1.4h10.8l6 10.6l-6 10.6h-10.8l-6-10.6z" };
+const GLYPH = {
+  speed: [["fill", "M5.9 8.2h1.1v-.6a.8.8 0 0 1 .8-.8h3a.8.8 0 0 1 .8.8v.6h1.1a1.5 1.5 0 0 1 1.5 1.5v5.4a1.5 1.5 0 0 1-1.5 1.5h-6.8a1.5 1.5 0 0 1-1.5-1.5v-5.4a1.5 1.5 0 0 1 1.5-1.5zM9.3 9.8a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2z"],
+    ["fill", "M9.3 11.1a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6z"], ["1.5", "M16 10.6a2.7 2.7 0 0 1 0 3.6"], ["1.5", "M18.1 8.7a5.5 5.5 0 0 1 0 7.4"]],
+  enforcement: [["fill", "M4.4 10.2l11.7-4.3a1 1 0 0 1 1.3.6l1 2.8l-12.5 4.5a1 1 0 0 1-1.3-.6l-.8-2a.8.8 0 0 1 .6-1zM7.7 9.9a1.15 1.15 0 1 0 .02 0z"],
+    ["1.7", "M12.6 12l1.2 3.9h4.8"], ["1.7", "M18.9 13.4v5"]],
+  zone: [["1.6", "M12 5.2a4.4 4.4 0 1 0 0 8.8a4.4 4.4 0 1 0 0-8.8z"], ["1.6", "M12 7.2v2.5l1.8 1.1"], ["1.6", "M6.4 17.6h11.2M5.9 15.9v3.4M18.1 15.9v3.4"]],
+};
+const style = name => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+const ink = kind => kind === "zone" ? "var(--zone-ink)" : "#fff";
+const icon = (kind, size = 24) => make("svg", { width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": "true" },
+  make("path", { d: SHAPE[kind], fill: `var(--${kind})` }), ...GLYPH[kind].map(([w, d]) => w === "fill"
+    ? make("path", { d, fill: ink(kind), "fill-rule": "evenodd" })
+    : make("path", { d, fill: "none", stroke: ink(kind), "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" })));
+
+let sprites = {}, colours = {};
+function prepare() {
+  const ratio = window.devicePixelRatio || 1;
+  colours = { speed: style("speed"), enforcement: style("enforcement"), zone: style("zone"), inkzone: style("zone-ink"), border: style("quiet") };
+  sprites = {};
+  for (const kind of Object.keys(KIND)) for (const size of [8, 13, 26]) {
+    const pad = 2, c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = c.height = Math.ceil((size + 2 * pad) * ratio);
+    g.scale(ratio, ratio); g.translate(pad, pad); g.scale(size / 24, size / 24);
+    const shape = new Path2D(SHAPE[kind]);
+    g.lineJoin = "round"; g.lineWidth = (size > 8 ? 3 : 2) * 24 / size; g.strokeStyle = "#fff"; g.stroke(shape);
+    g.fillStyle = colours[kind]; g.fill(shape);
+    if (size === 26) for (const [w, d] of GLYPH[kind]) {
+      g.fillStyle = g.strokeStyle = kind === "zone" ? colours.inkzone : "#fff"; g.lineCap = "round";
+      if (w === "fill") g.fill(new Path2D(d), "evenodd"); else { g.lineWidth = +w; g.stroke(new Path2D(d)); }
+    }
+    sprites[kind + size] = { image: c, size: size + 2 * pad };
+  }
+}
+
+// ---- the map --------------------------------------------------------------------------------------------------
+
+const map = L.map("map", { minZoom: 7, maxZoom: 19, maxBounds: [[20.5, 116.5], [27.2, 124]], maxBoundsViscosity: 0.6, zoomControl: false }).setView([23.8, 120.9], 8);
+L.control.zoom({ position: "bottomright", zoomInTitle: "放大", zoomOutTitle: "縮小" }).addTo(map);
+L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
+map.attributionControl.setPrefix(false);
+// Beneath the tiles: seen only where there are none.
+map.createPane("borders").style.zIndex = 150;
+const outline = L.layerGroup().addTo(map), borders = JSON.parse($("borders").textContent), under = L.canvas({ pane: "borders", padding: 0.2 });
+function drawBorders() {
+  outline.clearLayers();
+  for (const rings of Object.values(borders)) L.polyline(rings, { renderer: under, interactive: false, weight: 1, color: colours.border, smoothFactor: 2 }).addTo(outline);
+}
+let loaded = 0, failed = 0;
+L.tileLayer("https://wmts.nlsc.gov.tw/wmts/EMAP6_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}", {
+  maxNativeZoom: 15, maxZoom: 19, minZoom: 7, bounds: [[21.4, 117.9], [26.5, 122.4]],
+  attribution: '底圖：<a href="https://data.gov.tw/dataset/25108" target="_blank" rel="noopener">內政部國土測繪中心 臺灣通用電子地圖</a>（<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第1版</a>）',
+}).on("tileload", () => { loaded++; $("offline").hidden = true; }).on("tileerror", () => { failed++; $("offline").hidden = loaded > 0 || failed < 3; }).addTo(map);
+
+let shown = [], chosen = null;
+const sizeAt = zoom => zoom < 11 ? 8 : zoom < 14 ? 13 : 26;
+/** Every point on one canvas, as the renderers of Leaflet do it. */
+const Points = L.Renderer.extend({
+  options: { padding: 0.25 },
+  _initContainer() { this._container = document.createElement("canvas"); this._container.style.pointerEvents = "none"; },
+  _destroyContainer() { this._container.remove(); this._container = null; },
+  _updatePaths() {},
+  _update() {
+    if (this._map._animatingZoom && this._bounds) return;
+    L.Renderer.prototype._update.call(this);
+    const b = this._bounds, size = b.getSize(), c = this._container, ratio = window.devicePixelRatio || 1;
+    L.DomUtil.setPosition(c, b.min);
+    c.width = size.x * ratio; c.height = size.y * ratio; c.style.width = size.x + "px"; c.style.height = size.y + "px";
+    const g = c.getContext("2d");
+    g.scale(ratio, ratio); g.translate(-b.min.x, -b.min.y);
+    draw(g, b);
+  },
+});
+const at = (lat, lng) => map.latLngToLayerPoint([lat, lng]);
+/** The two directions of a stretch side by side, each on the right as people drive. */
+function aside(a, b, by) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = -(b.y - a.y) / d * by, y = (b.x - a.x) / d * by;
+  return [L.point(a.x + x, a.y + y), L.point(b.x + x, b.y + y)];
+}
+function arrow(g, x, y, angle, size, colour) {
+  g.save(); g.translate(x, y); g.rotate(angle);
+  g.beginPath(); g.moveTo(0, -size); g.lineTo(size * 0.8, size * 0.7); g.lineTo(0, size * 0.3); g.lineTo(-size * 0.8, size * 0.7); g.closePath();
+  g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = "#fff"; g.stroke(); g.fillStyle = colour; g.fill(); g.restore();
+}
+function draw(g, view) {
+  const zoom = map.getZoom(), size = sizeAt(zoom), order = { enforcement: 0, speed: 1, zone: 2 }, seen = [];
+  for (const p of shown) {
+    if (!p.known) continue;
+    p.spot = at(p.lat, p.lng);
+    if (view.contains(p.spot)) seen.push(p);
+  }
+  for (const p of shown) {
+    p.line = null;
+    if (!p.zone) continue;
+    const path = p.zone.line || (p.zone.start && p.zone.end ? [p.zone.start, p.zone.end] : null);
+    if (!path) continue;
+    const [a, b] = aside(at(...path[0]), at(...path[path.length - 1]), 5);
+    if (Math.max(a.x, b.x) < view.min.x || Math.min(a.x, b.x) > view.max.x || Math.max(a.y, b.y) < view.min.y || Math.min(a.y, b.y) > view.max.y) continue;
+    const line = p.zone.line ? path.map(q => at(...q)) : [a, b];
+    p.line = line;
+    for (const [colour, width] of [["#fff", p === chosen ? 10 : 6], [colours.zone, p === chosen ? 6 : 2.5]]) {
+      g.beginPath(); line.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y));
+      g.setLineDash(p.zone.line || colour === "#fff" ? [] : [7, 5]); g.lineWidth = width; g.strokeStyle = colour; g.globalAlpha = colour === "#fff" ? .75 : 1; g.stroke();
+    }
+    g.setLineDash([]); g.globalAlpha = 1;
+    if (zoom >= 11 && Math.hypot(b.x - a.x, b.y - a.y) > 60) arrow(g, a.x * .4 + b.x * .6, a.y * .4 + b.y * .6, Math.atan2(b.x - a.x, a.y - b.y), p === chosen ? 10 : 7, colours.zone);
+    if (zoom < 11) continue;
+    const end = line[line.length - 1];
+    g.beginPath(); g.arc(end.x, end.y, 4, 0, 7); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = colours.zone; g.stroke();
+  }
+  // From afar neither of the two kinds may hide the other.
+  seen.sort((a, b) => zoom < 11 ? (a.kind === "zone") - (b.kind === "zone") : order[a.kind] - order[b.kind]);
+  if (size === 26) for (const p of seen) for (const to of p.dir.to) {
+    const r = to * Math.PI / 180, out = p === chosen ? 29 : 22;
+    arrow(g, p.spot.x + Math.sin(r) * out, p.spot.y - Math.cos(r) * out, r, 5.5, colours[p.kind]);
+  }
+  for (const p of seen) {
+    const s = sprites[p.kind + size];
+    if (p.status === "pending" || p.status === "maybe_removed") g.globalAlpha = .5;
+    g.drawImage(s.image, p.spot.x - s.size / 2, p.spot.y - s.size / 2, s.size, s.size);
+    g.globalAlpha = 1;
+  }
+  if (chosen && chosen.known) {
+    const spot = at(chosen.lat, chosen.lng);
+    g.beginPath(); g.arc(spot.x, spot.y, size / 2 + 6, 0, 7); g.lineWidth = 6; g.strokeStyle = "#fff"; g.stroke(); g.lineWidth = 3; g.strokeStyle = "#0b57d0"; g.stroke();
+  }
+}
+const layer = new Points();
+const redraw = () => { if (layer._map) layer._update(); };
+
+function toLine(q, line) {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) best = Math.min(best, L.LineUtil.pointToSegmentDistance(q, line[i - 1], line[i]));
+  return best;
+}
+map.on("click", e => {
+  const q = e.layerPoint, reach = Math.max(12, sizeAt(map.getZoom()) / 2 + 4);
+  let hit = shown.filter(p => p.known && p.spot && p.spot.distanceTo(q) <= reach).sort((a, b) => a.spot.distanceTo(q) - b.spot.distanceTo(q));
+  if (!hit.length) hit = shown.filter(p => p.line && toLine(q, p.line) <= 9).sort((a, b) => toLine(q, a.line) - toLine(q, b.line));
+  if (hit.length && hit[0].line && !hit.some(p => p.spot && p.spot.distanceTo(q) <= reach)) hit = hit.filter(p => toLine(q, p.line) <= toLine(q, hit[0].line) + 3);
+  if (!hit.length) return choose(null);
+  if (hit.length > 12 && map.getZoom() < 15) return map.flyTo(e.latlng, Math.min(16, map.getZoom() + 3), { duration: .5 });
+  hit.length === 1 ? choose(hit[0]) : several(hit);
+});
+map.on("mousemove", e => {
+  const near = shown.some(p => p.known && p.spot && p.spot.distanceTo(e.layerPoint) <= 12 || p.line && toLine(e.layerPoint, p.line) <= 9);
+  map.getContainer().style.cursor = near ? "pointer" : "";
+});
+
+// ---- the card --------------------------------------------------------------------------------------------------
+
+const title = p => p.kind === "enforcement" && p.items.length === 1 ? "科技執法 " + ITEM[p.items[0]] : KIND[p.kind];
+const where = p => (p.county && !p.address.replace(/臺/g, "台").startsWith(p.county.replace(/臺/g, "台")) ? p.county + " " : "") + p.address;
+const link = (url, text) => /^https:\/\//.test(url) ? make("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, text) : text;
+const close = () => make("button", { id: "close", type: "button", "aria-label": "關閉", onclick: () => choose(null) }, "×");
+const row = p => make("li", null, make("button", { type: "button", onclick: () => goTo(p) }, icon(p.kind), make("span", null, where(p),
+  make("small", null, [title(p), p.limit ? p.limit + " km/h" : null, directionText(p.dir)].filter(Boolean).join(" · ")))));
+
+function directionText(d) {
+  if (d.way === "both") return d.to.length === 2 ? (d.to[0] % 180 === 0 ? "南北雙向" : d.to[0] % 180 === 90 ? "東西雙向" : "雙向") : "雙向";
+  if (d.way === "one") return d.to.length ? "往" + compass(d.to[0]) : "單向，不知道往哪邊";
+  return "方向不明";
+}
+function dial(d) {
+  const g = make("svg", { width: 46, height: 46, viewBox: "-23 -23 46 46", role: "img", "aria-label": directionText(d) },
+    make("circle", { r: 21.5, fill: "var(--soft)", stroke: "var(--line)" }));
+  for (const to of d.to) {
+    const turned = make("g", { transform: `rotate(${to})` });
+    turned.append(make("path", { d: "M0 0L-10.5 -18.2A21 21 0 0 1 10.5 -18.2Z", fill: "var(--link)", opacity: .25 }), make("path", { d: `M0 ${d.to.length > 1 ? 0 : 12}V-10`, stroke: "var(--link)", "stroke-width": 2.6 }), make("path", { d: "M0 -18L5.5 -8H-5.5Z", fill: "var(--link)" }));
+    g.append(turned);
+  }
+  return g;
+}
+function several(list) {
+  chosen = null; redraw();
+  const card = $("card"); card.hidden = false; document.body.classList.remove("open");
+  card.replaceChildren(make("header", null, make("h2", null, `這裡有 ${list.length} 筆`), close()), make("ul", { class: "list", style: "padding:0;margin-top:6px" }, list.slice(0, 40).map(row)));
+}
+function choose(p) {
+  chosen = p; redraw();
+  const card = $("card");
+  card.hidden = !p;
+  history.replaceState(null, "", p ? "#" + p.id : location.pathname + location.search);
+  if (!p) return;
+  document.body.classList.remove("open"); mark();
+  const list = make("dl"), add = (name, ...value) => list.append(make("dt", null, name), make("dd", null, ...value)), z = p.zone;
+  if (p.kind !== "speed") add("取締項目", p.items.map(i => ITEM[i] || i).join("、"));
+  add("速限", p.limit ? p.limit + " km/h" : "不明");
+  add("方向", make("div", { class: "way" }, p.dir.to.length ? dial(p.dir) : null, make("span", null, directionText(p.dir) + (p.dir.way === "one" && p.dir.to.length ? "的車流" : ""), p.dir.how ? make("small", null, HOW[p.dir.how] || p.dir.how) : null)));
+  if (z) {
+    add("長度", z.length ? (z.length >= 1000 ? (z.length / 1000).toFixed(2).replace(/0$/, "") + " 公里" : Math.round(z.length) + " 公尺") : "不明", make("small", null, z.length ? z.length_how === "official" ? "警察局公布的偵測距離" : "由起訖里程相減" : ""));
+    if (z.km) add("里程", `${z.km[0]}K 至 ${z.km[1]}K`);
+    add("起點", z.start ? z.start.map(x => x.toFixed(5)).join(", ") : "位置不明");
+    add("終點", z.end ? z.end.map(x => x.toFixed(5)).join(", ") : "位置不明");
+    add("路線", z.line ? "有沿路的線" : z.start && z.end ? "地圖上的虛線只是起點到終點的直線，不是實際道路" : "不知道兩端，所以沒有畫線");
+  }
+  add("地址", where(p), p.town && !p.address.includes(p.town) ? make("small", null, p.town) : null);
+  if (p.road) add("道路", p.road.name);
+  add("平面或高架", LEVEL[p.level] || "不明");
+  if (p.known) add("座標", `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, PLACE[p.position] ? make("small", null, PLACE[p.position]) : null, make("small", null, link(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`, "在 Google 地圖打開")));
+  add("來源", make("ul", null, p.sources.map(id => { const s = data.sources[id] || {}; return make("li", null, link(s.url || "", `${s.agency || ""} ${s.title || id}`), make("small", null, s.updated ? `更新 ${s.updated}` : `下載 ${s.fetched}（來源檔沒有附更新日期）`)); })));
+  add("更新日期", p.updated || "不明");
+  add("狀態", STATUS[p.status] || "不明", p.active ? make("small", null, p.active.suspended ? "暫停使用" : p.active.from ? `${p.active.from} 起才取締` : "") : null);
+  add("編號", p.id);
+  const problems = p.problems.filter(q => PROBLEM[q.code]).map(q => make("div", { class: "warn" }, make("b", null, PROBLEM[q.code][0]), q.note || PROBLEM[q.code][1], byId.has(q.with) ? [" ", make("button", { type: "button", onclick: () => goTo(byId.get(q.with)) }, "看另一筆")] : null));
+  const names = { Address: "地址", direct: "拍攝方向", heading: "方向角度", limit: "速限", kinds: "項目代碼", DeptNm: "管轄警局", BranchNm: "管轄分局", items: "取締項目", Longitude: "經度", Latitude: "緯度" };
+  const raw = make("details", null, make("summary", null, `來源怎麼寫（${p.records.length} 列）`), p.records.map(r => make("div", null, make("b", null, ({ npa: "警政署", earlier: "警政署（查詢網頁的匯出檔）", county: "縣市警察局" })[r.list] || "縣市警察局（整理後）"),
+    make("dl", null, Object.entries(names).filter(([k]) => r[k] !== undefined).map(([k, name]) => [make("dt", null, name), make("dd", null, r[k].trim() || "（空白）")])))));
+  card.replaceChildren(make("header", null, icon(p.kind, 30), make("h2", null, title(p) + (p.limit ? ` ${p.limit} km/h` : "")), close()), ...problems, list, raw);
+  card.scrollTop = 0;
+}
+function goTo(p) {
+  if (!shown.includes(p)) { reset(); }
+  if (p.known) {
+    const z = p.zone, phone = innerWidth <= 720;
+    if (z && z.start && z.end) map.fitBounds([z.start, z.end], { maxZoom: 16, paddingTopLeft: [40, 40], paddingBottomRight: phone ? [40, innerHeight * .5] : [380, 40] });
+    else {
+      const zoom = Math.max(16, map.getZoom());
+      map.setView(map.unproject(map.project([p.lat, p.lng], zoom).add([0, phone ? innerHeight * .22 : 0]), zoom));
+    }
+  }
+  choose(p);
+}
+
+// ---- filters ----------------------------------------------------------------------------------------------------
+
+const state = { kinds: new Set(Object.keys(KIND)), county: "", item: "", source: "", query: "", problem: "", limit: 60 };
+let tab = "filter";
+function matches(p, but) {
+  return (but === "kinds" || state.kinds.has(p.kind)) && (!state.county || p.county === state.county) && (!state.item || p.items.includes(state.item))
+    && (!state.source || p.sources.includes(state.source)) && state.query.split(/\s+/).every(w => p.text.includes(w))
+    && (but === "problem" || !state.problem || p.problems.some(q => q.code === state.problem));
+}
+function refresh() {
+  shown = points.filter(p => matches(p));
+  const some = p => matches(p, "kinds"), kinds = points.filter(some);
+  $("kinds").replaceChildren(...Object.keys(KIND).map(k => make("button", { type: "button", "aria-pressed": String(state.kinds.has(k)), onclick: () => { state.kinds.has(k) ? state.kinds.delete(k) : state.kinds.add(k); refresh(); } },
+    icon(k), make("span", null, KIND[k]), make("span", { class: "number" }, number(kinds.filter(p => p.kind === k).length)))));
+  const open = points.filter(p => matches(p, "problem"));
+  $("codes").replaceChildren(...Object.entries(PROBLEM).map(([code, [name, about]]) => make("button", { type: "button", "aria-pressed": String(state.problem === code), onclick: () => { state.problem = state.problem === code ? "" : code; state.limit = 60; refresh(); fit(); } },
+    make("span", null, name, make("small", null, about)), make("span", { class: "number" }, number(open.filter(p => p.problems.some(q => q.code === code)).length)))));
+  const list = () => [make("h2", null, `${number(shown.length)} 筆`), make("ul", { class: "list" }, shown.slice(0, state.limit).map(row)),
+    shown.length > state.limit ? make("button", { type: "button", class: "more", onclick: () => { state.limit += 100; refresh(); } }, "再列 100 筆") : null].filter(Boolean);
+  const narrowed = state.county || state.item || state.source || state.query || state.problem || state.kinds.size < 3;
+  $("results").replaceChildren(...(state.query || state.county || state.item || state.source ? list() : []));
+  const pressed = $("codes").querySelector("[aria-pressed=true]");
+  if (pressed) pressed.after(make("div", { style: "padding: 0 0 18px 14px" }, list()));
+  $("count").firstElementChild.textContent = !readable ? "這份資料的格式讀不懂" : `顯示 ${number(shown.length)} / ${number(points.length)} 筆` + (skipped ? `，略過 ${skipped} 筆不認得的` : "");
+  $("reset").hidden = !narrowed;
+  if (chosen && !shown.includes(chosen)) choose(null);
+  redraw();
+}
+function reset() {
+  Object.assign(state, { kinds: new Set(Object.keys(KIND)), county: "", item: "", source: "", query: "", problem: "", limit: 60 });
+  for (const id of ["county", "item", "source", "search"]) $(id).value = "";
+  refresh();
+}
+function fit() {
+  const all = shown.filter(p => p.known).map(p => [p.lat, p.lng]);
+  if (all.length) map.fitBounds(all, { maxZoom: 15, paddingTopLeft: [40, 40], paddingBottomRight: [40, innerWidth <= 720 && document.body.classList.contains("open") ? $("body").offsetHeight + 20 : 40] });
+}
+function mark() {
+  for (const b of $("tabs").children) b.setAttribute("aria-selected", String(b.dataset.tab === tab && (innerWidth > 720 || document.body.classList.contains("open"))));
+  for (const id of ["filter", "problems", "about"]) $(id).hidden = id !== tab;
+}
+for (const b of $("tabs").children) b.addEventListener("click", () => {
+  const same = tab === b.dataset.tab; tab = b.dataset.tab;
+  document.body.classList.toggle("open", !(same && document.body.classList.contains("open")));
+  $("body").scrollTop = 0; mark();
+});
+const count = (list, of) => { const m = new Map(); for (const p of list) for (const k of of(p)) m.set(k, (m.get(k) || 0) + 1); return m; };
+const options = (id, all, entries) => { $(id).replaceChildren(make("option", { value: "" }, all), ...entries); $(id).addEventListener("change", () => { state[id] = $(id).value; state.limit = 60; refresh(); if (state[id]) fit(); }); };
+const NORTH = ["基隆市", "臺北市", "新北市", "桃園市", "新竹市", "新竹縣", "苗栗縣", "臺中市", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "臺南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "臺東縣", "澎湖縣", "金門縣", "連江縣", "國道"];
+const counties = count(points, p => [p.county]), items = count(points, p => p.items), sources = count(points, p => p.sources);
+options("county", "全部縣市", [...counties].sort((a, b) => (NORTH.indexOf(a[0]) + 99) % 99 - (NORTH.indexOf(b[0]) + 99) % 99).map(([c, n]) => make("option", { value: c }, `${c}${c === "國道" ? "（來源沒寫縣市）" : ""}（${number(n)}）`)));
+options("item", "全部項目", Object.keys(ITEM).filter(i => items.has(i)).map(i => make("option", { value: i }, `${ITEM[i]}（${number(items.get(i))}）`)));
+const agencies = new Map();
+for (const [id, s] of Object.entries(data.sources)) agencies.set(s.agency, [...agencies.get(s.agency) || [], id]);
+options("source", "全部來源", [...agencies].map(([agency, ids]) => make("optgroup", { label: agency }, ids.map(id => make("option", { value: id }, `${data.sources[id].title}（${number(sources.get(id) || 0)}）`)))));
+let typing;
+$("search").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => {
+  state.query = $("search").value.trim().replace(/臺/g, "台").toLowerCase(); state.limit = 60; refresh();
+  if (state.query) { tab = "filter"; document.body.classList.add("open"); mark(); fit(); }
+}, 250); });
+$("reset").addEventListener("click", reset);
+
+// ---- legend and sources ---------------------------------------------------------------------------------------------
+
+const mixed = points.filter(p => p.kind === "enforcement" && p.items.includes("speed")).length;
+$("about").append(
+  make("ul", { class: "legend" },
+    make("li", null, icon("speed"), "測速照相（橘色圓形）"), make("li", null, icon("enforcement"), `科技執法（紫色方形）：闖紅燈、標線等。其中 ${number(mixed)} 筆同時測速`), make("li", null, icon("zone"), "區間測速（藍綠色六角形，深色模式是綠色），每個方向各一筆"),
+    make("li", null, make("svg", { width: 24, height: 24, viewBox: "0 0 24 24" }, make("path", { d: "M1 12H23", stroke: "var(--zone)", "stroke-width": 3, "stroke-dasharray": "6 4" })), "起點到終點的虛直線，只是示意，不是實際道路。小圓圈是終點"),
+    make("li", null, make("svg", { width: 24, height: 24, viewBox: "0 0 24 24" }, make("path", { d: "M12 4L19 19L12 16L5 19Z", fill: "var(--quiet)" })), "被拍的車流往哪個方向開。放大才看得到，沒有箭頭就是方向不明")),
+  make("p", null, "這份檔案只存在這台電腦。打開時只會向國土測繪中心讀底圖。各機關沒有為這個地圖背書。"),
+  make("p", null, `產生日期 ${data.generated}，格式版本 ${data.version}.${data.minor}。`),
+  make("h2", null, "資料來源"), make("p", null, "以下資料依", link("https://data.gov.tw/license", "政府資料開放授權條款第1版"), "釋出，已整理、合併同一地點並換算方向。"),
+  make("ul", null, Object.values(data.sources).map(s => make("li", null, `${s.agency} `, link(s.url, s.title), s.updated ? `，更新 ${s.updated}` : `，下載 ${s.fetched}`))),
+  make("h2", null, "底圖與界線"), make("ul", null, make("li", null, "內政部國土測繪中心 ", link("https://data.gov.tw/dataset/25108", "臺灣通用電子地圖（開放資料網路地圖服務）")), make("li", null, "內政部國土測繪中心 ", link("https://data.gov.tw/dataset/7442", "直轄市、縣市界線"), "，已簡化")),
+  make("h2", null, "使用的程式"), make("details", null, make("summary", null, "Leaflet 1.9.4（BSD 2-Clause）"), make("pre", null, $("licence").content.textContent)));
+
+// ---- begin -------------------------------------------------------------------------------------------------------------
+
+const wants = matchMedia("(prefers-color-scheme: dark)");
+let theme = "auto";
+try { theme = localStorage.getItem("theme") || "auto"; } catch (e) { /* not from a file, in some browsers */ }
+function dress() {
+  document.documentElement.dataset.theme = theme === "auto" ? wants.matches ? "dark" : "light" : theme;
+  $("theme").textContent = { auto: "自動", light: "淺色", dark: "深色" }[theme];
+  $("theme").setAttribute("aria-label", "顏色：" + $("theme").textContent);
+  prepare(); drawBorders(); redraw();
+}
+$("theme").addEventListener("click", () => { theme = { auto: "light", light: "dark", dark: "auto" }[theme]; try { localStorage.setItem("theme", theme); } catch (e) { /* then not kept */ } dress(); });
+wants.addEventListener("change", dress);
+addEventListener("keydown", e => { if (e.key === "Escape") choose(null); });
+addEventListener("resize", mark);
+dress(); layer.addTo(map); refresh(); mark();
+const asked = byId.get(location.hash.slice(1));
+if (asked) goTo(asked); else map.fitBounds([[21.9, 119.4], [25.3, 122.0]]);
+</script>
+</body>
+</html>

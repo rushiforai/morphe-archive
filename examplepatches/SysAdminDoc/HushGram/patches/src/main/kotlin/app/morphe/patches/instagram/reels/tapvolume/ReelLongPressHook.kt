@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.instagram.reels.tapvolume
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.video.REEL_TOUCH_STRING
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -43,18 +44,18 @@ private fun rlpMissing(why: String): Nothing = throw ReelLongPressMissing(why)
  * (0Ikq's opens the long press sheet through its handlers before it calls the listener's; 01K8's and
  * 01K9's call it and then do more). The listener's own onLongPress comes first in the list, then each
  * subclass's that does more than return. Each one takes the question at its start, borrowing a local
- * nothing holds yet. Null with a warning when the listener or its own onLongPress can't be read, so
+ * nothing holds yet. Null with a note when the listener or its own onLongPress can't be read, so
  * the rest of the patch still goes in and every long press stays Instagram's; a subclass's that can't
- * take the question is left out with a warning.
+ * take the question is left out with a note.
  */
-internal fun BytecodePatchContext.findReelLongPress(): List<Method>? = try {
+internal fun findReelLongPress(): List<Method>? = try {
     reelLongPresses()
 } catch (missing: ReelLongPressMissing) {
-    patchLog.warning("$REEL_LONG_PRESS_PATCH: ${missing.message}. A long press on a reel isn't checked against the finger in this build.")
+    patchLog.info("$REEL_LONG_PRESS_PATCH: ${missing.message}. A long press on a reel isn't checked against the finger in this build.")
     null
 }
 
-private fun BytecodePatchContext.reelLongPresses(): List<Method> {
+private fun reelLongPresses(): List<Method> {
     val touches = classesLoadingString(REEL_TOUCH_STRING).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
             method.parameterTypes.map(Any::toString) == listOf(RLP_VIEW, RLP_MOTION_EVENT) && loadsString(method, REEL_TOUCH_STRING)
@@ -81,7 +82,7 @@ private fun BytecodePatchContext.reelLongPresses(): List<Method> {
             if (press.rlpCode().all { it.opcode == Opcode.RETURN_VOID }) continue
             val refusal = rlpRefusal(press)
             if (refusal != null) {
-                patchLog.warning("$REEL_LONG_PRESS_PATCH: $refusal. A long press there isn't checked against the finger.")
+                patchLog.info("$REEL_LONG_PRESS_PATCH: $refusal. A long press there isn't checked against the finger.")
                 continue
             }
             presses += press
@@ -109,13 +110,13 @@ private fun rlpRefusal(press: Method): String? = when {
  * form names the listener and the event wherever they sit, and the answer borrows the first local,
  * which holds nothing yet.
  */
-internal fun BytecodePatchContext.applyReelLongPress(presses: List<Method>) {
+internal fun applyReelLongPress(presses: List<Method>) {
     for (press in presses) {
         val method = mutableClassDefBy(press.definingClass).methods.single {
             it.name == ON_LONG_PRESS && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(RLP_MOTION_EVENT) &&
                 !AccessFlags.STATIC.isSet(it.accessFlags)
         }
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $REEL_LONG_PRESS_STALE

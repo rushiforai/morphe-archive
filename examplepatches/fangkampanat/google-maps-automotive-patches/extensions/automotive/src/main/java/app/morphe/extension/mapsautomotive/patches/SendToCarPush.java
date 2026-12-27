@@ -30,7 +30,7 @@ import app.morphe.extension.shared.Utils;
  * (when it counts itself in front, or may start screens from the background) or only posts a notification (then the
  * trip opens on a tap, or when Maps comes to the front).</li>
  * </ul>
- * The nudge: MicroG-RE's exported TriggerReceiver takes "app.revanced.gms.gcm.RECONNECT". While connected it sends a
+ * The nudge: MicroG-RE's exported TriggerReceiver takes "app.morphe.gms.gcm.RECONNECT". While connected it sends a
  * heartbeat at once; while not connected it connects. MicroG-RE calls a connection dead only when a heartbeat ping has
  * gone unanswered for 90 s, and each new ping restarts that clock, so nudges are at least 100 s apart: a nudge after an
  * unanswered one finds the connection dead and connects again. Sent at the main process's start, when Maps' screen
@@ -50,9 +50,9 @@ import app.morphe.extension.shared.Utils;
 @SuppressWarnings("unused")
 public final class SendToCarPush {
     private static final String TAG = "MorpheSendToCar";
-    private static final String RECONNECT = "app.revanced.gms.gcm.RECONNECT";
+    private static final String RECONNECT = "app.morphe.gms.gcm.RECONNECT";
     /** The push action as MicroG-RE delivers it (the patch routes Maps' check to this name). */
-    private static final String RECEIVE = "app.revanced.android.c2dm.intent.RECEIVE";
+    private static final String RECEIVE = "app.morphe.android.c2dm.intent.RECEIVE";
     /**
      * Maps' main screen (single-task), the one trips open on and the one a hand-off starts. LimitedMapsActivity (a
      * card a launcher can embed) is not watched: as the asking screen it would hide MapsActivity's recreation, and
@@ -143,7 +143,7 @@ public final class SendToCarPush {
             if (network == null || network.absent() || !network.validated) return false;
             lastNudge = now;
             boolean stopped = providerStopped(context);
-            context.sendBroadcast(new Intent(RECONNECT).setPackage(SendToCarStatus.MICROG).addFlags(NUDGE_FLAGS));
+            context.sendBroadcast(new Intent(RECONNECT).setPackage(MicroG.PACKAGE).addFlags(NUDGE_FLAGS));
             String line = nudgeLine(reason, stopped);
             if (line != null) ReportLog.i(TAG, line);
             return true;
@@ -159,7 +159,7 @@ public final class SendToCarPush {
      */
     private static boolean providerStopped(Context context) {
         try {
-            ApplicationInfo info = context.getPackageManager().getApplicationInfo(SendToCarStatus.MICROG, 0);
+            ApplicationInfo info = context.getPackageManager().getApplicationInfo(MicroG.PACKAGE, 0);
             return (info.flags & ApplicationInfo.FLAG_STOPPED) != 0;
         } catch (PackageManager.NameNotFoundException | RuntimeException error) {
             return false;
@@ -256,10 +256,13 @@ public final class SendToCarPush {
         }
     }
 
-    /** Injection point: the start of Maps' Send to car push handler. */
-    public static void tripPushReceived() {
+    /** Injection point: the start of Maps' Send to car push handler. False while switched off: Maps then drops the trip. */
+    public static boolean tripPushReceived() {
         try {
-            if (!SafeMode.on(SafeMode.SEND_TO_CAR)) return;
+            if (!SafeMode.on(SafeMode.SEND_TO_CAR)) {
+                ReportLog.i(TAG, "a trip push dropped: Send to car is switched off");
+                return false;
+            }
             ReportLog.i(TAG, "a trip push reached Maps' Send to car handler");
             Context context = context();
             if (context != null) {
@@ -269,6 +272,7 @@ public final class SendToCarPush {
         } catch (Throwable error) {
             ReportLog.w(TAG, "trip push not logged", error);
         }
+        return true;
     }
 
     /**

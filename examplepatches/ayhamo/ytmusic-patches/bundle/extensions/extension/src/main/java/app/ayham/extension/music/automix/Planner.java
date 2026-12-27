@@ -1779,7 +1779,7 @@ public final class Planner {
     }
 
     // ───────── Automix v2: where the blend sits (versions.md "Where the blend sits") ─────────
-    // the mix-out's anchor: Prism SongShape.outroStartMs (automix.js anchoredMixOut)
+    // the mix-out's anchor (automix.js anchoredMixOut)
     static final double ANCHOR_SEARCH_SEC = 60, ANCHOR_SEARCH_SHARE = 0.4, ANCHOR_SIDE_SEC = 2, ANCHOR_STEP_SEC = 0.5;
     static final double NOVELTY_MIN = 0.14, NOVELTY_MERGE_SEC = 4, AUDIBLE_SHARE = 0.1;
     static final double OUTRO_BELOW = 0.6, OUTRO_MIN_SEC = 6, OUTRO_NOT_BEFORE = 0.6, OUTRO_MAX_EARLY_SEC = 20;
@@ -1925,7 +1925,7 @@ public final class Planner {
             double stab = Math.max(steady.applyAsDouble(p[0] - ANCHOR_SIDE_SEC), steady.applyAsDouble(p[0]));
             cands.add(new Cand("change", end, end, clamp(p[1] * 0.65 + grid * 0.2 + stab * 0.15, 0, 1), stab));
         }
-        // the outro (Prism's finding): energy over 3 s under 0.6 of the body's median to the end, 6 s or
+        // the outro, walking back from the end: energy over 3 s under 0.6 of the song's median to the end, 6 s or
         // more; the blend ENDS on the phrase that opens it (else the first beat in it), so the next song
         // is in by the time the playing one drops. Its music doesn't count as cut.
         List<Double> sl = new ArrayList<>();
@@ -2063,7 +2063,7 @@ public final class Planner {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // no effect three times in a row (versions.md, Prism MixMoves.pick)
+    // no effect three times in a row (versions.md)
 
     static final int RECENT_MOVES = 16;
     static final List<String> EFFECT_MOVES = java.util.Arrays.asList("filter", "echo", "dropin", "muffle");
@@ -2395,7 +2395,7 @@ public final class Planner {
         return c;
     }
 
-    // Echo out (Prism MixMoves ECHO_OUT; editor.md §5)
+    // Echo out (editor.md §5)
     static final int ECHO_BEATS = 8;
     static final double ECHO_FEEDBACK = 0.53, ECHO_CUT_SEC = 0.01, ECHO_FIRST_BEAT_MAX_SEC = 10;
 

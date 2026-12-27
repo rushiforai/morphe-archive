@@ -28,10 +28,18 @@ tools/check /new/directory         # before a release
 
 Run it once for each supported microG version, with `APK` set to that file. It works on the version it finds there.
 
-Both build the bundle, patch the APK three times through the real bundle loader (`base` is the required patch alone, `full`
-adds the accounts patch, `huawei` adds Huawei sign-in to that), and compare each result with the reviewed changes. The full run adds the unit tests, the
-format check and the audit's self test. `GRADLE_ARGS` passes extra arguments to Gradle, such as `--offline`. The bundle,
-the APKs and the logs end up in the directory.
+Both build the bundle, patch the APK six times through the real bundle loader and compare each result with the reviewed
+changes. The full run adds the unit tests, the format check and the audit's self test. `GRADLE_ARGS` passes extra
+arguments to Gradle, such as `--offline`. The bundle, the APKs and the logs end up in the directory.
+
+| Selection | Patches |
+|---|---|
+| `base` | the companion and the sign-in theme |
+| `full` | `base` and the accounts patch: what users get by default |
+| `huawei` | `full` and Huawei sign-in |
+| `login` | `full` with the option Ask Google for its dark page |
+| `plain` | `full` without the sign-in theme |
+| `alone` | the sign-in theme and Huawei sign-in without the companion. The accounts patch is selected too, and has to skip itself |
 
 What each part catches:
 
@@ -55,6 +63,18 @@ Read that diff line by line and commit it with the code. It is the review: `veri
 changes in this file, not that they are right. The `base` expectation is derived from the same file, because the two
 outputs differ in one method body (`AuthManager.accountClient`). `huawei` is derived too: it adds two manifest entries. Do the same with `tools/audit types` and
 `types.txt`.
+
+`login.diff` and `plain.diff` hold what those two selections change on top of `changes.txt`. Make them again whenever
+`changes.txt` or the sign-in theme changes:
+
+```bash
+for s in login plain; do
+  tools/audit changes "$APK" out/$s.apk | diff -u --label changes.txt --label $s.txt inventory/0.3.19/changes.txt - > inventory/0.3.19/$s.diff
+done
+```
+
+`alone.txt` and `alone-types.txt` are complete lists: the output of `tools/audit changes` and `tools/audit types` for
+`out/alone.apk`.
 
 ## Check an APK from Morphe Manager
 

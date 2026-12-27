@@ -19,6 +19,7 @@ public final class ArchiveOrigins {
         protected boolean removeEldestEntry(Map.Entry<String,String> e) { return size() > 4096; }
     });
     private static final Map<String,Long> PENDING_HOME_ARCHIVES = new LinkedHashMap<>();
+    private static final Map<Class<?>,Optional<Method>> BOARD_ACCESSORS = new ConcurrentHashMap<>();
     private ArchiveOrigins() { }
 
     private static void rememberHomeArchive(String sourceName) {
@@ -44,15 +45,23 @@ public final class ArchiveOrigins {
     public static String observe(Object model, String url) {
         try {
             String key = ArchiveOriginPaths.threadKey(url); if (key == null) return url;
-            for (Method method : model.getClass().getDeclaredMethods()) {
-                String type = method.getReturnType().getName();
-                if (!(type.endsWith(".BoardID") || type.endsWith("$BoardID"))) continue;
-                Object board;
-                method.setAccessible(true);
-                if (method.getParameterTypes().length == 0 && !Modifier.isStatic(method.getModifiers())) board = method.invoke(model);
-                else if (Modifier.isStatic(method.getModifiers()) && Arrays.equals(method.getParameterTypes(), new Class<?>[]{model.getClass()})) board = method.invoke(null, model);
-                else continue;
-                if (board != null) { LIVE.put(board.toString() + "_" + key + ".dat", url); break; }
+            Optional<Method> accessor=BOARD_ACCESSORS.get(model.getClass());
+            if(accessor==null){
+                accessor=Optional.empty();
+                for(Method method:model.getClass().getDeclaredMethods()){
+                    String type=method.getReturnType().getName();
+                    if(!(type.endsWith(".BoardID")||type.endsWith("$BoardID")))continue;
+                    boolean valid=Modifier.isStatic(method.getModifiers())
+                            ? Arrays.equals(method.getParameterTypes(),new Class<?>[]{model.getClass()})
+                            : method.getParameterTypes().length==0;
+                    if(valid){method.setAccessible(true);accessor=Optional.of(method);break;}
+                }
+                BOARD_ACCESSORS.put(model.getClass(),accessor);
+            }
+            if(accessor.isPresent()){
+                Method method=accessor.get();
+                Object board=Modifier.isStatic(method.getModifiers())?method.invoke(null,model):method.invoke(model);
+                if(board!=null)LIVE.put(board.toString()+"_"+key+".dat",url);
             }
         } catch (Exception ignored) { }
         return url;

@@ -37,7 +37,14 @@ Second \"item\" text"</string>
   <string name="morphe_custom_branding_name_title">Հավելվածի անվանումը</string>
   <string name="morphe_custom_branding_name_ai_hint">Անվանումը, որը ցուցադրվում է հավելվածի սիմվոլի տակ գլխավոր էկրանին</string>
   <!-- layout.theme.baseThemePatch -->
-  <string name="morphe_theme_color_dark_title">Մութ թեմայի ֆոն</string>
+  <string name="morphe_theme_colors_title">Թեմայի գույները</string>
+  <string name="morphe_theme_colors_summary">Հավելվածի ֆոնի, տեքստի և շեշտադրման գույները</string>
+  <string name="morphe_theme_colors_dark">Մութ թեմա</string>
+  <string name="morphe_theme_colors_light">Լուսավոր թեմա</string>
+  <string name="morphe_theme_colors_background">Ֆոն</string>
+  <string name="morphe_theme_colors_foreground">Տեքստ և պատկերակներ</string>
+  <string name="morphe_theme_colors_accent">Շեշտադրում</string>
+  <string name="morphe_theme_colors_system">Համակարգի գույն</string>
   <string name="morphe_theme_color_dark_entry_2">Մաքուր սև</string>
   <string name="morphe_theme_color_dark_entry_3">Material You (Մաքուր սև)</string>
   <string name="morphe_theme_color_dark_entry_9">Դասական YouTube</string>
@@ -47,7 +54,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_13">Մուգ դեղին</string>
   <string name="morphe_theme_color_dark_entry_14">Մուգ նարնջագույն</string>
   <string name="morphe_theme_color_dark_entry_15">Մուգ կարմիր</string>
-  <string name="morphe_theme_color_dark_custom_title">Անհատական մուգ ֆոն</string>
   <string name="morphe_theme_color_entry_1">Հավելվածի լռելյայն տարբերակը</string>
   <string name="morphe_theme_color_entry_4">Material You (Չեզոք)</string>
   <string name="morphe_theme_color_entry_5">Material You (Հիմնական)</string>
@@ -118,6 +124,8 @@ Second \"item\" text"</string>
   <string name="morphe_spoof_video_streams_summary">"Ուղղում է վերարտադրման խնդիրները օգտատերերի մեծամասնության համար՝ հայցելով համատեղելի տեսանյութի հոսք
 
 Եթե դուք YouTube Premium-ի օգտատեր եք, այս կարգավորումը կարող է անհրաժեշտ չլինել"</string>
+  <!-- 'Morphe MicroG stream spoofing' must use the same translation as morphe_microg_stream_spoofing_title -->
+  <string name="morphe_spoof_video_streams_unavailable_summary">Այս ֆունկցիան օգտագործելու համար անջատեք \"Morphe MicroG stream spoofing\"-ը</string>
   <string name="morphe_spoof_video_streams_ai_hint">Ուղղում է տեսանյութերը, որոնք չեն նվագում, անդադար բեռնվում են կամ ցույց են տալիս նվագման սխալ կամ \"բովանդակությունը հասանելի չէ\" հաղորդագրությունը</string>
   <string name="morphe_spoof_video_streams_no_clients_toast">Չհաջողվեց ստանալ հաճախորդների հոսքերը</string>
   <!-- 'Default client' must use the same translation as morphe_spoof_video_streams_client_type_title -->
@@ -180,23 +188,24 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   console.error(document.title);
 });"</string>
   <string name="morphe_spoof_video_streams_website_scriptlets_failed">Վեբ-կայքի էջի սկրիպտլեթները ձախողվեցին. %s</string>
+  <string name="morphe_spoof_video_streams_website_unusual_traffic">Google-ը արգելափակել է վեբ կլիենտի էջը անսովոր տրաֆիկի պատճառով (google.com/sorry): Սա YouTube-ի բոտի ստուգումը չէ: Օգտագործվում է մեկ այլ կլիենտ</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Մուտք \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\'-ը պահանջում է առանձին մուտք: Շարունակելու համար հպեք այստեղ</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Այս պահին մուտք եք կատարել \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Այս ֆունկցիան օգտագործելու համար փոխեք \"Լռելյայն հաճախորդը\"-ն \"Android VR\"-ի</string>
-  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Վերահսկվում է MicroG-RE-ի կողմից
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_microg_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Վերահսկվում է MicroG-ի կողմից
 
-Մուտքի հին տարբերակն օգտագործելու համար անջատեք \"Մուտք գործեք Google հավելվածներ\" տարբերակը"</string>
+Հին մուտքի հոսքն օգտագործելու համար անջատեք \"Մուտք գործեք Google-ի հավելվածներ\" տարբերակը"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Մուտք կատարեք \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR' մուտքը կարող է լուծել վերարտադրման խնդիրները որոշ օգտատերերի համար
 
 Մուտք կատարելու համար սեղմեք ներքևում գտնվող «Շարունակել» կոճակը"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Ելք</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Հրահանգներ</string>
-  <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
+  <!-- "Open website" must use the same translation as microg_dialog_open_website_text -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Ակտիվացման կոդ՝ %s
 
 1. Սեղմեք ստորև գտնվող «Բացել կայքը» կոճակը՝ «Սարքի միացում» կայքը բացելու համար
@@ -249,9 +258,12 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_hide_notification_media_prev_next_summary">Թաքցնում է «Նախորդ» և «Հաջորդ» կոճակները մեդիայի ծանուցումներում, կողպված էկրանին և ականջակալների կառավարման միջոցներում</string>
   <string name="morphe_disable_notification_media_seekbar_title">Անջատել առաջընթացի սահիչը</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Արգելում է առաջընթացի սահիչի քաշումը կողպված էկրանին և ծանուցումների վահանակին</string>
-  <string name="morphe_seek_notification_media_prev_next_title">Փնտրում «Նախորդ» և «Հաջորդ» կոճակներով</string>
-  <string name="morphe_seek_notification_media_prev_next_ai_hint">Դարձրեք ծանուցումների և կողփված էկրանի կոճույցները առաջ և հետ տեղաշարժվող, փոխարենը տրեկները փոխելու</string>
-  <string name="morphe_seek_notification_media_prev_next_summary">Փոխում է մեդիայի ծանուցման, կողպեքի էկրանի և ականջակալների կառավարման տարրերը, որպեսզի դրանք փնտրեն տեսանյութի մեջ, այլ ոչ թե փոխեն տեսանյութերը</string>
+  <string name="morphe_notification_media_prev_next_title">Նախորդ &amp; Հաջորդ կոճակներ</string>
+  <string name="morphe_notification_media_prev_next_ai_hint">Ծանուցման և կողպէկրանի կոճակները թող առաջ և հետ բաց թողնեն՝ երգերը փոխելու փոխարեն</string>
+  <string name="morphe_notification_media_prev_next_summary">Մեդիա ծանուցման, կողպէկրանի և ականջակալների կառավարման համար</string>
+  <string name="morphe_notification_media_prev_next_entry_change_video">Փոխել տեսահոլովակները</string>
+  <string name="morphe_notification_media_prev_next_entry_seek">Հետ և առաջ փաթաթել</string>
+  <string name="morphe_notification_media_prev_next_entry_hide">Թաքցնել</string>
   <string name="morphe_seek_notification_media_rewind_length_title">Հետադարձի տևողությունը</string>
   <string name="morphe_seek_notification_media_rewind_length_summary">Վայրկյանները, որոնք հետ են գնում «Նախորդ» կոճակով</string>
   <string name="morphe_seek_notification_media_fast_forward_length_title">Առաջ անցնելու տևողությունը</string>
@@ -361,29 +373,18 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <!-- interaction.dialog.removeViewerDiscretionDialogPatch -->
   <string name="morphe_remove_viewer_discretion_dialog_title">Հեռացնել դիտողի զգուշացման երկխոսությունը</string>
   <string name="morphe_remove_viewer_discretion_dialog_summary">Սա չի շրջանցում տարիքային սահմանափակումը: Այն պարզապես ավտոմատ կերպով ընդունում է այն</string>
-  <!-- misc.potoken.poTokenProviderPatch -->
-  <string name="morphe_potoken_provider_screen_title">PoToken մատակարար</string>
-  <string name="morphe_potoken_provider_screen_summary">Կարգավորեք PoToken մատակարարը՝ վերարտադրման խնդիրները կանխելու համար</string>
-  <string name="morphe_external_potoken_provider_title">Արտաքին PoToken մատակարար</string>
-  <string name="morphe_external_potoken_provider_summary">"Ուղղում է վերարտադրման խնդիրները՝ օգտագործելով արտաքին PoToken minter (Փորձարարական)
-
-Եթե դուք YouTube Premium-ի օգտատեր եք, այս կարգավորումը կարող է անհրաժեշտ չլինել"</string>
-  <!-- "Fixes playback issues using an external PoToken minter (Experimental)" should use the same wording as morphe_external_potoken_provider_summary
-         'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_unavailable_summary">"Ուղղում է վերարտադրման խնդիրները՝ օգտագործելով արտաքին PoToken minter (Փորձարարական)
-
-Այս գործառույթն օգտագործելու համար անջատեք \"Կեղծել տեսանյութերի հոսքերը\""</string>
-  <string name="morphe_external_potoken_provider_user_dialog_message">Եթե այն չի աշխատում, փորձեք ստիպողաբար փակել MicroG-ն</string>
-  <string name="morphe_external_potoken_provider_settings_summary">Բացել PotHelper-ի կարգավորումները</string>
-  <string name="morphe_external_potoken_provider_about_summary">"Այս գործառույթը ներկայումս մշակվում է և կարող է չաշխատել
-
-Հպեք այստեղ PotHelper-ը ներբեռնելու համար"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_title">PotHelper-ն այլևս չի աշխատում</string>
+  <!-- misc.spoof.microGStreamSpoofingPatch -->
+  <string name="morphe_microg_stream_spoofing_title">Morphe MicroG հոսքի կեղծում</string>
+  <string name="morphe_microg_stream_spoofing_entry_1">Անջատված է</string>
+  <string name="morphe_microg_stream_spoofing_entry_2">Morphe MicroG տեղային spoofing (խորհուրդ է տրվում)</string>
+  <string name="morphe_microg_stream_spoofing_entry_3">Morphe MicroG API-ի սպուֆինգ</string>
+  <string name="morphe_microg_stream_spoofing_unsupported_toast">Թարմացրեք MicroG-ն: Տեղադրված տարբերակը չի աջակցում stream spoofing-ին</string>
+  <string name="morphe_microg_stream_spoofing_dialog_title">Morphe MicroG stream spoofing-ը չի աշխատում</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title -->
-  <string name="morphe_external_potoken_provider_expired_dialog_message">"PotHelper-ի այս տարբերակում ներկառուցված տոկենն այլևս չի աշխատում
+  <string name="morphe_microg_stream_spoofing_dialog_message">"Morphe MicroG-ը չկարողացավ ստանալ տեսանյութերը դիտելու համար անհրաժեշտ տվյալները
 
-Միացրեք «Կեղծել տեսանյութերի հոսքերը»՝ վերարտադրումը շտկելու համար"</string>
-  <string name="morphe_external_potoken_provider_expired_dialog_turn_on">Միացնել</string>
+Միացրեք \"Կեղծել տեսանյութերի հոսքերը\"-ն՝ ընկարումը ուղղելու համար"</string>
+  <string name="morphe_microg_stream_spoofing_dialog_turn_on">Միացնել</string>
   <!-- misc.spoof.appversion.spoofAppVersionPatch -->
   <string name="morphe_spoof_app_version_title">Կեղծել հավելվածի տարբերակը</string>
   <string name="morphe_spoof_app_version_ai_hint">Վերականգնել հավելվածի ավելի հին տեսքն ու դասավորությունը</string>
@@ -504,6 +505,10 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_glass_category_title">Ապակի</string>
   <string name="morphe_cancel">Չեղարկել</string>
   <string name="morphe_comments_screen_summary">Ընտրեք, թե որ բաղադրիչները հայտնվեն մեկնաբանությունների բաժնում</string>
+  <string name="morphe_comment_translate_title">Թարգմանել մեկնաբանությունները</string>
+  <string name="morphe_comment_translate_summary">Թարգմանում է մեկնաբանությունները, երբ դրանք արդեն էկրանին են</string>
+  <string name="morphe_comment_translate_style_title">Թարգմանության ոճ</string>
+  <string name="morphe_comment_translate_style_original_and_translated">Բնօրինակ (թարգմանված)</string>
   <string name="morphe_copy_code">Պատճենել կոդը</string>
   <string name="morphe_corner_radius_title">Անկյունի շառավիղ</string>
   <string name="morphe_do_not_show_again">Այլևս չցուցադրել</string>
@@ -544,7 +549,9 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_private_user_id_title">Ձեր մասնավոր օգտատիրոջ ID-ն</string>
   <string name="morphe_rename">Վերանվանել</string>
   <string name="morphe_show_settings_button_title">Ցուցադրել Կարգավորումների կոճակը</string>
-  <string name="morphe_show_settings_button_type_title">Կարգավորումների կոճակի գործողությունը</string>
+  <string name="morphe_settings_button_entry_off">Անջատված</string>
+  <string name="morphe_settings_button_entry_morphe">Հպելը բացում է Morphe-ի կարգավորումները, երկար սեղմելը՝ հավելվածի կարգավորումները</string>
+  <string name="morphe_settings_button_entry_app">Հպելը բացում է հավելվածի կարգավորումները, երկար սեղմելը՝ Morphe-ի կարգավորումները</string>
   <string name="morphe_show_video_effect_menu_title">Ցուցադրել տեսանյութի էֆեկտների մենյուն</string>
   <string name="morphe_submit">Ուղարկել</string>
   <string name="morphe_time_adjustment_step_title">Ժամանակի կարգավորման քայլը</string>

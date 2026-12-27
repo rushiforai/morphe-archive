@@ -1,0 +1,47 @@
+[
+  [
+    5403,
+    5403,
+    [
+      "    :trim309\n"
+    ]
+  ],
+  [
+    5404,
+    5409,
+    []
+  ],
+  [
+    5410,
+    5430,
+    [
+      "    iget v8, p1, Le/e/a/VideoTabInlineController248$Request;->page:I\n",
+      "    iget-object v9, p0, Le/e/a/VideoTabInlineController248;->owner:Landroid/app/Activity;\n",
+      "    invoke-static {v0,v7,v8,v9},Le/e/a/TabWarmBudget309;->victim(Ljava/util/LinkedHashMap;Le/e/a/SavedTabs227$Tab;ILandroid/app/Activity;)Ljava/lang/String;\n"
+    ]
+  ],
+  [
+    5431,
+    5450,
+    [
+      "    if-eqz v0,:cond_118\n"
+    ]
+  ],
+  [
+    5456,
+    5457,
+    [
+      "    goto :trim309\n"
+    ]
+  ],
+  [
+    14887,
+    14887,
+    [
+      "    iget-object v1,p0,Le/e/a/VideoTabInlineController248;->owner:Landroid/app/Activity;\n",
+      "    invoke-static {v1},Le/e/a/TabPreview309;->sameAuth(Landroid/app/Activity;)Z\n",
+      "    move-result v1\n",
+      "    if-eqz v1,:cond_b4\n"
+    ]
+  ]
+]

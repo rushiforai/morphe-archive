@@ -184,7 +184,7 @@ def main() -> None:
     if extra:
         sys.exit(f"Delete docs/ pages without a catalog, or add one: {sorted(extra)}")
     if stale:
-        sys.exit(f"Run python3 scripts/catalog/render.py to update {sorted(map(str, stale))}")
+        sys.exit(f"Run uv run --no-project python scripts/catalog/render.py to update {sorted(map(str, stale))}")
     if check:
         print("The files generated from the catalog are up to date.")
 

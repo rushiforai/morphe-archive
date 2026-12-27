@@ -9,18 +9,23 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SettingsSearchField(value: String, onValueChange: (String) -> Unit, placeholder: String) {
+internal fun SettingsSearchField(value: String, onValueChange: (String) -> Unit, placeholder: String,
+    onPositioned: (Rect) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     BasicTextField(value, onValueChange, singleLine = true, interactionSource = interaction,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp), decorationBox = { inner ->
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)
+            .onGloballyPositioned { onPositioned(it.boundsInWindow()) }, decorationBox = { inner ->
             OutlinedTextFieldDefaults.DecorationBox(value, inner, enabled = true, singleLine = true,
                 visualTransformation = VisualTransformation.None, interactionSource = interaction,
                 placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyLarge) },

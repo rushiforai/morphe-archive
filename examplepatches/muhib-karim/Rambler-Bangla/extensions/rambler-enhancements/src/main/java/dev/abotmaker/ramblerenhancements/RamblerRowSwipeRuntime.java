@@ -174,7 +174,7 @@ public final class RamblerRowSwipeRuntime {
                 GESTURES.put(keyboardView, gesture);
             }
             if (classifyKeyView(hitKey) == ROW_SPACEBAR) {
-                gesture.beginSpacebar(event.getPointerId(0), event.getX(0), event.getY(0), event.getDownTime(), hitKey.getHeight());
+                gesture.beginSpacebar(event.getPointerId(0), event.getX(0), event.getY(0), event.getDownTime(), hitKey.getWidth(), hitKey.getHeight());
             } else {
                 gesture.begin(event.getPointerId(0), event.getX(0), event.getY(0), event.getDownTime(), hitKey.getWidth(), hitKey.getHeight());
             }
@@ -188,7 +188,15 @@ public final class RamblerRowSwipeRuntime {
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             boolean wasConsumed = gesture.isConsumed();
+            boolean spacebarReady = action == MotionEvent.ACTION_UP && gesture.isSpacebarSwipeReady();
+            int spacebarDirection = spacebarReady ? gesture.spacebarSwipeDirection() : 0;
             gesture.reset();
+            if (spacebarReady && spacebarDirection != 0 && !RamblerSpacebarTrigger.isHoldSessionActive()) {
+                dispatchSyntheticCancel(keyboardView, event);
+                boolean fired = executeSpacebarLanguageSwipe(keyboardView, spacebarDirection > 0);
+                if (fired) performSubtleHaptic(keyboardView);
+                return true;
+            }
             return wasConsumed;
         }
         if (action != MotionEvent.ACTION_MOVE) return gesture.isConsumed();

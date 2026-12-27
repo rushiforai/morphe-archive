@@ -26,7 +26,7 @@
 //     row does.
 import { crack, crackIcon, findDesignSystem } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
-import { Note, Section, SelectRow } from '../../lib/kit.tsx';
+import { Note, Section } from '../../lib/kit.tsx';
 import { crackExport } from '../../lib/modules.ts';
 import {
   childrenOf,
@@ -35,12 +35,13 @@ import {
   h,
   isElement,
   isFunctionComponent,
+  wrapFunction,
   useContext,
   useState,
   useSyncExternalStore,
-  withChildren,
+  withRowAtEnd,
 } from '../../lib/react.ts';
-import type { Component, Element, Node } from '../../lib/react.ts';
+import type { Component, Node } from '../../lib/react.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
 import { createSettingsStore } from '../../lib/settings.ts';
@@ -132,27 +133,6 @@ function hasPressable(component: unknown): component is { Pressable: Component<o
   );
 }
 
-/**
- * What a settings screen rendered, with `added` after the last row of its last group of `Row`s.
- * Undefined for a screen without such a group.
- */
-function withRowAtEnd(node: Node, Row: unknown, added: Node): Element | undefined {
-  if (!isElement(node)) {
-    return undefined;
-  }
-  const children = childrenOf(node);
-  if (children.some((child) => isElement(child) && child.type === Row)) {
-    return withChildren(node, ...children, added);
-  }
-  for (let at = children.length - 1; at >= 0; at--) {
-    const changed = withRowAtEnd(children[at], Row, added);
-    if (changed) {
-      return withChildren(node, ...children.slice(0, at), changed, ...children.slice(at + 1));
-    }
-  }
-  return undefined;
-}
-
 interface MessageGroupProps {
   isMostRecentMessage?: boolean;
   messageGroup?: ReadonlyArray<{ role?: unknown } | null | undefined>;
@@ -178,33 +158,20 @@ palace.plugin({
         <ScreenPage title={SETTINGS_TITLE} navigation={navigation}>
           <Section title="기본 상태">
             <Note text="AI 답변 안의 코드 블록을 처음에 펼칠지 접을지 정합니다. 어떤 설정이든 헤더를 눌러 직접 펼치거나 접을 수 있습니다." />
-            {RadioGroup && RadioItem ? (
-              <RadioGroup
-                itemVariant="card"
-                gap={10}
-                value={mode}
-                onChangeItem={(value) => {
-                  if (isDefaultMode(value)) {
-                    choose(value);
-                  }
-                }}
-              >
-                {CHOICES.map((choice) => (
-                  <RadioItem key={choice.value} item={choice} />
-                ))}
-              </RadioGroup>
-            ) : (
-              <SelectRow
-                label="기본 상태"
-                value={mode}
-                options={CHOICES.map((choice) => [choice.label, choice.value])}
-                onChange={(value) => {
-                  if (isDefaultMode(value)) {
-                    choose(value);
-                  }
-                }}
-              />
-            )}
+            <RadioGroup
+              itemVariant="card"
+              gap={10}
+              value={mode}
+              onChangeItem={(value) => {
+                if (isDefaultMode(value)) {
+                  choose(value);
+                }
+              }}
+            >
+              {CHOICES.map((choice) => (
+                <RadioItem key={choice.value} item={choice} />
+              ))}
+            </RadioGroup>
           </Section>
         </ScreenPage>
       );
@@ -230,10 +197,7 @@ palace.plugin({
     }
 
     onCleanup(
-      palace.react.wrapComponent<unknown>('ChatDefaultSettingScreen', (Screen) => {
-        if (!isFunctionComponent<object>(Screen)) {
-          return Screen;
-        }
+      wrapFunction('ChatDefaultSettingScreen', (Screen) => {
         return function CollapsibleCodeBlocksSettingScreen(props: object) {
           const screen = Screen(props);
           const Row = crackExport<SettingsRow>('ChatRoomSettingItemMenu');

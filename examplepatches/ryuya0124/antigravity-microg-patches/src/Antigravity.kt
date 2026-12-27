@@ -37,7 +37,7 @@ private const val originalSha1 = "23508e20330e66922857b7be3ad8a227a147ff11"
 private const val clone = "$original.morphe"
 private const val morphe = "app.morphe"
 private const val legacy = "app.revanced"
-private const val extensionPrefix = "Lapp/antigravitypatch/"
+internal const val extensionPrefix = "Lapp/antigravitypatch/"
 private const val pushPermission = "com.google.android.c2dm.permission.SEND"
 private const val phenotypePermission = "com.google.android.gms.permission.PHENOTYPE_UPDATE_BROADCAST"
 private const val pushAction = "com.google.android.c2dm.intent.RECEIVE"
@@ -45,7 +45,7 @@ private const val phenotypeAction = "com.google.android.gms.phenotype.UPDATE"
 private const val version = "2026.12.18.1048586977"
 private val target = Compatibility(
     packageName = original, name = "Antigravity",
-    targets = listOf(AppTarget(version = version, minSdk = 34))
+    targets = listOf(AppTarget(version = version, minSdk = 33))
 )
 
 private val authorities = listOf(
@@ -135,11 +135,14 @@ private fun ResourcePatchContext.patchManifest(): ManifestNames {
     }
 
     renameRawTablePackage(original, clone)
+    remapRawTableApi34Colors()
     editManifest { doc ->
         check(doc.root.attribute("package") == original)
         doc.root.setAttribute("package", clone)
         doc.root.removeAttribute("requiredSplitTypes")
         doc.root.removeAttribute("splitTypes")
+        val sdk = doc.root.children("uses-sdk").firstOrNull() ?: doc.root.addChild("uses-sdk")
+        sdk.setAndroidInt("minSdkVersion", 33)
         val app = doc.elements("application").single()
         val applicationType = descriptor(app.componentName())
         val receivers = app.children("receiver")
@@ -420,6 +423,7 @@ val microg = bytecodePatch(
         runtime.install()
         redirectCloneStrings(names.redirects)
         redirectGmsStrings()
+        patchApi33Compat()
     }
 }
 

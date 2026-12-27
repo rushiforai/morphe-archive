@@ -10,7 +10,13 @@ import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
+import javax.imageio.ImageIO
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -20,7 +26,15 @@ internal const val LAUNCHER_ICON_KEY = "iconStyle"
 internal const val LAUNCHER_PICTURE_KEY = "iconPicture"
 /** The resource name a picture of your own is written under, in res/drawable-nodpi. */
 internal const val LAUNCHER_PICTURE = "hush_launcher_picture"
+/** A picture up to this size goes into the APK as it is. */
 internal const val LAUNCHER_PICTURE_LIMIT = 1_048_576L
+/** The most a picture may weigh. One over [LAUNCHER_PICTURE_LIMIT] goes in shrunk to [LAUNCHER_PICTURE_SHRUNK] (#368). */
+internal const val LAUNCHER_PICTURE_MOST = 10_485_760L
+/**
+ * The edge a heavy picture is shrunk to. Launchers, share sheets and Settings decode an app's icon at its full size, so a
+ * photo straight off a camera would cost each of them tens of megabytes; the icon's 108 dp at xxxhdpi is 432 pixels.
+ */
+internal const val LAUNCHER_PICTURE_SHRUNK = 512
 /** The icon's full size at mdpi, in dp: anything smaller comes out blurry on every screen. */
 internal const val LAUNCHER_PICTURE_MIN = 108
 
@@ -153,19 +167,92 @@ internal val LAUNCHER_PICTURE_FORMATS: Map<String, (ByteArray) -> Pair<Int, Int>
     "png" to ::pngSize, "jpg" to ::jpegSize, "jpeg" to ::jpegSize,
 )
 
-/** Reads the chosen picture, or refuses with the reason when it isn't a square .png or .jpg of 108 pixels or more and 1 MB or less. */
-internal fun readLauncherPicture(path: String): LauncherPicture {
+/**
+ * Reads the chosen picture, or refuses with the reason when it isn't a square .png or .jpg of 108 pixels or more and
+ * 10 MB or less. One over 1 MB comes back as a PNG [shrink] made no bigger than [LAUNCHER_PICTURE_SHRUNK] on a side.
+ */
+internal fun readLauncherPicture(path: String, shrink: (ByteArray, Int) -> ByteArray? = ::shrinkLauncherPicture): LauncherPicture {
     val file = File(path.trim())
     val extension = file.extension.lowercase()
     val size = LAUNCHER_PICTURE_FORMATS[extension] ?: refuse("${file.name} isn't a .png or .jpg file")
     if (!file.isFile) refuse("${file.path} doesn't exist or isn't a file")
-    if (file.length() > LAUNCHER_PICTURE_LIMIT) refuse("${file.name} is ${file.length()} bytes, over the 1,048,576-byte (1 MB) limit")
-    val bytes = file.inputStream().use { it.readNBytes(LAUNCHER_PICTURE_LIMIT.toInt() + 1) }
-    if (bytes.size > LAUNCHER_PICTURE_LIMIT) refuse("${file.name} grew past the 1,048,576-byte (1 MB) limit while it was read")
+    if (file.length() > LAUNCHER_PICTURE_MOST) refuse("${file.name} is ${file.length()} bytes, over the 10,485,760-byte (10 MB) limit")
+    val bytes = file.inputStream().use { it.readNBytes(LAUNCHER_PICTURE_MOST.toInt() + 1) }
+    if (bytes.size > LAUNCHER_PICTURE_MOST) refuse("${file.name} grew past the 10,485,760-byte (10 MB) limit while it was read")
     val (width, height) = size(bytes) ?: refuse("${file.name} doesn't read as a .$extension picture")
     if (width != height) refuse("${file.name} is $width by $height pixels. Crop it to a square first")
     if (width < LAUNCHER_PICTURE_MIN) refuse("${file.name} is $width by $height pixels, smaller than $LAUNCHER_PICTURE_MIN by $LAUNCHER_PICTURE_MIN")
-    return LauncherPicture(bytes, if (extension == "jpeg") "jpg" else extension)
+    if (bytes.size <= LAUNCHER_PICTURE_LIMIT) return LauncherPicture(bytes, if (extension == "jpeg") "jpg" else extension)
+    val edge = minOf(width, LAUNCHER_PICTURE_SHRUNK)
+    // Whatever made it, only a PNG of exactly that size goes in.
+    val shrunk = runCatching { shrink(bytes, edge) }.getOrNull()?.takeIf { pngSize(it) == edge to edge }
+        ?: refuse("${file.name} is over 1 MB and couldn't be shrunk here. Resize it to $LAUNCHER_PICTURE_SHRUNK by $LAUNCHER_PICTURE_SHRUNK pixels first")
+    return LauncherPicture(shrunk, "png")
+}
+
+/**
+ * [bytes], a square picture, as a PNG [edge] pixels on a side, or null when nothing here can draw it. Morphe Manager
+ * patches on the phone, where Android's own BitmapFactory does it; Desktop runs on a JVM with ImageIO. The patches
+ * aren't built against Android, so its classes are reached by name.
+ */
+internal fun shrinkLauncherPicture(bytes: ByteArray, edge: Int): ByteArray? {
+    try {
+        Class.forName("android.graphics.BitmapFactory")
+    } catch (notAndroid: ClassNotFoundException) {
+        return try { JvmPictureShrink.shrink(bytes, edge) } catch (noImageIo: LinkageError) { null }
+    }
+    return AndroidPictureShrink.shrink(bytes, edge)
+}
+
+/** BitmapFactory with a power-of-two sample first, so a big photo never decodes whole in Manager's memory. */
+private object AndroidPictureShrink {
+    fun shrink(bytes: ByteArray, edge: Int): ByteArray? {
+        val factory = Class.forName("android.graphics.BitmapFactory")
+        val bitmap = Class.forName("android.graphics.Bitmap")
+        val options = Class.forName("android.graphics.BitmapFactory\$Options")
+        val int = Int::class.javaPrimitiveType
+        val decode = factory.getMethod("decodeByteArray", ByteArray::class.java, int, int, options)
+        val bounds = options.getConstructor().newInstance()
+        options.getField("inJustDecodeBounds").setBoolean(bounds, true)
+        decode.invoke(null, bytes, 0, bytes.size, bounds)
+        val longest = maxOf(options.getField("outWidth").getInt(bounds), options.getField("outHeight").getInt(bounds))
+        var sample = 1
+        while (longest / (sample * 2) >= edge) sample *= 2
+        val read = options.getConstructor().newInstance()
+        options.getField("inSampleSize").setInt(read, sample)
+        val source = decode.invoke(null, bytes, 0, bytes.size, read) ?: return null
+        val scaled = bitmap.getMethod("createScaledBitmap", bitmap, int, int, Boolean::class.javaPrimitiveType)
+            .invoke(null, source, edge, edge, true)
+        val png = Class.forName("android.graphics.Bitmap\$CompressFormat").getField("PNG").get(null)
+        val out = ByteArrayOutputStream()
+        val written = bitmap.getMethod("compress", png.javaClass, int, OutputStream::class.java).invoke(scaled, png, 100, out)
+        return if (written == true) out.toByteArray() else null
+    }
+}
+
+/** ImageIO, halving with bilinear steps so a large picture doesn't alias, then the last step to [edge]. */
+private object JvmPictureShrink {
+    fun shrink(bytes: ByteArray, edge: Int): ByteArray? {
+        val source = ImageIO.read(ByteArrayInputStream(bytes)) ?: return null
+        val type = if (source.colorModel.hasAlpha()) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB
+        var current = source
+        var side = source.width
+        while (side / 2 >= edge) {
+            side /= 2
+            current = drawn(current, side, type)
+        }
+        if (side != edge || current === source) current = drawn(current, edge, type)
+        val out = ByteArrayOutputStream()
+        return if (ImageIO.write(current, "png", out)) out.toByteArray() else null
+    }
+
+    private fun drawn(from: BufferedImage, side: Int, type: Int): BufferedImage =
+        BufferedImage(side, side, type).also { to ->
+            val pen = to.createGraphics()
+            pen.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            pen.drawImage(from, 0, 0, side, side, null)
+            pen.dispose()
+        }
 }
 
 /**
@@ -217,7 +304,7 @@ val customLauncherIconPatch = patch(
         key = LAUNCHER_PICTURE_KEY,
         default = null,
         title = "Your own picture",
-        description = "A square .png or .jpg, at least 108 by 108 pixels and 1 MB or smaller, that fills the whole icon in place of the style. Leave it empty to use the style.",
+        description = "A square .png or .jpg, at least 108 by 108 pixels and 10 MB or smaller, that fills the whole icon in place of the style. One over 1 MB goes in shrunk to 512 by 512. Leave it empty to use the style.",
         required = false,
     ) { it.isNullOrBlank() || File(it.trim()).extension.lowercase() in LAUNCHER_PICTURE_FORMATS }
 

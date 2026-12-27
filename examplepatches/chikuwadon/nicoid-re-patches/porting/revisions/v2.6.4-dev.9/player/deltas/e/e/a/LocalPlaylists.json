@@ -1,0 +1,149 @@
+[
+  [
+    52,
+    52,
+    [
+      ".field private playerButton309:Landroid/view/View;\n",
+      "\n"
+    ]
+  ],
+  [
+    185,
+    185,
+    [
+      "\n",
+      "    iput-object v1, v2, Le/e/a/LocalPlaylists;->playerButton309:Landroid/view/View;\n"
+    ]
+  ],
+  [
+    1063,
+    1064,
+    [
+      "    invoke-static {p3, v3, v4}, Le/e/a/LocalPlaylists;->retainMetadata309(Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V\n"
+    ]
+  ],
+  [
+    2627,
+    2632,
+    [
+      "    iget-object v2, p0, Le/e/a/LocalPlaylists;->playerButton309:Landroid/view/View;\n",
+      "    if-ne p1, v2, :cond_7a\n",
+      "    invoke-static {p1, v1}, Le/e/a/LocalPlaylists;->ownsPlayerButton309(Landroid/view/View;Landroid/view/View;)Z\n",
+      "    move-result v2\n",
+      "    if-eqz v2, :cond_7a\n"
+    ]
+  ],
+  [
+    2689,
+    2689,
+    [
+      "    invoke-static {v1}, Le/e/a/LocalPlaylists;->currentPlayerRow309(Lcom/sauzask/nicoid/NicoidVideoFragment;)Le/e/a/x1;\n",
+      "    move-result-object v5\n"
+    ]
+  ],
+  [
+    2727,
+    2728,
+    [
+      "    # existing add() transaction -> choose -> duplicate-safe storage/metadata.\n",
+      "    move-object v2, v3\n",
+      "    move-object v3, v1\n",
+      "    move-object v1, v0\n",
+      "    move-object v0, v1\n",
+      "    move-object v1, v2\n",
+      "    move-object v2, v3\n",
+      "    move-object v3, v4\n",
+      "    invoke-static/range {v0 .. v5}, Le/e/a/LocalPlaylists;->add(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V\n"
+    ]
+  ],
+  [
+    2732,
+    2732,
+    [
+      "\n",
+      ".method static ownsPlayerButton309(Landroid/view/View;Landroid/view/View;)Z\n",
+      "    .locals 3\n",
+      "    const/4 v0, 0x0\n",
+      "    if-eqz p0, :no\n",
+      "    if-eqz p1, :no\n",
+      "    invoke-virtual {p0}, Landroid/view/View;->isShown()Z\n",
+      "    move-result v1\n",
+      "    if-eqz v1, :no\n",
+      "    invoke-virtual {p0}, Landroid/view/View;->getParent()Landroid/view/ViewParent;\n",
+      "    move-result-object v1\n",
+      "    :walk\n",
+      "    if-eq v1, p1, :yes\n",
+      "    instance-of v2, v1, Landroid/view/View;\n",
+      "    if-eqz v2, :no\n",
+      "    check-cast v1, Landroid/view/View;\n",
+      "    invoke-virtual {v1}, Landroid/view/View;->getParent()Landroid/view/ViewParent;\n",
+      "    move-result-object v1\n",
+      "    goto :walk\n",
+      "    :yes\n",
+      "    const/4 v0, 0x1\n",
+      "    :no\n",
+      "    return v0\n",
+      ".end method\n",
+      "\n",
+      "# Snapshot only the current item's already measured local duration; no blocking metadata/network operation.\n",
+      ".method static currentPlayerRow309(Lcom/sauzask/nicoid/NicoidVideoFragment;)Le/e/a/x1;\n",
+      "    .locals 6\n",
+      "    const/4 v0, 0x0\n",
+      "    :try_start\n",
+      "    iget-object v1, p0, Lcom/sauzask/nicoid/NicoidVideoFragment;->a0:Lcom/devbrackets/android/exomedia/ui/widget/VideoView;\n",
+      "    if-eqz v1, :done\n",
+      "    iget-object v2,p0,Lcom/sauzask/nicoid/NicoidVideoFragment;->x1:Landroid/view/View;\n",
+      "    if-eqz v2,:done\n",
+      "    const v3,0x7f0801d0\n",
+      "    invoke-virtual {v2,v3},Landroid/view/View;->findViewById(I)Landroid/view/View;\n",
+      "    move-result-object v2\n",
+      "    if-ne v1,v2,:done\n",
+      "    invoke-virtual {v1},Landroid/view/View;->isAttachedToWindow()Z\n",
+      "    move-result v2\n",
+      "    if-eqz v2,:done\n",
+      "    invoke-static {p0},Le/e/a/CastControls218;->current(Ljava/lang/Object;)Z\n",
+      "    move-result v2\n",
+      "    if-nez v2,:done\n",
+      "    invoke-virtual {v1}, Lcom/devbrackets/android/exomedia/ui/widget/VideoView;->getDuration()J\n",
+      "    move-result-wide v1\n",
+      "    const-wide/16 v3, 0x3e8\n",
+      "    div-long/2addr v1, v3\n",
+      "    const-wide/16 v3, 0x0\n",
+      "    cmp-long v5, v1, v3\n",
+      "    if-lez v5, :done\n",
+      "    invoke-static {v1,v2}, Le/e/a/PlaylistSummary262;->time(J)Ljava/lang/String;\n",
+      "    move-result-object v1\n",
+      "    new-instance v2, Le/e/a/x1;\n",
+      "    invoke-direct {v2}, Le/e/a/x1;-><init>()V\n",
+      "    const-string v3, \"length\"\n",
+      "    invoke-virtual {v2,v3,v1}, Le/e/a/x1;->a(Ljava/lang/String;Ljava/lang/Object;)V\n",
+      "    move-object v0, v2\n",
+      "    :try_end\n",
+      "    .catch Ljava/lang/RuntimeException; {:try_start .. :try_end} :unavailable\n",
+      "    goto :done\n",
+      "    :unavailable\n",
+      "    move-exception v1\n",
+      "    :done\n",
+      "    return-object v0\n",
+      ".end method\n",
+      "\n",
+      "# Empty, null, or unknown source metadata cannot erase known copied data.\n",
+      ".method static retainMetadata309(Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)V\n",
+      "    .locals 2\n",
+      "    if-eqz p2, :done\n",
+      "    invoke-virtual {p2}, Ljava/lang/String;->trim()Ljava/lang/String;\n",
+      "    move-result-object v0\n",
+      "    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z\n",
+      "    move-result v1\n",
+      "    if-nez v1, :done\n",
+      "    const-string v1, \"null\"\n",
+      "    invoke-virtual {v1,v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z\n",
+      "    move-result v1\n",
+      "    if-nez v1, :done\n",
+      "    invoke-static {p0,p1,p2}, Le/e/a/PlaylistLength263;->put(Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;)Lorg/json/JSONObject;\n",
+      "    :done\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ]
+]

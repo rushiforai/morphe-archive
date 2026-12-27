@@ -81,10 +81,6 @@ Bộ patch này hiện có **301 bản vá** cho **21 ứng dụng**. Lưu ý l�
 
 ## Giới hạn đã biết
 
-### 1.1.1.1 — Custom SNI có hiệu lực sau khi khởi động lại
-
-**Bypass SNI censorship** thêm mục **WARP Settings → Advanced → Custom SNI** với nút Save và Reset. Thay đổi có hiệu lực từ lần khởi động WARP tiếp theo, hoặc ngay lập tức bằng nút **Save & restart** trong cùng hộp thoại: hostname tùy chỉnh sẽ tải bản sao đã vá của `libwarp_mobile.so` từ bộ nhớ riêng của ứng dụng, còn để trống hoặc bấm **Reset** sẽ dùng hostname mặc định được nhúng trong APK. Kiểm tra chứng chỉ gateway đã ghim vẫn được giữ nguyên.
-
 ### Claude — đăng nhập cần Play Integrity xác nhận ứng dụng
 
 Bản đã patch (ký lại) của `com.anthropic.claude` không đăng nhập được. Server của Anthropic (`/auth/verify_google_mobile`, `/auth/verify_magic_link`) yêu cầu verdict Play Integrity có `appRecognitionVerdict: PLAY_RECOGNIZED`, mà verdict này gắn với chứng chỉ ký của APK. APK ký lại luôn trả về `UNRECOGNIZED_APP` / `UNRECOGNIZED_VERSION`, nên mọi cách đăng nhập — Google, mã 6 số qua email, magic link — đều bị từ chối với lỗi *"sign-in could not be completed because the app could not be verified with Google Play"*. Token do Google ký và quyết định nằm ở server Anthropic, nên không bản vá phía client nào tạo ra được. Không chỉ bản mod: bản tải từ Play trên máy root, máy không có Google hoặc máy ảo cũng bị chặn y như vậy khi verdict thiết bị không đạt.

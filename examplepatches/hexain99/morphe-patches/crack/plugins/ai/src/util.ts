@@ -12,6 +12,16 @@ export function sseData(body: string): Array<string> {
   return data;
 }
 
+/** The object a JSON text holds, or an empty one for any other text. */
+export function parse(body: string): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    return isRecord(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 /** A plain object: not null and not an array, which Valibot's object takes. */
 export const record = v.custom<Record<string, unknown>>(isRecord);
 

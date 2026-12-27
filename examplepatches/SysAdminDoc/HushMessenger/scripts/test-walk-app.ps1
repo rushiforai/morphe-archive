@@ -376,6 +376,17 @@ try {
         "A dump with Messenger's login field should read as signed out."
     Assert-WalkApp (-not (Test-WalkLoginScreen '<hierarchy><node content-desc="New message" bounds="[0,0][9,9]" /></hierarchy>')) 'An inbox dump should read as signed in.'
 
+    # Appear on top, as appops get printed it on the S22 (user 10): allowed, the chat link opened a chat head.
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('SYSTEM_ALERT_WINDOW: default; time=+52s440ms ago; rejectTime=+52s980ms ago (running)')) -ceq 'default') `
+        'A default overlay should be turned off for the walk and put back as default.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('SYSTEM_ALERT_WINDOW: allow; time=+3m56s ago')) -ceq 'allow') 'An allowed overlay should be put back as allow.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('SYSTEM_ALERT_WINDOW: deny; time=+1m1s450ms ago; rejectTime=+')) -ceq '') 'An overlay already off should be left alone.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('SYSTEM_ALERT_WINDOW: ignore')) -ceq '') 'An ignored overlay should be left alone.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('No operations.')) -ceq 'default') 'An op never set should be put back as default.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('error: device offline')) -ceq '') 'Output with no mode should leave the overlay alone.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('Uid mode: SYSTEM_ALERT_WINDOW: allow', 'SYSTEM_ALERT_WINDOW: deny; time=+1s ago')) -ceq '') `
+        "The package's own mode should count, not the uid mode."
+
     Write-Host "walk-app contracts passed ($checks checks)"
 } finally {
     $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())

@@ -98,72 +98,20 @@ final class AssistantKeywords {
 
     private static final Map<String, String[]> CONCEPT_LOOKUP = buildConceptLookup();
 
-    static final class MatchResult {
-        final SettingEntry entry;
-        @Nullable
-        final String reason;
-
-        MatchResult(SettingEntry entry, @Nullable String reason) {
-            this.entry = entry;
-            this.reason = reason;
-        }
+    record MatchResult(SettingEntry entry, @Nullable String reason) {
     }
 
-    static final class BuiltInMatch {
-        final BuiltInSetting setting;
-        @Nullable
-        final String reason;
-
-        BuiltInMatch(BuiltInSetting setting, @Nullable String reason) {
-            this.setting = setting;
-            this.reason = reason;
-        }
+    record BuiltInMatch(BuiltInSetting setting, @Nullable String reason) {
     }
 
-    private static final class BuiltInCandidate {
-        final BuiltInSetting setting;
-        final int score;
-
-        BuiltInCandidate(BuiltInSetting setting, int score) {
-            this.setting = setting;
-            this.score = score;
-        }
+    private record BuiltInCandidate(BuiltInSetting setting, int score) {
     }
 
-    private static final class QueryConcept {
-        final String displayTerm;
-        final String[] matchTerms;
-        final boolean isGroup;
-        final boolean isArrange;
-        final boolean isGeneric;
-
-        QueryConcept(
-                String displayTerm,
-                String[] matchTerms,
-                boolean isGroup,
-                boolean isArrange,
-                boolean isGeneric) {
-            this.displayTerm = displayTerm;
-            this.matchTerms = matchTerms;
-            this.isGroup = isGroup;
-            this.isArrange = isArrange;
-            this.isGeneric = isGeneric;
-        }
+    private record QueryConcept(String displayTerm, String[] matchTerms, boolean isGroup,
+                                boolean isArrange, boolean isGeneric) {
     }
 
-    static final class KeywordCandidate {
-        final SettingEntry entry;
-        final int score;
-        final String matchedTerms;
-        final boolean onlyGeneric;
-
-        KeywordCandidate(
-                SettingEntry entry, int score, String matchedTerms, boolean onlyGeneric) {
-            this.entry = entry;
-            this.score = score;
-            this.matchedTerms = matchedTerms;
-            this.onlyGeneric = onlyGeneric;
-        }
+    record KeywordCandidate(SettingEntry entry, int score, String matchedTerms, boolean onlyGeneric) {
     }
 
     private AssistantKeywords() {
@@ -206,12 +154,8 @@ final class AssistantKeywords {
     }
 
     static List<MatchResult> rankByKeywords(
-            SettingsAssistantHost host, List<SettingEntry> entries, String query, int limit) {
-        List<KeywordCandidate> scored = scoreKeywordCandidates(host, entries, query);
-        if (limit <= MAX_RESULTS) {
-            return selectTopKeywords(scored);
-        }
-        return toMatchResults(scored, Math.min(limit, scored.size()), true);
+            SettingsAssistantHost host, List<SettingEntry> entries, String query) {
+        return selectTopKeywords(scoreKeywordCandidates(host, entries, query));
     }
 
     static List<KeywordCandidate> scoreKeywordCandidates(
@@ -412,7 +356,7 @@ final class AssistantKeywords {
         }
         int countedConcepts = 0;
         for (QueryConcept concept : concepts) {
-            if (!concept.isGeneric && !concept.isArrange && !isBuiltInFiller(concept)) {
+            if (isDistinctive(concept)) {
                 countedConcepts++;
             }
         }
@@ -446,7 +390,7 @@ final class AssistantKeywords {
                 }
                 if (delta > 0) {
                     score += delta;
-                    if (!isBuiltInFiller(concept)) {
+                    if (isDistinctive(concept)) {
                         countedMatches++;
                     }
                 }
@@ -467,16 +411,56 @@ final class AssistantKeywords {
         return results;
     }
 
-    private static boolean isBuiltInFiller(QueryConcept concept) {
-        if (BUILTIN_FILLER_WORDS.contains(concept.displayTerm)) {
-            return true;
+    /**
+     * @return The settings whose AI hint has the most distinctive words of the query.
+     */
+    static List<SettingEntry> findHintMatches(
+            SettingsAssistantHost host, List<SettingEntry> entries, String query) {
+        List<QueryConcept> concepts = new ArrayList<>();
+        for (QueryConcept concept : extractQueryConcepts(host, query)) {
+            if (isDistinctive(concept)) {
+                concepts.add(concept);
+            }
+        }
+        List<SettingEntry> found = new ArrayList<>();
+        int mostMatches = 1;
+        for (SettingEntry entry : entries) {
+            if (entry.aiHint.isEmpty()) {
+                continue;
+            }
+            String hint = normalizeText(entry.aiHint);
+            int matches = 0;
+            for (QueryConcept concept : concepts) {
+                if (matchesAnyTerm(hint, concept.matchTerms)) {
+                    matches++;
+                }
+            }
+            if (matches > mostMatches) {
+                mostMatches = matches;
+                found.clear();
+            }
+            if (matches == mostMatches) {
+                found.add(entry);
+            }
+        }
+        // A word that is in many hints does not tell the settings apart.
+        return found.size() > MAX_RESULTS ? Collections.emptyList() : found;
+    }
+
+    /**
+     * @return If the concept tells settings apart, unlike words that fit almost any setting.
+     */
+    private static boolean isDistinctive(QueryConcept concept) {
+        if (concept.isGeneric || concept.isArrange
+                || BUILTIN_FILLER_WORDS.contains(concept.displayTerm)) {
+            return false;
         }
         for (String term : concept.matchTerms) {
             if (BUILTIN_FILLER_WORDS.contains(term)) {
-                return true;
+                return false;
             }
         }
-        return false;
+        return true;
     }
 
     static boolean repeatsQueryWord(
@@ -505,9 +489,7 @@ final class AssistantKeywords {
             if (word.length() < 3) {
                 continue;
             }
-            String singular = word.endsWith("s") && !word.endsWith("ss") && word.length() > 3
-                    ? word.substring(0, word.length() - 1)
-                    : word;
+            String singular = toSingular(word);
             if (stopWords.contains(word) || stopWords.contains(singular)
                     || ARRANGE_TRIGGERS.contains(word) || ARRANGE_TRIGGERS.contains(singular)
                     || BUILTIN_FILLER_WORDS.contains(word) || BUILTIN_FILLER_WORDS.contains(singular)) {
@@ -586,9 +568,7 @@ final class AssistantKeywords {
                     concepts.add(new QueryConcept(word, wordGroup, true, false, false));
                 }
             } else if (word.length() >= 3) {
-                String singular = word.endsWith("s") && !word.endsWith("ss") && word.length() > 3
-                        ? word.substring(0, word.length() - 1)
-                        : word;
+                String singular = toSingular(word);
                 if (seenWords.add(singular)) {
                     concepts.add(new QueryConcept(
                             word, new String[]{singular}, false, false, GENERIC_WORDS.contains(singular)));
@@ -706,6 +686,12 @@ final class AssistantKeywords {
             return "";
         }
         return key.replaceFirst("^morphe_", "").replace('_', ' ').trim();
+    }
+
+    private static String toSingular(String word) {
+        return word.endsWith("s") && !word.endsWith("ss") && word.length() > 3
+                ? word.substring(0, word.length() - 1)
+                : word;
     }
 
     static String normalizeText(String text) {

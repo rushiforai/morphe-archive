@@ -5,7 +5,13 @@ import dev.mozkey.panta.patches.settings.MOZKEY_SETTINGS_ACTIVITY_CLASS
 import dev.mozkey.panta.patches.settings.MOZKEY_SETTINGS_ENTRY_KEY
 import dev.mozkey.panta.patches.settings.MOZKEY_TUTORIAL_ACTIVITY_CLASS
 import dev.mozkey.panta.patches.settings.applyFitSettings
+import dev.mozkey.panta.patches.settings.applyGlassSettings
 import dev.mozkey.panta.patches.settings.applyMozkeySettings
+import dev.mozkey.panta.patches.theme.GLASS_ACCENTS
+import dev.mozkey.panta.patches.theme.GLASS_THEMES
+import dev.mozkey.panta.patches.theme.glassMetadata
+import dev.mozkey.panta.patches.theme.glassSheet
+import dev.mozkey.panta.patches.theme.glassThemeName
 import dev.mozkey.panta.patches.theme.registerScienceThemeInArrays
 import java.io.StringReader
 import javax.xml.parsers.DocumentBuilderFactory
@@ -100,6 +106,52 @@ class PantaPatchesTest {
             assertEquals("dev.mozkey.panta.gboard", intent.getAttributeNS("http://schemas.android.com/apk/res/android", "targetPackage"))
             assertEquals(MOZKEY_SETTINGS_ACTIVITY_CLASS, intent.getAttributeNS("http://schemas.android.com/apk/res/android", "targetClass"))
         }
+    }
+
+    @Test
+    fun `applyGlassSettings registers its screen for this app only`() {
+        val android = "http://schemas.android.com/apk/res/android"
+        val manifest = parseXml("""<manifest xmlns:android="$android"><application /></manifest>""")
+
+        applyGlassSettings(manifest)
+
+        val activities = manifest.getElementsByTagName("activity")
+        assertEquals(1, activities.length)
+        val activity = activities.item(0) as org.w3c.dom.Element
+        assertEquals("dev.mozkey.bridge.GlassActivity", activity.getAttributeNS(android, "name"))
+        assertEquals("false", activity.getAttributeNS(android, "exported"))
+    }
+
+    @Test
+    fun `glass themes have the letters the keyboard knows`() {
+        val source = listOf("..", ".").map { java.io.File(it, "extensions/panta-extension/src/main/java/dev/mozkey/bridge/Glass.java") }
+            .first { it.isFile }.readText()
+        fun list(name: String) = Regex("""$name = \{([^}]*)}""").find(source)!!.groupValues[1].split(",").map { it.trim().trim('"') }
+        assertEquals(list("LETTERS"), GLASS_THEMES.map { it.name })
+        assertEquals(list("LETTER_INKS"), GLASS_THEMES.map { "0x%08X".format(it.ink) })
+        assertEquals(list("ACCENTS"), GLASS_ACCENTS.map { it.name })
+        // The app asks for "<letters>.binarypb" with the first accent, else "<letters>_<accent>.binarypb".
+        assertEquals("navy", glassThemeName(GLASS_THEMES[2], GLASS_ACCENTS[0]))
+        assertEquals("navy_red", glassThemeName(GLASS_THEMES[2], GLASS_ACCENTS[1]))
+    }
+
+    @Test
+    fun `glass themes name style sheets that are written or are Gboard's`() {
+        val gboards = setOf(
+            "color_common", "color_label_black", "color_label_white", "color_expression_light",
+            "color_expression_dark", "color_rules", "color_rules_border",
+        )
+        GLASS_THEMES.forEach { theme -> GLASS_ACCENTS.forEach { accent ->
+            val names = Regex("style_sheet_([a-z_]+)\\.binarypb")
+                .findAll(String(glassMetadata(theme, accent), Charsets.ISO_8859_1)).map { it.groupValues[1] }.toList()
+            assertEquals(8, names.size)
+            assertEquals(emptyList<String>(), names - gboards - setOf("glass_${theme.name}", "glass_${theme.name}_border",
+                "glass_accent_${accent.name}_${if (theme.darkLetters) "light" else "dark"}"))
+            // A rule for the keyboard's ground: colour 0, written as {3: {1: 0}}.
+            val sheet = String(glassSheet(theme), Charsets.ISO_8859_1)
+            assertEquals(true, sheet.contains(".keyboard-body-area"))
+            assertEquals(true, sheet.contains("\u0010\u0001\u001a\u0002\u0008\u0000"))
+        } }
     }
 
     @Test

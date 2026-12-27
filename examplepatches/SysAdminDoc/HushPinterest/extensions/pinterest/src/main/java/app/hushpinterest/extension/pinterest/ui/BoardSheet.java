@@ -13,7 +13,9 @@ import android.widget.EditText;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -41,8 +43,9 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * switch's other rows without the taller sheet.
  *
  * <p>The grid sheet people with three boards or fewer get opens where Pinterest opens it at Fit
- * your boards too, then takes the height of its boards, so Create new board sits right under the
- * last one (see {@link GridFitter}).
+ * your boards too, then rests at the height of its boards, so Create new board sits right under the
+ * last one, and keeps Pinterest's height above that, so it still goes up when dragged (see
+ * {@link GridFitter}).
  */
 public final class BoardSheet {
     private BoardSheet() {}
@@ -81,6 +84,15 @@ public final class BoardSheet {
 
     /** The grid sheets being fitted. */
     private static final Map<View, GridFitter> GRID_FITTERS = new WeakHashMap<>();
+
+    /** The material library's bottom sheet behavior, which moves the grid sheet. Its name stays. */
+    static final String BEHAVIOR = "com.google.android.material.bottomsheet.BottomSheetBehavior";
+
+    /** Rewritten by the patch to answer the bottom sheet [behavior]'s peek height: where it rests, from the bottom. 0 without the patch. */
+    private static int peekOf(Object behavior) { return 0; }
+
+    /** Rewritten to set [behavior]'s peek height to [peek], and the one Pinterest's sheet controller keeps to put back. */
+    private static void peekTo(Object behavior, int peek) {}
 
     /** The picked size, Full screen for anything else. */
     public static String size() {
@@ -130,8 +142,8 @@ public final class BoardSheet {
 
     /**
      * Fits the grid Save to sheet, the one people with three boards or fewer get, to its boards: its
-     * fragment's view [root] holds the sheet and its footer. The sheet keeps the height Pinterest
-     * opens it at until its boards are laid out, then takes theirs (see {@link GridFitter}).
+     * fragment's view [root] holds the sheet and its footer. The sheet rests where Pinterest opens it
+     * until its boards are laid out, then at their height (see {@link GridFitter}).
      */
     static void gridSheet(View root) {
         int[] forced = gridIdsForTests;
@@ -145,6 +157,27 @@ public final class BoardSheet {
         GRID_FITTERS.put(sheet, fitter);
         sheet.addOnLayoutChangeListener(fitter);
         HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "grid sheet fitted to the boards");
+    }
+
+    /** The bottom sheet behavior moving [sheet], which its layout params hold, or null. */
+    @Nullable
+    static Object behavior(View sheet) {
+        ViewGroup.LayoutParams params = sheet.getLayoutParams();
+        for (Class<?> at = params == null ? null : params.getClass(); at != null && !at.getName().startsWith("android."); at = at.getSuperclass()) {
+            for (Field field : at.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                try {
+                    field.setAccessible(true);
+                    Object value = field.get(params);
+                    for (Class<?> type = value == null ? null : value.getClass(); type != null; type = type.getSuperclass()) {
+                        if (type.getName().equals(BEHAVIOR)) return value;
+                    }
+                } catch (ReflectiveOperationException | RuntimeException unreadable) {
+                    // Not the behavior, then.
+                }
+            }
+        }
+        return null;
     }
 
     /** The view under [root] Pinterest names [name], or the one with [forced] as its id in a test. */
@@ -322,19 +355,26 @@ public final class BoardSheet {
     }
 
     /**
-     * Keeps the grid sheet as tall as its header and boards plus the room its footer takes, so
+     * Has the grid sheet rest as high as its header and boards plus the room its footer takes, so
      * Create new board sits right under the last board. Pinterest sets the sheet a fixed height,
      * sized for three boards, and pins the footer to the bottom of the screen over it, so with
-     * fewer boards there was a gap between the last one and Create new board. The bottom sheet sizes
-     * itself to its content, so a shorter sheet rests on the bottom of the screen, part way up or
-     * all the way up. Never taller than Pinterest made it.
+     * fewer boards there was a gap between the last one and Create new board.
+     *
+     * <p>The sheet keeps Pinterest's height and its bottom sheet's peek height, how much of it shows
+     * at rest, is lowered instead, along with the peek Pinterest's sheet controller keeps to put
+     * back, as Pinterest's own clamp does. A sheet cut to its boards' height (#67) ended up as high
+     * at rest as all the way up, so an upward drag had nowhere to go, and Pinterest's sheet takes
+     * that as a drag down and closes while the finger is still down. The extra height above lets it
+     * go up and snap back, as at Pinterest's own height. Never higher at rest than Pinterest has it.
      */
     static final class GridFitter implements View.OnLayoutChangeListener, Runnable {
         private final View sheet;
         @Nullable private final View footer;
-        /** The height Pinterest gave the sheet, the most it's given here, or 0 until Pinterest has set it. */
+        /** Pinterest's own peek height, the most it's given here, or 0 until Pinterest has set one. */
         private int limit;
-        private boolean posted;
+        /** The peek height last set here, or 0. */
+        private int ours;
+        private boolean posted, missing;
 
         GridFitter(View sheet, @Nullable View footer) {
             this.sheet = sheet;
@@ -354,14 +394,23 @@ public final class BoardSheet {
             posted = false;
             try {
                 if (!FIT.equals(size())) return;
-                ViewGroup.LayoutParams params = sheet.getLayoutParams();
-                if (limit <= 0 && params != null && params.height > 0) limit = params.height;
+                Object behavior = behavior(sheet);
+                if (behavior == null) {
+                    if (!missing) HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "grid sheet has no bottom sheet behavior, left at its own height");
+                    missing = true;
+                    return;
+                }
+                // A peek that isn't the one set here is Pinterest's.
+                int current = peekOf(behavior);
+                if (current > 0 && current != ours) limit = current;
                 int need = needed();
                 if (limit <= 0 || need <= 0) return;
-                int height = Math.min(need, limit);
+                int peek = Math.min(need, limit);
+                if (peek == current) return;
                 Logger.printDebug(() -> "Grid sheet fit: sheet " + sheet.getHeight() + ", boards and footer need " + need
-                        + ", Pinterest's height " + limit + ", now " + height);
-                height(sheet, height);
+                        + ", Pinterest's peek " + limit + ", now " + peek);
+                ours = peek;
+                peekTo(behavior, peek);
             } catch (RuntimeException failure) {
                 HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "grid sheet fit", failure);
             }

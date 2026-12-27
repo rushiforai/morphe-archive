@@ -85,7 +85,7 @@ private fun BytecodePatchContext.delayLocationLockout() {
 }
 
 // The class whose static initializer puts PROVIDERS_CHANGED and MODE_CHANGED into one static field
-// and which reads LocationManager.isLocationEnabled() (in 120003.E through an R8 API outline).
+// and which reads LocationManager.isLocationEnabled() (called directly in 26.11.300005.E).
 private fun BytecodePatchContext.lockoutController(): Pair<ClassDef, FieldReference> {
     val found = mutableListOf<Pair<ClassDef, FieldReference>>()
     classDefForEach { classDef ->
@@ -105,18 +105,8 @@ private fun BytecodePatchContext.lockoutController(): Pair<ClassDef, FieldRefere
         ?: throw PatchException("Expected one location lockout controller, found ${found.joinToString { it.first.type }}")
 }
 
-// A direct call, or a call of a static (LocationManager)Z method that makes it.
-private fun BytecodePatchContext.readsLocationEnabled(method: Method) =
-    method.implementation?.instructions?.any { instruction ->
-        memberKey(instruction) == IS_LOCATION_ENABLED || instruction.opcode == Opcode.INVOKE_STATIC &&
-            ((instruction as ReferenceInstruction).reference as MethodReference).let { call ->
-                call.returnType == "Z" && call.parameterTypes.map { it.toString() } == listOf(LOCATION_MANAGER) &&
-                    classDefByOrNull(call.definingClass)?.methods?.any { outline ->
-                        outline.name == call.name && outline.parameterTypes == call.parameterTypes &&
-                            outline.implementation?.instructions?.any { memberKey(it) == IS_LOCATION_ENABLED } == true
-                    } == true
-            }
-    } == true
+private fun readsLocationEnabled(method: Method) =
+    method.implementation?.instructions?.any { memberKey(it) == IS_LOCATION_ENABLED } == true
 
 // The BroadcastReceiver whose onReceive reads [actions] and calls one no-argument method of [controller].
 private fun BytecodePatchContext.lockoutReceiver(controller: ClassDef, actions: FieldReference): Method {

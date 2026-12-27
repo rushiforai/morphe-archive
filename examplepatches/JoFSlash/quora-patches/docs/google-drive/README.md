@@ -22,7 +22,7 @@ those.
 
 ## Before you install
 
-- **Install MicroG-RE first.** Get [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) (`app.revanced.android.gms`) and
+- **Install MicroG-RE first.** Get [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) 8.0 or newer (`app.morphe.android.gms`) and
   add your Google account in it. The patched Drive uses the accounts in MicroG-RE, not the phone's.
 - **The official Drive stays.** It is a system app on most phones and can't be replaced, so the patched app has its
   own package name and is called Drive Clone.
@@ -42,7 +42,7 @@ those.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 11 patches. Supported Google Drive versions: 2.26.492.0.all.alldpi.
+Version 1.18.0, 11 patches. Supported Google Drive versions: 2.26.492.0.all.alldpi.
 
 <details>
 <summary><b>App</b> (3)</summary>

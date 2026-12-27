@@ -114,6 +114,19 @@ public final class RedIdAutoNg {
     // All three supported native ID palettes have eight entries. Native renderers use
     // min(postCount - 1, palette.length - 1), so the final frequent-ID level starts at 8.
     static final int FREQUENT_POSTS = 8;
+    // Native ID aboon. The separate 0x1000 flag marks a chain and can hide
+    // the row entirely when chained aboon hiding is enabled.
+    static final int ID_ABOON = 0x8;
+
+    /** 242 composes the row from its own flags; the NG map alone covers references. */
+    public static int renderFlags242(Object response,int flags) {
+        return merge(response,flags);
+    }
+
+    /** Keep the aboon header and omit the body for an automatic red ID. */
+    public static boolean showBody242(Object response,boolean original) {
+        return (merge(response,0) & ID_ABOON) != 0 ? false : original;
+    }
 
     static int merge(Object response,int original) {
         Context context=Haiagaru.applicationContextForExtension();
@@ -136,7 +149,7 @@ public final class RedIdAutoNg {
             String id = raw == null ? "" : raw.toString().trim();
             if (id.startsWith("ID:")) id = id.substring(3);
             if (id.isEmpty() || EMPTY_ID.matcher(id).matches() || excluded(context, id)) return original;
-            return original | HiddenIdRules.HIDDEN_ID_FLAGS;
+            return original | ID_ABOON;
         } catch (Exception unsupported) { return original; }
     }
 

@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * that idle client so the engine stays bound between guidance sessions. It never speaks.
  * <p>
  * Copied from fank-morphe-maps-patches 1.3.2; only the package differs. The AAOS build
- * (120003.E) creates and shuts down the same engine client per guidance session and has the same
+ * (300005.E) creates and shuts down the same engine client per guidance session and has the same
  * canned fallback.
  */
 @SuppressWarnings("unused")

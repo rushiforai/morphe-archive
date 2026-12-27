@@ -1,12 +1,9 @@
 package io.github.wunderwungiel.patches.flame
 
-import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
-import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
+import io.github.wunderwungiel.patches.shared.packageMetadata
 import io.github.wunderwungiel.patches.util.AppArchive
 import java.security.MessageDigest
 import kotlin.test.*
@@ -22,13 +19,9 @@ class FlamePatchTest {
         assertFalse(target.isExperimental)
         assertNull(target.description)
 
-        fun metadata(packageName: String, version: String, code: String): PackageMetadata =
-            PackageMetadata::class.java.declaredConstructors.single()
-                .newInstance(packageName, version, code, null) as PackageMetadata
-
-        FlameBuild.validate(metadata("com.aura.streaktracker", "1.16.3", "103"))
+        FlameBuild.validate(packageMetadata("com.aura.streaktracker", "1.16.3", "103"))
         for ((version, code) in listOf("1.16.2" to "100", "1.16.3" to "100", "1.16.2" to "103")) {
-            assertFailsWith<PatchException> { FlameBuild.validate(metadata("com.aura.streaktracker", version, code)) }
+            assertFailsWith<PatchException> { FlameBuild.validate(packageMetadata("com.aura.streaktracker", version, code)) }
         }
     }
 
@@ -43,7 +36,7 @@ class FlamePatchTest {
     fun `unknown and truncated assets fail closed`() {
         for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(7_051_512))) {
             assertFailsWith<PatchException> { PremiumEdits.apply(bytes) }
-            assertFailsWith<PatchException> { SigningCompatibility.apply(bytes) }
+            assertFailsWith<PatchException> { FlameBuild.validateStartupDex(bytes) }
         }
     }
 
@@ -51,7 +44,8 @@ class FlamePatchTest {
     fun `integration - exact Hermes edits preserve all unrelated bytes and checksum`() {
         val path = System.getProperty("flame.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set FLAME_TEST_ARCHIVE to the authorized original")
-        val original = AppArchive(path!!).use { it.read(FlameBuild.assetPath) }
+        val (original, startupDex) = AppArchive(path!!).use { it.read(FlameBuild.assetPath) to it.read(FlameBuild.startupDexPath) }
+        FlameBuild.validateStartupDex(startupDex)
         val patched = PremiumEdits.apply(original)
         assertEquals(FlameBuild.patchedSha256, NativePatcher.sha256(patched))
         assertEquals(original.size, patched.size)
@@ -77,28 +71,6 @@ class FlamePatchTest {
         assertFailsWith<PatchException> { PremiumEdits.apply(patched) }
         val altered = original.copyOf().also { it[1000] = (it[1000].toInt() xor 1).toByte() }
         assertFailsWith<PatchException> { PremiumEdits.apply(altered) }
-    }
-
-    @Test
-    fun `integration - licensing entry point returns without altering other DEX code`() {
-        val path = System.getProperty("flame.test.archive")
-        assumeTrue(!path.isNullOrBlank(), "Set FLAME_TEST_ARCHIVE to the authorized original")
-        val original = AppArchive(path!!).use { it.read(SigningCompatibility.dexPath) }
-        val patched = SigningCompatibility.apply(original)
-        assertEquals(SigningCompatibility.patchedSha256, NativePatcher.sha256(patched))
-        assertContentEquals(original.copyOfRange(32, SigningCompatibility.offset),
-            patched.copyOfRange(32, SigningCompatibility.offset))
-        assertContentEquals(original.copyOfRange(SigningCompatibility.offset + 4, original.size),
-            patched.copyOfRange(SigningCompatibility.offset + 4, patched.size))
-        assertContentEquals(MessageDigest.getInstance("SHA-1").digest(patched.copyOfRange(32, patched.size)),
-            patched.copyOfRange(12, 32))
-        val dex = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), patched.inputStream())
-        val client = dex.classes.single { it.type == "Lcom/pairip/licensecheck/LicenseClient;" }
-        val method = client.methods.single { it.name == "checkLicense" }
-        assertEquals(listOf("Landroid/content/Context;"), method.parameterTypes.map { it.toString() })
-        assertEquals("V", method.returnType)
-        assertEquals(Opcode.RETURN_VOID, method.implementation!!.instructions.first().opcode)
-        assertFailsWith<PatchException> { SigningCompatibility.apply(patched) }
     }
 
     private fun runSelector(bytes: ByteArray, start: Int, state: Boolean): Boolean {

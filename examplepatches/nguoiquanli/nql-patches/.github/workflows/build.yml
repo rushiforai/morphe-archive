@@ -45,3 +45,10 @@ jobs:
           java -cp "$RUNNER_TEMP" cv.nguoiquanli.nqlpatches.extension.soundcloud.SoundCloudLabelsTest
           python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
           git diff --exit-code -- README.md PATCHES.md
+      - name: Verify MP3 export with mono and stereo silence
+        run: |
+          encoder=$(find ~/.gradle/caches/modules-2/files-2.1/de.sciss/jump3r -name 'jump3r-1.0.5.jar' | head -1)
+          test -f "$encoder"
+          jar tf "$encoder" | grep -E '(Main|LameEncoder|Lame)\.class'
+          javac -cp "$encoder" -d "$RUNNER_TEMP" extensions/extension/src/main/java/cv/nguoiquanli/nqlpatches/extension/soundcloud/audio/Mp3StreamEncoder.java tests/Mp3Smoke.java
+          java -cp "$RUNNER_TEMP:$encoder" cv.nguoiquanli.nqlpatches.extension.soundcloud.audio.Mp3Smoke

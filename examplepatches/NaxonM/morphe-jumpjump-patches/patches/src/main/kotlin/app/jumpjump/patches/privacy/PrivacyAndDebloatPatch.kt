@@ -1,5 +1,6 @@
 package app.jumpjump.patches.privacy
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.jumpjump.patches.shared.hexToBytes
@@ -273,7 +274,7 @@ private val TINY_PNG_BYTES = hexToBytes(
 @Suppress("unused")
 val privacyAndDebloatPatch = patch(
     name = "Remove ads & telemetry",
-    description = "Strips ad, billing, Age Signals, and analytics components/permissions from the manifest, spoofs device IDs, disables AppMetrica/Play Integrity/DataTransport/Firebase/Tencent Beacon collection, and removes dead ad/media/billing SDK assets, drawables, native libs, and 57.9k+ classes (~32 MB total APK reduction with Iran rules).",
+    description = "Remove ad and billing components, reduce analytics and replace device identifiers. Strip unused SDKs and assets to reduce app size.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -285,6 +286,7 @@ val privacyAndDebloatPatch = patch(
         patchMainActivityAndIntegrity()
         patchThirdPartyTelemetry()
         debloatAssetsAndClasses()
+        recordFeature("privacy")
     }
 }
 

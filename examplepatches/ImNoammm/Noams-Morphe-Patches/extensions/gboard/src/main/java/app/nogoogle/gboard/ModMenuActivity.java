@@ -14,13 +14,11 @@ import android.content.res.XmlResourceParser;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Insets;
-import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.ShapeDrawable;
-import android.graphics.drawable.shapes.PathShape;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -28,7 +26,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.text.format.DateFormat;
 import android.transition.AutoTransition;
 import android.transition.Fade;
@@ -37,9 +37,12 @@ import android.transition.TransitionSet;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.AbsListView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -71,13 +74,17 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -98,16 +105,21 @@ public class ModMenuActivity extends Activity {
     public static final String SECTION_VOICE = "voice";
     public static final String SECTION_TRANSLATION = "translation";
     private static final String SECTION_PATCHES = "gboard_patches"; // named in the patch too
+    private static final String SECTION_SEARCH = "search"; // this one as well
     private static final String SECTION_PRIVACY = "privacy";
     private static final String SECTION_BLOCKED = "blocked";
     private static final String SECTION_KEYBOARD = "keyboard";
     private static final String SECTION_CLIPBOARD = "clipboard";
     private static final String SECTION_BACKUP = "backup";
+    /** The pages with settings, the first one too. */
+    private static final String[] SEARCHED = {"", SECTION_PRIVACY, SECTION_DOWNLOADS, SECTION_GIF, SECTION_KEYBOARD,
+            SECTION_CLIPBOARD, SECTION_VOICE, SECTION_TRANSLATION, SECTION_BACKUP, SECTION_PATCHES};
     private static final int REQ_MIC = 1;
     private static final int REQ_IMPORT = 2;
     private static final int REQ_PICTURES = 3;
     private static final int REQ_BACKUP = 4;
     private static final int REQ_RESTORE = 5;
+    private static final int REQ_FONT = 6;
 
     private static final String[] PROTECTIONS = {NoGoogleSettings.BLOCK_SERVICES, NoGoogleSettings.BLOCK_BROADCASTS,
             NoGoogleSettings.BLOCK_ACTIVITIES, NoGoogleSettings.BLOCK_PROVIDERS, NoGoogleSettings.BLOCK_SYSTEM_AI,
@@ -127,6 +139,10 @@ public class ModMenuActivity extends Activity {
     private LinearLayout list;
     private View restart;
     private boolean micRefused;
+    /** On the search page only. */
+    private EditText search;
+    private List<GboardSettings.Setting> gboardSettings = new ArrayList<>();
+    private final List<ViewGroup> searched = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -156,17 +172,26 @@ public class ModMenuActivity extends Activity {
         // The large title scrolls away, a small one in the bar takes its place and the bar gets darker.
         int scrolled = ColorStateList.valueOf(background).withLStar(night() ? 22 : 90).getDefaultColor();
         scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
-            boolean away = list.getChildCount() > 0 && y > list.getChildAt(0).getHeight();
+            boolean away = list.getChildCount() > 0 && y > (search != null ? 0 : list.getChildAt(0).getHeight());
+            if (search != null && y > oldY) getWindow().getInsetsController().hide(WindowInsets.Type.ime());
             if (away == (bar.getTitle() != null)) return;
             TransitionManager.beginDelayedTransition(bar, new Fade());
-            bar.setTitle(away ? getTitle() : null);
+            bar.setTitle(!away ? null : search != null ? "" : getTitle());
+            Fonts.apply(bar);
             ObjectAnimator.ofArgb(bar, "backgroundColor", away ? background : scrolled, away ? scrolled : background).start();
         });
         page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        if (section.equals(SECTION_SEARCH)) startSearch(bar);
+        if (section.equals("null")) {
+            bar.getMenu().add("Search settings").setIcon(getResources().getIdentifier("nogoogle_search", "drawable", getPackageName()))
+                    .setIntent(new Intent(this, ModMenuActivity.class).putExtra(EXTRA_SECTION, SECTION_SEARCH))
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        }
         restart = card("Restart Gboard to use this", "Restart", this::restartGboard);
         page.addView(restart);
         page.setOnApplyWindowInsetsListener((v, insets) -> {
-            Insets edges = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets edges = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                    | WindowInsets.Type.ime());
             bar.setPadding(0, edges.top, 0, 0);
             bar.getLayoutParams().height = edges.top + dp(64);
             list.setPadding(0, 0, 0, dp(32) + edges.bottom);
@@ -211,6 +236,13 @@ public class ModMenuActivity extends Activity {
 
     private void build() {
         list.removeAllViews();
+        if (search != null) buildSearch();
+        else rows(section);
+        Fonts.apply(page);
+        restart.setVisibility(NEED_RESTART.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void rows(String section) {
         switch (section) {
             case SECTION_PRIVACY: buildPrivacy(); break;
             case SECTION_BLOCKED: buildBlocked(); break;
@@ -224,7 +256,125 @@ public class ModMenuActivity extends Activity {
             case SECTION_PATCHES: buildPatches(); break;
             default: buildFirst();
         }
-        restart.setVisibility(NEED_RESTART.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void startSearch(Toolbar bar) {
+        setTitle("Search settings");
+        search = new EditText(this);
+        search.setId(android.R.id.edit); // so that Android keeps the words
+        search.setHint("Search settings");
+        search.setSingleLine(true);
+        search.setBackground(null);
+        search.setTextSize(20);
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        search.setOnEditorActionListener((v, action, event) -> {
+            getWindow().getInsetsController().hide(WindowInsets.Type.ime());
+            return true;
+        });
+        bar.addView(search, new Toolbar.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Path cross = new Path();
+        cross.moveTo(6, 6);
+        cross.lineTo(18, 18);
+        cross.moveTo(18, 6);
+        cross.lineTo(6, 18);
+        MenuItem clear = bar.getMenu().add("Clear").setIcon(Look.lines(this, cross)).setVisible(false)
+                .setIconTintList(ColorStateList.valueOf(color(android.R.attr.textColorSecondary)))
+                .setOnMenuItemClickListener(i -> {
+                    search.setText(null);
+                    return true;
+                });
+        clear.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                clear.setVisible(s.length() > 0);
+                TransitionManager.beginDelayedTransition(list, new Fade(Fade.IN).setDuration(150));
+                filter();
+            }
+        });
+        search.requestFocus();
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        new Thread(() -> {
+            try {
+                List<GboardSettings.Setting> all = GboardSettings.list(this);
+                runOnUiThread(() -> {
+                    gboardSettings = all;
+                    build();
+                });
+            } catch (Throwable t) {
+                Log.w("NoGoogle", "Gboard's own settings can't be searched", t);
+            }
+        }, "nogoogle-search").start();
+    }
+
+    /** The settings of all our pages, which work right here, and Gboard's own, which open on their page. */
+    private void buildSearch() {
+        for (String section : SEARCHED) group(() -> rows(section));
+        Map<String, List<GboardSettings.Setting>> pages = new LinkedHashMap<>();
+        for (GboardSettings.Setting s : gboardSettings) pages.computeIfAbsent(s.page, p -> new ArrayList<>()).add(s);
+        pages.forEach((name, settings) -> group(() -> {
+            header(name);
+            for (GboardSettings.Setting s : settings) {
+                action(s.title, s.summary, () -> startActivity(s.intent(this))).setTag(s.keywords);
+            }
+        }));
+        searched.clear();
+        for (int i = 0; i < list.getChildCount(); i++) searched.add((ViewGroup) list.getChildAt(i));
+        filter();
+    }
+
+    /** Shows the settings that have all words of the search in them, each page's under its name, the best page first. */
+    private void filter() {
+        String looked = plain(search.getText().toString()).trim();
+        List<List<View>> found = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        for (ViewGroup page : searched) {
+            int best = 3;
+            for (int i = 1; i < page.getChildCount(); i++) {
+                View v = page.getChildAt(i);
+                int rank = rank(v, looked);
+                v.setVisibility(rank < 3 ? View.VISIBLE : View.GONE);
+                best = Math.min(best, rank);
+            }
+            if (best < 3) found.get(best).add(page);
+        }
+        list.removeAllViews();
+        for (List<View> pages : found) pages.forEach(list::addView);
+        if (list.getChildCount() == 0 && !looked.isEmpty()) note("Nothing found");
+        Fonts.apply(list);
+    }
+
+    /** 0 when the row's name starts with the words, 1 when they are in it, 2 in the rest of the row, 3 when it doesn't fit. */
+    private static int rank(View row, String looked) {
+        if (looked.isEmpty() || row instanceof TextView) return 3;
+        View name = row;
+        while (name instanceof ViewGroup) name = ((ViewGroup) name).getChildAt(0);
+        String title = plain(words(name));
+        if (title.startsWith(looked)) return 0;
+        Predicate<String> fits = text -> Arrays.stream(looked.split("\\s+")).allMatch(text::contains);
+        return fits.test(title) ? 1 : fits.test(plain(words(row))) ? 2 : 3;
+    }
+
+    /** What is written in a row, with the keywords of Gboard's own. */
+    private static String words(View v) {
+        if (v instanceof TextView) return ((TextView) v).getText() + " ";
+        StringBuilder words = new StringBuilder();
+        if (v.getTag() != null) words.append(v.getTag()).append(' ');
+        for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) words.append(words(((ViewGroup) v).getChildAt(i)));
+        return words.toString();
+    }
+
+    /** Without capitals and accents. */
+    private static String plain(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     private void buildFirst() {
@@ -279,7 +429,7 @@ public class ModMenuActivity extends Activity {
         helperCard();
         note("A small helper app gets these from Google, which sees your IP address and what you turn on here. "
                 + "Gboard itself has no internet access.");
-        download("Dictionaries", "Word suggestions, autocorrect and emoji search beyond basic English. Chinese, Japanese, "
+        download("Dictionaries", "Word suggestions, autocorrect and emojis beyond basic English. Chinese, Japanese, "
                 + "Korean, Smart Compose and Grammar check need them", NoGoogleSettings.DICTIONARY_DOWNLOADS, true);
         download("Handwriting models", "For writing in text fields with a stylus", NoGoogleSettings.HANDWRITING_DOWNLOADS,
                 true);
@@ -303,7 +453,7 @@ public class ModMenuActivity extends Activity {
         action("My stickers and GIFs", mine == 0 ? "Add your own pictures to the GIF tab. They stay on this phone"
                 : mine + (mine == 1 ? " picture" : " pictures") + ", in the GIF tab under Mine", this::myPictures);
         download("Emoji Kitchen", "Stickers that mix the emojis you pick. The pictures come from Google, which sees your IP "
-                + "address and the mixes", NoGoogleSettings.EMOJI_KITCHEN, false);
+                + "address and the mixes", NoGoogleSettings.EMOJI_KITCHEN, true);
         header("Tabs");
         toggle("Hide sticker tab", "Sticker search needs internet", NoGoogleSettings.HIDE_STICKER_TAB);
         toggle("Hide emoticon tab", "The one with :-)", NoGoogleSettings.HIDE_EMOTICON_TAB);
@@ -337,7 +487,15 @@ public class ModMenuActivity extends Activity {
                     + "the toolbar's menu. Its pencil moves them onto the toolbar", NoGoogleSettings.EDIT_BUTTONS);
             toggle("Swipe down to close the keyboard", "From the toolbar", NoGoogleSettings.SWIPE_CLOSES);
         }
-        if (KeyboardExtras.patched() || BottomRow.patched() || EmojiFont.useful()) header("Look");
+        boolean fonts = Fonts.patched(this);
+        if (KeyboardExtras.patched() || BottomRow.patched() || EmojiFont.useful() || fonts) header("Look");
+        if (fonts) {
+            toggle("Your own font", "From a font file, for the keys",
+                    NoGoogleSettings.bool(NoGoogleSettings.OWN_FONT), on -> {
+                        if (on) pickFont();
+                        else useOwnFont(false);
+                    });
+        }
         if (BottomRow.patched()) {
             choice("Space bar row height", NoGoogleSettings.BOTTOM_ROW_HEIGHT,
                     new String[]{"stock", "90", "80", "70", "60", "50"},
@@ -542,6 +700,10 @@ public class ModMenuActivity extends Activity {
     }
 
     private void title(String text) {
+        if (search != null) {
+            header(text.equals("No-Google") || text.equals("Gboard patches") ? text : "No-Google > " + text);
+            return;
+        }
         setTitle(text);
         TextView t = text(text, 28, android.R.attr.textColorPrimary);
         t.setAccessibilityHeading(true);
@@ -589,6 +751,7 @@ public class ModMenuActivity extends Activity {
 
     /** What keeps the network helper app from working, if anything. */
     private void helperCard() {
+        if (search != null) return;
         int state = HelperApk.state(this);
         if (state == HelperApk.READY && !HelperApk.outdated(this)) return;
         list.addView(card(state == HelperApk.READY ? "The network helper app is too old for some downloads"
@@ -634,6 +797,14 @@ public class ModMenuActivity extends Activity {
         toggle(title, summary, key, on -> needsRestart(key));
     }
 
+    /** What Gboard couldn't download when it started comes with the next start. */
+    public static void helperInstalled() {
+        for (String key : new String[]{NoGoogleSettings.DICTIONARY_DOWNLOADS, NoGoogleSettings.HANDWRITING_DOWNLOADS,
+                NoGoogleSettings.EMOJI_KITCHEN}) {
+            if (NoGoogleSettings.bool(key)) NEED_RESTART.add(key);
+        }
+    }
+
     /** One that needs the network helper app. @param atStart Gboard only downloads it when it starts */
     private void download(String title, String summary, String key, boolean atStart) {
         toggle(title, summary, key, on -> {
@@ -651,14 +822,26 @@ public class ModMenuActivity extends Activity {
 
     /** @param more a row under it that only shows while it is on */
     private void toggle(String title, String summary, String key, Consumer<Boolean> changed, Supplier<View> more) {
-        View[] under = {null};
-        toggle(title, summary, key, on -> {
-            changed.accept(on);
-            show(under[0], on);
+        group(() -> {
+            View[] under = {null};
+            toggle(title, summary, key, on -> {
+                changed.accept(on);
+                show(under[0], on);
+            });
+            under[0] = more.get();
+            under[0].setPaddingRelative(dp(48), dp(8), dp(16), dp(16));
+            under[0].setVisibility(NoGoogleSettings.bool(key) ? View.VISIBLE : View.GONE);
         });
-        under[0] = more.get();
-        under[0].setPaddingRelative(dp(48), dp(8), dp(16), dp(16));
-        under[0].setVisibility(NoGoogleSettings.bool(key) ? View.VISIBLE : View.GONE);
+    }
+
+    /** Rows that the search shows and hides together. */
+    private void group(Runnable rows) {
+        LinearLayout all = list;
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        rows.run();
+        all.addView(list);
+        list = all;
     }
 
     private View toggle(String title, String summary, boolean on, Consumer<Boolean> set) {
@@ -727,6 +910,7 @@ public class ModMenuActivity extends Activity {
         ((View) dialog.getButton(AlertDialog.BUTTON_POSITIVE).getParent()).setPadding(dp(24), dp(4), dp(24), dp(16));
         Look.pill(dialog.getButton(AlertDialog.BUTTON_NEUTRAL), false);
         Look.pill(dialog.getButton(AlertDialog.BUTTON_POSITIVE), true);
+        Fonts.apply(dialog.getWindow().getDecorView());
         return dialog;
     }
 
@@ -765,17 +949,14 @@ public class ModMenuActivity extends Activity {
             mark.moveTo(4, 12);
             mark.lineTo(9.5f, 17.5f);
             mark.lineTo(20, 7);
-            ShapeDrawable check = new ShapeDrawable(new PathShape(mark, 24, 24));
-            check.getPaint().setStyle(Paint.Style.STROKE);
-            check.getPaint().setStrokeWidth(2);
-            check.setIntrinsicWidth(page.dp(24));
-            check.setIntrinsicHeight(page.dp(24));
+            Drawable check = Look.lines(page, mark);
             check.setTintList(ifChecked(chosen, Color.TRANSPARENT));
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(check, null, null, null);
             row.setCompoundDrawablePadding(page.dp(20));
             row.setPaddingRelative(page.dp(48), page.dp(8), page.dp(40), page.dp(8));
             row.setMinHeight(page.dp(64));
             row.setGravity(Gravity.CENTER_VERTICAL);
+            Fonts.apply(row);
             return row;
         }
 
@@ -957,6 +1138,31 @@ public class ModMenuActivity extends Activity {
                 .setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), REQ_PICTURES);
     }
 
+    private void pickFont() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"font/*", "application/*"}), REQ_FONT);
+    }
+
+    private void useOwnFont(boolean on) {
+        NoGoogleSettings.put(NoGoogleSettings.OWN_FONT, on);
+        if (on) KeyboardExtras.gboardSetting(Fonts.PHONES, false);
+        else Backup.delete(Fonts.own(this));
+        NEED_RESTART.add(NoGoogleSettings.OWN_FONT);
+        show(restart, true);
+    }
+
+    private void takeFont(Uri picked) {
+        Handler main = new Handler(Looper.getMainLooper());
+        new Thread(() -> {
+            boolean taken = Fonts.take(this, picked);
+            main.post(() -> {
+                if (taken) useOwnFont(true);
+                else Toast.makeText(this, "Android can't use that file as a font", Toast.LENGTH_LONG).show();
+                build();
+            });
+        }, "nogoogle-font").start();
+    }
+
     private void addPictures(Intent data) {
         List<Uri> picked = new ArrayList<>();
         ClipData several = data.getClipData();
@@ -1004,6 +1210,7 @@ public class ModMenuActivity extends Activity {
             if (requestCode == REQ_PICTURES) addPictures(data);
             if (requestCode == REQ_BACKUP) backUp(data.getData());
             if (requestCode == REQ_RESTORE) restore(data.getData());
+            if (requestCode == REQ_FONT) takeFont(data.getData());
         }
         if (requestCode != REQ_IMPORT || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri tree = data.getData();

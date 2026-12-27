@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Where a file may be that is handed out one at a time: the finished APK, where the runner puts it, and a copy of the log. -->
+<paths>
+    <files-path name="patched" path="patched/" />
+    <files-path name="microg" path="microg/" />
+    <cache-path name="share" path="share/" />
+</paths>

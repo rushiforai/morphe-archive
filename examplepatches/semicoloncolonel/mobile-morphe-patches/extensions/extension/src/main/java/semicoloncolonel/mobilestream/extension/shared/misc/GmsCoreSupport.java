@@ -35,7 +35,7 @@ import android.widget.Toast;
  *
  * Morphe's version also looks for other microG installs signed with a key
  * other than MicroG-RE's, and checks GitHub for MicroG-RE updates. Both are
- * left out: ReVanced's GmsCore uses the same package name as MicroG-RE but a
+ * left out: ReVanced's GmsCore uses the same package name as MicroG 7 but a
  * different key, so it would be reported as a conflict. Morphe's settings
  * switch for the battery dialog is always on here, and its dialogs use plain
  * English strings because this extension has no string resources.
@@ -47,7 +47,12 @@ public final class GmsCoreSupport {
     private static final String GMS_CORE_PACKAGE_NAME = getGmsCoreVendorGroupId() + ".android.gms";
     private static final Uri GMS_CORE_PROVIDER =
             Uri.parse("content://" + getGmsCoreVendorGroupId() + ".android.gsf.gservices/prefix");
-    private static final String GMS_CORE_DOWNLOAD = "https://github.com/ReVanced/GmsCore/releases/latest";
+    // MicroG 7 and ReVanced GmsCore. MicroG 8 and newer use app.morphe.
+    private static final boolean LEGACY_MICROG = "app.revanced".equals(getGmsCoreVendorGroupId());
+    private static final String MICROG_NAME = LEGACY_MICROG ? "MicroG 7" : "MicroG 8 or newer";
+    private static final String GMS_CORE_DOWNLOAD = LEGACY_MICROG
+            ? "https://github.com/MorpheApp/MicroG-RE/releases/tag/7.6.2"
+            : "https://github.com/MorpheApp/MicroG-RE/releases/latest";
     private static final String DONT_KILL_MY_APP = "https://dontkillmyapp.com/?app=MicroG";
     private static final String DIALOG_TITLE = "GmsCore";
     private static final String PREFS = "msp_gmscore";
@@ -63,7 +68,7 @@ public final class GmsCoreSupport {
 
     /** Overwritten by "GmsCore support" to return GmsCore's vendor id. */
     public static String getGmsCoreVendorGroupId() {
-        return "app.revanced";
+        return "app.morphe";
     }
 
     private static void open(Activity activity, String url) {
@@ -101,7 +106,7 @@ public final class GmsCoreSupport {
                 Log.i(TAG, "GmsCore was not found");
                 // A toast, not a dialog: some installs crash before a dialog can show.
                 Toast.makeText(activity,
-                        "GmsCore is not installed. Install ReVanced GmsCore to sign in.",
+                        MICROG_NAME + " is not installed. Install it to sign in.",
                         Toast.LENGTH_LONG).show();
                 open(activity, GMS_CORE_DOWNLOAD);
                 return;

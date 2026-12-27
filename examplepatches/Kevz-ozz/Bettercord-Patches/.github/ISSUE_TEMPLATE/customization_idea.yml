@@ -1,0 +1,30 @@
+name: Customization / layout idea
+description: Suggest visual, theme, wallpaper, font, emoji, profile card, SFX, or layout customization ideas.
+title: "[Customization]: "
+labels: ["enhancement", "customization"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area (optional)
+      options:
+        - Themes & colors
+        - Wallpapers & glass/blur
+        - Fonts & emojis
+        - Profile card & badges
+        - Tab bar, action bar, composer & gestures
+        - Audio, VC SFX & haptics
+        - Presets & setup codes
+        - Other
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to customize?
+      description: Describe the toggle, slider, or preset you'd like added or expanded.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Examples, mockups, or related patches (optional)
+      description: Links, screenshots, or existing Bettercord settings this would build on.

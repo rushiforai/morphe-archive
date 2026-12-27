@@ -1,0 +1,71 @@
+name: Sync release to install channels
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Published release tag (e.g. v44.4.3)"
+        required: true
+        type: string
+      live:
+        description: Explicitly update the official release notes and this repo's Morphe manifest
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # Serialize with update-stats.yml so both release-triggered commits land on current main.
+  group: update-repo-stats
+  cancel-in-progress: false
+
+jobs:
+  release-preflight:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-preflight.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.release_tag }}
+
+  sync-stores:
+    needs: release-preflight
+    if: github.event_name == 'release' || (github.ref == 'refs/heads/main' && inputs.live)
+    permissions:
+      contents: write
+    name: Verify release assets and sync store metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Verify assets, sync Morphe manifest and check Orion
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          python3 scripts/store_release_sync.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --tag "$RELEASE_TAG" \
+            --sync \
+            --check-orion
+      - name: Commit Morphe manifest update
+        run: |
+          if git diff --quiet -- patches-bundle.json; then
+            echo "Morphe manifest already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          git commit -m "chore(release): sync Morphe bundle manifest [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

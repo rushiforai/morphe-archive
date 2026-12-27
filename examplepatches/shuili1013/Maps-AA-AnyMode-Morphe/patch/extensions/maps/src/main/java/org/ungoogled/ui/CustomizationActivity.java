@@ -273,7 +273,7 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.locationSourcePatched()) {
             // OsmAnd-style single choice. Every source is always listed; the two Play services ones
             // are greyed out and unselectable while they cannot answer. com.google.android.gms is
-            // Google's or original microG; app.revanced.android.gms is microG-RE (issue #76).
+            // Google's or original microG; app.revanced or app.morphe.android.gms is microG-RE (issue #76).
             final String[] sources = {Shapes.SOURCE_ANDROID, Shapes.SOURCE_GOOGLE, Shapes.SOURCE_MICROG};
             final String[] options = {"Android location API", "Google Play Services or microG", "microG-RE"};
             final boolean[] usable = new boolean[sources.length];

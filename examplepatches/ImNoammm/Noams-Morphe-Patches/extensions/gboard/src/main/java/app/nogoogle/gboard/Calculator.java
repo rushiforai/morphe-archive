@@ -85,6 +85,7 @@ public final class Calculator {
         chip.setText(answer);
         chip.setTextColor(Color.WHITE);
         chip.setTextSize(18);
+        Fonts.applyLikeKeys(chip);
         chip.setGravity(Gravity.CENTER);
         chip.setMinWidth((int) (96 * dp));
         chip.setPadding((int) (20 * dp), 0, (int) (20 * dp), 0);

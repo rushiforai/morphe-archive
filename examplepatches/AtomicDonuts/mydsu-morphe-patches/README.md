@@ -1,6 +1,6 @@
 # MyDSU Offline QR Patch (for Morphe)
 
-[![Latest Release](https://img.shields.io/github/v/release/AtomicDonuts/mydsu-morphe-patches?style=flat-square&color=E30613)](https://github.com/AtomicDonuts/mydsu-morphe-patches/releases)
+[![Latest Release](https://img.shields.io/github/v/release/VibedDonuts/mydsu-morphe-patches?style=flat-square&color=E30613)](https://github.com/VibedDonuts/mydsu-morphe-patches/releases)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-12L%2B%20(API%2032%2B)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://play.google.com/store/apps/details?id=com.ristocloudgroup.mydsu)
 
@@ -22,25 +22,25 @@ Con questa patch:
 
 ## 📱 Come applicare la patch da smartphone (Morphe Manager)
 
-<a href="https://morphe.software/add-source?github=AtomicDonuts/mydsu-morphe-patches">
+<a href="https://morphe.software/add-source?github=VibedDonuts/mydsu-morphe-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-1. **Aggiungi la sorgente**: tocca il pulsante **Add to Morphe** qui sopra (oppure in **Morphe Manager → Sources → `+` → Remote** inserisci `github.com/AtomicDonuts/mydsu-morphe-patches`).
+1. **Aggiungi la sorgente**: tocca il pulsante **Add to Morphe** qui sopra (oppure in **Morphe Manager → Sources → `+` → Remote** inserisci `github.com/VibedDonuts/mydsu-morphe-patches`).
 2. **Seleziona MyDSU**: in **Patcher → Select an app**, scegli **MyDSU** tra le app installate sul dispositivo (oppure seleziona manualmente l'APK).
 3. **Configura e applica**: verifica che **"QR Mensa Offline Shortcut"** sia attiva. Nelle opzioni puoi abilitare *"Mostra anche icona nel Drawer"* per aggiungere un'icona separata nel launcher oltre alla scorciatoia statica. Tocca **Patch** e poi **Install**.
 4. **Primo avvio**: apri normalmente **MyDSU** con connessione attiva e completa il login una sola volta per salvare in locale i dati di sessione.
 5. **Uso quotidiano**: tieni premuta l'icona di **MyDSU** e tocca **"QR Mensa"** (puoi anche trascinarla sulla schermata Home come collegamento diretto).
 
 > [!NOTE]
-> Puoi scaricare il pacchetto `.mpp` anche dalla pagina [Releases](https://github.com/AtomicDonuts/mydsu-morphe-patches/releases) per usarlo con **Morphe Desktop**.
+> Puoi scaricare il pacchetto `.mpp` anche dalla pagina [Releases](https://github.com/VibedDonuts/mydsu-morphe-patches/releases) per usarlo con **Morphe Desktop**.
 
 ---
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/AtomicDonuts/mydsu-morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.0.0](https://github.com/VibedDonuts/mydsu-morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

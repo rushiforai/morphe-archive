@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 常見問題 / Questions
+    url: https://github.com/shuili1013/Pamogug#readme
+    about: 請先看說明與已知限制。 / Please read the guide and the known limits first.
+  - name: 測速照相的官方資料 / Official speed camera data
+    url: https://data.gov.tw/dataset/7320
+    about: 官方名單只有原提供機關能更正。 / Only the agency that provides it can correct the official list.

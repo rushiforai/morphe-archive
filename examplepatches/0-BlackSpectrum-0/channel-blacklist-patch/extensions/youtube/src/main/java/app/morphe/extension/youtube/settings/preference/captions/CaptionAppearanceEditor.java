@@ -59,6 +59,7 @@ import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.LanguageDirection;
+import app.morphe.extension.shared.ui.SliderMoved;
 import app.morphe.extension.youtube.patches.captions.CaptionDialogs;
 import app.morphe.extension.youtube.patches.captions.CaptionProfiles;
 import app.morphe.extension.youtube.patches.captions.CaptionAppearancePreview;
@@ -617,6 +618,14 @@ public final class CaptionAppearanceEditor {
             segment(order, str(PREFIX + "primary_below"), below, () -> setOrder(true));
             controls.addView(order);
         }
+        if (styling) {
+            divider(controls);
+            toggle("override_publisher_styles", Settings.OVERRIDE_PUBLISHER_CAPTION_STYLES.get(), checked -> {
+                Settings.OVERRIDE_PUBLISHER_CAPTION_STYLES.save(checked);
+                appearanceChanged = true;
+            });
+            controls.addView(secondaryLabel(context, str(PREFIX + "override_publisher_styles_summary")));
+        }
     }
 
     private void setOrder(boolean below) {
@@ -993,15 +1002,11 @@ public final class CaptionAppearanceEditor {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) slider.setMinHeight(Dim.dp48);
         slider.setMax((max - min) / step);
         slider.setProgress((value - min) / step);
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                int next = min + progress * step;
-                amount.setText(format.apply(next));
-                change.accept(next);
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) {}
-            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        slider.setOnSeekBarChangeListener((SliderMoved) (bar, progress, fromUser) -> {
+            if (!fromUser) return;
+            int next = min + progress * step;
+            amount.setText(format.apply(next));
+            change.accept(next);
         });
         controls.addView(slider);
         return slider;

@@ -18,6 +18,11 @@ final class SiteThreadDates {
         Document doc=Jsoup.parse(html,board.threadUrl(thread));Element date=null;
         if(board.kind.equals("bakusai"))date=doc.selectFirst(".titleheader .posts,#res0_whole .posts");
         else if(board.kind.equals("animanch"))date=doc.selectFirst("#res1 .resposted");
+        else if(board.kind.equals("2ch2")){
+            String first=html.replace("\r","").split("\n",2)[0];int start=first.indexOf("<>");
+            if(start>=0)start=first.indexOf("<>",start+2);int end=start<0?-1:first.indexOf("<>",start+2);
+            if(start>=0)date=new Element("span").text(first.substring(start+2,end<0?first.length():end));
+        }
         else{Element opening=doc.selectFirst(".thre[data-res="+thread+"]");if(opening!=null){Element main=opening.clone();main.select("table").remove();date=main.selectFirst(".cnw");}}
         return date==null?0:parse(date.text());
     }

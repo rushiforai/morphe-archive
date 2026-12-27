@@ -34,6 +34,8 @@ val hideAdsPatch = bytecodePatch(
             composable("AdDisclosureBadge"), // the "Sponsored" label
             composable("HorizontalAdCardSurface"), // frame of side-scrolling ad carousels
             composable("AdFollowUpQuestion"), // "Ask about this product" under an ad
+            composable("AdFollowUpQuestions"), // the list of them, from 1.2026.356
+            composable("AdsOnboardingSheet"), // the pop-up introducing ads
             composable("SearchAdsContent"), // sponsored results in search
             composable("SearchAdsOverlayContent", static = false), // the overlay that hosts them
         )

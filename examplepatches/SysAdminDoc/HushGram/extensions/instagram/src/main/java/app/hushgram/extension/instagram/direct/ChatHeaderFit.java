@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -144,6 +145,13 @@ final class ChatHeaderFit {
     static void show(View button, boolean wanted) {
         WANTED.put(button, wanted);
         ViewParent parent = button.getParent();
+        // Instagram's floating header has no row to fold and no More button of ours, so a button picked for the
+        // chat menu stays on it, where it can still be reached (#1214).
+        if (ChatHeader.holdsCentered(button)) {
+            setShown(button, wanted);
+            FloatingHeader.lay((FrameLayout) parent);
+            return;
+        }
         LinearLayout row = parent instanceof LinearLayout ? (LinearLayout) parent : null;
         boolean folded = row != null && folded(row);
         boolean besideMore = folded && wanted && isCheck(button) && button.getVisibility() == View.VISIBLE;
@@ -377,7 +385,7 @@ final class ChatHeaderFit {
      * Instagram laid the views out, without translations, so a name moved to the middle doesn't change it.
      */
     static int room(LinearLayout row) {
-        View name = ChatPager.nearest(row, ChatPager.NAME_AREA);
+        View name = ChatPager.nearest(row, ChatHeader.NAME_AREA);
         if (name == null || name == row || name.getVisibility() == View.GONE || !name.isLaidOut()) return -1;
         int rowStart = laidOutLeft(row);
         int rowEnd = rowStart + row.getWidth();

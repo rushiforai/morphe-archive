@@ -1,5 +1,66 @@
 # Changelog
 
+## 2.4.1
+
+**Fix** two `VerifyError` crashes in the Google Flow (whisk) patch set that caused the app
+to crash instantly on launch:
+
+1. **`invoke-interface/range` register count mismatch** — all 5 `stubSuccessNullSafe()`
+   helpers (DisableCrashReporting, DisableCuiTimers, DisableFeedback, DisableHatsSurveys,
+   DisablePushNotifications) emitted `invoke-interface/range {p2 .. p2}` passing only 1
+   register to `MethodChannel$Result.success(Object)`, which needs 2 (receiver + argument).
+   The ART verifier rejected this with "expected 1 argument registers, method signature has
+   2 or more". Fixed by copying the receiver into `v0`, zeroing `v1`, and invoking with
+   `{v0 .. v1}`.
+
+2. **Stale try-catch tables** — all 11 patches that `removeInstructions()` left orphaned
+   exception handler entries (`startAddr=0 endAddr=0`), causing the verifier to reject the
+   class with "bad exception entry". Fixed by adding `clearTryBlocks()` — a reflection-based
+   helper that walks the `MutableMethodImplementation` class hierarchy to find and clear the
+   underlying `tryBlocks` field (the public `getTryBlocks()` returns an unmodifiable wrapper).
+
+All 11 whisk patches now produce verifier-clean DEX. Smali-verified: no `.catch` directives
+remain in any stubbed method.
+
+## 2.4.0
+
+Add a second **Wispr Flow** patch (`com.wispr.flowapp`, targets 2.9.0 / 2.9.1):
+
+- **Disable license check** — removes the PairIP licence check from the app's Application shell
+  `com.pairip.application.Application.attachBaseContext`: without the Play Store the shell's
+  `LicenseClient.checkLicense()` fails to bind `com.android.vending.licensing.ILicensingService`,
+  retries, then calls `System.exit(0)` ~4 s after process start. The patch deletes that single
+  `invoke-static` so the shell only delegates to the app's own `MainApplication`, and the app
+  runs on de-Googled phones and emulators without Play services. Anchored on the PairIP SDK class
+  and method names (manifest classes2.dex, not R8-renamed app code) and asserts exactly one such
+  invoke so an unexpected SDK layout fails loudly. Verified on redroid Android 13: with the
+  unpatched build the process logs `LicenseClient: ... Could not bind with the licensing service`
+  → `System.exit called, status: 0`; with the patch it stays up and FlowService starts.
+
+## 2.3.1
+
+**Fix** the Wispr Flow «Voice input method» extension: it no longer extends
+`android.speech.RecognitionService`. That base class runs the platform's own
+`PermissionChecker` call before `onStartListening`; when the recognizer and the caller live in
+different apps (the normal keyboard case), the check runs under the service's uid with the
+caller's attribution source and fails on stock Android 13/14 — Android 13 throws
+`IllegalArgumentException: <caller> not found from <service uid>` from
+`AppOpsService.verifyIncomingPackage` (process dies), Android 14 logs «caller without permission»
+and returns `ERROR_INSUFFICIENT_PERMISSIONS`.
+
+The extension now implements the `android.speech.IRecognitionService` Binder protocol directly
+(raw `Binder.onTransact`; transaction numbers are the stable AIDL positional codes), so the
+service receives `startListening` and answers `onReadyForSpeech`/`onError` without that broken
+framework check. `checkRecognitionSupport` is answered with `onError` for Android 13's 2-arg
+and 14+'s 3-arg signature. Behaviour is otherwise unchanged: `startListening` starts
+FlowService with `ACTION_SHOW`, stop/cancel hide it and answer `ERROR_CLIENT`.
+
+Verified on Android 13 (redroid): `onBind` → `startListening` → client `onReadyForSpeech`,
+`ActivityManager: Background started FGS: Allowed` for `ACTION_SHOW`, FlowService starts.
+Note: on a GMS-less device (redroid) the app's PairIP `LicenseClient` check fails and calls
+`System.exit(0)`; a licence-check bypass is a separate patch.
+
+
 ## 2.3.0
 
 Add a **Wispr Flow** patch (`com.wispr.flowapp`, targets 2.9.0 / 2.9.1):

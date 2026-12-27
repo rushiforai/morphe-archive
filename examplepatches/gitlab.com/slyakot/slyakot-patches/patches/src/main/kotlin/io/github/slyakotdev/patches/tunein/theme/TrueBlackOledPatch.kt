@@ -1,7 +1,12 @@
 package io.github.slyakotdev.patches.tunein.theme
 
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import io.github.slyakotdev.patches.tunein.pro.AppThemeGetThemeFingerprint
 import io.github.slyakotdev.patches.tunein.shared.Constants.COMPATIBILITY_TUNEIN
 
 /**
@@ -27,7 +32,8 @@ private val TRUE_BLACK_NIGHT_COLORS = listOf(
 val trueBlackOledPatch = patch(
     name = "True black OLED",
     description = "Uses pure black (#000000) for TuneIn's dark-theme background, toolbar, " +
-        "bottom navigation bar, surfaces and splash screen instead of dark navy.",
+        "bottom navigation bar, surfaces and splash screen instead of dark navy, and " +
+        "defaults Display to follow the device's Light/Dark setting (still configurable in Settings).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TUNEIN)
@@ -51,6 +57,25 @@ val trueBlackOledPatch = patch(
                     text = "#000000"
                 }
             }
+        }
+
+        // Default TuneIn's Display theme to USE_SYSTEM ("Use Device Settings") instead of
+        // hardcoded LIGHT, so dark-mode Android phones see True Black OLED immediately on
+        // first launch while explicit Light/Dark/System choices in Settings keep working.
+        AppThemeGetThemeFingerprint.matchOrNull()?.let { themeMatch ->
+            val themeMethod = themeMatch.method
+            val instructions = themeMethod.implementation!!.instructions.toList()
+            val lightEnumIndex = instructions.indices.firstOrNull { index ->
+                instructions[index].opcode == Opcode.SGET_OBJECT &&
+                    (instructions[index] as? ReferenceInstruction)?.reference?.toString() ==
+                    "Lft/g;->LIGHT:Lft/g;"
+            } ?: -1
+            check(lightEnumIndex >= 0) { "Could not locate default LIGHT theme constant in getTheme()" }
+            val reg = (instructions[lightEnumIndex] as OneRegisterInstruction).registerA
+            themeMethod.replaceInstructions(
+                lightEnumIndex,
+                "sget-object v$reg, Lft/g;->USE_SYSTEM:Lft/g;",
+            )
         }
     }
 }

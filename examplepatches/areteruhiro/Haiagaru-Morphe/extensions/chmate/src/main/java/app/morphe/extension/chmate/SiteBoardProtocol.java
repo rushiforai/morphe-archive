@@ -19,9 +19,14 @@ final class SiteBoardProtocol {
         String threadUrl(String id){
             if(!THREAD_NUMBER.matcher(id).matches())throw new IllegalArgumentException("Invalid thread");
             if(kind.equals("animanch"))return AnimanchProtocol.ORIGIN+"/board/"+id+"/";
+            if(kind.equals("2ch2"))return "https://"+host+"/test/read.cgi/"+path+"/"+id+"/i";
             if(kind.equals("futaba"))return url+"res/"+id+".htm";
             if(kind.equals(TanukiProtocol.KIND))return TanukiProtocol.threadUrl(this,id);
             return "https://bakusai.com/thr_res/"+path+"tid="+id+"/";
+        }
+        String dataUrl(String id){
+            if(!THREAD_NUMBER.matcher(id).matches())throw new IllegalArgumentException("Invalid thread");
+            return kind.equals("2ch2")?"https://"+host+"/"+path+"/dat/"+id+".dat":threadUrl(id);
         }
         String indexUrl(){
             if(kind.equals(TanukiProtocol.KIND))return url+"i/";
@@ -105,6 +110,17 @@ final class SiteBoardProtocol {
                 String category=thread==null?path:"/";
                 return new Board("animanch",AnimanchProtocol.ORIGIN+category,host,category,thread);
             }
+            boolean twochQuery=u.getRawQuery()==null||u.getRawQuery().equals("guid=on");
+            if(twochQuery&&((host.equals("v.2ch2.net")&&path.equals("/nohara/")
+                    ||host.equals("b.2ch2.net")&&path.equals("/zatsudan/"))))
+                return new Board("2ch2","https://"+host+path,host,path.substring(1,path.length()-1),null);
+            if(twochQuery&&(host.equals("v.2ch2.net")||host.equals("b.2ch2.net"))){
+                Matcher twoch=Pattern.compile("/test/read\\.cgi/(nohara|zatsudan)/([1-9][0-9]{0,11})(?:/(?:[0-9ln,-]*|i))?").matcher(path);
+                if(twoch.matches()&&(host.equals("v.2ch2.net")&&twoch.group(1).equals("nohara")
+                        ||host.equals("b.2ch2.net")&&twoch.group(1).equals("zatsudan")))
+                    return new Board("2ch2","https://"+host+"/"+twoch.group(1)+"/",host,twoch.group(1),twoch.group(2));
+                throw new IllegalArgumentException();
+            }
             if(FUTABA_HOST.matcher(host).matches()){
                 Matcher m=FUTABA_PATH.matcher(path);
                 if(!m.matches())throw new IllegalArgumentException();
@@ -118,7 +134,7 @@ final class SiteBoardProtocol {
                 return new Board("bakusai","https://bakusai.com/thr_tl/"+m.group(1),host,m.group(1),m.group(2));
             }
         }catch(RuntimeException invalid){/* Reject arbitrary URLs and encoded traversal. */}
-        throw new IOException("爆サイ・ふたば・あにまん・雑談たぬきのURLを指定してください");
+        throw new IOException("爆サイ・ふたば・あにまん・雑談たぬき・たぬき（2ch2）のURLを指定してください");
     }
     /** Resolve legacy proxy URLs and compatible-board URLs for external use. */
     static String publicFutabaUrl(String raw){
@@ -176,6 +192,7 @@ final class SiteBoardProtocol {
             .addAttributes("a","href").addProtocols("a","href","http","https");
     static List<Topic> topics(Board board,String html)throws IOException{
         if(board.kind.equals(TanukiProtocol.KIND))return TanukiProtocol.topics(board,html);
+        if(board.kind.equals("2ch2"))return twoch2Topics(html);
         if(board.kind.equals("animanch")){
             ArrayList<Topic> out=new ArrayList<>();
             for(AnimanchProtocol.Topic t:AnimanchProtocol.catalogue(html))out.add(new Topic(t.id,t.title,t.replies));return out;
@@ -218,6 +235,20 @@ final class SiteBoardProtocol {
         }
         return new ArrayList<>(unique.values());
     }
+    private static List<Topic> twoch2Topics(String subject)throws IOException{
+        LinkedHashMap<String,Topic> unique=new LinkedHashMap<>();
+        for(String line:subject.replace("\r","").split("\n")){
+            if(line.isEmpty())continue;
+            Matcher row=Pattern.compile("^([1-9][0-9]{0,11})\\.dat<>(.*)$").matcher(line);if(!row.matches())continue;
+            String id=row.group(1),raw=row.group(2),title=raw;int count=1;
+            Matcher suffix=Pattern.compile("^(.*) \\(([0-9]{1,6})\\)$").matcher(raw);
+            if(suffix.matches()){title=suffix.group(1);count=Math.min(1000000,Integer.parseInt(suffix.group(2))+1);}
+            title=Jsoup.parseBodyFragment(title).text().trim();if(title.isEmpty())continue;
+            unique.putIfAbsent(id,new Topic(id,title,count));if(unique.size()>=1000)break;
+        }
+        if(unique.isEmpty())throw new IOException("2ch2のsubject.txt形式を確認できません");
+        return new ArrayList<>(unique.values());
+    }
     private static final Pattern OFFER_COUNT=Pattern.compile("^(?:(?:(?:[0-9]{4}/)?[0-9]{1,2}/[0-9]{1,2}\\s+[0-9]{1,2}:[0-9]{2}|[0-9]{1,4}(?:秒|分|時間|日)前|たった今)\\s*)?[（(]\\s*([0-9]{1,6}|[0-9]{1,3}(?:,[0-9]{3}){1,2})\\s*件\\s*[）)]$");
     static String webDestination(Board board,String html){
         return board.kind.equals("bakusai")?webDestination(board,Jsoup.parse(html,board.url)):null;
@@ -250,8 +281,24 @@ final class SiteBoardProtocol {
             for(AnimanchProtocol.Reply r:page.replies)entries.add(new Entry(Integer.toString(r.number),r.name,r.date,r.html,r.images));
             return new ThreadPage(page.title,entries);
         }
+        if(board.kind.equals("2ch2"))return twoch2Thread(id,html);
         Document doc=Jsoup.parse(html,board.threadUrl(id));doc.outputSettings().prettyPrint(false);
         return board.kind.equals("futaba")?futaba(board,id,doc):bakusai(board,id,doc);
+    }
+    private static ThreadPage twoch2Thread(String id,String dat)throws IOException{
+        ArrayList<Entry> entries=new ArrayList<>();String title="";
+        for(String line:dat.replace("\r","").split("\n")){
+            if(line.isEmpty())continue;String[] fields=new String[5];int from=0;
+            for(int n=0;n<4;n++){int end=line.indexOf("<>",from);if(end<0)throw new IOException("2ch2のDAT形式を確認できません");fields[n]=line.substring(from,end);from=end+2;}
+            int end=line.indexOf("<>",from);fields[4]=end<0?line.substring(from):line.substring(from,end);
+            if(entries.size()>=1000)throw new IOException("2ch2のDATが長すぎます");
+            String name=Jsoup.parseBodyFragment(fields[0]).text(),date=Jsoup.parseBodyFragment(fields[2]).text();
+            String body=Jsoup.clean(fields[3],"",SAFE,new Document.OutputSettings().prettyPrint(false));
+            if(entries.isEmpty()){title=Jsoup.parseBodyFragment(fields[4]).text().trim();if(title.isEmpty())title="No."+id;}
+            entries.add(new Entry(Integer.toString(entries.size()+1),name,date,body,Collections.emptyList()));
+        }
+        if(entries.isEmpty())throw new IOException("2ch2のスレ本文がありません");
+        return new ThreadPage(title,entries);
     }
     private static ThreadPage bakusai(Board board,String id,Document doc)throws IOException{
         ThreadPage result=bakusaiSlice(board,id,doc);int expected=0;

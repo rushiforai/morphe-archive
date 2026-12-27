@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title description">
+  <title id="title">Load patches</title>
+  <desc id="description">Patches for Morphe. Keep the app. Change the experience. Less tracking, fewer ads, more control.</desc>
+  <rect width="1200" height="300" rx="20" fill="#0d1117"/>
+  <g fill="none" stroke="#484f58" stroke-width="1">
+    <path opacity=".8" d="M900 90H1080M900 150H1080M900 210H1080M900 90V210M960 90V210M1020 90V210M1080 90V210"/>
+    <path opacity=".5" d="M880 90H900M1080 90H1100M880 150H900M1080 150H1100M880 210H900M1080 210H1100M900 70V90M900 210V230M960 70V90M960 210V230M1020 70V90M1020 210V230M1080 70V90M1080 210V230"/>
+    <path opacity=".22" d="M860 90H880M1100 90H1120M860 150H880M1100 150H1120M860 210H880M1100 210H1120M900 50V70M900 230V250M960 50V70M960 230V250M1020 50V70M1020 230V250M1080 50V70M1080 230V250"/>
+    <path opacity=".06" d="M840 90H860M1120 90H1140M840 150H860M1120 150H1140M840 210H860M1120 210H1140M900 30V50M900 250V270M960 30V50M960 250V270M1020 30V50M1020 250V270M1080 30V50M1080 250V270"/>
+  </g>
+  <text x="64" y="40" fill="#9198a1" font-family="Consolas, monospace" font-size="13" letter-spacing="2">PATCHES FOR MORPHE</text>
+  <text x="59" y="141" fill="#f0f6fc" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="700" letter-spacing="-2.5">Load patches</text>
+  <text x="64" y="188" fill="#9198a1" font-family="Arial, Helvetica, sans-serif" font-size="24">Keep the app. Change the experience.</text>
+  <g fill="#151b23" stroke="#3d444d">
+    <rect x="64" y="224" width="166" height="36" rx="18"/>
+    <rect x="242" y="224" width="138" height="36" rx="18"/>
+    <rect x="392" y="224" width="166" height="36" rx="18"/>
+  </g>
+  <g fill="#b1bac4" text-anchor="middle" font-family="Consolas, monospace" font-size="13" letter-spacing="1">
+    <text x="147" y="247">LESS TRACKING</text>
+    <text x="311" y="247">FEWER ADS</text>
+    <text x="475" y="247">MORE CONTROL</text>
+  </g>
+  <path d="M955 81H987V177H1051V209H955Z" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+  <path d="M939 65H1003V161H1067V225H939Z" fill="none" stroke="#484f58" stroke-dasharray="4 6"/>
+  <g fill="#9198a1">
+    <circle cx="939" cy="65" r="3"/>
+    <circle cx="1067" cy="225" r="3"/>
+  </g>
+  <rect x="1" y="1" width="1198" height="298" rx="19" fill="none" stroke="#3d444d"/>
+</svg>

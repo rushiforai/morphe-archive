@@ -1,5 +1,6 @@
 package cv.nguoiquanli.nqlpatches.extension.soundcloud.audio;
 
+import cv.nguoiquanli.nqlpatches.extension.soundcloud.MorpheSettingsMenu;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
@@ -16,9 +17,10 @@ import android.view.ViewConfiguration;
 
 import java.util.Locale;
 
+import cv.nguoiquanli.nqlpatches.extension.soundcloud.PatchStrings;
+
 /**
- * 10-band vertical graphic equalizer with translucent logarithmic FFT spectrum,
- * smooth animated fader interpolation, snap-to-step on release, and Magnetic Bands coupling.
+ * 10-band vertical graphic equalizer with translucent logarithmic FFT spectrum.
  */
 final class EqualizerGraphView extends View {
 
@@ -28,20 +30,17 @@ final class EqualizerGraphView extends View {
 
     private static final float MIN_DB = -12f;
     private static final float MAX_DB = 12f;
-    private static final int ACCENT = 0xFFFF6214;
+    private final int ACCENT;
     private static final int BANDS = AudioSettingsSnapshot.NUM_BANDS;
-    private static final String[] VI_LABELS = {
-            "31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"
-    };
 
     private final float density;
     private final int touchSlop;
-    private final boolean dark;
-    private final boolean vi;
+    private final String dbUnit;
+    private final String[] freqLabels;
 
-    private final float[] bandsDb = new float[BANDS];       // snapped logical values
-    private final float[] targetVisual = new float[BANDS];  // continuous during drag, snapped on release
-    private final float[] displayBands = new float[BANDS];  // smoothly animated positions
+    private final float[] bandsDb = new float[BANDS];
+    private final float[] targetVisual = new float[BANDS];
+    private final float[] displayBands = new float[BANDS];
     private final float[] startBands = new float[BANDS];
     private final float[] sliderX = new float[BANDS];
     private final float[] sliderY = new float[BANDS];
@@ -120,8 +119,12 @@ final class EqualizerGraphView extends View {
 
     EqualizerGraphView(Context context, boolean dark) {
         super(context);
-        this.dark = dark;
-        this.vi = "vi".equalsIgnoreCase(Locale.getDefault().getLanguage());
+        ACCENT = MorpheSettingsMenu.resolveAccentColor(context);
+        this.dbUnit = PatchStrings.get(context, "morphe_audio_db_unit", "dB");
+        String k = PatchStrings.get(context, "morphe_audio_k_suffix", "k");
+        this.freqLabels = new String[]{
+                "31", "62", "125", "250", "500", "1" + k, "2" + k, "4" + k, "8" + k, "16" + k
+        };
         this.density = context.getResources().getDisplayMetrics().density;
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
 
@@ -142,7 +145,7 @@ final class EqualizerGraphView extends View {
         fftFillPaint.setStyle(Paint.Style.FILL);
         fftStrokePaint.setStyle(Paint.Style.STROKE);
         fftStrokePaint.setStrokeWidth(1.4f * density);
-        fftStrokePaint.setColor(0x88FF7A33);
+        fftStrokePaint.setColor(((ACCENT & 0xffffff) | 0x88000000));
 
         eqCurvePaint.setStyle(Paint.Style.STROKE);
         eqCurvePaint.setStrokeWidth(1.6f * density);
@@ -157,7 +160,7 @@ final class EqualizerGraphView extends View {
         activeTrackPaint.setColor(ACCENT);
 
         thumbGlowPaint.setStyle(Paint.Style.FILL);
-        thumbGlowPaint.setColor(0x36FF6214);
+        thumbGlowPaint.setColor(((ACCENT & 0xffffff) | 0x36000000));
 
         thumbOuterPaint.setStyle(Paint.Style.FILL);
         thumbOuterPaint.setColor(ACCENT);
@@ -263,7 +266,7 @@ final class EqualizerGraphView extends View {
 
         fftFillPaint.setShader(new LinearGradient(
                 0f, plotTop, 0f, plotBottom,
-                new int[]{0x58FF6214, 0x26FF7A33, 0x06FF6214},
+                new int[]{((ACCENT & 0xffffff) | 0x58000000), ((ACCENT & 0xffffff) | 0x26000000), ((ACCENT & 0xffffff) | 0x06000000)},
                 new float[]{0f, 0.55f, 1f},
                 Shader.TileMode.CLAMP
         ));
@@ -300,7 +303,6 @@ final class EqualizerGraphView extends View {
         }
         canvas.drawPath(eqCurvePath, eqCurvePaint);
 
-        String[] labels = vi ? VI_LABELS : AudioSettingsSnapshot.BAND_LABELS;
         for (int i = 0; i < BANDS; i++) {
             float x = sliderX[i];
             float y = sliderY[i];
@@ -315,14 +317,14 @@ final class EqualizerGraphView extends View {
             canvas.drawCircle(x, y, r, thumbOuterPaint);
             canvas.drawCircle(x, y, r * 0.42f, thumbInnerPaint);
 
-            canvas.drawText(labels[i], x, plotBottom + 16f * density, freqLabelPaint);
+            canvas.drawText(freqLabels[i], x, plotBottom + 16f * density, freqLabelPaint);
         }
 
         if (activeBand >= 0 && activeBand < BANDS) {
             float bx = sliderX[activeBand];
             float by = Math.max(plotTop + 14f * density, sliderY[activeBand] - 18f * density);
             String txt = String.format(Locale.ROOT,
-                    (bandsDb[activeBand] >= 0 ? "+%.1f " : "%.1f ") + (vi ? "dB" : "dB"),
+                    (bandsDb[activeBand] >= 0 ? "+%.1f " : "%.1f ") + dbUnit,
                     bandsDb[activeBand]);
             float tw = badgeTextPaint.measureText(txt) + 12f * density;
             float th = 19f * density;
@@ -427,7 +429,6 @@ final class EqualizerGraphView extends View {
                         notifyChanged();
                     }
                 }
-                // Snap visual targets to discrete steps cleanly on release
                 System.arraycopy(bandsDb, 0, targetVisual, 0, BANDS);
                 bandsNeedAnim = true;
                 ensureLoopRunning();

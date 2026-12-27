@@ -10,7 +10,7 @@ private const val EXTENSION_CLASS = "Lapp/fblite/extension/hideads/HideSponsored
 
 /**
  * Sponsored posts are inserted by the server into the feed's component tree, which is decoded by
- * X.1E8 in the secondary dex. The extension adds a class with the same name that delegates to the
+ * X.155 in the secondary dex. The extension adds a class with the same name that delegates to the
  * original and hides sponsored posts afterwards. This loads it at startup, before the secondary dex
  * exists, so it takes precedence.
  */

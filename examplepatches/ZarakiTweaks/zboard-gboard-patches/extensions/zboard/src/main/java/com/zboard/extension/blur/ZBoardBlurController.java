@@ -85,6 +85,10 @@ public final class ZBoardBlurController {
     private boolean coexistingWithExternalBlur;
     private boolean firstCommitScheduled;
 
+    public static void resetBlurFailures() {
+        BLUR_FAILURES.set(0);
+    }
+
     public boolean isCoexistingWithExternalBlur() {
         return coexistingWithExternalBlur;
     }

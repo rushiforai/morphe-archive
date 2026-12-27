@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
+import app.noam.extension.chesscom.arrows.Arrows;
+
 /**
  * The older board is a ChessBoardView with a PieceView child, whose own getParent() (a second one
  * next to View's) returns the board. Board views keep their real method names.
@@ -39,11 +41,14 @@ public final class BoardViews {
 
     private BoardViews() {}
 
-    /** v2 ChessBoardView.setBoardFlipped. */
+    /** v1 setFlipBoard and v2 setBoardFlipped: record v2 orientation and redraw board layers. */
     public static void onFlipped(View board, boolean flipped) {
-        synchronized (V2_FLIPPED) {
-            V2_FLIPPED.put(board, flipped);
+        if (board != null && V2_BOARD.equals(board.getClass().getName())) {
+            synchronized (V2_FLIPPED) {
+                V2_FLIPPED.put(board, flipped);
+            }
         }
+        Arrows.invalidateBoard(board);
     }
 
     public static Object host(ViewGroup pieceView) {

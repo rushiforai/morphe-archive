@@ -5,6 +5,9 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.util.logging.Logger
@@ -14,13 +17,16 @@ import java.util.logging.Logger
 // other apps, while Maps is covered during guidance. The patch declares "Display over other apps" for that window and
 // "Reorder tasks" to give Maps the input focus back after the card starts, installs FloatingMaps when MapsActivity is
 // created, and adds a Settings row.
-// Required: the card activity as inspected in 26.10.120003.E (embeddable, resizeable, in its own task) and its class,
-// MapsActivity's onCreate in a class the card does not share, and the extension's entry points.
+// Required: the card activity as inspected in 26.11.300005.E (embeddable, resizeable, in its own task) and its class,
+// the frame rate that its onCreate reads from the start intent, MapsActivity's onCreate in a class the card does not
+// share, and the extension's entry points.
 
 private const val FLOATING_MAPS_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/FloatingMaps;"
 // Must match FloatingMaps.CARD_ACTIVITY in the extension.
 private const val CARD_ACTIVITY = "com.google.android.apps.gmm.car.embedded.activity.LimitedMapsActivity"
 private val cardClass = "L" + CARD_ACTIVITY.replace('.', '/') + ";"
+// Must match FloatingMaps.CARD_FPS_EXTRA in the extension.
+private const val CARD_FPS_EXTRA = "updateFrameRate"
 private val floatingPermissions = listOf("android.permission.SYSTEM_ALERT_WINDOW", "android.permission.REORDER_TASKS")
 private val floatingLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.FloatingMapsPatch")
 
@@ -111,9 +117,36 @@ private fun BytecodePatchContext.installFloatingMaps() {
     if (method.definingClass in cardHierarchy) {
         throw PatchException("MapsActivity's onCreate ${method.definingClass} is the card's too")
     }
+    requireFrameRateExtra(cardHierarchy)
     method.addInstruction(
         0,
         "invoke-static/range { p0 .. p0 }, $FLOATING_MAPS_CLASS->install(Landroid/app/Activity;)V",
     )
     floatingLogger.info("Floating Maps window: installed from $method; card $cardClass (hierarchy ${cardHierarchy.joinToString()})")
+}
+
+// The card draws at the frame rate in its start intent: one method reads it, called from the card's onCreate.
+private fun BytecodePatchContext.requireFrameRateExtra(cardHierarchy: Set<String>) {
+    val readers = mutableListOf<Method>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/morphe/extension/")) return@classDefForEach
+        classDef.methods.filterTo(readers) { method ->
+            method.implementation?.instructions?.any {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == CARD_FPS_EXTRA
+            } == true
+        }
+    }
+    val reader = readers.singleOrNull() ?: throw PatchException("Expected one reader of $CARD_FPS_EXTRA, found $readers")
+    fun Method.calls(key: String) = implementation?.instructions?.any { memberKey(it) == key } == true
+    if (reader.parameterTypes.map { it.toString() } != listOf("Landroid/content/Intent;") || reader.returnType != "I" ||
+        !reader.calls("Landroid/content/Intent;->getExtras()Landroid/os/Bundle;") ||
+        !reader.calls("Landroid/os/Bundle;->getInt(Ljava/lang/String;I)I")
+    ) {
+        throw PatchException("$reader does not read $CARD_FPS_EXTRA from an intent")
+    }
+    val key = "${reader.definingClass}->${reader.name}(Landroid/content/Intent;)I"
+    if (cardHierarchy.none { type -> classDefBy(type).methods.any { it.name == "onCreate" && it.calls(key) } }) {
+        throw PatchException("$cardClass does not read $CARD_FPS_EXTRA when it is created")
+    }
+    floatingLogger.info("Floating Maps window: $CARD_FPS_EXTRA read by $key")
 }

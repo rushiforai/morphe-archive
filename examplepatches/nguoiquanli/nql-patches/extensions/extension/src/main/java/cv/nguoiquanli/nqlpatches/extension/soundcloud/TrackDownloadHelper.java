@@ -46,7 +46,7 @@ public final class TrackDownloadHelper {
     private static volatile Object userProfileOperations;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
+    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2);
     private static final ConcurrentHashMap<String, ScreenState> STATES = new ConcurrentHashMap<>();
 
     private static final WeakHashMap<View, Object> USER_TRACKS_VIEW_URNS = new WeakHashMap<>();

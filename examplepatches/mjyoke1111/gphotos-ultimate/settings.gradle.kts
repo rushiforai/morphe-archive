@@ -23,7 +23,7 @@ pluginManagement {
 }
 
 plugins {
-    id("app.morphe.patches") version "2.0.0"
+    id("app.morphe.patches") version "2.2.0"
 }
 
 settings {

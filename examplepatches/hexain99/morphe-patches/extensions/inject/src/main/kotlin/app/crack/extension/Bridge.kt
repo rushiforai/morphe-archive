@@ -32,11 +32,7 @@ internal object Bridge {
     private const val TAG = "CrackInject"
     private const val LIBRARY = "palace"
 
-    /** 2^53: the whole numbers below it are the ones a JavaScript number holds exactly. */
-    private const val MAX_SAFE_INTEGER = 9007199254740992.0
-
     private val executor = Executors.newCachedThreadPool()
-    private var libraryLoaded = false
 
     /**
      * Installs `globalThis.__palaceNative` in the runtime of the React instance whose
@@ -46,10 +42,7 @@ internal object Bridge {
     @Synchronized
     fun install(jsCallInvokerHolder: CallInvokerHolderImpl) {
         try {
-            if (!libraryLoaded) {
-                System.loadLibrary(LIBRARY)
-                libraryLoaded = true
-            }
+            System.loadLibrary(LIBRARY)
             val version = ReactNativeVersion.VERSION
             installNative(jsCallInvokerHolder, "${version["major"]}.${version["minor"]}")
         } catch (t: Throwable) {
@@ -248,7 +241,7 @@ internal object Bridge {
     }
 
     private fun transaction(number: Double): Long {
-        require(number == Math.rint(number) && number >= 0 && number < MAX_SAFE_INTEGER) { "Not a transaction number: $number" }
+        require(number == Math.rint(number) && number >= 0 && number < DatabaseMethods.MAX_SAFE_INTEGER) { "Not a transaction number: $number" }
         return number.toLong()
     }
 

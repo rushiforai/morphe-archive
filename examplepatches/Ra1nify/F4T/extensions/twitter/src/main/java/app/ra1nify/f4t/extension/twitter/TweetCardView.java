@@ -67,6 +67,18 @@ final class TweetCardView extends LinearLayout {
     private static volatile boolean swipeActive;
     private static volatile long lastSwipeHandledAtMs;
 
+    private static final java.util.regex.Pattern ENTITY_PATTERN =
+            java.util.regex.Pattern.compile("[#＃@][\\p{L}\\p{N}_]+");
+    private static final java.util.regex.Pattern URL_PATTERN =
+            java.util.regex.Pattern.compile("https?://\\S+");
+    private static final java.util.regex.Pattern CASHTAG_PATTERN =
+            java.util.regex.Pattern.compile("\\$[A-Za-z][A-Za-z0-9_]{0,14}");
+
+    // Display prefs cached per bind; refreshed in bind() and refreshTheme().
+    private boolean prefHighContrast;
+    private boolean prefUnderlineLinks;
+    private boolean prefAlwaysShowAltText = true;
+
     static boolean isSwipeActiveOrRecent() {
         return swipeActive
                 || (android.os.SystemClock.uptimeMillis() - lastSwipeHandledAtMs) < 300L;
@@ -89,6 +101,7 @@ final class TweetCardView extends LinearLayout {
     /** Assigns the theme and rebinds the current model so visible cards update live. */
     void refreshTheme(HarpyTheme newTheme) {
         theme = newTheme;
+        refreshDisplayPrefs();
         if (model != null) bind(model);
     }
 
@@ -110,6 +123,7 @@ final class TweetCardView extends LinearLayout {
 
     void bind(TweetModel newModel) {
         resetSwipe();
+        refreshDisplayPrefs();
         model = newModel;
         removeAllViews();
         int cardColor = theme.card;
@@ -125,7 +139,7 @@ final class TweetCardView extends LinearLayout {
         }
         setBackground(cardBg);
         if (model.promoted) {
-            addView(smallText("Ad", theme.accent, 11));
+            addView(smallText(HarpyI18n.t("tweet.ad", "Ad"), theme.accent, 11));
         }
         if (model.pinned) {
             addView(buildContextRow(true), marginParams(0, 0, 0, 6));
@@ -164,9 +178,7 @@ final class TweetCardView extends LinearLayout {
             addView(buildCommunityNoteCard(), marginParams(0, 8, 0, 0));
         }
         if (detailMode && model.createdAtMs > 0) {
-            String when = new SimpleDateFormat(theme.use24Hour
-                    ? "MMM d, yyyy · HH:mm" : "MMM d, yyyy · h:mm a", Locale.US)
-                    .format(new Date(model.createdAtMs));
+            String when = formatAbsoluteDate(model.createdAtMs);
             addView(text(when, theme.text, 16 + theme.fontDelta), marginParams(0, 8, 0, 0));
         }
         addView(buildActions(), marginParams(0, 10, 0, 0));
@@ -553,7 +565,33 @@ final class TweetCardView extends LinearLayout {
                 return true;
             }
         });
+        HarpyA11y.button(tile, mediaContentDescription(model, index));
         return tile;
+    }
+
+    private String mediaContentDescription(TweetModel source, int index) {
+        if (source == null) return "";
+        String kind = source.mediaKind(index);
+        String kindLabel;
+        if ("video".equals(kind)) {
+            kindLabel = HarpyI18n.t("media.kind_video", "video");
+        } else if ("gif".equals(kind)) {
+            kindLabel = HarpyI18n.t("media.kind_gif", "GIF");
+        } else {
+            kindLabel = HarpyI18n.t("media.kind_image", "photo");
+        }
+        String who = source.authorName != null && !source.authorName.isEmpty()
+                ? source.authorName
+                : (source.authorHandle != null ? source.authorHandle : "");
+        String description = !who.isEmpty()
+                ? HarpyI18n.tf("tweet.media_by", "%s's %s", who, kindLabel)
+                : kindLabel;
+        String altText = source.mediaAltText(index);
+        if (altText != null && !altText.trim().isEmpty()) {
+            description = description + ". "
+                    + HarpyI18n.tf("tweet.media_alt_text", "alt text: %s", altText.trim());
+        }
+        return description;
     }
 
     private static String formatDuration(long ms) {
@@ -916,6 +954,7 @@ final class TweetCardView extends LinearLayout {
                 if (listener != null) listener.onMediaClick(quoted, index);
             }
         });
+        HarpyA11y.button(image, mediaContentDescription(quoted, index));
         return image;
     }
 
@@ -1005,8 +1044,7 @@ final class TweetCardView extends LinearLayout {
         String value = view.getText().toString();
         android.text.SpannableStringBuilder builder =
                 new android.text.SpannableStringBuilder(value);
-        java.util.regex.Matcher matcher = java.util.regex.Pattern
-                .compile("[#＃@][\\p{L}\\p{N}_]+").matcher(value);
+        java.util.regex.Matcher matcher = ENTITY_PATTERN.matcher(value);
         while (matcher.find()) {
             builder.setSpan(new android.text.style.ForegroundColorSpan(theme.secondary),
                     matcher.start(), matcher.end(),
@@ -1016,8 +1054,7 @@ final class TweetCardView extends LinearLayout {
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         boolean hasInteractive = false;
-        java.util.regex.Matcher urlMatcher = java.util.regex.Pattern
-                .compile("https?://\\S+").matcher(value);
+        java.util.regex.Matcher urlMatcher = URL_PATTERN.matcher(value);
         while (urlMatcher.find()) {
             int start = urlMatcher.start();
             int end = urlMatcher.end();
@@ -1036,8 +1073,7 @@ final class TweetCardView extends LinearLayout {
                     start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             hasInteractive = true;
         }
-        java.util.regex.Matcher cashtagMatcher = java.util.regex.Pattern
-                .compile("\\$[A-Za-z][A-Za-z0-9_]{0,14}").matcher(value);
+        java.util.regex.Matcher cashtagMatcher = CASHTAG_PATTERN.matcher(value);
         while (cashtagMatcher.find()) {
             int start = cashtagMatcher.start();
             int end = cashtagMatcher.end();
@@ -1077,31 +1113,32 @@ final class TweetCardView extends LinearLayout {
         }
     }
 
-    private boolean isHighContrastEnabled() {
+    // One prefs lookup per bind instead of one per getter call; values carry
+    // the same defaults as the old per-call reads when prefs are unavailable.
+    private void refreshDisplayPrefs() {
         try {
-            return getContext().getSharedPreferences("f4t_harpy", android.content.Context.MODE_PRIVATE)
-                    .getBoolean("highContrastMode", false);
+            android.content.SharedPreferences prefs = getContext()
+                    .getSharedPreferences("f4t_harpy", android.content.Context.MODE_PRIVATE);
+            prefHighContrast = prefs.getBoolean("highContrastMode", false);
+            prefUnderlineLinks = prefs.getBoolean("underlineLinks", false);
+            prefAlwaysShowAltText = prefs.getBoolean("alwaysShowAltText", true);
         } catch (Throwable ignored) {
-            return false;
+            prefHighContrast = false;
+            prefUnderlineLinks = false;
+            prefAlwaysShowAltText = true;
         }
+    }
+
+    private boolean isHighContrastEnabled() {
+        return prefHighContrast;
     }
 
     private boolean isUnderlineLinksEnabled() {
-        try {
-            return getContext().getSharedPreferences("f4t_harpy", android.content.Context.MODE_PRIVATE)
-                    .getBoolean("underlineLinks", false);
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return prefUnderlineLinks;
     }
 
     private boolean isAlwaysShowAltTextEnabled() {
-        try {
-            return getContext().getSharedPreferences("f4t_harpy", android.content.Context.MODE_PRIVATE)
-                    .getBoolean("alwaysShowAltText", true);
-        } catch (Throwable ignored) {
-            return true;
-        }
+        return prefAlwaysShowAltText;
     }
 
     private android.app.Activity findActivity() {
@@ -1144,7 +1181,49 @@ final class TweetCardView extends LinearLayout {
     }
 
     private boolean canSwipe() {
-        return !detailMode && nestedDepth == 0 && listener != null && model != null;
+        if (detailMode || nestedDepth != 0 || listener == null || model == null) return false;
+        return !SWIPE_ACTION_NONE.equals(swipeAction(true))
+                || !SWIPE_ACTION_NONE.equals(swipeAction(false));
+    }
+
+    private static final String SWIPE_ACTION_NONE = "none";
+    private static final String SWIPE_ACTION_LIKE = "like";
+    private static final String SWIPE_ACTION_REPLY = "reply";
+    private static final String SWIPE_ACTION_RETWEET = "retweet";
+    private static final String SWIPE_ACTION_MORE = "more";
+    private static final String SWIPE_ACTION_OPEN = "open";
+    private static final String PREF_SWIPE_RIGHT = "timelineSwipeRightAction";
+    private static final String PREF_SWIPE_LEFT = "timelineSwipeLeftAction";
+
+    private String swipeAction(boolean rightward) {
+        String fallback = rightward ? SWIPE_ACTION_LIKE : SWIPE_ACTION_REPLY;
+        try {
+            String value = getContext().getSharedPreferences("f4t_harpy",
+                    android.content.Context.MODE_PRIVATE)
+                    .getString(rightward ? PREF_SWIPE_RIGHT : PREF_SWIPE_LEFT, fallback);
+            if (SWIPE_ACTION_NONE.equals(value) || SWIPE_ACTION_LIKE.equals(value)
+                    || SWIPE_ACTION_REPLY.equals(value) || SWIPE_ACTION_RETWEET.equals(value)
+                    || SWIPE_ACTION_MORE.equals(value) || SWIPE_ACTION_OPEN.equals(value)) {
+                return value;
+            }
+        } catch (Throwable ignored) {
+        }
+        return fallback;
+    }
+
+    private void performSwipeAction(String action) {
+        if (listener == null || model == null || action == null) return;
+        if (SWIPE_ACTION_LIKE.equals(action)) {
+            listener.onLike(model);
+        } else if (SWIPE_ACTION_REPLY.equals(action)) {
+            listener.onReply(model);
+        } else if (SWIPE_ACTION_RETWEET.equals(action)) {
+            listener.onRetweetMenu(model, this);
+        } else if (SWIPE_ACTION_MORE.equals(action)) {
+            listener.onMore(model);
+        } else if (SWIPE_ACTION_OPEN.equals(action)) {
+            listener.onOpenTweet(model);
+        }
     }
 
     private void resetSwipe() {
@@ -1167,6 +1246,9 @@ final class TweetCardView extends LinearLayout {
             return false;
         }
         if (absX > Math.max(touchSlop, dp(24)) && absX > absY * 2.6f) {
+            // Only intercept when the swiped direction has an action assigned;
+            // otherwise leave the gesture to the parent (tab swipe / scrolling).
+            if (SWIPE_ACTION_NONE.equals(swipeAction(dx > 0f))) return false;
             if (!swipeIntercepted) {
                 swipeIntercepted = true;
                 swipeActive = true;
@@ -1238,14 +1320,13 @@ final class TweetCardView extends LinearLayout {
             boolean wasIntercepted = swipeIntercepted;
             resetSwipe();
             if (Math.abs(dx) > dp(72) && Math.abs(dx) > Math.abs(dy) * 2.6f) {
-                lastSwipeHandledAtMs = android.os.SystemClock.uptimeMillis();
-                performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                if (dx > 0f) {
-                    listener.onLike(model);
-                } else {
-                    listener.onReply(model);
+                String swipeCode = swipeAction(dx > 0f);
+                if (!SWIPE_ACTION_NONE.equals(swipeCode)) {
+                    lastSwipeHandledAtMs = android.os.SystemClock.uptimeMillis();
+                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    performSwipeAction(swipeCode);
+                    return true;
                 }
-                return true;
             }
             if (wasIntercepted) return true;
             return super.onTouchEvent(ev);
@@ -1605,18 +1686,34 @@ final class TweetCardView extends LinearLayout {
         return String.format(Locale.US, "%.1fB", count / 1000000000.0);
     }
 
+    private String formatAbsoluteDate(long millis) {
+        String pattern = theme.use24Hour
+                ? HarpyI18n.t("time.date_full_24h", "MMM d, yyyy \u00B7 HH:mm")
+                : HarpyI18n.t("time.date_full_12h", "MMM d, yyyy \u00B7 h:mm a");
+        return new SimpleDateFormat(pattern, Locale.US).format(new Date(millis));
+    }
+
     private String formatTime(long millis) {
         if (millis <= 0) return "";
         if (theme.showAbsoluteTime) {
-            return new SimpleDateFormat(theme.use24Hour
-                    ? "MMM d, yyyy \u00B7 HH:mm" : "MMM d, yyyy \u00B7 h:mm a",
-                    Locale.US).format(new Date(millis));
+            return formatAbsoluteDate(millis);
         }
         long diff = System.currentTimeMillis() - millis;
-        if (diff < 60_000) return "now";
-        if (diff < 3_600_000) return (diff / 60_000) + "m";
-        if (diff < 86_400_000) return (diff / 3_600_000) + "h";
-        if (diff < 7 * 86_400_000L) return (diff / 86_400_000L) + "d";
-        return new SimpleDateFormat("MMM d", Locale.US).format(new Date(millis));
+        if (diff < 60_000) return HarpyI18n.t("time.now", "now");
+        if (diff < 3_600_000) {
+            return HarpyI18n.tf("time.minutes_short", "%dm",
+                    Long.valueOf(diff / 60_000));
+        }
+        if (diff < 86_400_000) {
+            return HarpyI18n.tf("time.hours_short", "%dh",
+                    Long.valueOf(diff / 3_600_000));
+        }
+        if (diff < 7 * 86_400_000L) {
+            return HarpyI18n.tf("time.days_short", "%dd",
+                    Long.valueOf(diff / 86_400_000L));
+        }
+        return new SimpleDateFormat(
+                HarpyI18n.t("time.date_short", "MMM d"), Locale.US)
+                .format(new Date(millis));
     }
 }

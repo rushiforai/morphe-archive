@@ -1,0 +1,39 @@
+[
+  [
+    12,
+    12,
+    [
+      ".field private final indicator:Le/e/a/LoadingMotion314;\n",
+      "\n"
+    ]
+  ],
+  [
+    267,
+    267,
+    [
+      "    invoke-static/range {p0 .. p0}, Le/e/a/LoadingMotion314;->centered(Landroid/widget/TextView;)Le/e/a/LoadingMotion314;\n",
+      "    move-result-object p1\n",
+      "    iput-object p1,p0,Le/e/a/InfoPending312;->indicator:Le/e/a/LoadingMotion314;\n",
+      "\n"
+    ]
+  ],
+  [
+    1881,
+    1881,
+    [
+      "    iget-object v0,p0,Le/e/a/InfoPending312;->indicator:Le/e/a/LoadingMotion314;\n",
+      "    if-eqz v0,:fallback_draw\n",
+      "    invoke-virtual {v0,p1}, Le/e/a/LoadingMotion314;->drawCentered(Landroid/graphics/Canvas;)V\n",
+      "    return-void\n",
+      "    :fallback_draw\n"
+    ]
+  ],
+  [
+    2198,
+    2198,
+    [
+      "    invoke-static/range {p0 .. p0}, Le/e/a/LoadingMotion314;->freeze(Landroid/widget/TextView;)V\n",
+      "\n"
+    ]
+  ]
+]

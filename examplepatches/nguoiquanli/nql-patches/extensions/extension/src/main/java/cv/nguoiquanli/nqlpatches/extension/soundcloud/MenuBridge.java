@@ -2,7 +2,7 @@ package cv.nguoiquanli.nqlpatches.extension.soundcloud;
 
 import android.app.Activity;
 import android.content.*;
-import android.net.Uri;
+import cv.nguoiquanli.nqlpatches.extension.soundcloud.audio.PlaybackBridge;
 import android.view.*;
 import android.widget.Toast;
 import android.util.Log;
@@ -10,15 +10,15 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.*;
 import java.util.*;
 
-/** Own extension: no SoundCloud API, audio extraction, login or subscription changes. */
+/** Menu controls and identity-based routing for the separate Download file row. */
 public final class MenuBridge {
     private static volatile WeakReference<Activity> activity = new WeakReference<>(null);
     private static final ThreadLocal<Object> track = new ThreadLocal<>();
     private static final ThreadLocal<Object> trackItem = new ThreadLocal<>();
     private static final ArrayList<Row> rows = new ArrayList<>();
     private static final class Row {
-        final WeakReference<Object> item; final String url;
-        Row(Object item, String url) { this.item = new WeakReference<>(item); this.url = url; }
+        final WeakReference<Object> item; final Object urn; final String title;
+        Row(Object item, Object urn, String title) { this.item=new WeakReference<>(item); this.urn=urn; this.title=title; }
     }
     private MenuBridge() {}
     public static void onResume(Activity value) {
@@ -28,31 +28,41 @@ public final class MenuBridge {
         String code = Locale.getDefault().getLanguage();
         return "vi".equals(code) ? vietnameseText : "ru".equals(code) ? russian : english;
     }
-    public static MenuItem forceInboxHidden(MenuItem value, boolean requested) {
-        if(value != null) value.setVisible(requested && !PatchMenu.active("inbox"));
-        return value;
+    private static final Map<MenuItem,String> controls = new WeakHashMap<>();
+    private static final Map<MenuItem,Boolean> requestedState = new WeakHashMap<>();
+    private static final Map<View,Integer> castViews = new WeakHashMap<>();
+    private static MenuItem bind(MenuItem item, String key, boolean requested) {
+        if (item != null) {
+            controls.put(item,key);
+            requestedState.put(item,requested);
+            item.setVisible(requested && !PatchMenu.active(key));
+        }
+        return item;
     }
-    public static MenuItem forceNotificationsHidden(MenuItem value, boolean requested) {
-        if(value != null) value.setVisible(requested && !PatchMenu.active("notifications"));
-        return value;
+    static void refreshControls() {
+        for (MenuItem item : new ArrayList<>(controls.keySet())) {
+            String key = controls.get(item);
+            if (key!=null) item.setVisible(Boolean.TRUE.equals(requestedState.get(item)) && !PatchMenu.active(key));
+        }
+        for (View view : new ArrayList<>(castViews.keySet())) if (view!=null)
+            view.setVisibility(PatchMenu.active("cast") ? View.GONE : castViews.get(view));
     }
-    public static void hideMenu(MenuItem value) { if(value != null && PatchMenu.active("cast")) value.setVisible(false); }
-    public static void hideView(View value) { if(value != null && PatchMenu.active("cast")) value.setVisibility(View.GONE); }
+    public static MenuItem forceInboxHidden(MenuItem value, boolean requested) { return bind(value,"inbox",requested); }
+    public static MenuItem forceNotificationsHidden(MenuItem value, boolean requested) { return bind(value,"notifications",requested); }
+    public static void hideMenu(MenuItem value) {
+        if (value!=null) bind(value,"cast",requestedState.containsKey(value) ? requestedState.get(value) : value.isVisible());
+    }
+    public static void hideView(View value) {
+        if (value==null) return;
+        if (!castViews.containsKey(value)) castViews.put(value,value.getVisibility());
+        if (PatchMenu.active("cast")) value.setVisibility(View.GONE);
+    }
     public static void setTrackForMenu(Object value) { track.set(value); }
     public static void setTrackItemForMenu(Object value) { trackItem.set(value); }
     private static Object get(Object value, String name) {
         if(value == null) return null;
         try { Method m = value.getClass().getMethod(name); return m.invoke(value); }
         catch(ReflectiveOperationException | RuntimeException ignored) { return null; }
-    }
-    private static String permalink(Object model) {
-        Object value = get(model, "getPermalinkUrl");
-        if(!(value instanceof String)) return null;
-        Uri uri = Uri.parse((String)value);
-        String host = uri.getHost();
-        return "https".equalsIgnoreCase(uri.getScheme()) &&
-            ("soundcloud.com".equalsIgnoreCase(host) || "www.soundcloud.com".equalsIgnoreCase(host)) &&
-            uri.getUserInfo() == null && uri.getPath() != null && uri.getPath().length() > 1 ? (String)value : null;
     }
     /** Find the native title by its resource value, never by an obfuscated field name. */
     private static Field titleField(Object item, Context context) throws ReflectiveOperationException {
@@ -72,11 +82,11 @@ public final class MenuBridge {
         if(found == null) throw new NoSuchFieldException("Native Download title resource");
         return found;
     }
-    private static void remember(Object item, String url) {
+    private static void remember(Object item, Object urn, String title) {
         synchronized(rows) {
             for(Iterator<Row> i = rows.iterator(); i.hasNext();) if(i.next().item.get() == null) i.remove();
             if(rows.size() >= 128) rows.remove(0);
-            rows.add(new Row(item, url));
+            rows.add(new Row(item, urn, title));
         }
     }
     static boolean isFileRow(Object value) {
@@ -132,8 +142,8 @@ public final class MenuBridge {
                 normalized.add(position, removal);
                 original = normalized;
             }
-            String url = permalink(model);
-            if(url == null) return original;
+            Object name = get(itemModel,"getTitle");
+            if (name==null) name = get(model,"getTitle");
             int label = context.getResources().getIdentifier("menu_download_file_lucida", "string", context.getPackageName());
             if(label == 0) throw new IllegalStateException("Download file label unavailable");
             int offlineLabel = context.getResources().getIdentifier("menu_download_offline_patch", "string", context.getPackageName());
@@ -177,7 +187,7 @@ public final class MenuBridge {
                 }
             }
             result.add(position + 1, external);
-            remember(external, url);
+            remember(external,urn,name==null?null:name.toString());
             return result;
         } catch(ReflectiveOperationException | RuntimeException e) {
             Log.e("SoundCloudPatch", "Cannot create Download file row", e);
@@ -195,11 +205,16 @@ public final class MenuBridge {
                     if(++inspected > 48) return false;
                     if(Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                     f.setAccessible(true); Object value = f.get(owner);
-                    String url = null; boolean matched = false;
+                    Row matched = null;
                     synchronized(rows) {
-                        for(Row row : rows) if(row.item.get() == value && value != null) { matched = true; url = row.url; break; }
+                        for(Row row : rows) if(row.item.get() == value && value != null) { matched = row; break; }
                     }
-                    if(matched) { open(url); return true; }
+                    if (matched != null) {
+                        Activity host = activity.get();
+                        if (host!=null && !host.isFinishing() && !host.isDestroyed())
+                            PlaybackBridge.download(host,matched.urn,matched.title);
+                        return true;
+                    }
                     if(value != null && value.getClass().getName().endsWith("TrackMenuItem$SelectiveDownload")) {
                         toast(activity.get(), language("Saving for offline use…", "Đang tải ngoại tuyến…", "Скачивание…"));
                         return false;
@@ -229,17 +244,5 @@ public final class MenuBridge {
     private static void toast(Context c, String text) {
         if(c != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(
             () -> Toast.makeText(c.getApplicationContext(), text, Toast.LENGTH_SHORT).show());
-    }
-    private static void open(String url) {
-        Activity c = activity.get();
-        if(c == null || c.isFinishing()) { Log.e("SoundCloudPatch", "No foreground Activity"); return; }
-        if(url == null) { toast(c, language("SoundCloud link unavailable", "Không có liên kết SoundCloud", "Ссылка SoundCloud недоступна")); return; }
-        try {
-            Uri uri = Uri.parse("https://lucida.to/?url=" + Uri.encode(url));
-            c.startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
-        } catch(RuntimeException e) {
-            Log.e("SoundCloudPatch", "Cannot open Lucida", e);
-            toast(c, language("Could not open Lucida", "Không mở được Lucida", "Не удалось открыть Lucida"));
-        }
     }
 }

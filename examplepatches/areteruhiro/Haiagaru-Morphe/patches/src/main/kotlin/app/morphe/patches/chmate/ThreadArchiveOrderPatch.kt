@@ -109,6 +109,24 @@ internal fun BytecodePatchContext.patchThreadArchiveOrder(version: String) {
         }
     }
     if(version=="0.8.10.242 dev") {
+        // The cookie getter shares a monitor with native downloads. Publish the
+        // initialized jar so UI reads never wait for an unrelated network request.
+        val cookie=mutableClassDefBy("Lo/getBackImage;").methods.single {
+            it.name=="d" && it.parameterTypes.isEmpty() && it.returnType=="Lcom/franmontiel/persistentcookiejar/PersistentCookieJar;"
+        }
+        val cookieCode=cookie.implementation!!.instructions.toList()
+        val exit=cookieCode.withIndex().single { it.value.opcode==Opcode.RETURN_OBJECT }
+        val result=(exit.value as OneRegisterInstruction).registerA
+        check(result==0 && cookieCode.first().opcode==Opcode.MONITOR_ENTER)
+        cookie.replaceInstruction(exit.index,"invoke-static {v0}, Lapp/morphe/extension/chmate/NativeCookieJarAccess;->publish(Ljava/lang/Object;)V")
+        cookie.addInstructions(exit.index+1,"return-object v0")
+        cookie.addInstructionsWithLabels(0,"""
+            invoke-static {}, Lapp/morphe/extension/chmate/NativeCookieJarAccess;->get()Ljava/lang/Object;
+            move-result-object v0
+            if-eqz v0, :native_cookie_init
+            check-cast v0, Lcom/franmontiel/persistentcookiejar/PersistentCookieJar;
+            return-object v0
+        """.trimIndent(), ExternalLabel("native_cookie_init",cookie.implementation!!.instructions.first()))
         // Kotlin Regex stores only immutable Pattern; preserve exact flags and exceptions.
         val regex=mutableClassDefBy("Lo/zzchn;")
         regex.methods.filter { it.name=="<init>" }.forEach { method ->

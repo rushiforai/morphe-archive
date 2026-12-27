@@ -12,9 +12,12 @@ import android.os.Build;
 import android.util.Log;
 import android.widget.Toast;
 
+import app.nogoogle.gboard.ModMenuActivity;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.UUID;
 
 /**
  * The network helper app comes inside the keyboard (assets/nogoogle/gif-helper.apk, added by the
@@ -28,8 +31,9 @@ public final class HelperApk {
 
     private static final String TAG = "NoGoogleGif";
     private static final String ASSET = "nogoogle/gif-helper.apk";
-    private static final String STATUS = "app.nogoogle.gboard.HELPER_INSTALL_STATUS";
-    private static final long VERSION = 4; // the version code of the helper inside (gifproxy/build.sh CODE)
+    /** Another name each time the keyboard starts: before Android 13 any app that knows it could send this. */
+    private static final String STATUS = "app.nogoogle.gboard.HELPER_INSTALL_STATUS." + UUID.randomUUID();
+    private static final long VERSION = 5; // the version code of the helper inside (gifproxy/build.sh CODE)
     private static Status receiver; // registered once per process, guarded by HelperApk.class
     private static volatile Runnable listener;
 
@@ -56,11 +60,16 @@ public final class HelperApk {
     /**
      * Installed, but older than the one inside: version 1 can't download dictionaries, versions below 3
      * handwriting models, versions below 4 the files for typing Chinese, Japanese and Korean, for emoji
-     * search and Emoji Kitchen, and themes.
+     * search and Emoji Kitchen, and themes, versions below 5 the list for Emoji Kitchen's page and the models
+     * for emojis that fit a sentence.
      */
     public static boolean outdated(Context c) {
+        return older(c, VERSION);
+    }
+
+    static boolean older(Context c, long version) {
         try {
-            return c.getPackageManager().getPackageInfo(GifBridge.HELPER, 0).getLongVersionCode() < VERSION;
+            return c.getPackageManager().getPackageInfo(GifBridge.HELPER, 0).getLongVersionCode() < version;
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         }
@@ -114,8 +123,7 @@ public final class HelperApk {
         receiver = new Status();
         IntentFilter filter = new IntentFilter(STATUS);
         if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        else app.registerReceiver(receiver, filter, // the permission AndroidX has for this: only this app has it
-                app.getPackageName() + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", null);
+        else app.registerReceiver(receiver, filter);
     }
 
     private static final class Status extends BroadcastReceiver {
@@ -125,9 +133,13 @@ public final class HelperApk {
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirm != null) c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                // "Clear": Android would bring back a question that was left open, even an outdated one
+                if (confirm != null) {
+                    c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                }
             } else if (status == PackageInstaller.STATUS_SUCCESS) {
                 Toast.makeText(c, "Network helper app installed", Toast.LENGTH_SHORT).show();
+                ModMenuActivity.helperInstalled();
                 Runnable r = listener;
                 if (r != null) r.run();
             } else if (status != PackageInstaller.STATUS_FAILURE_ABORTED) {

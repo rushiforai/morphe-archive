@@ -52,6 +52,7 @@ public final class FlagOverrides {
 
     public static Object apply(String name, Object value) {
         if (name == null) return value;
+        if (GboardSettings.asking && GboardSettings.FLAG.equals(name)) return Boolean.TRUE;
         value = PortedFeatures.apply(name, value);
         value = KeyboardExtras.apply(name, value);
         value = Dictionaries.apply(name, value);

@@ -1,13 +1,17 @@
 package app.jumpjump.patches.ui
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private object NotesAnchor
 
 private const val MAIN_ACTIVITY = "Lapp/jumpjumpvpn/jumpjumpvpn/MainActivity;"
 private const val SPLASH_HELPER = "$EXTENSION_PACKAGE/ModChangelogSplash;"
@@ -15,7 +19,7 @@ private const val SPLASH_HELPER = "$EXTENSION_PACKAGE/ModChangelogSplash;"
 @Suppress("unused")
 val modChangelogSplashPatch = patch(
     name = "Mod info, changelog & updates",
-    description = "Shows a centered Mod Info dialog on launch, adds a Home-only MOD pill, dynamic launcher shortcuts, and a GitHub Releases update checker that opens Morphe Manager.",
+    description = "Open MOD for release notes, installed patches and updates. Show notes once per version unless you opt out.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -50,5 +54,13 @@ val modChangelogSplashPatch = patch(
                 "invoke-static {p0, p1}, $SPLASH_HELPER->handleNewIntent(Landroid/app/Activity;Landroid/content/Intent;)V"
             )
         }
+        val notes = checkNotNull(NotesAnchor::class.java.classLoader?.getResourceAsStream("releases.json"))
+        notes.use { stream ->
+            resourceFile("assets/jj_releases.json", copy = false).apply {
+                parentFile?.mkdirs()
+                writeBytes(stream.readBytes())
+            }
+        }
+        recordFeature("info")
     }
 }

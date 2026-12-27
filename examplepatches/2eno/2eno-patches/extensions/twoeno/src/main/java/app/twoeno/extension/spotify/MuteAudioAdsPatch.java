@@ -27,6 +27,7 @@ import app.twoeno.extension.shared.Logger;
 public final class MuteAudioAdsPatch {
     private static final String ACTION_METADATA_CHANGED = "com.spotify.music.metadatachanged";
     private static final String ACTION_PLAYBACK_STATE_CHANGED = "com.spotify.music.playbackstatechanged";
+    private static final String SPOTIFY_PACKAGE = "com.spotify.music";
 
     private static final String[] AD_ID_MARKERS = {"spotify:ad", "spotifyad:", ":ad:", "/ad/", "audio-ad", "video-ad"};
     private static final String[] AD_TITLES = {"Advertisement", "Werbung", "Publicité", "Anuncio", "Advertentie", "Reklama"};
@@ -174,6 +175,11 @@ public final class MuteAudioAdsPatch {
             BroadcastReceiver receiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
+                    // The receiver is exported on API 33+, so any app can send these
+                    // broadcasts. Ignore everything that does not come from Spotify.
+                    if (Build.VERSION.SDK_INT >= 33 && !SPOTIFY_PACKAGE.equals(intent.getPackage())) {
+                        return;
+                    }
                     String action = intent.getAction();
                     if (ACTION_METADATA_CHANGED.equals(action)) {
                         onTrackChanged(

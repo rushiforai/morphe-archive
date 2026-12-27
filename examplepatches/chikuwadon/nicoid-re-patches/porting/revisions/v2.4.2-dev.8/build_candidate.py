@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the 260 ms floating player glide from the verified dev.7 MPP."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 from io import BytesIO
 from pathlib import Path
@@ -62,16 +63,20 @@ def build(base, inputs, output):
     api.require(bool(cp), "Missing smali inputs")
     with TemporaryDirectory() as tmp, ZipFile(base) as source:
         work = Path(tmp)
-        files = work / "helpers"
-        classes = api.disassemble(source.read("nicoid/helpers.mpe"), files, cp)
-        versions = {}
-        for owner in tools["tools"]["base_tools"]["previous"].VERSIONS:
-            raw = classes[owner][1]
-            api.require(PREVIOUS in raw, f"Missing runtime version in {owner}")
-            versions[owner] = raw.replace(PREVIOUS, VERSION)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            sdk = pool.submit(patch_sdk, source.read("nicoid/cast-sdk.zip"), work, cp)
+            files = work / "helpers"
+            classes = api.disassemble(source.read("nicoid/helpers.mpe"), files, cp)
+            versions = {}
+            for owner in tools["tools"]["base_tools"]["previous"].VERSIONS:
+                raw = classes[owner][1]
+                api.require(PREVIOUS in raw, f"Missing runtime version in {owner}")
+                versions[owner] = raw.replace(PREVIOUS, VERSION)
+            helper_result = assemble(classes, files, cp, versions)
+            sdk_result = sdk.result()
         updates = {
-            "nicoid/helpers.mpe": assemble(classes, files, cp, versions),
-            "nicoid/cast-sdk.zip": patch_sdk(source.read("nicoid/cast-sdk.zip"), work, cp),
+            "nicoid/helpers.mpe": helper_result,
+            "nicoid/cast-sdk.zip": sdk_result,
             "META-INF/MANIFEST.MF": replace(source.read("META-INF/MANIFEST.MF"),
                 f"Version: {PREVIOUS}\r\n".encode(), f"Version: {VERSION}\r\n".encode()),
         }

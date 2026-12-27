@@ -9,6 +9,7 @@
 // states. A free reply pays the extras alone. Thinking has no price of its own: its tokens count
 // towards the length, and the charge states their share of the reply, so its cost is that share of
 // what the length cost, an estimate.
+import { CHARGE_WINDOW_MS, START_PRECISION_MS } from '../../lib/crack-chat.ts';
 
 export interface Mode {
   id: string;
@@ -51,11 +52,6 @@ type Attribution =
   | { source: 'reply'; mode: Mode; parts: Parts | undefined }
   | { source: 'inferred'; mode: Mode; parts: Parts }
   | { source: 'unknown' };
-
-/** How long after its start a reply can be charged for. */
-export const CHARGE_WINDOW_MS = 3 * 60 * 1000;
-/** A reply's start is rounded down to the second: the reply started less than this after it. */
-const START_PRECISION_MS = 1000;
 
 /** The parts of a charge, or undefined when the mode's price does not explain it, as an older price. */
 function splitCharge(charge: Charge, mode: Mode, notePrice: number): Parts | undefined {

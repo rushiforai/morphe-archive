@@ -5,18 +5,22 @@
 package app.morphe.patches.instagram.direct.keep
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.filterReturnAt
+import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -44,13 +48,18 @@ internal const val VIEW_MODE_HOOK = "$KEEP_IN_CHAT->viewMode(Ljava/lang/String;L
 internal const val MESSAGE_HOOK = "$KEEP_IN_CHAT->messageRead(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val SAVE_HOOK = "$KEEP_IN_CHAT->storedViewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;"
 internal const val QUOTE_HOOK = "$KEEP_IN_CHAT->quoteRead(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val PROCESSING_HOOK = "$KEEP_IN_CHAT->processing(Ljava/lang/Object;)V"
+internal const val MIGRATED_HOOK = "$KEEP_IN_CHAT->migrated(Ljava/lang/Object;)V"
+
+/** The trace Instagram loads where it makes a message's photo or video media from its older raven_media format (#871). */
+internal const val MIGRATE_TRACE = "DirectMessagePostProcessHelper.migrateToVisualMedia"
 
 /** The media parser's keys for the picture a photo or video message holds and the time its link runs out. */
 internal const val PICTURE_KEY = "media"
 internal const val EXPIRY_KEY = "url_expire_at_secs"
 /** The message parser's key for the message a reply quotes. */
 internal const val QUOTE_KEY = "replied_to_message"
-private val BytecodePatchContext.PICTURE_TYPE: String get() = modelMedia
+private val PICTURE_TYPE: String get() = modelMedia
 
 /** The account a reader parses for, and the field that holds its user id: both keep their names. */
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
@@ -66,7 +75,7 @@ internal val VISUAL_MEDIA_KEYS = listOf(VIEW_MODE, "seen_count", "url_expire_at_
  * The parser of a photo or video message's media: the one (reader) parse returning an object and
  * loading its keys, held or asked of a string pool (458 pools expiring_media_action_summary there).
  */
-internal fun BytecodePatchContext.findVisualMediaParse(): MutableMethod {
+internal fun findVisualMediaParse(): MutableMethod {
     val parses = classesLoadingString(VISUAL_MEDIA_KEYS.last()).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.returnType == OBJECT && method.parameterTypes.size == 1 && VISUAL_MEDIA_KEYS.all { loadsString(method, it) }
@@ -110,7 +119,7 @@ private fun Method.isMessageFieldReader() = AccessFlags.STATIC.isSet(accessFlags
  * fields of the message's superclass. The call hands it the builder's own reader and the message
  * the builder makes. Null for a builder making no such call, and for any other method.
  */
-internal fun BytecodePatchContext.messageKeyReader(builder: Method): Pair<Int, Method>? {
+internal fun messageKeyReader(builder: Method): Pair<Int, Method>? {
     if (!builder.isMessageBuilder()) return null
     val code = builder.implementation?.instructions?.toList() ?: return null
     val message = (code.firstOrNull { it.opcode == Opcode.NEW_INSTANCE } as? OneRegisterInstruction)?.registerA ?: return null
@@ -134,7 +143,7 @@ internal fun BytecodePatchContext.messageKeyReader(builder: Method): Pair<Int, M
  * asked of a pool, among the classes loading message_item_dict. From 458 the builder loads some of
  * them itself and its [messageKeyReader] the rest.
  */
-internal fun BytecodePatchContext.findMessageParser(): MutableMethod {
+internal fun findMessageParser(): MutableMethod {
     val parsers = classesLoadingString(MEDIA_ITEM_KEY).flatMap { classDef ->
         classDef.methods.filter { it.isMessageParserShape() }.filter { method ->
             val missing = MESSAGE_KEYS.filterNot { loadsString(method, it) }
@@ -151,7 +160,7 @@ internal fun BytecodePatchContext.findMessageParser(): MutableMethod {
 }
 
 @Suppress("unused")
-val keepInChatPatch = bytecodePatch(
+val keepInChatPatch = patch(
     name = "Keep in chat",
     description = "Keeps view once and replayable photos and videos in your chats after you open them, so they " +
         "don't disappear. A photo or video you send stays Instagram's own sent bubble. Starts off. Turn it on " +
@@ -168,10 +177,18 @@ val keepInChatPatch = bytecodePatch(
         val (writer, read) = findViewModeWrite(parse, store)
         val picture = findKeptPicture(parse, sent.mediaClass)
         val quote = findQuoteReader(sent.parse, sent.mediaClass)
+        // Without it the rest still works: a photo in the older format is kept once the chat is read again.
+        val migrated = try {
+            findMigratedMedia(sent)
+        } catch (refusal: PatchException) {
+            patchLog.warning("${refusal.message}. $KEEP_IN_CHAT_PATCH goes in without keeping a photo that comes in the older format until the chat is read again.")
+            null
+        }
         keepViewModeInChat(parse, store)
         keepSentMediaAsSent(sent)
         keepServerViewModeInCache(writer, read)
         giveBackWhatCantShow(picture, quote)
+        migrated?.let { keepMigratedMediaInChat(sent, it) }
         enableStatus("keepInChat")
     }
 }
@@ -187,7 +204,7 @@ private fun Instruction.string(): String? =
  * the parser's one store into that field. Nothing may jump straight to the store, which would skip
  * the hook put in front of it.
  */
-internal fun BytecodePatchContext.findViewModeStore(): Pair<MutableMethod, Int> {
+internal fun findViewModeStore(): Pair<MutableMethod, Int> {
     val parse = findVisualMediaParse()
     val code = parse.implementation!!.instructions.toList()
     val key = code.indices.filter { code[it].string() == VIEW_MODE }.singleOrNull()
@@ -226,7 +243,7 @@ internal fun keepViewModeInChat(parse: MutableMethod, store: Int) {
  * that reads the view mode field [findViewModeStore] found, and its one read of it. [parse] and
  * [store] are that parser and its store.
  */
-internal fun BytecodePatchContext.findViewModeWrite(parse: MutableMethod, store: Int): Pair<MutableMethod, Int> {
+internal fun findViewModeWrite(parse: MutableMethod, store: Int): Pair<MutableMethod, Int> {
     val field = (parse.implementation!!.instructions.toList()[store] as ReferenceInstruction).reference as FieldReference
     fun reads(instruction: Instruction) =
         instruction.opcode == Opcode.IGET_OBJECT && (instruction as ReferenceInstruction).reference == field
@@ -309,7 +326,7 @@ internal class SentMessage(
  * and user_id to its [messageKeyReader], which stores them into the message it's handed. The call
  * after the builder's call to that reader runs once either key is in.
  */
-internal fun BytecodePatchContext.findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): SentMessage {
+internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): SentMessage {
     val viewMode = (mediaParse.implementation!!.instructions.toList()[viewModeStore] as ReferenceInstruction).reference as FieldReference
     val mediaClass = viewMode.definingClass
     val parse = findMessageParser()
@@ -474,7 +491,7 @@ private const val STRING = "Ljava/lang/String;"
  * other paths jump (a skipped null), and those keep their label on it, so only a path that went
  * through the store gets the call.
  */
-internal fun BytecodePatchContext.keepSentMediaAsSent(found: SentMessage) {
+internal fun keepSentMediaAsSent(found: SentMessage) {
     val extension = mutableClassDefBy(KEEP_IN_CHAT)
     for (hook in listOf(MESSAGE_HOOK, SAVE_HOOK)) extension.requireHook(hook)
     val sentByYou = extension.stub("sentByYou", listOf(OBJECT), "Z")
@@ -570,7 +587,7 @@ internal class KeptPicture(val mediaClass: String, val picture: FieldReference, 
 
 private const val CLOCK = "Ljava/lang/System;->currentTimeMillis()J"
 
-internal fun BytecodePatchContext.findKeptPicture(mediaParse: MutableMethod, mediaClass: String): KeptPicture {
+internal fun findKeptPicture(mediaParse: MutableMethod, mediaClass: String): KeptPicture {
     val code = mediaParse.implementation!!.instructions.toList()
     fun storeAfter(key: String): FieldReference {
         val at = code.indices.filter { stringLoadedAt(code, it) == key }.singleOrNull()
@@ -606,7 +623,7 @@ internal fun BytecodePatchContext.findKeptPicture(mediaParse: MutableMethod, med
 internal class QuoteReader(val reader: MutableMethod, val quoteClass: String, val media: List<FieldReference>)
 
 /** The message parser's store of a reply's quote and the static call that reads it. */
-private fun BytecodePatchContext.quoteRead(messageParse: Method): Pair<FieldReference, MethodReference> {
+private fun quoteRead(messageParse: Method): Pair<FieldReference, MethodReference> {
     val code = messageParse.implementation!!.instructions.toList()
     val key = code.indices.filter { stringLoadedAt(code, it) == QUOTE_KEY }.singleOrNull()
         ?: refuse("the message parser doesn't load \"$QUOTE_KEY\" once")
@@ -622,9 +639,9 @@ private fun BytecodePatchContext.quoteRead(messageParse: Method): Pair<FieldRefe
 }
 
 /** The message field a reply's quote goes into, whose class [findQuoteReader] reads. */
-internal fun BytecodePatchContext.findQuoteField(messageParse: Method): FieldReference = quoteRead(messageParse).first
+internal fun findQuoteField(messageParse: Method): FieldReference = quoteRead(messageParse).first
 
-internal fun BytecodePatchContext.findQuoteReader(messageParse: Method, mediaClass: String): QuoteReader {
+internal fun findQuoteReader(messageParse: Method, mediaClass: String): QuoteReader {
     val (field, read) = quoteRead(messageParse)
     val quote = classDefByOrNull(field.type) ?: refuse("can't read the quote ${field.type}")
     val media = quote.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == mediaClass }.map { ImmutableFieldReference.of(it) }
@@ -641,7 +658,7 @@ internal fun BytecodePatchContext.findQuoteReader(messageParse: Method, mediaCla
  * Fills the extension's picture and quote stubs, then passes every quote the reader returns
  * through the extension, which gives the photo or video it quotes the view mode it came with.
  */
-internal fun BytecodePatchContext.giveBackWhatCantShow(picture: KeptPicture, quote: QuoteReader) {
+internal fun giveBackWhatCantShow(picture: KeptPicture, quote: QuoteReader) {
     val extension = mutableClassDefBy(KEEP_IN_CHAT)
     extension.requireHook(QUOTE_HOOK)
     extension.stub("linkExpired", listOf(OBJECT), "Z").addInstructions(
@@ -676,4 +693,119 @@ internal fun BytecodePatchContext.giveBackWhatCantShow(picture: KeptPicture, quo
     // Each return's place is taken before any code goes in, and follows its instruction after.
     val returns = quote.reader.implementation!!.instructions.filter { it.opcode == Opcode.RETURN_OBJECT }.map { it.location }
     for (at in returns) quote.reader.filterReturnAt(KEEP_IN_CHAT_PATCH, at.index, QUOTE_HOOK, quote.reader.returnType)
+}
+
+/**
+ * Where Instagram's post-processing makes a message's photo or video media from its older
+ * raven_media format (#871). The media parser never reads that media, so its view mode never passes
+ * through [VIEW_MODE_HOOK]. The maker is the one static method loading [MIGRATE_TRACE] that answers
+ * the media class (02Wy.A00 on 386614099), and the pass is the one method of the message class that
+ * calls it (02Gy.A0Q): an instance method taking the account (a UserSession) first, which stores the
+ * media the maker hands back straight into the message's visual_media field. Instagram's own view
+ * once viewer calls the same maker for the photo it opens, outside the message class, and is left
+ * alone.
+ *
+ * [PROCESSING_HOOK] goes in front of the pass's first instruction with the account, read there from
+ * its own register, since Redex reuses a parameter's register further down. Past v15 it's copied to
+ * a local first, which nothing has written yet there. [MIGRATED_HOOK] goes right after the store
+ * with the message the store went into, a register an iput-object keeps at v15 or below. Nothing may
+ * jump to either place.
+ */
+internal class MigratedMedia(
+    val pass: MutableMethod,
+    /** The account's register on entry, and the local it's copied to when it's past v15. */
+    val session: Int,
+    val sessionCopy: Int?,
+    /** The instruction after the store, and the message's register there. */
+    val after: Int,
+    val message: Int,
+)
+
+internal fun findMigratedMedia(sent: SentMessage): MigratedMedia {
+    val makers = classesLoadingString(MIGRATE_TRACE).flatMap { classDef ->
+        classDef.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == sent.mediaClass && loadsString(method, MIGRATE_TRACE)
+        }
+    }
+    val maker = makers.singleOrNull() ?: refuse(
+        "expected one maker of a photo or video media from the older format, found " +
+            if (makers.isEmpty()) "none" else makers.joinToString { "${it.definingClass}->${it.name}" },
+    )
+    fun makes(instruction: Instruction): Boolean {
+        if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return false
+        val target = (instruction as ReferenceInstruction).reference as MethodReference
+        return target.definingClass == maker.definingClass && target.name == maker.name && target.returnType == maker.returnType &&
+            target.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString)
+    }
+    val owner = sent.visual.definingClass
+    val callers = (classDefByOrNull(owner) ?: refuse("can't read the message class $owner")).methods.filter { method ->
+        method.implementation?.instructions?.any(::makes) == true
+    }
+    val caller = callers.singleOrNull()
+        ?: refuse("$owner makes a photo or video media from the older format in ${callers.size} methods, not one")
+    val where = "$owner->${caller.name}"
+    if (AccessFlags.STATIC.isSet(caller.accessFlags) || caller.parameterTypes.firstOrNull()?.toString() != USER_SESSION) {
+        refuse("$where doesn't take the account first")
+    }
+    val pass = mutableClassDefBy(owner).methods.single {
+        it.name == caller.name && it.parameterTypes == caller.parameterTypes && it.returnType == caller.returnType
+    }
+    val code = pass.implementation!!.instructions.toList()
+    val call = code.indices.filter { makes(code[it]) }.singleOrNull() ?: refuse("$where makes the media more than once")
+    val result = code.getOrNull(call + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
+        ?: refuse("$where doesn't take the media it makes")
+    val store = code.getOrNull(call + 2)?.takeIf {
+        it.opcode == Opcode.IPUT_OBJECT && (it as ReferenceInstruction).reference == sent.visual
+    } as? TwoRegisterInstruction
+        ?: refuse("$where doesn't store the media it makes into the message's $VISUAL_MEDIA_KEY right away")
+    if (store.registerA != result.registerA) refuse("$where stores another media into the message's $VISUAL_MEDIA_KEY")
+    val after = call + 3
+    if (after >= code.size) refuse("the store ends $where")
+    val targets = pass.jumpTargets()
+    if (0 in targets) refuse("something jumps to the first instruction of $where")
+    if (after in targets) refuse("something jumps to the instruction after the store in $where")
+    val session = pass.parameterRegisterNumber(0)
+    val sessionCopy = if (session > 15) pass.freeLocalsAt(KEEP_IN_CHAT_PATCH, 0, 1).single() else null
+    return MigratedMedia(pass, session, sessionCopy, after, store.registerB)
+}
+
+/**
+ * Fills the extension's view mode and account stubs, then hands the extension the account as the
+ * post-processing pass starts and the message right after the pass stores a media made from the
+ * older format into it. The extension keeps that media in the chat as [VIEW_MODE_HOOK] would have.
+ */
+internal fun keepMigratedMediaInChat(sent: SentMessage, found: MigratedMedia) {
+    val extension = mutableClassDefBy(KEEP_IN_CHAT)
+    for (hook in listOf(PROCESSING_HOOK, MIGRATED_HOOK)) extension.requireHook(hook)
+    val viewModeOf = extension.stub("viewModeOf", listOf(OBJECT), STRING)
+    val accountId = extension.stub("accountId", listOf(OBJECT), STRING)
+    viewModeOf.addInstructions(
+        0,
+        """
+            check-cast p0, ${sent.mediaClass}
+            iget-object p0, p0, ${sent.viewMode}
+            return-object p0
+        """,
+    )
+    // No account answers null on a path of its own.
+    accountId.addInstructions(
+        0,
+        """
+            check-cast p0, $USER_SESSION
+            if-nez p0, :account
+            const/4 p0, 0x0
+            return-object p0
+            :account
+            iget-object p0, p0, $USER_ID
+            return-object p0
+        """,
+    )
+    // The store's call goes in first, so the first instruction is still where it was found.
+    found.pass.addInstructions(found.after, "invoke-static { v${found.message} }, $MIGRATED_HOOK")
+    val session = found.sessionCopy ?: found.session
+    found.pass.addInstructions(
+        0,
+        found.sessionCopy?.let { "move-object/from16 v$it, v${found.session}\n" }.orEmpty() +
+            "invoke-static { v$session }, $PROCESSING_HOOK",
+    )
 }

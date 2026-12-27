@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.savemenu
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -66,7 +66,7 @@ class FeedCountsHookTest {
     fun eachCountIsHookedWhereTheConstructorStoresIt() {
         val context = PatchContexts.of(listOf(state()))
 
-        assertEquals(3, context.hideFeedCounts())
+        assertEquals(3, hideFeedCounts())
 
         val code = context.constructor()
         assertEquals(3, code.count { it.calls(COUNT_STATE) })
@@ -79,8 +79,8 @@ class FeedCountsHookTest {
     @Test
     fun afterHideCommentsTheCountHookReadsItsAnswer() {
         val context = PatchContexts.of(listOf(state()))
-        context.prepareFeedComments(context.findFeedCommentState())()
-        assertEquals(3, context.hideFeedCounts())
+        prepareFeedComments(findFeedCommentState())()
+        assertEquals(3, hideFeedCounts())
 
         val code = context.constructor()
         assertEquals(2, code.count { it.calls(COMMENTS_FEED_STATE) })
@@ -98,7 +98,7 @@ class FeedCountsHookTest {
     fun aCountThatMovedLeavesOnlyItself() {
         val context = PatchContexts.of(listOf(state(shareLabel = ", shareCount=")))
 
-        assertEquals(2, context.hideFeedCounts())
+        assertEquals(2, hideFeedCounts())
 
         val code = context.constructor()
         assertEquals(2, code.count { it.calls(COUNT_STATE) })
@@ -127,14 +127,14 @@ class FeedCountsHookTest {
     private fun builds(bundle: File, label: String) {
         val states = FixtureDex.classesHolding(bundle, LIKE_COUNT_LABEL)
         val context = PatchContexts.of(states + FixtureDex.classesCreating(bundle, states.mapTo(HashSet()) { it.type }))
-        context.findFeedLikeCount().write()
-        context.prepareFeedComments(context.findFeedCommentState())()
-        context.prepareFeedShare(context.findFeedShareState())()
-        context.hideFeedState(context.findFeedRepostState())
+        findFeedLikeCount().write()
+        prepareFeedComments(findFeedCommentState())()
+        prepareFeedShare(findFeedShareState())()
+        hideFeedState(findFeedRepostState())
 
-        assertEquals("$label: every count is hooked", 3, context.hideFeedCounts())
+        assertEquals("$label: every count is hooked", 3, hideFeedCounts())
 
-        val state = context.feedRowState("test", COMMENT_COUNT_LABEL)
+        val state = feedRowState("test", COMMENT_COUNT_LABEL)
         val toString = state.methods.single { it.isToString() }
         val owners = (states + FixtureDex.classesCreating(bundle, setOf(state.type))).map { it.type }.toSet()
         for (countLabel in listOf(COMMENT_COUNT_LABEL, SHARE_COUNT_LABEL, REPOST_COUNT_LABEL)) {
@@ -225,7 +225,7 @@ class FeedCountsHookTest {
         fun method(name: String, parameters: List<String>, result: String, registers: Int, flags: Int, body: String): Method =
             MutableMethod(ImmutableMethod(STATE, name, parameters.map { ImmutableMethodParameter(it, null, null) }, result, flags,
                 null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body)
+                addInstructions(0, body)
             }.let(ImmutableMethod::of)
     }
 }

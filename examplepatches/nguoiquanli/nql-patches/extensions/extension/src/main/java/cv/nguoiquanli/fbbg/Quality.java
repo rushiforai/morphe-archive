@@ -32,8 +32,12 @@ final class Quality {
       Pattern.compile(
           "(?i)(?:^|[^0-9])([0-9]{2,4})p(?:$|[^a-z])|[x×]([0-9]{2,4})(?:$|[^0-9])|^([0-9]{2,4})$");
 
-  private static final long MIN_BOOST_MS = 1200;
-  private static final long MAX_BOOST_MS = 4500;
+  private static final long MIN_BOOST_MS = 3500;
+  private static final long MAX_BOOST_MS = 20000;
+
+  private boolean wasBackground;
+  private volatile String returningId;
+  private volatile long restoreUntil;
 
   static final class Slot {
     String id, beforeLabel, applied;
@@ -112,6 +116,7 @@ final class Quality {
               && playback.player != null
               && !Boolean.TRUE.equals(internalSelect.get())) {
             String choice = Reflect.string(c.arg(0));
+            if (Objects.equals(playback.id, returningId)) returningId = null;
             preferredLabel = height(choice) > 0 ? choice : null;
             Slot slot = slots.get(c.receiver());
             if (slot != null)
@@ -393,7 +398,12 @@ final class Quality {
           s.boosting = false;
           return;
         }
-        if (!s.changed) return;
+        // Auto can already be at the lowest track, or Facebook can replace the
+        // evaluator on resume. Neither case carries a changed flag.
+        boolean returning = matching && !playback.background && !playback.userPaused
+            && s.id.equals(returningId) && SystemClock.elapsedRealtime() < restoreUntil;
+        if (!s.changed && (!returning || preferredLabel != null || selected.get(e) != null)) return;
+        if (!s.changed) s.beforeLabel = null;
         if (!matching || playback.background || s.beforeLabel != null) {
           finishRestore(e, s);
           return;
@@ -407,16 +417,20 @@ final class Quality {
           return;
         }
         String[] high = extreme(e, true);
+        String[] low = extreme(e, false);
+        if (returning && !s.changed && high != null && low != null && high[0].equals(low[0])) return;
         if (high == null) {
           finishRestore(e, s);
           return;
         }
+        s.downstream = null;
         choose(target, high[1]);
         if (!Objects.equals(high[0], selected.get(e))) {
           finishRestore(e, s);
           return;
         }
         mod.trace("Requested foreground quality boost");
+        s.changed = true;
         s.applied = high[0];
         s.boosting = true;
         s.boostAt = SystemClock.elapsedRealtime();
@@ -444,6 +458,7 @@ final class Quality {
       if (!Objects.equals(expected, selected.get(e)))
         throw new IllegalStateException("quality restore rejected");
     }
+    if (s.boosting && s.id.equals(returningId)) returningId = null;
     s.changed = false;
     s.boosting = false;
     s.beforeLabel = null;
@@ -451,6 +466,14 @@ final class Quality {
   }
 
   void transition() {
+    if (playback.background) {
+      wasBackground = true;
+      returningId = null;
+    } else if (wasBackground) {
+      wasBackground = false;
+      restoreUntil = SystemClock.elapsedRealtime() + MAX_BOOST_MS;
+      returningId = playback.id;
+    }
     readPreference(true);
     lastRefresh = 0;
     refresh();

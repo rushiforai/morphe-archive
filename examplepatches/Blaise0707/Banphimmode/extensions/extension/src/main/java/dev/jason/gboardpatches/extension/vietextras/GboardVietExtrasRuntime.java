@@ -151,6 +151,7 @@ public final class GboardVietExtrasRuntime {
             if (service instanceof InputMethodService) {
                 TextShortcuts.onSelectionUpdated(
                         (InputMethodService) service, oldEnd, newStart, newEnd);
+                TypingHints.onSelectionUpdated((InputMethodService) service, newStart, newEnd);
             }
         } catch (Throwable t) {
             Log.e(KeyboardHost.TAG, "onSelectionUpdated failed", t);

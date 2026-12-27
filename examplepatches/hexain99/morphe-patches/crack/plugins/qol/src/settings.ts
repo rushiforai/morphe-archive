@@ -15,6 +15,7 @@ export type Feature =
   | 'homeSwitch'
   | 'unsafetyBadge'
   | 'thumbnailPreview'
+  | 'swipeTabs'
   | 'oldStoryPage'
   | 'newWorksTab'
   | 'dailyAttendance'

@@ -386,10 +386,22 @@ public final class RamblerBanglaAiAuditFixesTest {
                     RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
             assertNull("Context chips must not appear on the English layout",
                     RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "আমি ভাল", 3, false));
+            GboardRamblerLayoutPair.setToggleOn(app, true);
+            assertNull("Smart replies must stay off English US even when EN/BN multilingual pairing is enabled",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
+            assertNull("Context chips must stay off English US even when EN/BN multilingual pairing is enabled",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "আমি ভাল", 3, false));
+            GboardRamblerScriptFix.setActiveGboardKeyboard("en-GB", "qwerty");
+            assertNull("Smart replies must stay off non-US English layouts too",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XA", "qwerty");
+            assertNull("Smart replies must stay off bn-XA Latin layout",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
             GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "qwerty");
             assertNotNull("Bangla layouts keep smart replies",
                     RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
         } finally {
+            GboardRamblerLayoutPair.setToggleOn(app, false);
             GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
         }
     }

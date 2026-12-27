@@ -26,22 +26,11 @@ const requestOf = (url: string): CachePolicy.Request => ({ method: 'GET', url, h
 const isPolicyObject = (value: unknown): value is CachePolicy.CachePolicyObject =>
   isRecord(value) && value.v === 1;
 
-function policyOf(cached: unknown): CachePolicy | null {
-  if (!isPolicyObject(cached)) {
-    return null;
-  }
-  try {
-    return CachePolicy.fromObject(cached);
-  } catch {
-    // Not a record of this library's version.
-    return null;
-  }
-}
+const policyOf = (cached: Cached): CachePolicy | null => cached && CachePolicy.fromObject(cached);
 
 /** The record as the index holds it, or null for anything else. */
 export function readCached(value: unknown): Cached {
-  const policy = policyOf(value);
-  return policy ? policy.toObject() : null;
+  return isPolicyObject(value) ? value : null;
 }
 
 /** Whether the manifest need not be asked for now. */

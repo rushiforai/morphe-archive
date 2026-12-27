@@ -54,9 +54,9 @@ final class AnimatedCover {
     private static String playingUrl;
     private static int videoW, videoH;
     private static long lookupStart;
-    /** Metrolist's letterbox zoom (CanvasFrameSampler.detectLetterboxZoom), from the live frame. */
+    /** The clip's letterbox zoom, from the live frame. */
     private static float zoom = 1f;
-    /** The live frame, 48 px on its longest side (Metrolist's CanvasFrameSampler), reused. */
+    /** The live frame, 48 px on its longest side, reused. */
     private static android.graphics.Bitmap sample;
     private static long sampledAt;
     /** The last transform set, so an unchanged layout is not set again each frame. */
@@ -167,7 +167,7 @@ final class AnimatedCover {
         if (view.getX() != anchor.getX()) view.setX(anchor.getX());
         if (view.getY() != anchor.getY()) view.setY(anchor.getY());
         view.setZ(anchor == sleeve ? anchor.getZ() : anchor.getZ() + 1);
-        fit(); // the banner moves and grows on its own: the video stays where Metrolist draws it
+        fit(); // the banner moves and grows on its own: the video stays in its place (videoRect)
 
         // Song mode and expanded only; in video mode the thumbnail is hidden.
         int[] at = new int[2];
@@ -216,8 +216,8 @@ final class AnimatedCover {
     }
 
     /**
-     * The clip is Apple's tall (3:4) cover: Metrolist's canvasTall layout. Only that one: a Spotify
-     * canvas (9:16) or a music video fills the whole player, as in Metrolist.
+     * The clip is Apple's tall (3:4) cover, laid out at its own shape. Only that one: a Spotify
+     * canvas (9:16) or a music video fills the whole player.
      */
     static boolean tallClip() {
         return tallClip(videoW, videoH);
@@ -231,9 +231,9 @@ final class AnimatedCover {
     }
 
     /**
-     * Where Metrolist draws the clip, px from the player page's top-left on a W x H screen: a tall
-     * cover fills fillMaxWidth().aspectRatio(3/4) at the top; anything else fills the whole player
-     * (RESIZE_MODE_ZOOM, centre-cropped). Either is scaled by the letterbox zoom about its centre.
+     * Where the clip is drawn, px from the player page's top-left on a W x H screen: a tall
+     * cover fills the width at 3:4 from the top; anything else fills the whole player
+     * (centre-cropped). Either is scaled by the letterbox zoom about its centre.
      */
     static android.graphics.RectF videoRect(int W, int H) {
         if (videoW == 0 || videoH == 0 || W == 0 || H == 0) return null;
@@ -243,7 +243,7 @@ final class AnimatedCover {
         return new android.graphics.RectF(cx - rw / 2, cy - rh / 2, cx + rw / 2, cy + rh / 2);
     }
 
-    /** Metrolist's CanvasFrameSampler.detectLetterboxZoom: the zoom that takes black bars above and below off, 1..1.6. */
+    /** Adapted, with isBlackRow, from Metrolist's CanvasFrameSampler.detectLetterboxZoom: the zoom that takes black bars above and below off, 1..1.6. */
     static float letterboxZoom(int[] px, int w, int h) {
         if (w < 4 || h < 4 || isBlackRow(px, w, h / 2)) return 1f;
         int top = 0;
@@ -283,7 +283,7 @@ final class AnimatedCover {
         return new int[]{Math.max(1, Math.round(videoW * k)), Math.max(1, Math.round(videoH * k))};
     }
 
-    /** Each new clip frame (Metrolist samples every one): its letterbox zoom, and the live blurred backdrop. */
+    /** Each new clip frame: its letterbox zoom, and the live blurred backdrop. */
     private static void sampled() {
         if (!clipShowing() || !view.isAvailable() || !FullArt.clipMode() || videoW == 0) return;
         // reading a frame back from the GPU stalls the main thread: only when it is used, the
@@ -415,7 +415,7 @@ final class AnimatedCover {
     private static final java.util.Set<String> aheadAsked = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     /**
-     * Prism's CanvasAhead: the next two songs' music-video loops, fetched one at a time on an
+     * The next two songs' music-video loops, fetched one at a time on an
      * unmetered network, 15 s after they show up next in the queue (skipping through songs asks
      * for none), so their canvas shows from the cache as they start.
      */
@@ -774,7 +774,7 @@ final class AnimatedCover {
             Log.w(TAG, "canvas: lookup failed: " + t);
         }
         if (url != null && url.contains(".m3u8") && forKey.equals(key)) {
-            // the clip for the art's shape, else the other shape's (Prism's tall alternate)
+            // the clip for the art's shape, else the other shape's
             java.io.File f = null;
             for (String u : new String[]{url, alt}) {
                 if (u == null || f != null) continue;
@@ -901,7 +901,7 @@ final class AnimatedCover {
     private static void fit() {
         if (view == null || videoW == 0 || videoH == 0 || view.getWidth() == 0) return;
         float vw = view.getWidth(), vh = view.getHeight();
-        if (FullArt.on() && FullArt.clipMode() && FullArt.bannerSide() > 0 && metrolistFit(vw, vh)) return;
+        if (FullArt.on() && FullArt.clipMode() && FullArt.bannerSide() > 0 && clipFit(vw, vh)) return;
         if (fitWas[4] != 0) cardFit = null; // coming back from the full-screen fit: set the card's again
         fitWas[4] = 0; // the card's crop: the full-screen one is set again when it comes back
         String path = playingUrl == null ? null : playingUrl.startsWith("file://") ? playingUrl.substring(7) : playingUrl;
@@ -939,10 +939,10 @@ final class AnimatedCover {
     }
 
     /**
-     * Full-screen art: the clip where Metrolist draws it (videoRect), seen through the banner (our
+     * Full-screen art: the clip in its place (videoRect), seen through the banner (our
      * view sits in YT's card, scaled up as the banner): the screen rect taken into the view's own px.
      */
-    private static boolean metrolistFit(float vw, float vh) {
+    private static boolean clipFit(float vw, float vh) {
         View root = view.getRootView();
         android.graphics.RectF r = videoRect(root.getWidth(), root.getHeight());
         if (r == null) return false;

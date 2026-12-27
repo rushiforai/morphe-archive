@@ -15,6 +15,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 
 /** Local-first, session-based diagnostic log and crash manager (pruned to {@value #MAX_SESSIONS} sessions). */
@@ -203,7 +204,7 @@ public final class SessionLogManager {
     private static String checkGmsCoreStatus() {
         if (sContext == null) return "Context not available";
         PackageManager pm = sContext.getPackageManager();
-        for (String pkg : new String[]{"app.revanced.android.gms", "com.google.android.gms", "org.microg.gms.core"}) {
+        for (String pkg : new String[]{GmsCoreSupportPatch.getGmsCorePackageName(), "app.morphe.android.gms", "app.revanced.android.gms", "com.google.android.gms", "org.microg.gms.core"}) {
             try {
                 PackageInfo pi = pm.getPackageInfo(pkg, 0);
                 boolean loc = pm.checkPermission(android.Manifest.permission.ACCESS_FINE_LOCATION, pkg) == PackageManager.PERMISSION_GRANTED;

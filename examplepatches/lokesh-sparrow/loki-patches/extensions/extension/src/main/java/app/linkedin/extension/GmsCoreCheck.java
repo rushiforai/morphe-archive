@@ -22,14 +22,15 @@ import android.os.PowerManager;
  * background and running, and says what to do when it is not. Without it "Continue with Google" fails silently.
  * <p>
  * The package name, the gservices provider and the version codes are read from microG RE's own APK
- * (https://github.com/MorpheApp/MicroG-RE, release 7.3.0: app.revanced.android.gms, provider
- * app.revanced.android.gsf.gservices, version code 255070304).
+ * (https://github.com/MorpheApp/MicroG-RE, release 8.0.0: app.morphe.android.gms, provider
+ * app.morphe.android.gsf.gservices, version code 255070352). Releases before 8 were a different app,
+ * app.revanced.android.gms, which patched apps no longer use.
  */
 final class GmsCoreCheck {
-    private static final String GMS_CORE_PACKAGE = "app.revanced.android.gms";
-    private static final Uri GMS_CORE_PROVIDER = Uri.parse("content://app.revanced.android.gsf.gservices/prefix");
-    /** Oldest microG RE accepted; older builds are asked to update. 7.3.0 is 255070304. */
-    private static final long MIN_VERSION_CODE = 255070104L;
+    private static final String GMS_CORE_PACKAGE = "app.morphe.android.gms";
+    private static final Uri GMS_CORE_PROVIDER = Uri.parse("content://app.morphe.android.gsf.gservices/prefix");
+    /** Oldest microG RE accepted; older builds are asked to update. 8.0.0 is 255070352. */
+    private static final long MIN_VERSION_CODE = 255070352L;
     private static final String DOWNLOAD_URL = "https://github.com/MorpheApp/microg-RE/releases";
     private static final String DONT_KILL_MY_APP_URL = "https://dontkillmyapp.com/?app=MicroG";
 
@@ -53,7 +54,7 @@ final class GmsCoreCheck {
                 info = manager.getPackageInfo(GMS_CORE_PACKAGE, 0);
             } catch (PackageManager.NameNotFoundException e) {
                 Settings.debugLog("GmsCore check: microG RE is not installed");
-                Downloads.toast(activity, I18n.tr("microG RE is not installed. Opening its download page."));
+                Downloads.toast(activity, I18n.tr("microG RE 8 or newer is not installed. Opening its download page."));
                 open(activity, DOWNLOAD_URL);
                 return;
             }

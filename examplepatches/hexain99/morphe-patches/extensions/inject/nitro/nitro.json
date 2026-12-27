@@ -3,6 +3,5 @@
   "cxxNamespace": ["palace"],
   "ios": { "iosModuleName": "Palace" },
   "android": { "androidNamespace": ["palace"], "androidCxxLibName": "palace" },
-  "autolinking": { "CrackBridge": { "cpp": "HybridCrackBridge" } },
-  "ignorePaths": ["node_modules"]
+  "autolinking": { "CrackBridge": { "cpp": "HybridCrackBridge" } }
 }

@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 4 patches. Supported MEGA versions: 16.16(263310231)(c5321e722c).
+Version 1.18.0, 4 patches. Supported MEGA versions: 16.16(263310231)(c5321e722c).
 
 <details>
 <summary><b>Ads</b> (1)</summary>

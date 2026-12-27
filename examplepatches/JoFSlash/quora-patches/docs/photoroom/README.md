@@ -6,7 +6,7 @@
 Patches for the [Photoroom](https://play.google.com/store/apps/details?id=com.photoroom.app) Android app, applied with
 [Morphe](https://morphe.software).
 
-Works with Photoroom <!-- VERSIONS_START -->2026.51.02<!-- VERSIONS_END --> on Android 10 or newer, without root.
+Works with Photoroom <!-- VERSIONS_START -->2026.52.03 and 2026.51.02<!-- VERSIONS_END --> on Android 10 or newer, without root.
 
 ## Before you install
 
@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 5 patches. Supported Photoroom versions: 2026.51.02.
+Version 1.18.0, 5 patches. Supported Photoroom versions: 2026.52.03, 2026.51.02.
 
 <details>
 <summary><b>Interface</b> (1)</summary>

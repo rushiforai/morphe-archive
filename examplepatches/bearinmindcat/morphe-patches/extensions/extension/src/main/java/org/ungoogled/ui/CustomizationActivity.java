@@ -155,7 +155,9 @@ public final class CustomizationActivity extends Activity {
                 Shapes.playingMediaPatched(), "Follow playing media",
                 Shapes.anyMediaPatched(), "Media apps in navigation",
                 Shapes.navVoiceFocusPatched(), "Don't duck media for voice guidance",
-                Shapes.whatsAppButtonPatched(), "WhatsApp button"));
+                Shapes.whatsAppButtonPatched(), "WhatsApp button",
+                Shapes.localityPatched(), "Current locality",
+                Shapes.homeChipPatched(), "Home chip"));
     }
 
     /** A section's row: its title, what it holds, and its page when tapped. Left out when it holds nothing. */
@@ -256,6 +258,14 @@ public final class CustomizationActivity extends Activity {
             body.addView(toggleRow("Hide bottom tabs", null, tabs));
             tabs.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
                 Shapes.setHideTabsEnabled(this, on);
+                restartSoon(b);
+            });
+
+            Switch contribute = new Switch(this);
+            contribute.setChecked(Shapes.hideContributeEnabled(this));
+            body.addView(toggleRow("Hide Contribute tab", "Keeps Explore and You", contribute));
+            contribute.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+                Shapes.setHideContributeEnabled(this, on);
                 restartSoon(b);
             });
         }
@@ -428,6 +438,22 @@ public final class CustomizationActivity extends Activity {
             // read each time a place sheet opens, so no restart
             whatsapp.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setWhatsAppButtonEnabled(this, on));
         }
+
+        if (Shapes.localityPatched()) {
+            Switch locality = new Switch(this);
+            locality.setChecked(Locality.enabled(this));
+            body.addView(toggleRow("Current locality", "City, county & state near the speedometer while navigating, from GPS", locality));
+            // the navigation ticker starts or stops it live, so no restart
+            locality.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Locality.setEnabled(this, on));
+        }
+
+        if (Shapes.homeChipPatched()) {
+            Switch homeChip = new Switch(this);
+            homeChip.setChecked(Shapes.homeChipEnabled(this));
+            body.addView(toggleRow("Home chip", "\"Home\" / \"Work\" under the search bar, for Local saved's Home and Work", homeChip));
+            // read when the home screen next resumes, so no restart
+            homeChip.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setHomeChipEnabled(this, on));
+        }
     }
 
     private String mediaAppsSummary() {
@@ -441,6 +467,15 @@ public final class CustomizationActivity extends Activity {
 
     /** Waze & external data source, opened from its own account sheet row: the speeding chime, speed cameras and Waze's alerts. */
     private void buildWazePage(LinearLayout body) {
+        if (Shapes.driveWithWazePatched()) {
+            Switch drive = new Switch(this);
+            drive.setChecked(Shapes.driveWithWazeEnabled(this));
+            body.addView(toggleRow("Drive with Waze", "A Drive with Waze action next to Directions on a place sheet, "
+                    + "shown only when Waze is installed", drive));
+            // read every time a place sheet opens, so no restart
+            drive.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setDriveWithWazeEnabled(this, on));
+        }
+
         if (Shapes.speedingChimePatched()) {
             LinearLayout chimeRow = rowBase("Speeding chime", CHIME_LABELS[Shapes.speedingChime(this)]);
             TextView chimeSub = (TextView) ((LinearLayout) chimeRow.getChildAt(0)).getChildAt(1);
@@ -722,6 +757,15 @@ public final class CustomizationActivity extends Activity {
             restartSoon(v);
         }));
         body.addView(themeRow);
+
+        Switch traffic = new Switch(this);
+        traffic.setChecked(PowerSaving.keepTraffic(this));
+        body.addView(toggleRow("Keep traffic", "The power saving screen's map stays normal, with live traffic and place names, instead of turning black", traffic));
+        // the map picks its style when it is built
+        traffic.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+            PowerSaving.setKeepTraffic(this, on);
+            restartSoon(b);
+        });
     }
 
     private static final String[] THEME_LABELS = {"Off", "While navigating", "Everywhere"};

@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-8.4.0.1038368332-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-8-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM%20%28Android%208%2B%29-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Account%20menu-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.google.android.apps.photos`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.11.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.11.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.google.android.apps.photos`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.12.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.12.0)
 
 **🎯 Supported versions:** `8.2.1.1030356022` · `8.4.0.1038368332`
 <!-- HEADER_END -->
@@ -31,7 +31,7 @@
 ## Questions
 
 **Do I need MicroG-RE?**
-Yes. Install MicroG-RE and sign in to the same Google account before opening the patched Photos.
+Yes. Install MicroG-RE 8 or newer and sign in to the same Google account before opening the patched Photos.
 
 **Is the photo file changed?**
 No. The camera still writes your real phone model into each photo's EXIF data; only the upload handshake reports a Pixel XL.
@@ -46,7 +46,7 @@ Not without root. The preinstalled Photos is signed by Google and lives in the s
 |---|---|---|
 | **Backup doctor (Google Photos)** | Lists every photo and video on the phone that is not backed up and why, with Retry and Back up now. |  |
 | **Clean shares (Google Photos)** | Photos you share go out without location and camera details, like MIUI's share. Your originals are not changed. |  |
-| **GmsCore support (Google Photos)** | Google sign-in and backup work through MicroG-RE instead of Google Play services. MicroG-RE must be signed in to the same Google account. |  |
+| **GmsCore support (Google Photos)** | Google sign-in and backup work through MicroG-RE instead of Google Play services. Needs MicroG-RE 8 or newer, signed in to the same account. |  |
 | **Install next to the original (Google Photos)** | Installs as a separate app next to the original Photos. Needs GmsCore support to sign in; turn backup off in the original Photos. |  |
 | **Only real camera photos count as Camera** | Only DCIM/Camera counts as Camera, so screenshots and other DCIM folders become normal folders you choose to back up. |  |
 | **Removable storage (Google Photos)** | Photos on an SD card or USB drive show in Photos but are not backed up, unless you switch it on in Loki settings. |  |

@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val UNIT_RESULT = """
-    sget-object v0, Lkp0/e0;->a:Lkp0/e0;
+    sget-object v0, Lkp0/f0;->a:Lkp0/f0;
     return-object v0
 """
 
@@ -78,12 +78,13 @@ val disableAdvertisementsPatch = bytecodePatch(
         // Upstream kill switch short-circuits main, prefetch, selection, and post-view ad paths.
         adRequestsDisabledFingerprint.method.addInstructions(0, TRUE_RESULT)
         // Blocks the startup ad-placements fetch, VPN state in ad requests, Home promotions carousel,
-        // and automatic installs from ad links.
+        // automatic installs from ad links, and forced login before downloads when ad IDs are zeroed.
         listOf(
             adminAdEnabledFingerprint,
             adTunnelStateSendingEnabledFingerprint,
             paymentsPromotionsEnabledFingerprint,
-            directAutoInstallEnabledFingerprint
+            directAutoInstallEnabledFingerprint,
+            authBeforeDownloadWithoutAdIdsEnabledFingerprint
         ).forEach { fingerprint ->
             fingerprint.method.addInstructions(0, FALSE_RESULT)
         }
@@ -313,7 +314,7 @@ val restrictBackgroundWorkAndServicesPatch = bytecodePatch(
         autoUpdateForegroundRestrictionFingerprint.method.apply {
             val foregroundRead = implementation!!.instructions.withIndex().single { (_, instruction) ->
                 instruction.opcode == Opcode.IGET_BOOLEAN &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Ldu2/c;->c:Z"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lqv2/b;->c:Z"
             }
             val register = (foregroundRead.value as OneRegisterInstruction).registerA
             // Keep the existing update-permission and status checks.
@@ -496,7 +497,7 @@ val blockRemoteNetworkPolicyPatch = bytecodePatch(
         networkPolicyConstructorFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {}, Ltk0/n;->a()Ltk0/d;
+                invoke-static {}, Ltk0/m;->a()Ltk0/c;
                 move-result-object p2
             """
         )

@@ -46,6 +46,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -233,23 +234,30 @@ public final class GifBridge {
             Uri uri = uriOf(request);
             if (uri == null || !"https".equals(uri.getScheme())) return null;
             String host = uri.getHost();
-            boolean api = TENOR_API.equals(host), theme = Dictionaries.theme(uri.toString());
-            if (!api && !theme && !MEDIA_HOST.equals(host)) return null;
+            String url = uri.toString();
+            boolean api = TENOR_API.equals(host), theme = Dictionaries.theme(url), mix = EmojiKitchen.picture(url);
+            if (!api && !theme && !mix && !MEDIA_HOST.equals(host)) return null;
             if (api && !enabled() && !EmojiKitchen.asked(uri)) return null;
-            Class<?> futureType = futureType(executor.getClass(), request.getClass());
-            if (futureType == null) return null;
-            Answer answer = new Answer();
-            Object future = java.lang.reflect.Proxy.newProxyInstance(futureType.getClassLoader(),
-                    new Class<?>[]{futureType}, answer);
-            POOL.execute(() -> answer.complete(api ? api(uri) : theme ? fetch(uri.toString()) : media(uri)));
-            return future;
+            return later(executor, request, () -> response(api ? api(uri) : theme ? fetch(url)
+                    : mix ? EmojiKitchen.ready() ? fetch(url) : new Result(503, null) : media(uri)));
         } catch (Throwable t) {
             Log.w(TAG, "GIF request not handled", t);
             return null;
         }
     }
 
-    private static Uri uriOf(Object request) throws IllegalAccessException {
+    /** The future that the executor's method answers the request with: a GIF worker does the work for it. */
+    static Object later(Object executor, Object request, Callable<Object> work) {
+        Class<?> futureType = futureType(executor.getClass(), request.getClass());
+        if (futureType == null) return null;
+        Answer answer = new Answer();
+        Object future = java.lang.reflect.Proxy.newProxyInstance(futureType.getClassLoader(),
+                new Class<?>[]{futureType}, answer);
+        POOL.execute(() -> answer.complete(work));
+        return future;
+    }
+
+    static Uri uriOf(Object request) throws IllegalAccessException {
         Field f = uriField;
         if (f == null || f.getDeclaringClass() != request.getClass()) {
             f = null;
@@ -770,11 +778,11 @@ public final class GifBridge {
         private boolean cancelled;
         private final List<Runnable> listeners = new ArrayList<>();
 
-        void complete(Result r) {
+        void complete(Callable<Object> work) {
             Object v = null;
             Throwable e = null;
             try {
-                v = response(r);
+                v = work.call();
             } catch (Throwable t) {
                 e = t;
             }

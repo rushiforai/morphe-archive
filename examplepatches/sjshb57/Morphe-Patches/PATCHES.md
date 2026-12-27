@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.0** (`main`) · **181 patches** across **11 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.16.0** (`main`) · **182 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
@@ -218,7 +218,7 @@
 
 ## 百度地图 (com.baidu.BaiduMap)
 
-**Supported versions:** `22.3.0`
+**Supported versions:** `22.4.0`
 
 | Patch | Details |
 |---|---|
@@ -230,6 +230,7 @@
 | **Hide Bus Taxi Animation** | Hides the animated taxi shortcut icon on bus route detail pages while retaining the taxi button. |
 | **Hide Bus Taxi Corner Badge** | Hides the promotional corner badge on the taxi combination filter in bus route results. |
 | **Hide Cycling Floating Ad** | Hides the floating promotional entry on cycling route result maps. |
+| **Hide Driving Car Connection Banner** | Hides the car connection promotion on the driving route input page. |
 | **Hide Hitchhike Security Center Icon** | Hides the security center shortcut on the hitchhike route result map before booking. |
 | **Hide Home Event Entry** | Hides the floating promotional event entry on the home map. |
 | **Hide Home Feed** | Hides the home recommendation feed while preserving the route shortcuts and address controls. |

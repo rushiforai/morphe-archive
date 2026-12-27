@@ -37,6 +37,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
+import dev.jason.gboardpatches.patches.gboard.shared.manifestAndroidAttribute
 import dev.jason.gboardpatches.patches.gboard.shared.setManifestAndroidAttribute
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Document
@@ -452,10 +453,22 @@ internal fun applyStickerComponents(document: Document) {
     listOf("android.intent.action.SEND", "android.intent.action.SEND_MULTIPLE").forEach { action ->
         ensureManifestIntentFilter(document, activity, action, "android.intent.category.DEFAULT")
     }
+    // Packs of stickers are ZIP files, opened from a chat or shared from one.
+    ensureManifestIntentFilter(
+        document, activity, "android.intent.action.VIEW", "android.intent.category.DEFAULT",
+    )
     activity.childElements("intent-filter").toList().forEach { filter ->
-        if (filter.childElements("data").none()) {
+        if (filter.childElements("data").any()) return@forEach
+        val actions = filter.childElements("action")
+            .map { it.manifestAndroidAttribute("name") }.toSet()
+        val types = when {
+            "android.intent.action.VIEW" in actions -> listOf("application/zip")
+            "android.intent.action.SEND" in actions -> listOf("image/*", "application/zip")
+            else -> listOf("image/*")
+        }
+        types.forEach { type ->
             val data = document.createElement("data")
-            data.setManifestAndroidAttribute("mimeType", "image/*")
+            data.setManifestAndroidAttribute("mimeType", type)
             filter.appendChild(data)
         }
     }

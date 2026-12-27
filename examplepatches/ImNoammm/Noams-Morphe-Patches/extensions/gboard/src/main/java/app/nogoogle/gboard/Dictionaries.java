@@ -26,10 +26,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * default). Only English's dictionary comes with Gboard: the other languages' dictionaries
  * (word suggestions, autocorrect, emoji search, typing in Chinese, Japanese and Korean) are downloaded from
  * Google when a language is used, and so are the bigger dictionary the original has for US English, the models of
- * Smart Compose and Grammar check, the models that read handwriting (writing with a stylus) and most themes. With a
- * switch on, Gboard's own downloader gets those files through the network helper app, which for this reaches only
- * those Google folders. With it off, what is missing for a language, a feature that is on or stylus writing shows as
- * a hint.
+ * Smart Compose and Grammar check, the ones that find emojis for a sentence, the models that read handwriting
+ * (writing with a stylus) and most themes. With a switch on, Gboard's own downloader gets those files through the
+ * network helper app, which for this reaches only those Google folders. With it off, what is missing for a language,
+ * a feature that is on or stylus writing shows as a hint.
  */
 public final class Dictionaries {
     private static final String TAG = "NoGoogleDict";
@@ -49,6 +49,8 @@ public final class Dictionaries {
             NEXT_WORDS, GRAMMAR,
             KEYBOARD + "langid/", // which of two languages a sentence is in
             KEYBOARD + "kc_triggering_model/", // which key a tap near the edge of one was meant for
+            KEYBOARD + "modelpack/transformer_expression/", KEYBOARD + "modelpack/transformer_concept/", // which emojis fit a sentence
+            KEYBOARD + "modelpack/expressive_concepts_triggering/", // and when to offer them
             "https://edgedl.me.gvt1.com/edgedl/gboard/klp/dict/", // BIG_ENGLISH
     };
     private static final String HANDWRITING_FOLDER = "https://dl.google.com/handwriting/models/";

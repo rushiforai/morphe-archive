@@ -1,10 +1,10 @@
 package io.github.wunderwungiel.patches.fruitninja
 
-import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
 import io.github.wunderwungiel.patches.shared.native.hex
+import io.github.wunderwungiel.patches.shared.packageMetadata
 import io.github.wunderwungiel.patches.util.AppArchive
 import java.util.zip.ZipFile
 import kotlin.test.*
@@ -24,8 +24,7 @@ class FruitNinjaPatchTest {
         assertNull(target.description)
 
         fun build(packageName: String, version: String, code: String) = FruitNinjaBuild.forMetadata(
-            PackageMetadata::class.java.declaredConstructors.single()
-                .newInstance(packageName, version, code, null) as PackageMetadata,
+            packageMetadata(packageName, version, code),
         )
 
         assertEquals(FruitNinjaBuild.ARM64, build("com.halfbrick.fruitninja", "2.4.6", "54474303"))

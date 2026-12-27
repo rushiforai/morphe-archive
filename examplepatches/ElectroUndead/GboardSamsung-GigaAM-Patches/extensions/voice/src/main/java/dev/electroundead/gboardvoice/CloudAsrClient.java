@@ -64,6 +64,7 @@ public final class CloudAsrClient {
             conn.setDoOutput(true);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(45000);
+            conn.setRequestProperty("User-Agent", "GboardASR/1.0");
             conn.setRequestProperty("xi-api-key", apiKey.trim());
             conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
             byte[] payload = body.toByteArray();
@@ -89,6 +90,7 @@ public final class CloudAsrClient {
             conn.setDoOutput(true);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(45000);
+            conn.setRequestProperty("User-Agent", "GboardASR/1.0");
             conn.setRequestProperty("Authorization", "Token " + apiKey.trim());
             conn.setRequestProperty("Content-Type", "audio/wav");
             conn.setFixedLengthStreamingMode(wav.length);
@@ -130,6 +132,7 @@ public final class CloudAsrClient {
             conn.setDoOutput(true);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(45000);
+            conn.setRequestProperty("User-Agent", "GboardASR/1.0");
             conn.setRequestProperty("Authorization", "Bearer " + apiKey.trim());
             conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
             byte[] payload = body.toByteArray();

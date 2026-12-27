@@ -1,6 +1,6 @@
 # SnoreLab
 
-Package `com.snorelab.app`, supported target `2.34.0.8791` (versionCode 87910, minSdk 29,
+Package `com.snorelab.app`, supported target `2.34.1.8988` (versionCode 89880, minSdk 32,
 targetSdk 36, XAPK).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/snorelab/`](../../patches/src/main/kotlin/dev/hyzor/patches/snorelab/).
 
@@ -9,23 +9,23 @@ Source: [`patches/src/main/kotlin/dev/hyzor/patches/snorelab/`](../../patches/sr
 ## How the app decides you are premium
 
 ```
-GoogleSnoreLabApp → Koin → bvb (base Application)
-    jnd   UserDataSharedPreferences     "remotePremiumActive" (Boolean pref)
+GoogleSnoreLabApp → Koin → zgc (base Application)
+    wde   UserDataSharedPreferences     "remotePremiumActive" (Boolean pref)
                                         "remotePremiumExpirationDate" (LocalDateTime pref)
-    utb   cross-platform premium source implements lg9
+    sfc   cross-platform premium source implements us9
           d() = expiry != null && expiry.isAfter(now) && remotePremiumActive
-    hub/f31  premium repository: merges Play Billing and every lg9 source
-    x51.s(yf9)  projects the merged state into kub (SnoreLabPremiumStatus)
-    kub   c()/b()/j  derived "is premium" flags, plus the public fields the UI reads
+    fgc/e81  premium repository: merges Play Billing and every us9 source
+                 a projection step turns the merged state into igc (SnoreLabPremiumStatus)
+    igc   c()/b()/j  derived "is premium" flags, plus the public fields the UI reads
 ```
 
-- `lg9` is the premium-source interface: `d()` answers "is premium", `a()` is its Kotlin
+- `us9` is the premium-source interface: `d()` answers "is premium", `a()` is its Kotlin
   default `!d()` ("is free"), `e()` clears the state, `f()` is the state flow.
-- `mm9.onSubscriptionClicked` asks the injected source for `a()`
-  (`x46` case 27) and opens the premium status screen when it is `false`, the purchase screen
+- `yy9.onSubscriptionClicked` asks the injected source for `a()`
+  (in `m46`) and opens the premium status screen when it is `false`, the purchase screen
   (`PurchaseActivity`) when it is `true`. That is why a source-level hook is needed: forcing
   only the status object still opens the paywall.
-- `kub` is what the rest of the UI reads — 303 references, most of them direct field reads
+- `igc` is what the rest of the UI reads — 303 references, most of them direct field reads
   (`isPremium`, `legacyPremium`, the expiry, …), so overriding the derived getters alone would
   not be enough.
 
@@ -35,25 +35,25 @@ The preference getter was inlined by R8, so there is no `()Z` method left to for
 
 | Patch | Class → method | Effect |
 |---|---|---|
-| Enable Premium | `jnd.<init>` (`UserDataSharedPreferences`) | Stores `remotePremiumActive = true` in the user-data preferences, the flag the local source reads. |
-| Enable Premium | `jnd.a()` (`getRemotePremiumExpirationDate`) | Returns "now + 10 years" instead of the stored date, satisfying the expiry half of `utb.d()`. |
-| Enable Premium | `kub.<init>` (`SnoreLabPremiumStatus`) | Constructs every status object with `subscriptionPremium`, `legacyPremium`, `legacyExtraFeaturesSubscriptionPremium` and `firebaseSubscription` set and both `…Expired` flags cleared; the constructor derives `isPremium` from them. |
-| Disable tracking | manifest | Adds 14 Firebase/Google-Analytics flags (Analytics, Crashlytics, Performance, Sessions, ads storage/ID off), removes `AD_ID`, `ACCESS_ADSERVICES_*` and the Play install-referrer permission, disables Google Analytics' upload services/receiver, and turns the inert Facebook SDK flags off. |
+| Enable Premium | `wde.<init>` (`UserDataSharedPreferences`) | Stores `remotePremiumActive = true` in the user-data preferences, the flag the local source reads. |
+| Enable Premium | `wde.a()` (`getRemotePremiumExpirationDate`) | Returns "now + 10 years" instead of the stored date, satisfying the expiry half of `sfc.d()`. |
+| Enable Premium | `igc.<init>` (`SnoreLabPremiumStatus`) | Constructs every status object with `subscriptionPremium`, `legacyPremium`, `legacyExtraFeaturesSubscriptionPremium` and `firebaseSubscription` set and both `…Expired` flags cleared; the constructor derives `isPremium` from them. |
+| Disable tracking | manifest | Adds 14 Firebase/Google-Analytics flags (Analytics, Crashlytics, Performance, Sessions, ads storage/ID off), removes `AD_ID`, `ACCESS_ADSERVICES_*` and the Play install-referrer permission, and disables Google Analytics' upload services/receiver. |
 | Disable tracking | `AFa1tSDK.init` | Returns `this` before the AppsFlyer SDK starts, so no session, no install referrer and no attribution is collected. |
 | Disable tracking | `AFa1tSDK.start()/start(listener)` | No-ops; the app never calls them, but the SDK would start a session itself after `init`. |
-| Disable tracking | `AFa1tSDK.logEvent(…, 3- and 4-arg)` | No-ops; the app's analytics facade (`nid.c`) forwards every event to AppsFlyer through these. |
-| Disable tracking | `AFa1tSDK.getAppsFlyerUID` | Returns `null`, so the app (`eq2`) has no AppsFlyer identifier to forward. |
-| Disable tracking | `ez2.<init>` (Customer.io `DataPipelinesModuleConfig`) | Clears `autoAddCustomerIODestination`, `trackApplicationLifecycleEvents` and `autoTrackDeviceAttributes`, so the bundled Segment data pipeline has nothing to send. |
-| Disable tracking | `und.<init>`, both shapes | Builds every user-data model with `permissionThirdPartyTracking = false`, so *Settings → Profile → Privacy → Third Party Tracking* reads off, the app's own consent payload reports the opt-out, and toggling it back on re-renders off. |
+| Disable tracking | `AFa1tSDK.logEvent(…, 3- and 4-arg)` | No-ops; the app's analytics facade (`y8e`) forwards every event to AppsFlyer through these. |
+| Disable tracking | `AFa1tSDK.getAppsFlyerUID` | Returns `null`, so the app (`dw2`) has no AppsFlyer identifier to forward. |
+| Disable tracking | `g53.<init>` (Customer.io `DataPipelinesModuleConfig`) | Clears `autoAddCustomerIODestination`, `trackApplicationLifecycleEvents` and `autoTrackDeviceAttributes`, so the bundled Segment data pipeline has nothing to send. |
+| Disable tracking | `gee.<init>`, both shapes | Builds every user-data model with `permissionThirdPartyTracking = false`, so *Settings → Profile → Privacy → Third Party Tracking* reads off, the app's own consent payload reports the opt-out, and toggling it back on re-renders off. |
 
 Fingerprint anchors worth remembering:
 
-- `kub` is located through its `toString()` literal
+- `igc` is located through its `toString()` literal
   `SnoreLabPremiumStatus(subscriptionPremium=`; `toString` cannot be renamed and the literal is
   unique. Only the constructor's parameter *shapes* are pinned, so the obfuscated class name and
   the date/string types may move.
-- `jnd` is located through the `remotePremiumActive` preference key; its class had `up.h`,
-  `vp.h` and now `jnd` across releases without the anchor changing. The expiry getter is
+- `wde` is located through the `remotePremiumActive` preference key; its class had `up.h`,
+  `vp.h`, `jnd` and now `wde` across releases without the anchor changing. The expiry getter is
   distinguished from the class's other reference-returning getter by its body: it is the one
   that calls the property delegate's `getValue`.
 - The AppsFlyer hooks anchor on `superclass = Lcom/appsflyer/AppsFlyerLib;`, because the SDK
@@ -66,7 +66,7 @@ Fingerprint anchors worth remembering:
 
 ## Tracking: what is shipped and what is left alone
 
-`2.34.0.8791` bundles:
+`2.34.1.8988` bundles:
 
 | SDK | Used for | Patched? |
 |---|---|---|
@@ -75,7 +75,6 @@ Fingerprint anchors worth remembering:
 | Customer.io (messaging push + in-app + Segment DataPipelines) | Push notifications, in-app messages, analytics pipeline | Analytics config off; push and in-app kept |
 | Google Mobile Ads | Ads for free accounts | Permissions removed; no ad requests reach a free account once premium is unlocked |
 | Firebase Messaging / Auth / Firestore / Remote Config | Push, sign-in, data sync, feature flags | Kept (functional) |
-| Facebook SDK, `io.fabric.ApiKey` | Nothing — only stale manifest meta-data, no classes | Meta-data flags set to `false`; the key is inert |
 
 Deliberate functional losses:
 
@@ -84,7 +83,8 @@ Deliberate functional losses:
 - **Crash reports are no longer uploaded.** Crashes are not visible to the developer (which is
   the point of the patch, but worth stating).
 - **Customer.io analytics stops, push keeps working.** The SDK has no single analytics switch, so the
-  patch clears three config toggles.
+  patch clears three config toggles. The SDK still downloads its project settings from `cdp-eu.customer.io` at
+  startup (seen on 2.34.1.8988 as a `[CIO] SettingsFail` line on a network that blocks the host).
 - **The app's own consent toggle is forced off.** `permissionThirdPartyTracking` defaults to `true`, and
   disabling the SDKs did not change it. Forcing it false also makes the audit payload the app sends to its
   backend report the opt-out.
@@ -143,21 +143,26 @@ in the patched DEX. Whether the API key is restricted, and push delivery, were n
 
 ## Verification
 
-2.34.0.8791, 2026-12-01, default set applied with `--validate` (4 of 25,611 classes mutable). Clean install
-on a physical Pixel 9 (Android 17):
+2.34.1.8988, built on top of `1.27.0-dev.1`, Morphe CLI 2.8.0, 2026-12-27. Default set applied with `--validate` (9 of
+26,356 classes mutable). Updated in place from the patched 2.34.0.8791 on a physical Pixel 9 (Android 17):
 
-- Onboarding, a recording session (start and stop), Results, Trends, Discover and Settings all work without
-  a fatal exception.
-- **Your Subscription** reads "You're managing your snoring with SnoreLab Premium", and Playback Options
-  accepts the premium-only **Full** night mode.
+- The app data and the microphone permission survived. Home, Results, Trends, Settings and Profile open without a fatal
+  exception.
+- A 40-second recording session started its foreground service and stopped again. The app doesn't keep a session that
+  short, so Results still showed its demo data.
+- **Your Subscription** reads "You're managing your snoring with SnoreLab Premium", and Playback Options still has the
+  premium-only **Full** night mode selected.
 - `dumpsys package` declares no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission.
-- `logcat` shows `FA: App measurement deactivated via the manifest`, `Event not sent since app measurement
-  is disabled` and Crashlytics' `automatic data collection DISABLED by the … manifest flag`, and has no
-  AppsFlyer output.
-- **Third Party Tracking** is off and stays off when tapped.
+- `logcat` shows `FA: App measurement deactivated via the manifest` and has no AppsFlyer output. With `log.tag.FA` and
+  `log.tag.FirebaseCrashlytics` set to `VERBOSE` it also shows `Event not sent since app measurement is disabled`,
+  Crashlytics' `automatic data collection DISABLED by … manifest flag` and `Sessions SDK disabled through data collection`.
+- **Third Party Tracking** is off.
 
-Not exercised: a premium-only soundscape (`SoundscapeActivity` is not linked from any reachable screen) and
-push delivery. The Customer.io pipeline is verified statically and by the absence of SDK traffic.
+Checked on 2.34.0.8791 and not repeated: a clean install with onboarding, Discover, picking **Full** night mode, and
+**Third Party Tracking** staying off when tapped.
+
+Not exercised: a saved overnight session, a premium-only soundscape (`SoundscapeActivity` is not linked from any reachable
+screen) and push delivery.
 
 ## Port notes
 
@@ -165,3 +170,8 @@ Port of [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches)' 2
 2.34.0.8791 changed the structure: the merged status became the `SnoreLabPremiumStatus` data class the UI
 reads directly, so the patch moved from "force two getters" to "write the preference, fake the expiry and
 force the merged status". *Disable tracking* is original to this bundle.
+
+2.34.1.8988 raised `minSdk` from 29 to 32 (Android 12L) and dropped the leftover Facebook and Fabric manifest entries.
+All fingerprints matched as they were. *Enable Premium* and *Disable tracking* overwrite constructor arguments by
+position and pick the date class's first `(J)` helper, so compare those bodies on every port: a matching fingerprint
+doesn't prove the order is the same.

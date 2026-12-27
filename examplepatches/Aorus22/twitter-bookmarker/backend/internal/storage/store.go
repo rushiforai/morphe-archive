@@ -144,25 +144,17 @@ func (s *Store) Save(req model.SaveRequest) (model.SaveResponse, error) {
 	savedAt := nowUTC()
 
 	// Create the collection on first save and refresh its display name on every
-	// later one, so the gallery always shows the name the user last used for a
-	// given slug. created_at is deliberately left alone by the update, and so is
-	// sort_order: a save into an existing category must not move it to the end of
-	// a list the user arranged.
-	//
-	// A category created here is appended, exactly like POST /v1/collections, so
-	// a save is never a reason for the list to reorder itself.
-	if _, err := tx.Exec(
+	// later one, returning the id in the same statement to avoid a separate
+	// SELECT round-trip (crucial for remote SQLite/libSQL latency).
+	var collectionID int64
+	if err := tx.QueryRow(
 		`INSERT INTO collections(slug, name, created_at, sort_order)
 		 VALUES(?, ?, ?, (SELECT coalesce(max(sort_order), -1) + 1 FROM collections))
-		 ON CONFLICT(slug) DO UPDATE SET name = excluded.name`,
+		 ON CONFLICT(slug) DO UPDATE SET name = excluded.name
+		 RETURNING id`,
 		req.Slug, name, savedAt,
-	); err != nil {
+	).Scan(&collectionID); err != nil {
 		return resp, fmt.Errorf("upsert collection %s: %w", req.Slug, err)
-	}
-
-	var collectionID int64
-	if err := tx.QueryRow(`SELECT id FROM collections WHERE slug = ?`, req.Slug).Scan(&collectionID); err != nil {
-		return resp, fmt.Errorf("resolve collection %s: %w", req.Slug, err)
 	}
 
 	if _, err := tx.Exec(

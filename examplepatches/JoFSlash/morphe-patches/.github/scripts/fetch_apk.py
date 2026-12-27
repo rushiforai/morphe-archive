@@ -5,7 +5,7 @@ Where it downloads from depends on the app's "source" (see app_versions.py):
   between requests and a few tries, as one person would. It is meant to run once for each new
   version, not more. For a bundle (APKM) it takes the row APKMirror marks BUNDLE, preferring the
   CPU types in "bundle_cpus" when the release lists several bundles; for an app that ships as one
-  APK it takes the release's download page.
+  APK it takes the APK of the CPU types in "apk_cpus", else the first one.
 - apkpure: APKPure's direct endpoint, which only hands out the newest version. The download is
   used only when its version is the one asked for.
 - hand: APKPure's XAPK, which also only has the newest version, repacked as an APKS (base.apk and
@@ -124,26 +124,47 @@ def first(pattern, text, what):
     return match.group(1).replace("&amp;", "&")
 
 
+def variant_rows(app, page):
+    """The download pages of a release's variants, each with the text of its row (where APKMirror
+    names the CPU types and marks a bundle with a BUNDLE badge)."""
+    path = re.escape(app.apkmirror_path)
+    links = list(dict.fromkeys(re.findall(rf'href="({path}[^"]*-android-apk-download/)"', page)))
+    rows = []
+    for i, link in enumerate(links):
+        start = page.find(f'href="{link}"')
+        end = page.find(f'href="{links[i + 1]}"') if i + 1 < len(links) else start + 3000
+        rows.append((link, page[start:end if end > start else start + 3000]))
+    return rows
+
+
 def bundle_variant(app, page):
     """The download page of the APK bundle (APKM) to patch. A release can also list plain APKs,
     which aren't what the patches take, and one bundle per set of CPU types; APKMirror marks bundle
     rows with a BUNDLE badge and names the CPU types in the row. The CPU types in "bundle_cpus" are
     taken first (The Crypto App: arm64-v8a with x86_64, which runs on phones and natively on the
     x86_64 emulator of the tests), then any bundle."""
-    path = re.escape(app.apkmirror_path)
-    links = list(dict.fromkeys(re.findall(rf'href="({path}[^"]*-android-apk-download/)"', page)))
-    bundles = []
-    for i, link in enumerate(links):
-        start = page.find(f'href="{link}"')
-        end = page.find(f'href="{links[i + 1]}"') if i + 1 < len(links) else start + 3000
-        row = page[start:end if end > start else start + 3000]
-        if re.search(r">\s*BUNDLE\s*<|apkm-badge", row):
-            bundles.append((link, re.sub(r"<[^>]+>", " ", row)))
+    bundles = [(link, re.sub(r"<[^>]+>", " ", row)) for link, row in variant_rows(app, page)
+               if re.search(r">\s*BUNDLE\s*<|apkm-badge", row)]
     for wanted in [*app.v.get("bundle_cpus", []), r""]:
         for link, text in bundles:
             if re.search(wanted, text):
                 return link
     raise NotFound("no APK bundle (APKM) for this version on APKMirror")
+
+
+def apk_variant(app, page):
+    """The download page of the APK to patch, for an app that ships as one APK. A release can list
+    one APK per CPU type, in no fixed order: the CPU types in "apk_cpus" are taken first (Speedtest:
+    arm64-v8a, which runs on phones and on the emulator of the tests, where armeabi-v7a doesn't),
+    then the first APK."""
+    rows = [(link, re.sub(r"<[^>]+>", " ", row)) for link, row in variant_rows(app, page)]
+    if not rows:
+        raise NotFound("no APK for this version on APKMirror")
+    for wanted in app.v.get("apk_cpus", []):
+        for link, text in rows:
+            if re.search(wanted, text):
+                return link
+    return rows[0][0]
 
 
 def download_apkmirror(app, version, out):
@@ -154,8 +175,7 @@ def download_apkmirror(app, version, out):
     if app.file == "apkm":
         variant = APKMIRROR + bundle_variant(app, page)
     else:
-        path = re.escape(app.apkmirror_path)
-        variant = APKMIRROR + first(rf'href="({path}[^"]*-android-apk-download/)"', page, "the download page")
+        variant = APKMIRROR + apk_variant(app, page)
     page = get(variant, release)
     keyed = APKMIRROR + first(r'href="(/apk/[^"]*/download/\?key=[^"]+)"', page, "the download button")
     page = get(keyed, variant)
@@ -250,9 +270,37 @@ def download_apkpure(app, version, out):
     print(f"Downloaded {len(data)} bytes to {out}.")
 
 
+def latest_version_code(endpoint):
+    """The version code of the file APKPure's latest endpoint would serve, or None. The redirect's
+    path names the file as base64 of "<package>_<version code>_<hash>"."""
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            return None
+
+    opener = urllib.request.build_opener(NoRedirect)
+    request = urllib.request.Request(endpoint, headers=APKPURE_HEADERS, method="HEAD")
+    try:
+        opener.open(request, timeout=60)
+    except urllib.error.HTTPError as ex:
+        if ex.code in (301, 302, 303, 307, 308):
+            path = urllib.parse.urlparse(ex.headers.get("Location", "")).path.rsplit("/", 1)[-1]
+            try:
+                name = base64.urlsafe_b64decode(path + "=" * (-len(path) % 4)).decode("utf-8", "replace")
+            except ValueError:
+                return None
+            match = re.match(r".+_(\d+)_[0-9a-f]+$", name)
+            return match.group(1) if match else None
+    except (OSError, http.client.HTTPException):
+        pass
+    return None
+
+
 def download_hand(app, version, out):
     """An app that isn't on APKMirror: APKPure's XAPK of its newest version, repacked as an APKS
-    (base.apk and the split_config.*.apk splits). APKPure only hands out the newest version."""
+    (base.apk and the split_config.*.apk splits). APKPure only hands out the newest version. Its
+    latest endpoint picks the CPU type itself (Babbel 22.27.1: armeabi-v7a, which the x86_64
+    emulator of the tests can't install), so the file is asked for by its version code with
+    arm64-v8a, as a phone would."""
     endpoint = f"https://d.apkpure.com/b/XAPK/{app.package}?version=latest"
     latest = None
     try:
@@ -261,6 +309,9 @@ def download_hand(app, version, out):
         pass  # fall through to the full download, which also carries the version
     if latest and not named(latest, version):
         raise NotFound(f"APKPure's latest {app.name} is {latest}, not {version}")
+    code = latest_version_code(endpoint)
+    if code:
+        endpoint = f"https://d.apkpure.com/b/XAPK/{app.package}?versionCode={code}&nc=arm64-v8a&sv=34"
     response, where = open_endpoint(endpoint)
     match = re.search(r"(\d+(?:\.\d+){2,})", where)
     served = match.group(1) if match else None

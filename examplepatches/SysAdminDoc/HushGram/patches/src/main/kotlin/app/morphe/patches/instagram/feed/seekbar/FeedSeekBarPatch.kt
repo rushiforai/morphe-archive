@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.feed.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.IMAGE_INFO
@@ -66,7 +67,7 @@ private const val VIEW = "Landroid/view/View;"
 private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val MAP = "Ljava/util/Map;"
 private const val INTEGER = "Ljava/lang/Integer;"
-internal val BytecodePatchContext.FEED_MEDIA: String get() = modelMedia
+internal val FEED_MEDIA: String get() = modelMedia
 internal const val SPRITESHEET_INFO = "Lcom/instagram/api/schemas/SpritesheetInfo;"
 
 /** A post's picture sizes keep a reel's strip under these, read through the tree-backed class. */
@@ -123,7 +124,7 @@ internal const val FEED_COUNTDOWN = "$FEED_SEEK_BAR->countdown(I)Z"
  * [findFeedCountdown]. A build without it goes in with the countdown as Instagram shows it.
  */
 @Suppress("unused")
-val feedSeekBarPatch = bytecodePatch(
+val feedSeekBarPatch = patch(
     name = "Seek bar on feed videos",
     description = "Shows a bar along the bottom of the video playing in your feed that you can drag to jump to any " +
         "point in it. Starts off. Turn it on in HushGram settings > Feed. Another switch there adds a small button " +
@@ -169,7 +170,7 @@ internal class FeedDoubleTapSite(val tap: Method, val holderField: FieldReferenc
  * what proves the hook may read them. Nothing may jump back to its start, it needs two locals for
  * the hook to borrow before Instagram's code writes them, and it mustn't call the extension yet.
  */
-internal fun BytecodePatchContext.findFeedDoubleTap(): FeedDoubleTapSite {
+internal fun findFeedDoubleTap(): FeedDoubleTapSite {
     val holders = classesCalling(GESTURE_DETECTOR, "<init>").filter { listenerOf(it) != null }
     val holder = holders.singleOrNull()
         ?: refuse("expected one class making a GestureDetector that keeps a media frame, a Media and a gesture listener, found ${holders.size}")
@@ -196,11 +197,11 @@ internal fun BytecodePatchContext.findFeedDoubleTap(): FeedDoubleTapSite {
  * ask [FEED_DOUBLE_TAP_HOOK] with the frame and the tap, and answer true on a yes. A no, or a listener
  * without its holder, goes on with Instagram's own double tap exactly as it was.
  */
-internal fun BytecodePatchContext.hookFeedDoubleTap(site: FeedDoubleTapSite) {
+internal fun hookFeedDoubleTap(site: FeedDoubleTapSite) {
     mutableClassDefBy(site.tap.definingClass).methods
         .single { it.name == site.tap.name && it.shape() == site.tap.shape() && !AccessFlags.STATIC.isSet(it.accessFlags) }
         .apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     move-object/from16 v0, p0
@@ -227,7 +228,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * On 457.0.0.55.73 it keeps the countdown's TextView (countdown_timer) gone unless its boolean is true,
  * and the overlay's state changes only show it while that boolean was last true.
  */
-internal fun BytecodePatchContext.findFeedCountdown(): Method {
+internal fun findFeedCountdown(): Method {
     val view = classDefByOrNull(MEDIA_ACTIONS_VIEW) ?: refuse("this build has no $MEDIA_ACTIONS_VIEW")
     val setters = view.methods.filter {
         it.name == COUNTDOWN_SETTER && !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.shape() == "(Z)V"
@@ -241,15 +242,15 @@ internal fun BytecodePatchContext.findFeedCountdown(): Method {
 }
 
 /** [findFeedCountdown], or null after the log says why, so the rest of the patch still goes in. */
-internal fun BytecodePatchContext.findFeedCountdownOrWarn(): Method? = try {
+internal fun findFeedCountdownOrWarn(): Method? = try {
     findFeedCountdown()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in with Instagram's countdown left as it is.")
+    patchLog.info("${unknown.message}. $PATCH goes in with Instagram's countdown left as it is.")
     null
 }
 
 /** First thing in the countdown's setter, its boolean goes through [FEED_COUNTDOWN], which can turn a show into a hide. */
-internal fun BytecodePatchContext.hookFeedCountdown(setter: Method) {
+internal fun hookFeedCountdown(setter: Method) {
     mutableClassDefBy(setter.definingClass).methods
         .single { it.name == setter.name && it.shape() == "(Z)V" && !AccessFlags.STATIC.isSet(it.accessFlags) }
         .addInstructions(
@@ -294,7 +295,7 @@ internal class FeedSeekSites(
  *   boolean) method of the player's their onStopTrackingTouch calls, the play;
  * - all of it public, so the extension's stubs may reach it, and the stubs themselves.
  */
-internal fun BytecodePatchContext.findFeedSeek(): FeedSeekSites {
+internal fun findFeedSeek(): FeedSeekSites {
     val callbacks = mutableListOf<Method>()
     val listeners = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
@@ -401,7 +402,7 @@ internal class SeekSheetSites(
  * `image_versions2.scrubber_spritesheet_info_candidates.default` (#567). Only the preview reads it, so
  * a build where that chain can't be told logs why and goes in with the post's own strip alone.
  */
-internal fun BytecodePatchContext.findFeedSeekSheet(found: FeedSeekSites): SeekSheetSites {
+internal fun findFeedSeekSheet(found: FeedSeekSites): SeekSheetSites {
     val player = classDefByOrNull(found.player) ?: refuse("this build has no ${found.player}")
     val code = player.methods.single { it.name == found.progress && it.shape() == "(IIZ)V" && !AccessFlags.STATIC.isSet(it.accessFlags) }.code()
     val posts = code.withIndex().filter { (at, instruction) ->
@@ -440,17 +441,17 @@ internal fun BytecodePatchContext.findFeedSeekSheet(found: FeedSeekSites): SeekS
  * with music (#912), or null after the log says why. Only that switch reads it, so a build where it can't be
  * told goes in keeping the bar on every post.
  */
-private fun BytecodePatchContext.findMediaType(): Method? = try {
+private fun findMediaType(): Method? = try {
     pandoGetter(PATCH, FEED_MEDIA, "media_type", INTEGER).also {
         if (!AccessFlags.PUBLIC.isSet(it.accessFlags)) throw PatchException("$PATCH: $FEED_MEDIA->${it.name} isn't public")
     }
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in with a bar on photos with music too.")
+    patchLog.info("${unknown.message}. $PATCH goes in with a bar on photos with music too.")
     null
 }
 
 /** The calls from a post to the strip kept with its picture sizes, each on the one before's answer, or null after the log says why. */
-private fun BytecodePatchContext.findScrubberSheet(): List<String>? = try {
+private fun findScrubberSheet(): List<String>? = try {
     listOf(IMAGE_INFO, PANDO_IMAGE_INFO, SPRITE_CANDIDATES, PANDO_SPRITE_CANDIDATES).firstOrNull { classDefByOrNull(it) == null }
         ?.let { throw PatchException("$PATCH: this build has no $it") }
     val images = pandoGetter(PATCH, FEED_MEDIA, "image_versions2", IMAGE_INFO)
@@ -461,7 +462,7 @@ private fun BytecodePatchContext.findScrubberSheet(): List<String>? = try {
         throughInterface(PATCH, SPRITE_CANDIDATES, PANDO_SPRITE_CANDIDATES, "default", SPRITESHEET_INFO),
     )
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in reading a video's pictures from the post alone.")
+    patchLog.info("${unknown.message}. $PATCH goes in reading a video's pictures from the post alone.")
     null
 }
 
@@ -474,11 +475,11 @@ private val SHEET_STUBS = listOf(
 )
 
 /** Fills the stubs that read a video's picture strip. Each stub's own registers are its parameters, so the code uses those. */
-internal fun BytecodePatchContext.hookFeedSeekSheet(found: FeedSeekSites, sites: SeekSheetSites) {
+internal fun hookFeedSeekSheet(found: FeedSeekSites, sites: SeekSheetSites) {
     val reader = mutableClassDefBy(FEED_SEEK_READER)
     fun stub(name: String): MutableMethod = reader.methods.single { it.name == name && it.shape() == SHEET_STUBS.toMap().getValue(name) }
 
-    stub("media").addInstructionsWithLabels(
+    stub("media").addInstructions(
         0,
         """
             check-cast p0, ${found.player}
@@ -492,7 +493,7 @@ internal fun BytecodePatchContext.hookFeedSeekSheet(found: FeedSeekSites, sites:
             return-object p0
         """,
     )
-    stub("sheet").addInstructionsWithLabels(
+    stub("sheet").addInstructions(
         0,
         """
             check-cast p0, $FEED_MEDIA
@@ -508,7 +509,7 @@ internal fun BytecodePatchContext.hookFeedSeekSheet(found: FeedSeekSites, sites:
         """,
     )
     sites.mediaType?.let { type ->
-        stub("mediaType").addInstructionsWithLabels(
+        stub("mediaType").addInstructions(
             0,
             """
                 check-cast p0, $FEED_MEDIA
@@ -525,7 +526,7 @@ internal fun BytecodePatchContext.hookFeedSeekSheet(found: FeedSeekSites, sites:
         )
     }
     val scrubber = sites.scrubber ?: return
-    stub("scrubberSheet").addInstructionsWithLabels(
+    stub("scrubberSheet").addInstructions(
         0,
         """
             check-cast p0, $FEED_MEDIA
@@ -553,12 +554,12 @@ private val STUBS = listOf(
 )
 
 /** Fills the stubs and hands the progress callback to the extension first thing. */
-internal fun BytecodePatchContext.hookFeedSeek(found: FeedSeekSites) {
+internal fun hookFeedSeek(found: FeedSeekSites) {
     val reader = mutableClassDefBy(FEED_SEEK_READER)
     fun stub(name: String): MutableMethod = reader.methods.single { it.name == name && it.shape() == STUBS.toMap().getValue(name) }
 
     // Each stub's own registers are its parameters, so the code below uses those.
-    stub("view").addInstructionsWithLabels(
+    stub("view").addInstructions(
         0,
         """
             check-cast p0, ${found.player}
@@ -574,7 +575,7 @@ internal fun BytecodePatchContext.hookFeedSeek(found: FeedSeekSites) {
             return-object p0
         """,
     )
-    stub("seekTo").addInstructionsWithLabels(
+    stub("seekTo").addInstructions(
         0,
         """
             check-cast p0, ${found.player}

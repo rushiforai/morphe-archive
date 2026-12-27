@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T02:05:20",
-  "description": "## [1.7.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.6.0...v1.7.0) (2026-12-24)\n\n### ✨ New Features\n\n* **codewords:** Codewords 4.12 Unlock all puzzles, Remove ads, True black OLED theme ([5573935](https://gitlab.com/slyakot/slyakot-patches/commit/55739359bbe417df8d839eb117503bdb9f3ab59d))",
-  "download_url": "https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.7.0/downloads/patches-1.7.0.mpp",
+  "created_at": "2026-12-27T04:40:23",
+  "description": "## [1.9.0-dev.9](https://gitlab.com/slyakot/slyakot-patches/compare/v1.9.0-dev.8...v1.9.0-dev.9) (2026-12-27)\n\n### ✨ New Features\n\n* **logicgames,logicgames2,logicgames3,logicgames4,logicgames5,parksseasons,townandcountry:** add Puzzle page navigation patch ([3a4560b](https://gitlab.com/slyakot/slyakot-patches/commit/3a4560be4db62a44e7d52b9f27a8b87ac2e7db1f))",
+  "download_url": "https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.9.0-dev.9/downloads/patches-1.9.0-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.9.0-dev.9"
 }

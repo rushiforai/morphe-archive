@@ -12,6 +12,9 @@ public final class ReleaseHistoryTextTest {
         check(!releases.get(0).notes.contains("支援者")&&!releases.get(0).notes.contains("配布説明"),"boilerplate excluded");
         check(releases.get(0).notes.contains("regression fix"),"generated category after boilerplate retained");
         check(ReleaseHistoryText.parse("Haiagaru 1.26.0 (2026-11-12)\n- 旧生成形式").size()==1,"legacy bundled headings");
+        var dev=ReleaseHistoryText.parse("# Haiagaru v1.85.0-dev.14\n- 更新履歴\n");
+        check(dev.size()==1&&dev.get(0).development&&dev.get(0).date.isEmpty()
+                &&dev.get(0).notes.contains("更新履歴"),"undated versioned development heading");
         check(ReleaseHistoryText.parse("通信エラー").isEmpty(),"bad remote content rejected");
         var actual=ReleaseHistoryText.parse(Files.readString(Path.of(args[0])));
         check(actual.stream().anyMatch(r->r.version.equals("1.26.0")),"real stable release parsed");

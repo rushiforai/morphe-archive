@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="more">Show details</string>
+    <string name="less">Hide details</string>
+    <string name="info_about">About %1$s</string>
+    <string name="retry">Try again</string>
+    <string name="maps_name">Patched Google Maps</string>
+    <string name="seconds">%1$.1f s</string>
+
+    <string name="app_info">App info</string>
+    <string name="app_open">Open</string>
+
+    <string name="home_about">Motorcycle and car navigation with camera alerts, on Android Auto</string>
+    <string name="home_install">Install</string>
+    <string name="home_update">Update</string>
+    <string name="home_continue">Continue installing</string>
+    <string name="home_failed">Patching failed, see why</string>
+    <string name="home_running">View progress</string>
+    <string name="home_supported">For Google Maps %1$s</string>
+    <string name="home_disabled">Maps is disabled</string>
+
+    <string name="file_intro">Choose the APKM you downloaded yourself. This app neither downloads nor provides files of Google\'s.</string>
+    <string name="file_open_page">Download from APKMirror</string>
+    <string name="file_pick">Choose APKM file</string>
+    <string name="file_pick_other">Choose another file</string>
+    <string name="open_busy">Patching is under way. Open this file once it has finished</string>
+    <string name="open_not_archive">Only APKM, APKS, XAPK and APK files can be opened</string>
+    <string name="file_copying">Copying</string>
+    <string name="file_inspecting">Checking</string>
+    <string name="file_not_maps">This is not Google Maps (%1$s)</string>
+    <string name="file_not_google">Not signed by Google, may be tampered with. Download it again</string>
+    <string name="file_wrong_version">Unsupported version, use %1$s</string>
+    <string name="file_unreadable">Cannot be read, may be incomplete</string>
+    <string name="file_missing_parts">Lacks parts this phone needs (%1$s). Download the full APKM</string>
+    <string name="file_title">Choose file</string>
+    <string name="file_none">No file chosen yet</string>
+    <string name="file_needed">Needs %1$s</string>
+    <string name="file_change">Change file</string>
+    <string name="file_is_maps">Is Google Maps</string>
+    <string name="file_is_google">Signed by Google</string>
+    <string name="file_is_supported">Supported version</string>
+    <string name="file_is_complete">Complete and right for this phone</string>
+    <string name="file_version_unknown">Cannot tell whether the version is supported</string>
+
+    <string name="pick_no_space">Not enough space on the phone</string>
+    <string name="pick_failed">Could not copy the file, choose it again</string>
+
+    <string name="patch_start">Start patching</string>
+    <string name="patch_again">Patch again</string>
+    <string name="patch_done">Patched and ready to install</string>
+    <string name="patch_bundle_damaged">The built-in patches cannot be read. Reinstall this app</string>
+    <string name="patch_count">%1$d/%2$d</string>
+
+    <string name="run_writing">Write APK</string>
+    <string name="run_signing">Sign APK</string>
+    <string name="run_title">Patch and install</string>
+    <string name="run_none">No patching in progress.</string>
+
+    <string name="group_prepare">Prepare</string>
+    <string name="group_merge">Merge</string>
+    <string name="group_patch">Patch</string>
+    <string name="group_sign">Sign</string>
+    <string name="group_install">Install</string>
+    <string name="group_check">Check</string>
+
+    <string name="state_waiting">Waiting</string>
+    <string name="state_running">In progress</string>
+    <string name="state_done">Done</string>
+
+    <string name="install_start">Install</string>
+    <string name="install_again">Install again</string>
+    <string name="install_waiting">Waiting for Android to finish</string>
+    <string name="install_cancelled">Not installed, Maps on the phone is unchanged</string>
+    <string name="install_failed">Android did not finish the installation (code %1$d)</string>
+    <string name="install_reconnect">Reconnect the phone to the car</string>
+    <string name="install_no_installer">No system installer found</string>
+    <string name="install_other_installer">Android Auto may not accept this phone\'s installer</string>
+    <string name="install_other_installer_more">This phone\'s installer is %1$s, not Google\'s. It can install Maps, but Android Auto may not accept it.</string>
+
+    <string name="source_accepted">Android Auto accepts the install source</string>
+    <string name="source_rejected">Maps may be missing in the car</string>
+    <string name="source_unknown">Cannot tell whether the car will show Maps</string>
+    <string name="source_rejected_more">Android Auto only shows navigation apps recorded as coming from the Play Store, and this installation was not.\n\nYou can install it again with this app and reconnect the car. Newer Android versions block this kind of installation, so that may not help.</string>
+    <string name="source_ignored_more">Android Auto only shows navigation apps recorded as coming from the Play Store. Newer Android versions block this kind of installation, and this phone does; installing again will not change that.\n\nMaps can still be used on the phone. The patched APK can be saved.</string>
+    <string name="source_detail">Initiated by: %1$s\nInstalled by: %2$s</string>
+
+    <string name="save_apk">Save APK</string>
+    <string name="save_done">Saved. You can go back to this version with it</string>
+    <string name="save_failed">Not saved. Check the space or choose another place</string>
+
+    <string name="allow_title">Permission to install</string>
+    <string name="allow_text">Android wants you to allow this app to install unknown apps first. Turn it on in the next screen and come back.</string>
+    <string name="allow_open">Open settings</string>
+
+    <string name="conflict_signature">Another key, cannot update directly</string>
+    <string name="conflict_downgrade">The phone has a newer version</string>
+    <string name="conflict_import">Import a key backup</string>
+    <string name="conflict_signature_more">The patched Maps on this phone was signed with another key.\n\nIf you have a backup of that key: import it, then patch again, and your data stays.\n\nWithout a backup: the old version has to be uninstalled first, and its data is deleted.</string>
+    <string name="conflict_downgrade_more">Android does not allow going back to an older version. To use this one, uninstall the other first; its data is deleted.</string>
+
+    <string name="uninstall">Uninstall the old version</string>
+    <string name="uninstall_title">Uninstall the patched Maps?</string>
+    <string name="uninstall_text">Its offline maps, settings and sign-in are deleted and cannot be recovered. The original Google Maps is not affected.</string>
+    <string name="uninstall_confirm">Delete data and uninstall</string>
+
+    <string name="health_intro">Only a real car shows whether it works there</string>
+    <string name="health_title">Check</string>
+    <string name="health_attention">Check, something needs attention</string>
+    <string name="health_good">All good on the phone</string>
+    <string name="health_open">Items that need a look: %1$d</string>
+
+    <string name="status_ok">OK</string>
+    <string name="status_warning">Attention</string>
+    <string name="status_problem">Problem</string>
+    <string name="status_unknown">Cannot tell</string>
+
+    <string name="check_maps">Patched Maps</string>
+    <string name="check_maps_missing">Not installed.</string>
+    <string name="check_disabled">%1$s is installed but disabled.</string>
+    <string name="check_version">%1$s is installed</string>
+    <string name="check_needs_maps">Cannot be checked until the patched Maps is installed.</string>
+    <string name="check_unknown">Android does not give enough information.</string>
+    <string name="check_source">Install source</string>
+    <string name="check_source_ok">Accepted by Android Auto.\nInitiated by: %1$s\nInstalled by: %2$s</string>
+    <string name="check_source_bad">Maps may be missing in the car. Android Auto only shows navigation apps recorded as coming from the Play Store. You can install again with this app, but newer Android versions block this kind of installation.\nInitiated by: %1$s\nInstalled by: %2$s</string>
+    <string name="check_source_ignored">Maps may be missing in the car. Android Auto only shows navigation apps recorded as coming from the Play Store. Newer Android versions block this kind of installation, and this phone does; installing again will not change that.\nInitiated by: %1$s\nInstalled by: %2$s</string>
+    <string name="check_microg">MicroG</string>
+    <string name="check_microg_ok">%1$s is installed, this project\'s version.</string>
+    <string name="check_microg_missing">Not installed. Without it the patched Maps cannot sign in to a Google account.</string>
+    <string name="check_location">Location permission of Maps</string>
+    <string name="check_location_ok">Precise location is allowed.</string>
+    <string name="check_location_rough">Only approximate location is allowed, so navigation will be inaccurate.</string>
+    <string name="check_location_none">Not allowed, so navigation cannot work.</string>
+    <string name="check_link_ok">Opens in the patched Maps.</string>
+    <string name="check_link_held">%1$s is verified for this address, so Android refuses to add it in the settings of the patched Maps, and setting it by hand does not work.\n\nShizuku can set it on the phone itself. Or use a computer: turn on USB debugging, connect the phone and run the command below. Neither changes the settings of other apps. After uninstalling the patched Maps, do it again with the next installation.</string>
+    <string name="check_link_held_short">%1$s is verified for this address. As long as it opens links, Android refuses to add the address in the settings of the patched Maps.\n\nShizuku can set it on the phone itself. Or use a computer: turn on USB debugging, connect the phone and run the command below. If this address does not change, patch and install Maps again with this app first, then set it once more.\n\nBy hand it takes this: stop %1$s from opening links, then add the address under \"Open by default\" of the patched Maps. After that the other links of %1$s open in the browser too.</string>
+    <string name="check_link_free">Opens in %1$s now. You can add this address under \"Open by default\" of the patched Maps. If Android refuses, another app is verified for it; then use Shizuku, or run the command below on a computer.</string>
+    <string name="check_link_asks">Android asks every time which app to use. You can add this address under \"Open by default\" of the patched Maps. If Android refuses, another app is verified for it; then use Shizuku, or run the command below on a computer.</string>
+    <string name="check_android_auto">Android Auto</string>
+    <string name="check_android_auto_missing">Not installed or removed.</string>
+    <string name="check_android_auto_stub">Only the empty factory version is present (%1$s). Update it first.</string>
+    <string name="check_android_auto_other">%1$s is installed. The install source rule in this app was checked against %2$s; other versions may differ.</string>
+    <string name="check_microg_8">MicroG 8 (%1$s) is installed and works, but push notifications of Maps do not work with it.</string>
+    <string name="check_microg_old">%1$s is installed and can be updated to %2$s.</string>
+    <string name="check_microg_foreign">%1$s is installed, but it was not signed by this project. If sign-in or location fails, you can switch to this project\'s version; the present MicroG has to be uninstalled first, and you have to sign in to Google again.</string>
+
+    <string name="fix_patch">Go to Patch</string>
+    <string name="fix_reinstall">Go and install again</string>
+    <string name="fix_microg">Open the MicroG downloads page</string>
+    <string name="fix_app_info">Open app info</string>
+    <string name="fix_permission">Open permissions</string>
+    <string name="fix_links">Link settings of the patched Maps</string>
+    <string name="fix_link_owner">First open the link settings of %1$s</string>
+    <string name="copy_command">Copy the command for the computer</string>
+    <string name="copied">Copied</string>
+    <string name="shizuku_run">Set with Shizuku</string>
+    <string name="shizuku_running">Setting with Shizuku</string>
+    <string name="shizuku_missing">With Shizuku installed and started, a button to set this appears here, without a computer.</string>
+    <string name="shizuku_stopped">Shizuku is not running. Start it in the Shizuku app, then come back here.</string>
+    <string name="shizuku_denied">Shizuku did not allow it. Allow this app in the list of authorised apps in Shizuku, then try again.</string>
+    <string name="links_done">Done. Maps links open in the patched Maps.</string>
+    <string name="links_not_short">www.google.com is set, maps.app.goo.gl is not yet. Patch and install Maps again, then set it once more.</string>
+    <string name="links_failed">Android did not accept this. The links are as they were.</string>
+    <string name="link_share_hint">It works without any of this too: tap Share in the other app and choose \"Open in Maps\". The \"Open in Maps\" button in Chrome only leads to the web page or the Play Store, so share from there as well. This needs Maps patched with the current version.</string>
+    <string name="fix_android_auto">Open the Play Store</string>
+
+    <string name="open_failed">This phone cannot open that screen.</string>
+
+    <string name="vehicle_title">Motorcycle</string>
+    <string name="vehicle_ordinary">Ordinary motorcycle</string>
+    <string name="vehicle_ordinary_note">Google\'s motorcycle routes</string>
+    <string name="vehicle_large">Large motorcycle</string>
+    <string name="vehicle_large_note">Experimental, follow the signs</string>
+    <string name="vehicle_more">Affects motorcycle navigation only, never car navigation.\n\nNo new patching is needed. It applies to the next route search; end a running navigation and start it again.\n\nOnly works with a Maps patched by this app. After this app is removed, Maps goes back to the ordinary motorcycle at its next start. Both alerts stay as they were, with the data Maps has kept.</string>
+
+    <string name="large_title">Switch to large heavy motorcycle?</string>
+    <string name="large_text">This is experimental and routes may be wrong.\n\n• Motorcycle routes are calculated as car routes that avoid highways, so times, traffic and voice are those of a car.\n\n• It does not know which roads are closed to large motorcycles. Motorcycles are prohibited on freeways, apart from a few announced sections, and some expressway sections are closed to large motorcycles. Do not enter one even if the route says so.\n\n• Always follow the signs, markings and signals on the road.\n\n• Offline routes stay those of an ordinary motorcycle.\n\n• It applies to the next route search. End a running navigation and start it again.\n\n• Affects motorcycle navigation only, not car navigation.</string>
+    <string name="large_confirm">I understand, switch</string>
+
+    <string name="alerts_title">Alerts</string>
+    <string name="alerts_note">For reference only. Follow signs and speed limits.</string>
+    <string name="points_held">%1$d enforcement points (%2$d more are unconfirmed and not announced), data of %3$s. %4$s</string>
+    <string name="points_taken">Maps has them.</string>
+    <string name="points_not_taken">Maps does not have them yet; opening Maps once updates it.</string>
+    <string name="alerts_more">Only during navigation.\n\nTurned on during navigation, they start with the next one; turning them off works at once.\n\nThe data may be outdated or incomplete. Always follow the signs, signals and speed limits on the road.</string>
+
+    <string name="cameras_title">Speed cameras</string>
+    <string name="cameras_note">About 30 s before fixed cameras</string>
+    <string name="cameras_more">• Fixed speed cameras are shown on the map.\n\n• During navigation, a badge at the lower left shows the distance to the next one. Below it are the limit and your speed; the lower part turns red above the limit.\n\n• A card and a sound come about 30 seconds before.\n\n• Average-speed zones show your average speed and the remaining distance. Two long rising notes sound when you enter one.\n\n• Leaving a zone, like passing a camera or an enforcement place, sounds two long falling notes.\n\n• Near a camera or inside a zone, a speeding tone sounds when you are more than 5 km/h over the limit. Set how long under “Speeding tone” below.\n\nIf Maps cannot show them this way, spare tones are used instead: two rising notes about 20 seconds before, or a faster alternating sound when clearly over the limit. “Ahead” and “Too fast” play them; the alternating one is also the speeding tone.\n\nThe data is open data on speed enforcement sites by Taiwan\'s National Police Agency, refreshed weekly. It may be outdated or incomplete. For reference only.</string>
+
+    <string name="speeding_title">Speeding tone</string>
+    <string name="speeding_off">Off</string>
+    <string name="speeding_3">For 3 seconds</string>
+    <string name="speeding_5">For 5 seconds</string>
+    <string name="speeding_10">For 10 seconds</string>
+    <string name="speeding_until_slower">Until back at the limit</string>
+    <string name="enforcement_title">Technology enforcement</string>
+    <string name="enforcement_note">About 20 s before such junctions</string>
+    <string name="enforcement_more">Junctions where running a red light, not yielding to pedestrians, lane violations and similar are enforced automatically are shown on the map, with the distance on the badge at the lower left. A card and a sound come about 20 seconds before.\n\nWhen you pass, two long falling notes sound.\n\nIf Maps cannot show them this way, spare tones are used instead: three equal low notes about 10 seconds before. “Ahead” plays them.\n\nThe data is open data and police notices of the counties, kept in this app and read by Maps, and locations may be out of date.\n\nThere is none for Lienchiang. Some places, in Pingtung and Yilan among others, are left out because their position is not certain or the notice does not say whether it may be used. For reference only.</string>
+
+    <string name="sample_too_fast">Too fast</string>
+    <string name="sample_near">Ahead</string>
+    <string name="sample_entered">Zone start</string>
+    <string name="sample_passed">Passed</string>
+    <string name="sample_spoken">Listen to %1$s: %2$s</string>
+
+    <string name="look_title">Appearance</string>
+
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <string name="dynamic_title">Dynamic colour</string>
+    <string name="dynamic_note">Uses the colours of your wallpaper</string>
+
+    <string name="advanced_title">Advanced</string>
+
+    <string name="keys_title">Signing key</string>
+    <string name="keys_entry_note">Needed for updates, back it up</string>
+    <string name="keys_intro">The patched Maps is signed with this key. Updates need the same one; without it, Maps can only be uninstalled and installed anew, which deletes its data.\n\nRemoving this app or clearing its data deletes the key.</string>
+    <string name="keys_none">No key yet. The first run creates it</string>
+    <string name="keys_damaged">The key on this phone cannot be read. Import a backup; without one, the installed patched Maps cannot be updated in place.</string>
+    <string name="keys_present">SHA-256 fingerprint of the key</string>
+    <string name="keys_export_title">Back up</string>
+    <string name="keys_export">Create a backup file</string>
+    <string name="keys_export_note">Without the password it cannot be restored</string>
+    <string name="keys_import_title">Import</string>
+    <string name="keys_import">Choose a backup file</string>
+    <string name="keys_import_note">Replaces the present key</string>
+    <string name="keys_import_hint">Leave it empty for a file from Morphe Manager whose password you never changed</string>
+    <string name="keys_replace_title">Replace the present key?</string>
+    <string name="keys_replace_text">The present key is deleted. Create a backup of it first. If Maps on this phone was signed with it and you have no backup, Maps can no longer be updated in place.</string>
+    <string name="keys_replace_confirm">Replace the key</string>
+    <string name="keys_replace_backup">Back up first</string>
+    <string name="keys_exported">Backup created. Keep it somewhere other than this phone.</string>
+    <string name="keys_imported">Key imported. The next patching uses it.</string>
+    <string name="keys_wrong_password">Wrong password, and Morphe\'s default ones do not fit either. The key has not changed.</string>
+    <string name="keys_not_a_keystore">This is not a key backup, or it is damaged. The key has not changed.</string>
+    <string name="keys_no_usable_key">The file has no key that can sign an app. The key has not changed.</string>
+    <string name="keys_several">The file has several keys, so it is unclear which one to use. The key has not changed.</string>
+    <string name="keys_export_failed">The backup could not be created.</string>
+    <string name="keys_import_failed">This file could not be imported. The key has not changed.</string>
+    <string name="keys_warning">Removing this app deletes the key, back it up</string>
+
+    <string name="password">Password</string>
+    <string name="password_show">Show password</string>
+    <string name="password_hide">Hide password</string>
+    <string name="password_repeat">Password again</string>
+    <string name="password_short">At least %1$d characters</string>
+    <string name="password_mismatch">The passwords differ</string>
+
+    <string name="microg_title">MicroG</string>
+    <string name="microg_download">Download and install (about %1$d MB)</string>
+    <string name="microg_resume">Continue download (about %1$d MB left)</string>
+    <string name="microg_install">Install MicroG</string>
+    <string name="microg_downloading">Downloading %1$d of %2$d MB</string>
+    <string name="microg_verifying">Checking the file</string>
+    <string name="microg_no_space">Not enough space, about %1$d MB needed</string>
+    <string name="microg_connection">Connection lost, you can continue</string>
+    <string name="microg_insecure">The address is not secure, stopped</string>
+    <string name="microg_refused">The server did not provide the file, try later</string>
+    <string name="microg_corrupt">Wrong file, deleted. Download it again</string>
+    <string name="microg_wrong_app">Wrong app, version or signature, deleted</string>
+    <string name="microg_metered_title">Download over a metered network?</string>
+    <string name="microg_metered_text">This network may charge for data. The download is about %1$d MB.</string>
+    <string name="microg_metered_confirm">Download</string>
+    <string name="microg_settings">Open MicroG settings</string>
+    <string name="microg_replace">Switch to this project\'s MicroG</string>
+    <string name="microg_replace_title">Uninstall the present MicroG?</string>
+    <string name="microg_replace_text">The present MicroG was signed by someone else, so Android does not allow replacing it directly with this project\'s. It has to be uninstalled first.\n\nIts Google accounts and settings are deleted, and other apps that use MicroG are signed out. After installing the new MicroG you have to sign in to Google again.\n\nIf sign-in and location work now, there is no need to switch.</string>
+    <string name="microg_replace_confirm">Uninstall</string>
+    <string name="microg_done_title">MicroG is installed</string>
+    <string name="microg_done_text">Now sign in to your Google account in the settings of MicroG and allow the permissions it asks for. Come back here afterwards; the Check page then checks again.</string>
+    <string name="microg_done_confirm">Open MicroG settings</string>
+    <string name="microg_done_later">Later</string>
+    <string name="microg_why">Needed to sign in to Google</string>
+
+    <string name="about_title">About</string>
+    <string name="about_entry_note">Version, licence and credits</string>
+    <string name="about_text">Goes online only when you download MicroG, and then only to GitHub. Collects nothing and provides no files of Google\'s.</string>
+    <string name="about_not_google">Not affiliated with or endorsed by Google. Google Maps and Android Auto are trademarks of Google LLC.</string>
+    <string name="about_licence_title">Licence</string>
+    <string name="about_licence">GPLv3, without any warranty</string>
+    <string name="about_source">Source code</string>
+    <string name="about_credits_title">Credits</string>
+    <string name="about_credit_patcher">Patching engine, GPLv3</string>
+    <string name="about_credit_dutch">JohninNL and contributors, basis of the Maps patches, GPLv3</string>
+    <string name="about_credit_king">fcaronte, the way of installing, GPLv3</string>
+    <string name="about_data_title">Data sources</string>
+    <string name="about_data">Data of Taiwan\'s National Police Agency, the Highway Police Bureau, and county police departments and governments, compiled and modified. Open data is used under the Open Government Data License, version 1.0, and notices on police websites under the terms of each site. The third-party notices list every source. The agencies do not endorse this app.</string>
+    <string name="about_notice_title">Third-party notices</string>
+    <string name="about_credit_microg">Signing in to Google</string>
+    <string name="about_notice_note">Software and data this app uses</string>
+    <string name="about_data_from">Speed cameras and technology enforcement</string>
+    <string name="about_credit_design">Inspiration for the design</string>
+
+    <string name="log_share">Share log</string>
+    <string name="log_empty">There is no log yet.</string>
+    <string name="log_title">Log</string>
+
+    <string name="settings_title">Settings</string>
+</resources>

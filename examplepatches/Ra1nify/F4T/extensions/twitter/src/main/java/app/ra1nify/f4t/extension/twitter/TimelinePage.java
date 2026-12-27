@@ -76,6 +76,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
     private LinearLayout emptyBox;
     private TextView emptyText;
     private TextView changeFilterButton;
+    private ErrorRetryView loadMoreErrorView;
     private boolean loadedOnce;
     private LinearLayout scrollTopPill;
     private android.widget.ImageView scrollTopIcon;
@@ -261,6 +262,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         homeNextCursor = "";
         loadingMoreHome = false;
         lastLoadOlderCount = -1;
+        hideLoadMoreError();
         loadedOnce = false;
         graphqlHomeModels.clear();
         pendingOwnTweet = null;
@@ -278,7 +280,10 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         if (destroyed) return;
         final int generation = ++homeGeneration;
         final boolean isInitialRefresh = cursor == null || cursor.isEmpty();
-        if (!isInitialRefresh) loadingMoreHome = true;
+        if (!isInitialRefresh) {
+            loadingMoreHome = true;
+            hideLoadMoreError();
+        }
         HarpyBackend.get().timelines().fetchTimeline(
                 followingFeed ? BackendServices.TimelineKind.HOME_FOLLOWING
                         : BackendServices.TimelineKind.HOME_FOR_YOU,
@@ -296,6 +301,14 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                                         || page.items.isEmpty();
                                 if (emptyOrError) {
                                     if (pullRefresh != null) pullRefresh.setRefreshing(false);
+                                    // Empty page: unlatch so the next scroll can retry,
+                                    // honoring any new cursor (empty cursor = end of feed).
+                                    lastLoadOlderCount = -1;
+                                    if (page.bottomCursor != null
+                                            && !page.bottomCursor.isEmpty()) {
+                                        homeNextCursor = page.bottomCursor;
+                                    }
+                                    hideLoadMoreError();
                                     if (isInitialRefresh) {
                                         // Do not wipe existing tweets when the backend
                                         // returns an error or an empty page.
@@ -305,6 +318,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                                     }
                                     return;
                                 }
+                                hideLoadMoreError();
                                 graphqlHomeActive = true;
                                 homeNextCursor = page.bottomCursor;
                                 if (isInitialRefresh) {
@@ -369,6 +383,14 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                                         || java.util.Collections.<TweetModel>emptyList().isEmpty();
                                 if (emptyOrError) {
                                     if (pullRefresh != null) pullRefresh.setRefreshing(false);
+                                    // Unlatch so scroll/footer retry can fetch again;
+                                    // homeNextCursor is kept unchanged on error.
+                                    lastLoadOlderCount = -1;
+                                    if (!isInitialRefresh) {
+                                        showLoadMoreError();
+                                    } else {
+                                        hideLoadMoreError();
+                                    }
                                     if (isInitialRefresh) {
                                         // Do not wipe existing tweets when the backend
                                         // returns an error or an empty page.
@@ -407,6 +429,25 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
                     
                     }
                 });
+    }
+
+    private void showLoadMoreError() {
+        if (loadMoreErrorView != null) loadMoreErrorView.setVisibility(View.VISIBLE);
+    }
+
+    private void hideLoadMoreError() {
+        if (loadMoreErrorView != null) loadMoreErrorView.setVisibility(View.GONE);
+    }
+
+    private void retryLoadMore() {
+        if (destroyed || loadingMoreHome) return;
+        lastLoadOlderCount = -1;
+        hideLoadMoreError();
+        String cursor = homeNextCursor;
+        if (typeFilter == null && graphqlHomeActive && cursor != null
+                && !cursor.isEmpty() && HarpyBackend.isReady()) {
+            fetchGraphqlHome(cursor);
+        }
     }
 
     private void applyGraphqlHome() {
@@ -527,6 +568,16 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         sortLp.leftMargin = dp(16);
         headerBox.addView(followingSortPill, sortLp);
         listView.addHeaderView(headerBox);
+        loadMoreErrorView = new ErrorRetryView(activity, theme,
+                HarpyI18n.t("timeline.load_more_failed", "couldn't load more posts"),
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        retryLoadMore();
+                    }
+                });
+        loadMoreErrorView.setVisibility(View.GONE);
+        listView.addFooterView(loadMoreErrorView, null, false);
         adapter = new TweetListAdapter();
         listView.setAdapter(adapter);
         listView.setOnScrollListener(new AbsListView.OnScrollListener() {
@@ -714,6 +765,8 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         updateFollowingSortPill();
         graphqlHomeModels.clear();
         homeNextCursor = "";
+        hideLoadMoreError();
+        lastLoadOlderCount = -1;
         loadedOnce = false;
         if (adapter != null) {
             adapter.submit(java.util.Collections.<TweetModel>emptyList());
@@ -989,6 +1042,7 @@ final class TimelinePage implements HarpyPage, TweetCardView.Listener {
         }
         addLoadingCards();
         topActions.setTheme(theme);
+        if (loadMoreErrorView != null) loadMoreErrorView.applyTheme(theme);
         if (scrollTopPill != null) {
             GradientDrawable pillBg = new GradientDrawable();
             pillBg.setColor(theme.alternateCard);

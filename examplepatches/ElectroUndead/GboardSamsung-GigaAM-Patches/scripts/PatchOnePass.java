@@ -37,6 +37,7 @@ public class PatchOnePass {
             if (p.getDefault()) {
                 if ("Package Rename".equals(p.getName()) && pkgName != null && !pkgName.isEmpty()) {
                     p.getOptions().set("package_name", pkgName);
+                    p.getOptions().set("app_display_name", "Gboard ASR");
                 }
                 selected.add(p);
             }

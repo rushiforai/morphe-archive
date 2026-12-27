@@ -1,0 +1,39 @@
+[
+  [
+    185,
+    198,
+    [
+      "    # Old endpoints: 12dp resting, 16dp pressed/focused; disabled thumb transparent.\n",
+      "    # Constant even-or-odd pixel bounds and exact half-width offset keep native seek positions.\n",
+      "    const/16 v4, 0xc\n",
+      "    invoke-static {p0, v4}, Le/e/a/Media3ControlStyle;->dp(Landroid/view/View;I)I\n",
+      "    move-result v3\n"
+    ]
+  ],
+  [
+    199,
+    200,
+    []
+  ],
+  [
+    201,
+    260,
+    [
+      "    move-result v4\n",
+      "    new-instance v1, Le/e/a/RoundSeek308;\n",
+      "    invoke-direct {v1, v3, v4, v0}, Le/e/a/RoundSeek308;-><init>(III)V\n"
+    ]
+  ],
+  [
+    261,
+    269,
+    [
+      "    div-int/lit8 v0, v4, 0x2\n"
+    ]
+  ],
+  [
+    271,
+    272,
+    []
+  ]
+]

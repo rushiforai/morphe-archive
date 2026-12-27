@@ -75,8 +75,29 @@ private fun BytecodePatchContext.stubGoogleOneFlow() {
     // Use invoke-virtual/range because .locals=15 means p0=register 16, beyond invoke-virtual's v0-v15 limit.
     val total = onCreate.instructions.size
     onCreate.removeInstructions(0, total)
+    onCreate.clearTryBlocks()
     onCreate.addInstruction(0, "invoke-virtual/range {p0 .. p0}, Landroid/app/Activity;->finish()V")
     onCreate.addInstruction(1, "return-void")
+}
+
+
+private fun MutableMethod.clearTryBlocks() {
+    val impl = this.implementation ?: return
+    try {
+        var cls: Class<*>? = impl::class.java
+        while (cls != null) {
+            try {
+                val f = cls.getDeclaredField("tryBlocks")
+                f.isAccessible = true
+                (f.get(impl) as? MutableList<*>)?.clear()
+                return
+            } catch (nsf: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+    } catch (e: Exception) {
+        // best effort
+    }
 }
 
 @Suppress("unused")

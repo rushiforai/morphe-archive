@@ -22,7 +22,7 @@ import java.lang.ref.WeakReference;
  * colors of {@link TripProgressBar}, without minutes.
  * <p>
  * Drawn in the overlay of the card's column: no view is added, Maps' own views keep their size and their touches. The
- * gap (120003.E: about 11 dp at every screen density seen) is measured on the card itself each time it is laid out. Less
+ * gap (about 11 dp at every screen density seen) is measured on the card itself each time it is laid out. Less
  * than {@link #MIN_GAP_DP}, a card without the row of buttons or a Maps without its id: the caller shows the bar at the
  * edge of the map instead.
  * <p>

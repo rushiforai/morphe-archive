@@ -248,8 +248,8 @@ public class SettingsNavigationTest {
             java.util.List<String> rows = new java.util.ArrayList<>();
             for (int i = 0; i < bottom.getChildCount(); i++) if (bottom.getChildAt(i) instanceof android.widget.LinearLayout)
                 rows.addAll(rowTags((android.view.ViewGroup) bottom.getChildAt(i)));
-            assertEquals(java.util.List.of("report_problem", "view_toggle", "view_grid", "descriptions_toggle", "home_export", "home_import",
-                RiskNotice.SUSPENDED, "support"), rows);
+            assertEquals(java.util.List.of("report_problem", "view_toggle", "view_grid", "descriptions_toggle", NewRowMarkRow.ROW, "home_export",
+                "home_import", RiskNotice.SUSPENDED, "support"), rows);
             // Credits and the independence line close the page.
             assertEquals(new SettingsText(screen.get()).get("independent"),
                 ((TextView) bottom.getChildAt(bottom.getChildCount() - 1)).getText().toString());

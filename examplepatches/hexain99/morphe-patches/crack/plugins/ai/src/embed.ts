@@ -222,20 +222,13 @@ export function createEmbed(
 
   return async (texts, opts) => {
     const usage: Array<Usage> = [];
-    const failed = (error: AiError): AiResult<AiEmbedding> => ({
-      ok: false,
-      error,
-      usage,
-      retries: 0,
-    });
-
     const credential = stored(opts.credential);
     if (!credential) {
-      return failed(missingConnection());
+      return { ok: false, error: missingConnection(), usage, retries: 0 };
     }
     const wire = wireOf(credential, texts, opts);
     if (isError(wire)) {
-      return failed(wire);
+      return { ok: false, error: wire, usage, retries: 0 };
     }
     if (!texts.length) {
       return { ok: true, value: { vectors: [] }, usage, retries: 0 };

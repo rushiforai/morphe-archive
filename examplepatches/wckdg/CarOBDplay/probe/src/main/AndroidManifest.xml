@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- the same two things the YT Music patch adds to YT Music's manifest -->
+    <uses-permission android:name="com.turboready.permission.READ_STATE" />
+    <queries>
+        <provider android:authorities="com.turboready.state" />
+    </queries>
+
+    <application android:label="TurboReady Probe" android:icon="@android:drawable/ic_menu_info_details">
+        <activity android:name=".ProbeActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

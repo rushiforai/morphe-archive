@@ -55,7 +55,7 @@ Morphe Manager reads [`patches-bundle.json`](patches-bundle.json) from `main`, s
 ## Patches
 
 <!-- PATCHES_START -->
-Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.6.4** (`main`)
+Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.8.2** (`main`)
 
 | # | App | Patches | Versions | Package |
 |---:|---|---:|---|---|
@@ -79,6 +79,8 @@ Google Photonest continues GPhotos Ultimate from its `v1.2.2`. Added here so far
 - Fix: settings rows are hidden when their patch is not included
 - Backup Health: "Not backed up" list (local items with no cloud copy, the likely reason) with retry through Photos' own Back up now scheduler. Off by default. The list has run on one real phone (Photos 8.3.0); the uploads a retry starts are not confirmed on a device yet
 - "Decouple DCIM folders" now takes effect as soon as it is switched: items already indexed in DCIM subfolders are moved in or out of Camera and the library refreshes (checked on one real phone, Photos 8.3.0)
+- Toolkit: the "Select Albums" list has a search box (shown from 7 albums) and lists ticked albums first
+- Toolkit shortcut in albums: a Toolkit button in an album's top bar that opens the Toolkit with that album already ticked. **Off by default** — turn it on or off in Morphe Settings → Tools, AI & Diagnostics → "Toolkit shortcut in albums", then reopen the album. It is hidden while a single photo or video is open. Tried on one real phone (Photos `8.4.0`); not checked on `8.0.0`
 
 Full history is in [CHANGELOG.md](CHANGELOG.md).
 

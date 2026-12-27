@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T21:46:00Z",
-  "description": "## v4.27.0-voice.3 (2026-12-24)\n\n- **Fix (YDIC hide stock suggestions):** verified live on native arm64 Android Studio emulator (`pixel6`). Fixed two issues: newly bound candidate keys are now hidden immediately (and re-checked after layout attach), and `AccessPointsBar` (toolbar icons: emoji, GIF, clipboard, settings, theme) stays visible when the YDIC pill strip is not displayed — only `softkey_holder_fixed_candidates` is hidden.\n- **Base:** `vortexnode/GboardSamsung` v4.27.0 + all fork features (GigaAM-Dev voice modal, YDIC, iOS Sounds/Emoji, per-app language, Liquid Glass dense grid).",
-  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.0-voice.3/patches-4.27.0-voice.3.mpp",
+  "created_at": "2026-12-26T16:40:00",
+  "description": "## v4.27.2-voice.12 (2026-12-26)\n\n- **Clipboard Clear Animation & Instant UI Refresh:** added smooth staggered fade/scale-out animation when clearing clipboard items, plus forced adapter and ContentObserver refresh so cleared items disappear immediately without reopening the clipboard panel.\n- **Reset Patch Settings to Defaults:** added a confirmation-guarded 'Reset patch settings to defaults' option in Patches -> More that restores all patch preferences without touching native Gboard settings or personal data.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.12/patches-4.27.2-voice.12.mpp",
   "signature_download_url": "",
-  "version": "4.27.0-voice.3"
+  "version": "4.27.2-voice.12"
 }

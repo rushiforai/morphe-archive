@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.share
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -44,12 +44,12 @@ class HideRepostFeedStateTest {
     fun theButtonAndItsCountAreHookedWhereTheConstructorStoresThem() {
         val context = PatchContexts.of(listOf(state()))
 
-        val found = context.findFeedRepostState()
+        val found = findFeedRepostState()
         assertEquals(STATE, found.type)
         assertEquals("the animation is printed from a constant", listOf("enabled", "count"), found.flags.map { it.name })
         assertEquals(listOf(2 to 0, 4 to 0), found.writes.map { it.at to it.value })
         assertTrue("nothing reads the value after its write", found.writes.all { it.answer == it.value })
-        context.hideFeedState(found)
+        hideFeedState(found)
 
         val code = context.constructor()
         assertEquals(2, code.count { it.calls(REPOSTS_FEED_STATE) })
@@ -61,9 +61,9 @@ class HideRepostFeedStateTest {
     @Test
     fun anAnimationKeptAsAFlagIsHookedToo() {
         val context = PatchContexts.of(listOf(state(animate = "iget-boolean v4, p0, $STATE->animate:Z", constructor = WITH_ANIMATE)))
-        val found = context.findFeedRepostState()
+        val found = findFeedRepostState()
         assertEquals(listOf("enabled", "count", "animate"), found.flags.map { it.name })
-        context.hideFeedState(found)
+        hideFeedState(found)
         val code = context.constructor()
         assertEquals(3, code.count { it.calls(REPOSTS_FEED_STATE) })
         assertHooked("animate", code, "animate", value = 0, answer = 0)
@@ -77,9 +77,9 @@ class HideRepostFeedStateTest {
             "not final" to state(countFlags = AccessFlags.PUBLIC.value),
         )) {
             val context = PatchContexts.of(listOf(classDef))
-            val found = context.findFeedRepostState()
+            val found = findFeedRepostState()
             assertEquals(case, listOf("enabled"), found.flags.map { it.name })
-            context.hideFeedState(found)
+            hideFeedState(found)
             val code = context.constructor()
             assertEquals(case, 1, code.count { it.calls(REPOSTS_FEED_STATE) })
             assertHooked(case, code, "enabled", value = 0, answer = 0)
@@ -93,11 +93,11 @@ class HideRepostFeedStateTest {
     @Test
     fun aValueReadAfterItsWriteIsAnsweredIntoASpareRegister() {
         val context = PatchContexts.of(listOf(state(constructor = SHARED_VALUE)))
-        val found = context.findFeedRepostState()
+        val found = findFeedRepostState()
         val enabled = found.writes.single { it.field.name == "enabled" }
         assertEquals("p1", 2, enabled.value)
         assertEquals("the one spare local", 0, enabled.answer)
-        context.hideFeedState(found)
+        hideFeedState(found)
 
         val code = context.constructor()
         assertHooked("enabled", code, "enabled", value = 2, answer = 0)
@@ -110,7 +110,7 @@ class HideRepostFeedStateTest {
     @Test
     fun aBranchToTheWriteRunsTheHook() {
         val context = PatchContexts.of(listOf(state(constructor = BRANCH_TO_STORE)))
-        context.hideFeedState(context.findFeedRepostState())
+        hideFeedState(findFeedRepostState())
 
         val code = context.constructor()
         val call = code.indexOfStore("enabled") - 2
@@ -174,12 +174,12 @@ class HideRepostFeedStateTest {
 
     private fun builds(bundle: File, label: String) {
         val context = PatchContexts.of(withBuilders(bundle, FixtureDex.classesHolding(bundle, REPOST_ENABLED_LABEL)))
-        val found = context.findFeedRepostState()
+        val found = findFeedRepostState()
         assertEquals("${label}: the button and its count", 2, found.flags.size)
         assertEquals("${label}: each set once", 2, found.writes.size)
         assertEquals("${label}: one constructor", 1, found.writes.map { it.parameters }.toSet().size)
         assertTrue("${label}: in place", found.writes.all { it.answer == it.value })
-        context.hideFeedState(found)
+        hideFeedState(found)
 
         val code = context.mutableClassDefBy(found.writes.first().owner).methods.single {
             it.name == found.writes.first().name && it.parameterTypes.map(CharSequence::toString) == found.writes.first().parameters
@@ -220,7 +220,7 @@ class HideRepostFeedStateTest {
     }
 
     private fun assertRefused(case: String, context: BytecodePatchContext) {
-        assertThrows(case, PatchException::class.java) { context.findFeedRepostState() }
+        assertThrows(case, PatchException::class.java) { PatchContexts.on(context) { findFeedRepostState() } }
         for (type in listOf(STATE, OTHER_STATE)) {
             val methods = runCatching { context.classDefBy(type).methods }.getOrDefault(emptyList())
             for (method in methods) {
@@ -349,7 +349,7 @@ class HideRepostFeedStateTest {
                    body: String): Method = MutableMethod(ImmutableMethod(owner, name,
             parameters.map { ImmutableMethodParameter(it, null, null) }, result, flags, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-            addInstructionsWithLabels(0, body.trimIndent())
+            addInstructions(0, body.trimIndent())
         }.let(ImmutableMethod::of)
     }
 }

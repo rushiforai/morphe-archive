@@ -272,14 +272,15 @@ def options_summary(options, visible=3):
 def patches_table(patches):
     """Render a sorted markdown table of patches with full descriptions."""
     rows = [
-        "| Patch | Details |",
-        "|---|---|",
+        "| Patch | Default | Details |",
+        "|---|---|---|",
     ]
 
     for patch in sorted(patches, key=lambda p: p["name"]):
         description = clean_description(patch.get("description") or "")
         details = markdown_cell(description) + options_summary(patch.get("options") or [])
-        rows.append(f"| **{markdown_cell(patch['name'])}** | {details} |")
+        default = "On" if patch["default"] else "Off"
+        rows.append(f"| **{markdown_cell(patch['name'])}** | {default} | {details} |")
 
     return "\n".join(rows)
 

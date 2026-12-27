@@ -1,3 +1,34 @@
+## [1.15.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-26)
+
+### Features
+
+* **batteryguru:** unlock premium ([29aeb1f](https://github.com/WunderWungiel/morphe-patches/commit/29aeb1f2b5ab61785dafbaeb7ae8d19e2f08c4c2))
+
+## [1.14.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-26)
+
+### Features
+
+* let Morphe Manager check the signature of the original apps ([286834c](https://github.com/WunderWungiel/morphe-patches/commit/286834c898eca018e7dcebe58410bb887bfd79e0))
+* show app icon colors and file types in Morphe Manager ([01a1296](https://github.com/WunderWungiel/morphe-patches/commit/01a12963966a8f174be13aa662c665b5405fe185))
+
+### Bug Fixes
+
+* keep errors in the extensions from crashing the apps ([9c01fc9](https://github.com/WunderWungiel/morphe-patches/commit/9c01fc9cd5ea50413635607322c6f4fbcc8eebbc))
+* **mobioffice:** require Android 12L like the APKMirror download ([39c051a](https://github.com/WunderWungiel/morphe-patches/commit/39c051ada602840a62aaa9b8a0530b517192f215))
+* **niagara:** catch errors when the home screen gains focus ([1162c9f](https://github.com/WunderWungiel/morphe-patches/commit/1162c9f727b027ec3be3050519d2cbac74988ce5))
+* **niagara:** name the Open-Meteo patch after what it does ([739ee57](https://github.com/WunderWungiel/morphe-patches/commit/739ee57bc3a813b855bd8ebb157f7d9f6998b0aa))
+
+## [1.13.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-26)
+
+### Features
+
+* **mobioffice:** unlock premium ([77719ce](https://github.com/WunderWungiel/morphe-patches/commit/77719ce39836790e955eba432c949d94aa1792e1))
+
+### Bug Fixes
+
+* explain missing native libraries ([ef9c003](https://github.com/WunderWungiel/morphe-patches/commit/ef9c0039d8289c30c54e12f95971682436c3926c))
+* **flame:** keep the license check disabled alongside other patches ([0e1a439](https://github.com/WunderWungiel/morphe-patches/commit/0e1a4396570db9e425ce345b29ffe1fbf4ae27ee))
+
 ## [1.12.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.2...v1.12.0) (2026-12-25)
 
 ### Features

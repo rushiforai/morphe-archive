@@ -1,3 +1,10 @@
+## [1.3.2](https://github.com/semicoloncolonel/tv-stream-patches/compare/v1.3.1...v1.3.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **JustWatch:** Support MicroG 8 for Google sign-in ([15da262](https://github.com/semicoloncolonel/tv-stream-patches/commit/15da262ffe1f9a1b818ea58a86832a7ab4cc5528))
+
 ## [1.3.1](https://github.com/semicoloncolonel/tv-stream-patches/compare/v1.3.0...v1.3.1) (2026-12-26)
 
 

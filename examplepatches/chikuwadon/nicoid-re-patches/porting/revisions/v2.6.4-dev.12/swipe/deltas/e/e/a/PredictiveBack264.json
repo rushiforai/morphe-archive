@@ -1,0 +1,1052 @@
+[
+  [
+    17,
+    17,
+    [
+      ".field private generation:I\n",
+      "\n"
+    ]
+  ],
+  [
+    21,
+    21,
+    [
+      ".field private final inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n"
+    ]
+  ],
+  [
+    27,
+    28,
+    [
+      ".field private final owner:Landroid/app/Activity;\n",
+      "\n",
+      ".field private route:Le/e/a/VideoTabHistory248$Entry;\n"
+    ]
+  ],
+  [
+    35,
+    37,
+    [
+      ".method private constructor <init>(Landroid/app/Activity;Le/e/a/VideoTabInlineController248;Ljava/lang/reflect/InvocationHandler;Ljava/lang/reflect/Method;Ljava/lang/reflect/Method;)V\n",
+      "    .registers 6\n"
+    ]
+  ],
+  [
+    40,
+    47,
+    [
+      "    iput-object p1, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    iput-object p2, p0, Le/e/a/PredictiveBack264;->inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    iput-object p3, p0, Le/e/a/PredictiveBack264;->delegate:Ljava/lang/reflect/InvocationHandler;\n",
+      "\n",
+      "    iput-object p4, p0, Le/e/a/PredictiveBack264;->getProgress:Ljava/lang/reflect/Method;\n",
+      "\n",
+      "    iput-object p5, p0, Le/e/a/PredictiveBack264;->getEdge:Ljava/lang/reflect/Method;\n"
+    ]
+  ],
+  [
+    67,
+    72,
+    [
+      "    .registers 4\n",
+      "\n",
+      "    if-eqz p1, :cond_5d\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    if-nez v0, :cond_1f\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    check-cast v0, Le/e/a/NicoliveActivity;\n"
+    ]
+  ],
+  [
+    75,
+    78,
+    [
+      "    if-ne v0, p1, :cond_5d\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    check-cast v0, Le/e/a/NicoliveActivity;\n"
+    ]
+  ],
+  [
+    81,
+    84,
+    [
+      "    if-eqz v0, :cond_5d\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    check-cast v0, Le/e/a/NicoliveActivity;\n"
+    ]
+  ],
+  [
+    87,
+    92,
+    [
+      "    if-nez v0, :cond_5d\n",
+      "\n",
+      "    goto :goto_31\n",
+      "\n",
+      "    :cond_1f\n",
+      "    invoke-virtual {v0}, Le/e/a/VideoTabInlineController248;->predictiveGeneration312()I\n"
+    ]
+  ],
+  [
+    95,
+    100,
+    [
+      "    iget v1, p0, Le/e/a/PredictiveBack264;->generation:I\n",
+      "\n",
+      "    if-ne v0, v1, :cond_5d\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    iget-object v1, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    invoke-virtual {v0, v1, p1}, Le/e/a/VideoTabInlineController248;->predictiveLabel312(Le/e/a/VideoTabHistory248$Entry;Landroid/widget/TextView;)Landroid/widget/TextView;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n",
+      "    if-ne v0, p1, :cond_5d\n",
+      "\n",
+      "    :goto_31\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    invoke-virtual {v0}, Landroid/app/Activity;->isFinishing()Z\n"
+    ]
+  ],
+  [
+    103,
+    108,
+    [
+      "    if-nez v0, :cond_5d\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    invoke-virtual {v0}, Landroid/app/Activity;->isDestroyed()Z\n"
+    ]
+  ],
+  [
+    111,
+    112,
+    [
+      "    if-nez v0, :cond_5d\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    invoke-virtual {v0}, Landroid/app/Activity;->hasWindowFocus()Z\n",
+      "\n",
+      "    move-result v0\n",
+      "\n",
+      "    if-eqz v0, :cond_5d\n"
+    ]
+  ],
+  [
+    117,
+    118,
+    [
+      "    if-eqz v0, :cond_5d\n"
+    ]
+  ],
+  [
+    123,
+    124,
+    [
+      "    if-eqz v0, :cond_5d\n"
+    ]
+  ],
+  [
+    129,
+    130,
+    [
+      "    if-nez p1, :cond_5d\n"
+    ]
+  ],
+  [
+    135,
+    136,
+    [
+      "    :cond_5d\n"
+    ]
+  ],
+  [
+    198,
+    199,
+    [
+      "    if-eqz v0, :cond_81\n"
+    ]
+  ],
+  [
+    204,
+    205,
+    [
+      "    if-eqz v1, :cond_82\n"
+    ]
+  ],
+  [
+    210,
+    211,
+    [
+      "    if-eqz v1, :cond_82\n",
+      "\n",
+      "    iget-object v1, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    invoke-virtual {v1}, Landroid/app/Activity;->getWindow()Landroid/view/Window;\n",
+      "\n",
+      "    move-result-object v1\n",
+      "\n",
+      "    invoke-virtual {v1}, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager$LayoutParams;\n",
+      "\n",
+      "    move-result-object v1\n",
+      "\n",
+      "    iget v1, v1, Landroid/view/WindowManager$LayoutParams;->flags:I\n",
+      "\n",
+      "    and-int/lit16 v1, v1, 0x2000\n",
+      "\n",
+      "    if-nez v1, :cond_82\n"
+    ]
+  ],
+  [
+    220,
+    221,
+    [
+      "    if-nez v1, :cond_82\n"
+    ]
+  ],
+  [
+    230,
+    231,
+    [
+      "    if-nez v1, :cond_82\n"
+    ]
+  ],
+  [
+    252,
+    253,
+    [
+      "    if-nez v1, :cond_82\n"
+    ]
+  ],
+  [
+    258,
+    259,
+    [
+      "    if-nez v1, :cond_82\n"
+    ]
+  ],
+  [
+    294,
+    295,
+    [
+      "    if-eqz p1, :cond_76\n"
+    ]
+  ],
+  [
+    300,
+    301,
+    [
+      "    :cond_76\n"
+    ]
+  ],
+  [
+    305,
+    306,
+    [
+      "    if-eqz p1, :cond_81\n"
+    ]
+  ],
+  [
+    311,
+    312,
+    [
+      "    :cond_81\n"
+    ]
+  ],
+  [
+    314,
+    315,
+    [
+      "    :cond_82\n"
+    ]
+  ],
+  [
+    321,
+    322,
+    [
+      "    .registers 4\n",
+      "\n",
+      "    const/4 v0, 0x0\n",
+      "\n",
+      "    invoke-static {p0, p1, p2, v0}, Le/e/a/PredictiveBack264;->register(Landroid/app/Activity;Ljava/lang/reflect/InvocationHandler;[Ljava/lang/Object;Le/e/a/VideoTabInlineController248;)[Ljava/lang/Object;\n",
+      "\n",
+      "    move-result-object p0\n",
+      "\n",
+      "    return-object p0\n",
+      ".end method\n",
+      "\n",
+      ".method private static register(Landroid/app/Activity;Ljava/lang/reflect/InvocationHandler;[Ljava/lang/Object;Le/e/a/VideoTabInlineController248;)[Ljava/lang/Object;\n",
+      "    .registers 20\n"
+    ]
+  ],
+  [
+    325,
+    330,
+    [
+      "    move-object/from16 v3, p1\n",
+      "\n",
+      "    const/4 v6, 0x0\n",
+      "\n",
+      "    if-eqz p2, :cond_1d\n"
+    ]
+  ],
+  [
+    335,
+    340,
+    [
+      "    if-eqz v0, :cond_1c\n",
+      "\n",
+      "    iget-boolean v2, v0, Le/e/a/PredictiveBack264;->disabled:Z\n",
+      "\n",
+      "    if-eqz v2, :cond_1c\n"
+    ]
+  ],
+  [
+    343,
+    343,
+    [
+      "    move-result-object v2\n",
+      "\n",
+      "    if-eqz v2, :cond_1a\n",
+      "\n",
+      "    iput-boolean v6, v0, Le/e/a/PredictiveBack264;->disabled:Z\n",
+      "\n",
+      "    return-object v2\n",
+      "\n",
+      "    :cond_1a\n",
+      "    move-object v7, v2\n",
+      "\n",
+      "    goto :goto_1f\n",
+      "\n",
+      "    :cond_1c\n",
+      "    return-object p2\n",
+      "\n",
+      "    :cond_1d\n",
+      "    move-object/from16 v7, p2\n",
+      "\n",
+      "    :goto_1f\n",
+      "    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I\n",
+      "\n",
+      "    const/16 v2, 0x22\n",
+      "\n",
+      "    if-lt v0, v2, :cond_e0\n",
+      "\n",
+      "    instance-of v0, v1, Le/e/a/NicoliveActivity;\n",
+      "\n",
+      "    if-nez v0, :cond_2b\n",
+      "\n",
+      "    if-eqz p3, :cond_e0\n",
+      "\n",
+      "    :cond_2b\n",
+      "    const/4 v8, 0x2\n",
+      "\n",
+      "    const/4 v9, 0x1\n",
+      "\n",
+      "    const/4 v10, 0x0\n",
+      "\n",
+      "    :try_start_2e\n",
+      "    const-string v0, \"android.window.OnBackAnimationCallback\"\n",
+      "\n",
+      "    invoke-static {v0}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;\n",
+      "\n",
+      "    move-result-object v11\n",
+      "\n",
+      "    const-string v0, \"android.window.OnBackInvokedCallback\"\n",
+      "\n",
+      "    invoke-static {v0}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n",
+      "    const-string v2, \"android.window.OnBackInvokedDispatcher\"\n",
+      "\n",
+      "    invoke-static {v2}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;\n",
+      "\n",
+      "    move-result-object v2\n",
+      "\n",
+      "    const-string v4, \"android.window.BackEvent\"\n",
+      "\n",
+      "    invoke-static {v4}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;\n",
+      "\n"
+    ]
+  ],
+  [
+    345,
+    376,
+    [
+      "    const-class v5, Landroid/app/Activity;\n",
+      "\n",
+      "    const-string v12, \"getOnBackInvokedDispatcher\"\n",
+      "\n",
+      "    new-array v13, v6, [Ljava/lang/Class;\n",
+      "\n",
+      "    invoke-virtual {v5, v12, v13}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;\n",
+      "\n",
+      "    move-result-object v5\n",
+      "\n",
+      "    new-array v12, v6, [Ljava/lang/Object;\n",
+      "\n",
+      "    invoke-virtual {v5, v1, v12}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "\n",
+      "    move-result-object v12\n",
+      "\n",
+      "    if-nez v12, :cond_5d\n",
+      "\n",
+      "    invoke-static {v1, v3, v7}, Le/e/a/PlatformBackRegistration;->register(Landroid/app/Activity;Ljava/lang/reflect/InvocationHandler;[Ljava/lang/Object;)[Ljava/lang/Object;\n"
+    ]
+  ],
+  [
+    379,
+    416,
+    [
+      "    return-object v0\n",
+      "\n",
+      "    :cond_5d\n",
+      "    const-string v5, \"registerOnBackInvokedCallback\"\n",
+      "\n",
+      "    new-array v13, v8, [Ljava/lang/Class;\n",
+      "\n",
+      "    sget-object v14, Ljava/lang/Integer;->TYPE:Ljava/lang/Class;\n",
+      "\n",
+      "    aput-object v14, v13, v6\n",
+      "\n",
+      "    aput-object v0, v13, v9\n",
+      "\n",
+      "    invoke-virtual {v2, v5, v13}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;\n",
+      "\n",
+      "    move-result-object v13\n",
+      "\n",
+      "    const-string v5, \"unregisterOnBackInvokedCallback\"\n",
+      "\n",
+      "    new-array v14, v9, [Ljava/lang/Class;\n",
+      "\n",
+      "    aput-object v0, v14, v6\n",
+      "\n",
+      "    invoke-virtual {v2, v5, v14}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;\n",
+      "\n",
+      "    move-result-object v14\n",
+      "\n",
+      "    new-instance v0, Le/e/a/PredictiveBack264;\n",
+      "\n",
+      "    const-string v2, \"getProgress\"\n",
+      "\n",
+      "    new-array v5, v6, [Ljava/lang/Class;\n",
+      "\n",
+      "    invoke-virtual {v4, v2, v5}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;\n",
+      "\n",
+      "    move-result-object v2\n",
+      "\n",
+      "    const-string v5, \"getSwipeEdge\"\n",
+      "\n",
+      "    new-array v15, v6, [Ljava/lang/Class;\n",
+      "\n",
+      "    invoke-virtual {v4, v5, v15}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;\n",
+      "\n",
+      "    move-result-object v5\n",
+      "\n",
+      "    move-object v4, v2\n",
+      "\n",
+      "    move-object/from16 v2, p3\n",
+      "\n",
+      "    invoke-direct/range {v0 .. v5}, Le/e/a/PredictiveBack264;-><init>(Landroid/app/Activity;Le/e/a/VideoTabInlineController248;Ljava/lang/reflect/InvocationHandler;Ljava/lang/reflect/Method;Ljava/lang/reflect/Method;)V\n",
+      "\n",
+      "    invoke-virtual {v1}, Landroid/app/Activity;->getClassLoader()Ljava/lang/ClassLoader;\n",
+      "\n",
+      "    move-result-object v2\n",
+      "\n",
+      "    new-array v4, v9, [Ljava/lang/Class;\n",
+      "\n",
+      "    aput-object v11, v4, v6\n",
+      "\n",
+      "    invoke-static {v2, v4, v0}, Ljava/lang/reflect/Proxy;->newProxyInstance(Ljava/lang/ClassLoader;[Ljava/lang/Class;Ljava/lang/reflect/InvocationHandler;)Ljava/lang/Object;\n"
+    ]
+  ],
+  [
+    419,
+    419,
+    [
+      "    const/4 v2, 0x3\n",
+      "\n",
+      "    new-array v2, v2, [Ljava/lang/Object;\n",
+      "\n",
+      "    aput-object v12, v2, v6\n",
+      "\n",
+      "    aput-object v0, v2, v9\n",
+      "\n",
+      "    aput-object v14, v2, v8\n",
+      "    :try_end_a2\n",
+      "    .catch Ljava/lang/ReflectiveOperationException; {:try_start_2e .. :try_end_a2} :catch_bb\n",
+      "    .catch Ljava/lang/RuntimeException; {:try_start_2e .. :try_end_a2} :catch_b9\n",
+      "    .catch Ljava/lang/LinkageError; {:try_start_2e .. :try_end_a2} :catch_b7\n",
+      "\n",
+      "    :try_start_a2\n",
+      "    invoke-static {v6}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n",
+      "\n",
+      "    move-result-object v4\n",
+      "\n",
+      "    new-array v5, v8, [Ljava/lang/Object;\n",
+      "\n",
+      "    aput-object v4, v5, v6\n",
+      "\n",
+      "    aput-object v0, v5, v9\n",
+      "\n",
+      "    invoke-virtual {v13, v12, v5}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "    :try_end_af\n",
+      "    .catch Ljava/lang/ReflectiveOperationException; {:try_start_a2 .. :try_end_af} :catch_b4\n",
+      "    .catch Ljava/lang/RuntimeException; {:try_start_a2 .. :try_end_af} :catch_b2\n",
+      "    .catch Ljava/lang/LinkageError; {:try_start_a2 .. :try_end_af} :catch_b0\n",
+      "\n",
+      "    return-object v2\n",
+      "\n",
+      "    :catch_b0\n",
+      "    move-exception v0\n",
+      "\n",
+      "    goto :goto_b5\n",
+      "\n",
+      "    :catch_b2\n",
+      "    move-exception v0\n",
+      "\n",
+      "    goto :goto_b5\n",
+      "\n",
+      "    :catch_b4\n",
+      "    move-exception v0\n",
+      "\n",
+      "    :goto_b5\n",
+      "    move-object v10, v2\n",
+      "\n",
+      "    goto :goto_bc\n",
+      "\n",
+      "    :catch_b7\n",
+      "    move-exception v0\n",
+      "\n",
+      "    goto :goto_bc\n",
+      "\n",
+      "    :catch_b9\n",
+      "    move-exception v0\n",
+      "\n",
+      "    goto :goto_bc\n",
+      "\n",
+      "    :catch_bb\n",
+      "    move-exception v0\n",
+      "\n",
+      "    :goto_bc\n",
+      "    const-string v2, \"Predictive callback unavailable\"\n",
+      "\n",
+      "    const-string v4, \"nicoid-back\"\n",
+      "\n",
+      "    invoke-static {v4, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I\n",
+      "\n",
+      "    if-eqz v10, :cond_e0\n",
+      "\n",
+      "    :try_start_c5\n",
+      "    aget-object v0, v10, v8\n",
+      "\n",
+      "    check-cast v0, Ljava/lang/reflect/Method;\n",
+      "\n",
+      "    aget-object v2, v10, v6\n",
+      "\n",
+      "    aget-object v5, v10, v9\n",
+      "\n",
+      "    new-array v8, v9, [Ljava/lang/Object;\n",
+      "\n",
+      "    aput-object v5, v8, v6\n",
+      "\n",
+      "    invoke-virtual {v0, v2, v8}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "    :try_end_d4\n",
+      "    .catch Ljava/lang/ReflectiveOperationException; {:try_start_c5 .. :try_end_d4} :catch_d9\n",
+      "    .catch Ljava/lang/RuntimeException; {:try_start_c5 .. :try_end_d4} :catch_d7\n",
+      "    .catch Ljava/lang/LinkageError; {:try_start_c5 .. :try_end_d4} :catch_d5\n",
+      "\n",
+      "    goto :goto_e0\n",
+      "\n",
+      "    :catch_d5\n",
+      "    move-exception v0\n",
+      "\n",
+      "    goto :goto_da\n",
+      "\n",
+      "    :catch_d7\n",
+      "    move-exception v0\n",
+      "\n",
+      "    goto :goto_da\n",
+      "\n",
+      "    :catch_d9\n",
+      "    move-exception v0\n",
+      "\n",
+      "    :goto_da\n",
+      "    const-string v1, \"Predictive callback cleanup pending\"\n",
+      "\n",
+      "    invoke-static {v4, v1, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I\n",
+      "\n",
+      "    return-object v10\n",
+      "\n",
+      "    :cond_e0\n",
+      "    :goto_e0\n",
+      "    invoke-static {v1, v3, v7}, Le/e/a/PlatformBackRegistration;->register(Landroid/app/Activity;Ljava/lang/reflect/InvocationHandler;[Ljava/lang/Object;)[Ljava/lang/Object;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n"
+    ]
+  ],
+  [
+    420,
+    604,
+    [
+      ".end method\n",
+      "\n",
+      ".method static registerInline312(Landroid/app/Activity;Le/e/a/VideoTabInlineController248;[Ljava/lang/Object;)[Ljava/lang/Object;\n",
+      "    .registers 4\n",
+      "\n",
+      "    new-instance v0, Le/e/a/VideoBack;\n",
+      "\n",
+      "    invoke-direct {v0, p0}, Le/e/a/VideoBack;-><init>(Landroid/app/Activity;)V\n",
+      "\n",
+      "    invoke-static {p0, v0, p2, p1}, Le/e/a/PredictiveBack264;->register(Landroid/app/Activity;Ljava/lang/reflect/InvocationHandler;[Ljava/lang/Object;Le/e/a/VideoTabInlineController248;)[Ljava/lang/Object;\n",
+      "\n",
+      "    move-result-object p0\n",
+      "\n",
+      "    return-object p0\n",
+      ".end method\n"
+    ]
+  ],
+  [
+    660,
+    661,
+    [
+      "    .registers 7\n"
+    ]
+  ],
+  [
+    669,
+    670,
+    [
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    const/4 v1, 0x0\n",
+      "\n",
+      "    if-nez v0, :cond_a\n",
+      "\n",
+      "    move-object v0, v1\n",
+      "\n",
+      "    goto :goto_e\n",
+      "\n",
+      "    :cond_a\n",
+      "    invoke-virtual {v0}, Le/e/a/VideoTabInlineController248;->predictiveRoute312()Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n",
+      "    :goto_e\n",
+      "    iput-object v0, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    const/4 v2, 0x1\n",
+      "\n",
+      "    if-eqz v0, :cond_19\n",
+      "\n",
+      "    iget v0, v0, Le/e/a/VideoTabHistory248$Entry;->page:I\n",
+      "\n",
+      "    if-eq v0, v2, :cond_19\n",
+      "\n",
+      "    iput-object v1, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    :cond_19\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    const/4 v3, 0x0\n",
+      "\n",
+      "    if-nez v0, :cond_20\n",
+      "\n",
+      "    const/4 v0, 0x0\n",
+      "\n",
+      "    goto :goto_24\n",
+      "\n",
+      "    :cond_20\n",
+      "    invoke-virtual {v0}, Le/e/a/VideoTabInlineController248;->predictiveGeneration312()I\n",
+      "\n",
+      "    move-result v0\n",
+      "\n",
+      "    :goto_24\n",
+      "    iput v0, p0, Le/e/a/PredictiveBack264;->generation:I\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    if-nez v0, :cond_31\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    check-cast v0, Le/e/a/NicoliveActivity;\n"
+    ]
+  ],
+  [
+    673,
+    673,
+    [
+      "    goto :goto_37\n",
+      "\n",
+      "    :cond_31\n",
+      "    iget-object v4, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    invoke-virtual {v0, v4, v1}, Le/e/a/VideoTabInlineController248;->predictiveLabel312(Le/e/a/VideoTabHistory248$Entry;Landroid/widget/TextView;)Landroid/widget/TextView;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n",
+      "    :goto_37\n"
+    ]
+  ],
+  [
+    677,
+    678,
+    [
+      "    if-eqz v1, :cond_91\n"
+    ]
+  ],
+  [
+    683,
+    688,
+    [
+      "    if-eqz v1, :cond_91\n",
+      "\n",
+      "    iget-object v1, p0, Le/e/a/PredictiveBack264;->owner:Landroid/app/Activity;\n",
+      "\n",
+      "    invoke-virtual {v1}, Landroid/app/Activity;->getWindow()Landroid/view/Window;\n"
+    ]
+  ],
+  [
+    699,
+    700,
+    [
+      "    if-nez v1, :cond_91\n"
+    ]
+  ],
+  [
+    703,
+    708,
+    [
+      "    new-array v3, v3, [Ljava/lang/Object;\n",
+      "\n",
+      "    invoke-virtual {v1, p1, v3}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;\n"
+    ]
+  ],
+  [
+    717,
+    722,
+    [
+      "    if-eqz p1, :cond_68\n",
+      "\n",
+      "    if-ne p1, v2, :cond_91\n"
+    ]
+  ],
+  [
+    725,
+    728,
+    [
+      "    goto :goto_6a\n",
+      "\n",
+      "    :cond_68\n"
+    ]
+  ],
+  [
+    730,
+    731,
+    [
+      "    :goto_6a\n"
+    ]
+  ],
+  [
+    769,
+    770,
+    [
+      "    :cond_91\n"
+    ]
+  ],
+  [
+    793,
+    793,
+    [
+      "    iput-object v1, v0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n"
+    ]
+  ],
+  [
+    797,
+    798,
+    [
+      "    :try_start_14\n"
+    ]
+  ],
+  [
+    813,
+    817,
+    [
+      "    :try_end_24\n",
+      "    .catch Ljava/lang/ReflectiveOperationException; {:try_start_14 .. :try_end_24} :catch_29\n",
+      "    .catch Ljava/lang/RuntimeException; {:try_start_14 .. :try_end_24} :catch_27\n",
+      "    .catch Ljava/lang/LinkageError; {:try_start_14 .. :try_end_24} :catch_25\n"
+    ]
+  ],
+  [
+    819,
+    824,
+    []
+  ],
+  [
+    828,
+    829,
+    [
+      "    goto :goto_2a\n"
+    ]
+  ],
+  [
+    833,
+    834,
+    [
+      "    goto :goto_2a\n",
+      "\n",
+      "    :catch_29\n",
+      "    move-exception v0\n",
+      "\n",
+      "    :goto_2a\n"
+    ]
+  ],
+  [
+    869,
+    870,
+    [
+      "    if-eqz v1, :cond_26\n"
+    ]
+  ],
+  [
+    873,
+    874,
+    [
+      "    if-nez p1, :cond_25\n"
+    ]
+  ],
+  [
+    877,
+    880,
+    [
+      "    iput-object v4, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    if-eqz p3, :cond_25\n",
+      "\n",
+      "    :try_start_19\n"
+    ]
+  ],
+  [
+    882,
+    883,
+    [
+      "    if-ne p1, v3, :cond_25\n"
+    ]
+  ],
+  [
+    887,
+    895,
+    [
+      "    :try_end_21\n",
+      "    .catch Ljava/lang/ReflectiveOperationException; {:try_start_19 .. :try_end_21} :catch_22\n",
+      "    .catch Ljava/lang/RuntimeException; {:try_start_19 .. :try_end_21} :catch_22\n",
+      "    .catch Ljava/lang/LinkageError; {:try_start_19 .. :try_end_21} :catch_22\n",
+      "\n",
+      "    goto :goto_25\n",
+      "\n",
+      "    :catch_22\n"
+    ]
+  ],
+  [
+    897,
+    899,
+    [
+      "    :cond_25\n",
+      "    :goto_25\n"
+    ]
+  ],
+  [
+    901,
+    902,
+    [
+      "    :cond_26\n"
+    ]
+  ],
+  [
+    908,
+    909,
+    [
+      "    if-eqz v1, :cond_45\n"
+    ]
+  ],
+  [
+    912,
+    913,
+    [
+      "    if-nez p1, :cond_44\n"
+    ]
+  ],
+  [
+    916,
+    921,
+    [
+      "    if-nez p1, :cond_44\n",
+      "\n",
+      "    if-eqz p3, :cond_44\n",
+      "\n",
+      "    :try_start_38\n"
+    ]
+  ],
+  [
+    923,
+    924,
+    [
+      "    if-ne p1, v3, :cond_44\n"
+    ]
+  ],
+  [
+    928,
+    936,
+    [
+      "    :try_end_40\n",
+      "    .catch Ljava/lang/ReflectiveOperationException; {:try_start_38 .. :try_end_40} :catch_41\n",
+      "    .catch Ljava/lang/RuntimeException; {:try_start_38 .. :try_end_40} :catch_41\n",
+      "    .catch Ljava/lang/LinkageError; {:try_start_38 .. :try_end_40} :catch_41\n",
+      "\n",
+      "    goto :goto_44\n",
+      "\n",
+      "    :catch_41\n"
+    ]
+  ],
+  [
+    938,
+    940,
+    [
+      "    :cond_44\n",
+      "    :goto_44\n"
+    ]
+  ],
+  [
+    942,
+    943,
+    [
+      "    :cond_45\n"
+    ]
+  ],
+  [
+    949,
+    950,
+    [
+      "    if-eqz v1, :cond_55\n"
+    ]
+  ],
+  [
+    953,
+    953,
+    [
+      "    iput-object v4, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n"
+    ]
+  ],
+  [
+    957,
+    958,
+    [
+      "    :cond_55\n"
+    ]
+  ],
+  [
+    964,
+    965,
+    [
+      "    if-eqz v0, :cond_8d\n"
+    ]
+  ],
+  [
+    968,
+    969,
+    [
+      "    if-eqz v0, :cond_62\n"
+    ]
+  ],
+  [
+    972,
+    973,
+    [
+      "    :cond_62\n"
+    ]
+  ],
+  [
+    975,
+    975,
+    [
+      "    :try_start_64\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    if-eqz v0, :cond_85\n",
+      "\n",
+      "    iget-object v1, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    if-eqz v1, :cond_85\n",
+      "\n",
+      "    invoke-virtual {v0}, Le/e/a/VideoTabInlineController248;->predictiveRoute312()Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    move-result-object v0\n",
+      "\n",
+      "    iget-object v1, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    if-ne v0, v1, :cond_84\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->inline:Le/e/a/VideoTabInlineController248;\n",
+      "\n",
+      "    invoke-virtual {v0}, Le/e/a/VideoTabInlineController248;->predictiveGeneration312()I\n",
+      "\n",
+      "    move-result v0\n",
+      "\n",
+      "    iget v1, p0, Le/e/a/PredictiveBack264;->generation:I\n",
+      "    :try_end_7c\n",
+      "    .catch Ljava/lang/RuntimeException; {:try_start_64 .. :try_end_7c} :catch_7f\n",
+      "    .catch Ljava/lang/LinkageError; {:try_start_64 .. :try_end_7c} :catch_7f\n",
+      "\n",
+      "    if-eq v0, v1, :cond_85\n",
+      "\n",
+      "    goto :goto_84\n",
+      "\n",
+      "    :catch_7f\n",
+      "    nop\n",
+      "\n",
+      "    iget-object v0, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n",
+      "    if-eqz v0, :cond_85\n",
+      "\n",
+      "    :cond_84\n",
+      "    :goto_84\n",
+      "    const/4 v2, 0x1\n",
+      "\n",
+      "    :cond_85\n",
+      "    iput-object v4, p0, Le/e/a/PredictiveBack264;->route:Le/e/a/VideoTabHistory248$Entry;\n",
+      "\n"
+    ]
+  ],
+  [
+    977,
+    978,
+    [
+      "    if-eqz v2, :cond_8d\n",
+      "\n",
+      "    return-object v4\n",
+      "\n",
+      "    :cond_8d\n"
+    ]
+  ]
+]

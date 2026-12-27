@@ -30,6 +30,8 @@ Optional:
   signer              who signs the app, for messages (the app's name).
   bundle_cpus         for APKMirror bundles: CPU types to prefer, in order (regular expressions
                       over the bundle's row); any bundle is taken when none matches.
+  apk_cpus            for APKMirror apps that ship as one APK: CPU types to prefer, in order (regular
+                      expressions over the APK's row); the first APK is taken when none matches.
   feed_pattern        for "apkmirror": when APKMirror names a release shorter than the app's version
                       name, a regular expression for that name with the version code as the group
                       "code" (Wikipedia: release 50619 is version 50619-r-2026-11-18). The feed is

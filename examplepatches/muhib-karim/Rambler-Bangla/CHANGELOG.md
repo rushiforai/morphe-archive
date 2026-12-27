@@ -2,6 +2,34 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [44.4.2] - 2026-12-26
+
+### Fixed
+- **Customize Toolbar Items — Phantom Toggles (Issue #266):** **Patches → Layout & Toolbar → Customize toolbar items** previously appended all optional Rambler buttons (such as **Bangla AI**, **Voice Translate**, and **Voice Toolbar**) even when those features were disabled and absent from Gboard's live catalog. When the keyboard catalog is loaded, the screen now shows only actually registered access points plus any already-hidden items (so nothing can get stuck hidden). On cold start before the keyboard is opened, it falls back to stock items plus already-hidden items only, with a clearer note explaining that optional items appear once enabled in their own settings.
+- **Cleanup:** Removed unused `CUSTOM_TOKENS` array and unused import from `GboardAccessPointVisibilitySettingsFeature`.
+
+## [44.4.1] - 2026-12-26
+
+### Changed
+- **Native Full-Keyboard Clipboard Search:** Replaced the cramped miniature keypad inside the clipboard panel with Gboard's own `EditTextOnKeyboard` and `InputConnection`-provider swap (`phr.ab(pdb, false)`). Tapping Search now closes the clipboard panel to restore Gboard's full, real keyboard, pins a scrollable results sheet directly above it, and types into a real `EditTextOnKeyboard` with native Bangla phonetic composing, English swipe typing, autocorrect, voice input, key popups, haptics, and hold-backspace. Tapping a result restores the host app's `InputConnection` and commits directly into it (clipboard copy + toast fallback only if direct commit fails).
+
+### Fixed
+- **English-Layout Bangla AI Chip Guard (Issue #268):** Hardened the layout guard so Bangla AI smart replies and context chips never appear on English US even when EN/BN multilingual pairing is enabled, nor on non-US English (`en-GB`, etc.) or `bn-XA` Latin layouts, while keeping Bangla layouts (including Akkhor) working normally.
+- **Clipboard Search Executor Cleanup:** Shuts down the single-thread loader executor immediately after queuing the clipboard history scan so searches do not leave parked threads behind.
+
+## [44.4.0] - 2026-12-26
+
+### Added
+- **Inline Clipboard Search:** The Search button in the clipboard panel now opens a search bar, live scrollable results and a compact search keypad (English and Bangla pages) inside the keyboard area. No new window opens; tap a result to copy it back to the clipboard.
+- **Customize Toolbar Items (Issue #266):** New page under Patches → Layout & Toolbar with a visibility switch for every toolbar/four-dot menu item (stock Gboard entries plus Rambler, Snippets & Scripts, Bangla AI, Voice Toolbar, Voice Translate and Second toolbar) and Reset to defaults. Hidden items disappear from the toolbar row and the four-dot menu; re-enabling restores them without a restart.
+
+### Fixed
+- **Clipboard Suggestion Contrast (Issue #271):** The clipboard suggestion pill and its ✕ button in the suggestion strip keep their normal contrast; Frosted Glass key opacity no longer fades suggestion chip backgrounds.
+- **Ridmik-style Spacebar Swipe:** The opt-in swipe now matches Ridmik's LatinIME gesture (80% of the spacebar width, switch on release; slow slides are kept). Off by default.
+
+### Testing
+- Added access-point visibility runtime/settings tests, updated Frosted Glass and clipboard header/search tests, and clipboard/toolbar Android 15 emulator E2E coverage.
+
 ## [44.3.2] - 2026-12-26
 
 ### Fixed

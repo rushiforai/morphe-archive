@@ -47,7 +47,8 @@
     named by a helper added to a host class, as the upper half of a long read from the last
     register, as a long an extension method writes there, and in the feed guard. Each framework
     call a patch sends to an extension stand-in (the ShortcutManager, NotificationManager, Window,
-    Location, SurfaceView, SurfaceControl.Transaction and PackageManager calls) is left in Facebook's code by a build of its own, which has to fail that call's no-call
+    Location, SurfaceView, SurfaceControl.Transaction, PackageManager and Toast calls, the static
+    makeText among them) is left in Facebook's code by a build of its own, which has to fail that call's no-call
     rule and no other. So is each extension method only the extension may call (clear mode's
     entered(), search's hideSection(), the Repost button's hide()), called by a host method in a build of its
     own. The contract file may hold no no-call rule without such a build. The call that gives the Facebook logo its touch listener is left as Facebook makes it, the stand-in
@@ -717,9 +718,11 @@ try {
     # notifications sends both NotificationManager.notify and both cancel calls to its stand-ins,
     # Allow screenshots sends Window.setFlags and Window.addFlags to ScreenshotBlock, Spoof location
     # sends Location's reads to SpoofLocation, Turn off HDR brightness boosts sends the headroom,
-    # color mode and extended range brightness calls to HdrBoost and Pick the app icon sends
-    # PackageManager's two component calls to AppIcon. The fixture's publisher makes each one from a method of its
-    # own (Caller).
+    # color mode and extended range brightness calls to HdrBoost, Pick the app icon sends
+    # PackageManager's two component calls to AppIcon and Toasts above the tab bar sends both
+    # Toast.makeText calls and Toast.cancel to BarToast. The fixture's publisher makes each one from a method of its
+    # own (Caller). makeText is static (Static), so its caller takes no toast before what it passes on.
+    $toast = 'Landroid/widget/Toast;'
     $shortcutManager = 'Landroid/content/pm/ShortcutManager;'
     $notificationManager = 'Landroid/app/NotificationManager;'
     $packageManager = 'Landroid/content/pm/PackageManager;'
@@ -747,12 +750,16 @@ try {
         [pscustomobject]@{ Case = 'cancel-tagged'; Manager = $notificationManager; Call = 'cancel'; Takes = 'Ljava/lang/String;I'; Answers = 'V'; Caller = 'cancelTagged' }
         [pscustomobject]@{ Case = 'component-setting'; Manager = $packageManager; Call = 'setComponentEnabledSetting'; Takes = 'Landroid/content/ComponentName;II'; Answers = 'V'; Caller = 'componentSetting' }
         [pscustomobject]@{ Case = 'component-settings'; Manager = $packageManager; Call = 'setComponentEnabledSettings'; Takes = 'Ljava/util/List;'; Answers = 'V'; Caller = 'componentSettings' }
+        [pscustomobject]@{ Case = 'toast-make-text'; Manager = $toast; Call = 'makeText'; Takes = 'Landroid/content/Context;Ljava/lang/CharSequence;I'; Answers = $toast; Caller = 'makeText'; Static = $true }
+        [pscustomobject]@{ Case = 'toast-make-text-id'; Manager = $toast; Call = 'makeText'; Takes = 'Landroid/content/Context;II'; Answers = $toast; Caller = 'makeTextId'; Static = $true }
+        [pscustomobject]@{ Case = 'toast-cancel'; Manager = $toast; Call = 'cancel'; Takes = ''; Answers = 'V'; Caller = 'cancelToast' }
     )
     foreach ($shortcut in $shortcutCalls) {
         $shortcut | Add-Member -NotePropertyName Callee -NotePropertyValue (
             "$($shortcut.Manager)->$($shortcut.Call)($($shortcut.Takes))$($shortcut.Answers)")
+        $receiver = if ($shortcut.Static) { '' } else { $shortcut.Manager }
         $shortcut | Add-Member -NotePropertyName Site -NotePropertyValue (
-            "Lfixture/Shortcuts;->$($shortcut.Caller)($($shortcut.Manager)$($shortcut.Takes))$($shortcut.Answers)")
+            "Lfixture/Shortcuts;->$($shortcut.Caller)($receiver$($shortcut.Takes))$($shortcut.Answers)")
     }
     # The override reader must never call these native writers or reloads. The good build makes
     # real calls inside the exact allowed prefix; each bad build adds one extension call outside it.
@@ -1065,9 +1072,17 @@ try {
     # A rule scoped to some builds (on or except and their version codes) is still a rule of its
     # kind. The fixture's clean build declares no version code for DexDiff to hold a scope to, so
     # the checks below read a copy of the file with each scope taken off.
+    # A patch's own injected-mutation-contracts.txt beside its source is read after the main file, as
+    # DexDiff reads it, so the copy holds those rules too.
     $scopedContracts = $realContracts
+    $featureRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'patches/src/main/kotlin'
+    $featureContracts = @(if (Test-Path -LiteralPath $featureRoot) {
+            Get-ChildItem -LiteralPath $featureRoot -Recurse -File -Filter 'injected-mutation-contracts.txt' |
+                Sort-Object { $_.FullName.Substring($featureRoot.Length).Replace('\', '/') } | ForEach-Object { $_.FullName }
+        })
     $realContracts = Join-Path $caseRoot 'real-contracts.txt'
-    $unscopedLines = @(Get-Content -LiteralPath $scopedContracts | ForEach-Object { $_ -replace '^(\s*)(on|except)\s+[0-9,]+\s+', '$1' })
+    $unscopedLines = @(Get-Content -LiteralPath (@($scopedContracts) + $featureContracts) |
+        ForEach-Object { $_ -replace '^(\s*)(on|except)\s+[0-9,]+\s+', '$1' })
     [System.IO.File]::WriteAllText($realContracts, (($unscopedLines -join "`n") + "`n"))
     $ruleKind = { param($Path) @(Get-Content -LiteralPath $Path | Where-Object { $_ -match '^\s*[a-z-]+-call\s' } |
         ForEach-Object { ($_.Trim() -split '\s+')[0] } | Sort-Object -Unique) }

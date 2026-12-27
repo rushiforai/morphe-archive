@@ -1,0 +1,36 @@
+[
+  [
+    220,
+    220,
+    [
+      "    invoke-virtual {v4}, Landroid/widget/ImageView;->getDrawable()Landroid/graphics/drawable/Drawable;\n",
+      "\n",
+      "    move-result-object v5\n",
+      "\n"
+    ]
+  ],
+  [
+    221,
+    221,
+    [
+      "\n",
+      "    invoke-static {v4, v5, v1}, Le/e/a/PlayerMotion308;->bind(Landroid/view/View;Landroid/graphics/drawable/Drawable;Le/e/a/PlayerIcons$Icon;)V\n"
+    ]
+  ],
+  [
+    278,
+    278,
+    [
+      "    invoke-virtual {p0}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;\n",
+      "    move-result-object v5\n"
+    ]
+  ],
+  [
+    283,
+    283,
+    [
+      "\n",
+      "    invoke-static {p0, v5, v1}, Le/e/a/PlayerMotion308;->bind(Landroid/view/View;Landroid/graphics/drawable/Drawable;Le/e/a/PlayerIcons$Icon;)V\n"
+    ]
+  ]
+]

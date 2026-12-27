@@ -196,6 +196,7 @@ public final class OptionsActivity extends Activity {
             case "Appearance": return "Giao diện";
             case "Ads": return "Quảng cáo";
             case "Hide ads": return "Ẩn quảng cáo";
+            case "Hide AI reminders": return "Ẩn thông báo giới thiệu AI";
             case "Hide Plus button": return "Ẩn nút Plus";
             case "Hide Recommended for you": return "Ẩn mục Đề xuất cho bạn";
             case "Hide AI ask bar": return "Ẩn thanh hỏi đáp AI";

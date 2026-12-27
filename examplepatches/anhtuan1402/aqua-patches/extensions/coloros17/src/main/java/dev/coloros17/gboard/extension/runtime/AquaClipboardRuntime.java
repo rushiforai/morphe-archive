@@ -1,41 +1,70 @@
 package dev.coloros17.gboard.extension.runtime;
 
 import android.content.Context;
-import java.lang.ref.WeakReference;
+import android.widget.TextView;
+
+import java.util.WeakHashMap;
 import dev.coloros17.gboard.extension.theme.ColorOs17Prefs;
 
-/**
- * Runtime hook helper for Aqua Gboard features (clipboard character limit).
- */
 public final class AquaClipboardRuntime {
-    private static WeakReference<Context> appContextRef;
+    private static volatile Context app;
+    private static final WeakHashMap<TextView,Integer> originalLines = new WeakHashMap<>();
 
-    private AquaClipboardRuntime() {
-    }
+    private AquaClipboardRuntime() {}
+
+    // Markers changed at patch time only after all required injection sites match.
+    public static boolean isInstalled() { return false; }
+    public static boolean hasLength() { return false; }
+    public static boolean hasRetention() { return false; }
+    public static boolean hasPreview() { return false; }
 
     public static void setAppContext(Context context) {
-        if (context == null) return;
-        Context app = context.getApplicationContext();
-        appContextRef = new WeakReference<>(app != null ? app : context);
+        if (context != null && app == null) app = context.getApplicationContext();
     }
 
-    /**
-     * Invoked before `return-wide` on Gboard's `text_clip_item_char_limit` flag getter.
-     * Falls back to the stock value when disabled or before Direct Boot unlock.
-     */
-    public static long resolveCharLimit(long stockLimit) {
+    private static ColorOs17Prefs.Config settings() {
+        Context ctx = app;
+        return ctx != null && ColorOs17Prefs.isUserUnlocked(ctx) ? ColorOs17Prefs.snapshot(ctx) : null;
+    }
+
+    public static int length(int stock) {
         try {
-            Context ctx = appContextRef != null ? appContextRef.get() : null;
-            if (ctx == null || !ColorOs17Prefs.isUserUnlocked(ctx)) {
-                return stockLimit;
+            ColorOs17Prefs.Config c = settings();
+            if (c != null && c.clipboardLimitEnabled && c.clipboardCharLimit > 0) return c.clipboardCharLimit;
+        } catch (RuntimeException ignored) {}
+        return stock;
+    }
+
+    static long adjust(long stock, boolean enabled, int hours, long now) {
+        if (!enabled || hours < 0 || hours > 8760 || (stock != 3600000L && stock != -3600000L)) return stock;
+        // A zero cutoff includes every non-negative timestamp without overflowing subtraction.
+        long millis = hours == 0 ? now : hours * 3600000L;
+        return stock < 0 ? -millis : millis;
+    }
+
+    public static long expiry(Context context) {
+        try {
+            setAppContext(context);
+            ColorOs17Prefs.Config c = settings();
+            if (c != null && c.clipboardEnhanceEnabled) {
+                return adjust(3600000L, true, c.clipboardRetentionHours, System.currentTimeMillis());
             }
-            ColorOs17Prefs.Config cfg = ColorOs17Prefs.snapshot(ctx);
-            if (!cfg.clipboardLimitEnabled || cfg.clipboardCharLimit <= 0) {
-                return stockLimit;
+        } catch (RuntimeException ignored) {}
+        return 0L; // Use Gboard's original preference, which may differ from one hour.
+    }
+
+    public static void preview(TextView text) {
+        if (text == null) return;
+        try {
+            setAppContext(text.getContext());
+            ColorOs17Prefs.Config c = settings();
+            if (c != null && c.clipboardEnhanceEnabled) {
+                if (!originalLines.containsKey(text)) originalLines.put(text, text.getMaxLines());
+                text.setMaxLines(c.clipboardPreviewLines);
+            } else {
+                Integer old = originalLines.remove(text);
+                if (old != null) text.setMaxLines(old < 0 ? Integer.MAX_VALUE : old);
             }
-            return cfg.clipboardCharLimit;
-        } catch (Throwable ignored) {
-            return stockLimit;
-        }
+        } catch (RuntimeException ignored) {}
     }
 }

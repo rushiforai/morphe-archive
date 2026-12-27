@@ -27,7 +27,7 @@ private val declareSaveTransferProvider = resourcePatch {
                 document.createElement("provider").apply {
                     setAttribute("android:name", PROVIDER)
                     setAttribute("android:authorities", AUTHORITY)
-                    // The provider itself only accepts the HM Sauvegarde app, by package name and signing certificate.
+                    // The provider itself only accepts the HM Save Tool app, by package name and signing certificate.
                     setAttribute("android:exported", "true")
                 },
             )
@@ -38,7 +38,7 @@ private val declareSaveTransferProvider = resourcePatch {
 @Suppress("unused")
 val hogwartsSaveTransfer = bytecodePatch(
     name = "Save export and import",
-    description = "Lets the companion app HM Sauvegarde export the game's account to a file and import it back, without root.",
+    description = "Lets the companion app HM Save Tool export the game's account to a file and import it back, without root.",
     default = false,
 ) {
     compatibleWith(anyHogwartsVersion)

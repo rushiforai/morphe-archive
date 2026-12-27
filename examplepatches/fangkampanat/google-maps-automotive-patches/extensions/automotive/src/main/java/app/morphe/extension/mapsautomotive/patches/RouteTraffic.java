@@ -22,7 +22,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Google's live traffic message of a route (Maps 26.10.120003.E: nbm.p, an ajdf) and the colors of the trip bar and of
+ * Google's live traffic message of a route (Maps 26.11.300005.E: mqf.p, an aiwp) and the colors of the trip bar and of
  * Maps' route line. The message's slow stretches are what Maps colors the line with: each has a style (SLOWER_TRAFFIC,
  * TRAFFIC_JAM), its start in meters from the route's start and its length. Google leaves out places where its own live
  * times have the car waiting, such as a red light with a queue; {@link #waits} finds those in the times. Both lists

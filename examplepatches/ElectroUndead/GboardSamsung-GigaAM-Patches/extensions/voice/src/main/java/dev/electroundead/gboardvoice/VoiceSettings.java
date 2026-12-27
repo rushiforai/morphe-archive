@@ -19,8 +19,12 @@ public final class VoiceSettings {
     public static final String VARIANT_DEFAULT = "default";
     public static final String VARIANT_10K = "10k";
 
+    public static final String DICTATION_MODE_MODAL = "modal";
+    public static final String DICTATION_MODE_STREAM = "stream";
+
     public static final String KEY_PROVIDER = "provider";
     public static final String KEY_MODEL_VARIANT = "model_variant";
+    public static final String KEY_DICTATION_MODE = "dictation_mode";
     public static final String KEY_SHARED_FOLDER = "use_shared_folder";
     public static final String KEY_LANGUAGE = "language";
     public static final String KEY_THREADS = "threads";
@@ -65,6 +69,20 @@ public final class VoiceSettings {
 
     public static void setModelVariant(Context ctx, String variant) {
         prefs(ctx).edit().putString(KEY_MODEL_VARIANT, variant).apply();
+    }
+
+    public static String getDictationMode(Context ctx) {
+        String mode = prefs(ctx).getString(KEY_DICTATION_MODE, DICTATION_MODE_MODAL);
+        return DICTATION_MODE_STREAM.equals(mode) ? DICTATION_MODE_STREAM : DICTATION_MODE_MODAL;
+    }
+
+    public static void setDictationMode(Context ctx, String mode) {
+        String normalized = DICTATION_MODE_STREAM.equals(mode) ? DICTATION_MODE_STREAM : DICTATION_MODE_MODAL;
+        prefs(ctx).edit().putString(KEY_DICTATION_MODE, normalized).apply();
+    }
+
+    public static boolean isStreamMode(Context ctx) {
+        return DICTATION_MODE_STREAM.equals(getDictationMode(ctx));
     }
 
     public static boolean isUseSharedFolder(Context ctx) {

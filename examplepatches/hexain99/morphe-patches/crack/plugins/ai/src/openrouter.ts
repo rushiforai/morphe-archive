@@ -5,20 +5,15 @@
 import { encode } from 'qss';
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { timeoutSignal } from '../../lib/timeout.ts';
-import { base64Url } from './antigravity.ts';
-import type { Crypto } from './antigravity.ts';
+import { toBase64Url } from '../../lib/binary.ts';
+import type { Authorization, Crypto } from './antigravity.ts';
 import { isRecord } from '../../lib/util.ts';
-
-/** The OpenRouter page to open, and the verifier that exchanging its code proves the sign-in with. */
-export interface OpenRouterAuthorization {
-  url: string;
-  verifier: string;
-}
+import { parse } from './util.ts';
 
 /** The OpenRouter page that creates a key for this app, with a PKCE challenge only this sign-in knows. */
-export async function openRouterAuthorize(crypto: Crypto): Promise<OpenRouterAuthorization> {
-  const verifier = base64Url(await crypto.randomBytes(32));
-  const challenge = base64Url(await crypto.sha256(verifier));
+export async function openRouterAuthorize(crypto: Crypto): Promise<Authorization> {
+  const verifier = toBase64Url(await crypto.randomBytes(32));
+  const challenge = toBase64Url(await crypto.sha256(verifier));
   const query = encode({
     code_challenge: challenge,
     code_challenge_method: 'S256',
@@ -30,7 +25,7 @@ export async function openRouterAuthorize(crypto: Crypto): Promise<OpenRouterAut
 /** Exchanges the code the user pasted for an API key. Rejects with a message for the user. */
 export async function exchangeOpenRouterCode(
   fetch: typeof globalThis.fetch,
-  authorization: OpenRouterAuthorization,
+  authorization: Authorization,
   pasted: string,
   signal?: AbortSignalLike | null,
 ): Promise<string> {
@@ -52,13 +47,10 @@ export async function exchangeOpenRouterCode(
     signal: timeoutSignal(30_000, signal),
   });
   const body = await r.text();
-  let answer: unknown;
-  try {
-    answer = JSON.parse(body);
-  } catch {}
+  const answer = parse(body);
   if (!r.ok) {
     const said =
-      isRecord(answer) && isRecord(answer.error) && typeof answer.error.message === 'string'
+      isRecord(answer.error) && typeof answer.error.message === 'string'
         ? answer.error.message
         : body.slice(0, 200).replace(/\n/g, ' ');
     // OpenRouter answers a wrong or expired code with 400 or 403; the challenge method is always right.
@@ -67,7 +59,7 @@ export async function exchangeOpenRouterCode(
     }
     throw new Error(`키 발급 실패 (HTTP ${r.status}) ${said}`);
   }
-  const key = isRecord(answer) && typeof answer.key === 'string' ? answer.key.trim() : '';
+  const key = typeof answer.key === 'string' ? answer.key.trim() : '';
   if (!key) {
     throw new Error('키 발급의 응답에 키가 없음');
   }

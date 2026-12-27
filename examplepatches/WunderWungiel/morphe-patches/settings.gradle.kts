@@ -1,9 +1,12 @@
+rootProject.name = "morphe-patches"
+
 pluginManagement {
     repositories {
         gradlePluginPortal()
-        mavenCentral()
+        google()
     }
 }
 
-rootProject.name = "morphe-patches"
-include(":patches")
+plugins {
+    id("software.morphe.patches") version "2.3.1"
+}

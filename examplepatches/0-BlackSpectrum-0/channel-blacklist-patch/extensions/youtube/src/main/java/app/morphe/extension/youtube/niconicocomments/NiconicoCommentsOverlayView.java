@@ -42,6 +42,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
+import app.morphe.extension.shared.ui.ColorLuma;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
@@ -100,6 +101,10 @@ final class NiconicoCommentsOverlayView extends View {
     private float requestedRefreshRate;
     private int fontSizeSp = SeekBarPreference.clampToRange(Settings.NICONICO_COMMENTS_FONT_SIZE);
     private int fontColor = Color.WHITE;
+    /**
+     * Transparent if translations have the color of their comment.
+     */
+    private int translationColor = Color.TRANSPARENT;
     private int opacityPercent = SeekBarPreference.clampToRange(Settings.NICONICO_COMMENTS_OPACITY);
     private int displayAreaPercent = SeekBarPreference.clampToRange(Settings.NICONICO_COMMENTS_DISPLAY_AREA);
     private float laneHeight;
@@ -190,17 +195,27 @@ final class NiconicoCommentsOverlayView extends View {
         invalidate();
     }
 
+    void setTranslationColor(int nextTranslationColor) {
+        if (translationColor == nextTranslationColor) {
+            return;
+        }
+        translationColor = nextTranslationColor;
+        invalidate();
+    }
+
+    /**
+     * @param translationColor Transparent if translations have the color of their comment.
+     */
+    static int segmentColor(NiconicoComment.Segment segment, int commentColor, int translationColor) {
+        return segment.translated && translationColor != Color.TRANSPARENT ? translationColor : commentColor;
+    }
+
     /**
      * Uses a white outline for very dark text colors so they stay readable over dark video scenes,
      * and a black outline otherwise.
      */
     static int strokeColorFor(int color) {
-        final int r = (color >> 16) & 0xFF;
-        final int g = (color >> 8) & 0xFF;
-        final int b = color & 0xFF;
-        // Perceived brightness (ITU-R BT.601 weights), from 0 to 255.
-        final int luminance = (299 * r + 587 * g + 114 * b) / 1000;
-        return luminance < DARK_TEXT_MAX_LUMINANCE ? Color.WHITE : Color.BLACK;
+        return ColorLuma.of(color) < DARK_TEXT_MAX_LUMINANCE ? Color.WHITE : Color.BLACK;
     }
 
     void setCommentOpacityPercent(int nextOpacityPercent) {
@@ -394,9 +409,7 @@ final class NiconicoCommentsOverlayView extends View {
             }
 
             final int textColor = comment.membership() ? MEMBERSHIP_COLOR : fontColor;
-            fillPaint.setColor(applyOpacity(textColor));
-            strokePaint.setColor(applyOpacity(strokeColorFor(textColor)));
-            drawCommentSegments(canvas, comment, x, y);
+            drawCommentSegments(canvas, comment, textColor, x, y);
         }
 
         setHighFrameRate(videoPlaying && hasVisibleComment);
@@ -530,14 +543,27 @@ final class NiconicoCommentsOverlayView extends View {
         return width;
     }
 
+    private void setPaintColor(int color) {
+        fillPaint.setColor(applyOpacity(color));
+        strokePaint.setColor(applyOpacity(strokeColorFor(color)));
+    }
+
     private void drawCommentSegments(
             Canvas canvas,
             NiconicoComment comment,
+            int commentColor,
             float startX,
             float baseline
     ) {
+        int paintColor = commentColor;
+        setPaintColor(paintColor);
         float x = startX;
         for (NiconicoComment.Segment segment : comment.segments()) {
+            final int color = segmentColor(segment, commentColor, translationColor);
+            if (color != paintColor) {
+                paintColor = color;
+                setPaintColor(paintColor);
+            }
             if (!segment.isEmoji()) {
                 canvas.drawText(segment.text, x, baseline, strokePaint);
                 canvas.drawText(segment.text, x, baseline, fillPaint);

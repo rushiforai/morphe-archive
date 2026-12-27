@@ -1,0 +1,84 @@
+[
+  [
+    621,
+    674,
+    [
+      "    sget v2, Le/e/a/ReorderMotion98;->previewMillis257:I\n",
+      "    invoke-static {p0, v0, p1, p2, v2}, Le/e/a/RowShift264;->shift(Landroid/view/View;FFZI)V\n"
+    ]
+  ],
+  [
+    1350,
+    1395,
+    [
+      "    .registers 3\n",
+      "    const-wide/16 v0, 0x96\n",
+      "    invoke-static {p0, v0, v1}, Le/e/a/ExpressiveMotion264;->duration(Landroid/view/View;J)J\n",
+      "    move-result-wide v0\n",
+      "    long-to-int v0, v0\n"
+    ]
+  ],
+  [
+    1396,
+    1407,
+    []
+  ],
+  [
+    1538,
+    1539,
+    [
+      "    .registers 11\n"
+    ]
+  ],
+  [
+    1540,
+    1541,
+    [
+      "    sget v0, Le/e/a/ReorderMotion98;->sourceIndex:I\n",
+      "    move v1, v0\n"
+    ]
+  ],
+  [
+    1542,
+    1564,
+    [
+      "    move-result v2\n",
+      "    invoke-virtual {p0}, Landroid/widget/ListView;->getFirstVisiblePosition()I\n"
+    ]
+  ],
+  [
+    1565,
+    1592,
+    [
+      "    const/4 v4, 0x0\n",
+      "    :scan\n",
+      "    if-ge v4, v2, :done\n",
+      "    add-int v5, v3, v4\n",
+      "    if-eq v5, v0, :next\n",
+      "    invoke-virtual {p0, v4}, Landroid/widget/ListView;->getChildAt(I)Landroid/view/View;\n",
+      "    move-result-object v6\n",
+      "    invoke-virtual {v6}, Landroid/view/View;->getTop()I\n",
+      "    move-result v7\n",
+      "    int-to-float v7, v7\n",
+      "    invoke-virtual {v6}, Landroid/view/View;->getHeight()I\n",
+      "    move-result v6\n",
+      "    int-to-float v6, v6\n",
+      "    const/high16 v8, 0x40000000\n",
+      "    div-float/2addr v6, v8\n",
+      "    add-float/2addr v6, v7\n",
+      "    if-gt v5, v0, :later\n",
+      "    cmpg-float v7, p1, v6\n",
+      "    if-gez v7, :next\n",
+      "    return v5\n",
+      "    :later\n",
+      "    cmpl-float v7, p1, v6\n",
+      "    if-lez v7, :next\n",
+      "    move v1, v5\n",
+      "    :next\n",
+      "    add-int/lit8 v4, v4, 0x1\n",
+      "    goto :scan\n",
+      "    :done\n",
+      "    return v1\n"
+    ]
+  ]
+]

@@ -1,0 +1,32 @@
+{
+  "apk": "7b01bf4fa679bdcee229227d1d124f7feeeddbebb27dc5f3c3f2e327080c5865",
+  "apk_scope": {
+    "added": {},
+    "changed": {
+      "Le/e/a/PatchVersion237;": "deba7a20782e32e34aeb21a37928dcd7faadd4a89ee9da3a0b1299f2492bc316",
+      "Le/e/a/PlaybackRequest217;": "21af4944c5ae13f4b9550d8a08bf1aba53eb1bd4b7eeee9596d6d6597fb426ab"
+    }
+  },
+  "changed_entries": {
+    "app/nicoid/patches/LegacyOkHttpPrune262.class": "c6295dbe6b60dd515d8502e332009568458bbc6e0ab888913a0c241d4a4c7a0e",
+    "classes.dex": "b2512a84e78f7f27929b48c2f1a62c2588944cd123e113487e693916dac5b20b",
+    "nicoid/helpers.mpe": "ca946cc8c79c56adc4b33f32dd7023a544aa846e60d7298f2e4da726eafb198a"
+  },
+  "encoding": {},
+  "mpp": "f67545c6cf0a2da14bf0c0cdb7a55ef9bfdec796ee4cd1f21b3381bd8ea918e9",
+  "payloads": {
+    "classes.dex": {
+      "added": {},
+      "changed": {
+        "Lapp/nicoid/patches/LegacyOkHttpPrune262;": "418c7ae252d9234ce475e3dbd0c063d4f6564f5392af4c21e9bef12608da4410"
+      }
+    },
+    "nicoid/helpers.mpe": {
+      "added": {},
+      "changed": {
+        "Le/e/a/PatchVersion237;": "deba7a20782e32e34aeb21a37928dcd7faadd4a89ee9da3a0b1299f2492bc316",
+        "Le/e/a/PlaybackRequest217;": "21af4944c5ae13f4b9550d8a08bf1aba53eb1bd4b7eeee9596d6d6597fb426ab"
+      }
+    }
+  }
+}

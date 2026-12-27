@@ -55,6 +55,8 @@ public final class AudioStream {
         final boolean downloadClient;
         /** Whether Morphe fetched it signed in: its visitor ids are kept apart by that. */
         final boolean signedIn;
+        /** When it was asked for (nanoTime). */
+        long asked = System.nanoTime();
 
         Source(byte[] response, String userAgent, String from, Object client, boolean downloadClient, boolean signedIn) {
             this.response = response;
@@ -158,6 +160,7 @@ public final class AudioStream {
     private static Source downloadClients(String videoId) throws Exception {
         Class<?> request = Class.forName("app.morphe.extension.shared.spoof.requests.StreamingDataRequest");
         Class<?> clientType = Class.forName("app.morphe.extension.shared.spoof.ClientType");
+        long asked = System.nanoTime();
         List<Object> clients = new ArrayList<>();
         for (String name : CLIENTS) {
             for (Object c : clientType.getEnumConstants()) {
@@ -167,7 +170,9 @@ public final class AudioStream {
         if (clients.isEmpty()) throw new IOException("no download clients");
         Object req = request.getMethod("fetchRequestForDownload", String.class, List.class, clientType)
                 .invoke(null, videoId, clients, clients.get(0));
-        return sourceOf(req, "download");
+        Source s = sourceOf(req, "download");
+        if (s != null) s.asked = asked;
+        return s;
     }
 
     /**
@@ -259,6 +264,9 @@ public final class AudioStream {
         return videoId != null && videoId.matches("[A-Za-z0-9_-]+");
     }
 
+    /** Visitor ids tried for one song: about one new id in four is refused, so a second can be too. */
+    private static final int MAX_IDS = 3;
+
     /** googlevideo refused a range (403). */
     static final class Refused extends IOException {
         Refused(String message) {
@@ -268,7 +276,7 @@ public final class AudioStream {
 
     /**
      * Fetches the song's best audio into {@code dir}; throws when no stream is found or a range fails.
-     * A download client's links refused (403) are asked for once more with a new visitor id: YouTube
+     * A download client's links refused (403) are asked for again with a new visitor id, MAX_IDS in all: YouTube
      * serves some signed-out visitor ids only the first 1 MB of a file, about a minute of the song,
      * and refuses every range after it, whatever the request carries (user agent, range in the url,
      * cpn, a PoToken); a new visitor id's links give the whole file (emulator, 2026-12-11, visionOS
@@ -278,26 +286,43 @@ public final class AudioStream {
         if (!plainId(videoId)) throw new IOException("not a video id: " + videoId);
         Source source = source(videoId);
         if (source == null) throw new IOException("no stream for " + videoId);
-        try {
-            return fetch(dir, videoId, source);
-        } catch (Refused e) {
-            // a playback stream refused (its address gone stale): the download clients' (audit B1-3);
-            // a download client's: again with a new visitor id
-            if (source.downloadClient && !discardVisitorId(source.client, source.signedIn)) throw e;
-            Log.i(TAG, videoId + ": " + e.getMessage() + " from " + source.from
-                    + (source.downloadClient ? ", asking again with a new visitor id" : ", asking the download clients"));
-            source = downloadClients(videoId);
-            if (source == null) throw new IOException("no stream for " + videoId);
-            return fetch(dir, videoId, source);
+        int ids = source.downloadClient ? 1 : 0;
+        while (true) {
+            try {
+                return fetch(dir, videoId, source);
+            } catch (Refused e) {
+                // a playback stream refused (its address gone stale): the download clients' (audit B1-3);
+                // a download client's: again with a new visitor id
+                if (source.downloadClient && (!discardVisitorId(source) || ids >= MAX_IDS)) throw e;
+                Log.i(TAG, videoId + ": " + e.getMessage() + " from " + source.from
+                        + (source.downloadClient ? ", asking again with a new visitor id" : ", asking the download clients"));
+                source = downloadClients(videoId);
+                if (source == null) throw new IOException("no stream for " + videoId);
+                ids++;
+            }
         }
     }
 
-    /** Morphe's visitor id of the client (signed in or out) is dropped: the next request gets a new one. */
-    private static boolean discardVisitorId(Object client, boolean signedIn) {
+    /** When each client's visitor id was last dropped (nanoTime), by client and signed in or out. */
+    private static final java.util.Map<String, Long> discarded = new java.util.HashMap<>();
+
+    /** Whether the id [source] was asked with is gone already: another song's refusal dropped it since. */
+    static boolean droppedSince(Long dropped, long asked) {
+        return dropped != null && dropped - asked > 0;
+    }
+
+    /**
+     * Morphe's visitor id of the source's client (signed in or out) is dropped: the next request gets a
+     * new one. Not when another song dropped it since the source was asked for: the one there now is new.
+     */
+    private static synchronized boolean discardVisitorId(Source source) {
+        String key = source.client + " " + source.signedIn;
+        if (droppedSince(discarded.get(key), source.asked)) return true;
         try {
             Class<?> clientType = Class.forName("app.morphe.extension.shared.spoof.ClientType");
             Class.forName("app.morphe.extension.shared.spoof.requests.VisitorIdRequester")
-                    .getMethod("discardVisitorId", clientType, boolean.class).invoke(null, client, signedIn);
+                    .getMethod("discardVisitorId", clientType, boolean.class).invoke(null, source.client, source.signedIn);
+            discarded.put(key, System.nanoTime());
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "visitor id not discarded: " + t);

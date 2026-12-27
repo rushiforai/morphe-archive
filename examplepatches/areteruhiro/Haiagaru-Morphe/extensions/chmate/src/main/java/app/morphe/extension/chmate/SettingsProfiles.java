@@ -12,6 +12,7 @@ import java.util.concurrent.*;
 /** A settings-only interchange format. Never serializes cookies, tokens, paths or history. */
 public final class SettingsProfiles {
     static final int OPEN=0x4849,MAX_BYTES=512*1024;
+    static final String MIME_TYPE="application/vnd.haiagaru.settings", FILE_NAME="Haiagaru-settings.haiagaru";
     /** A change marker without creating a settings-link target for external preferences. */
     static final int CHANGE_MARKER_TAG=0x7e0b0022;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
@@ -31,6 +32,7 @@ public final class SettingsProfiles {
         ensureBaselineSnapshots(activity);
     }
     private static void registerDefaults(Activity activity) {
+        booleanKey(FastUiAnimations.KEY);defaultValue(FastUiAnimations.KEY,true);
         numberKey("previewFileLimitMb",0,1024);defaultValue("previewFileLimitMb",0);
         numberKey("responseNoteIndicatorSize",50,250);defaultValue("responseNoteIndicatorSize",100);
         numberKey("autoReloadInterval",10,1800);defaultValue("autoReloadInterval",10);
@@ -386,6 +388,7 @@ public final class SettingsProfiles {
         String selected = BASELINE_RECOMMENDED.equals(profile) || BASELINE_ADS_ONLY.equals(profile)
                 ? profile : BASELINE_FACTORY;
         ensureBaselineSnapshots(context);
+        ROW_VALUES.clear();
         baselinePrefs(context).edit().putString(BASELINE_ACTIVE, selected).apply();
     }
 
@@ -463,9 +466,19 @@ public final class SettingsProfiles {
         }
         if(accepted.isEmpty())throw new JSONException("読み込める設定がありません");return accepted;
     }
+    static Map<String,Object> presetChanges(boolean adsOnly) {
+        Map<String,Object> changes = new LinkedHashMap<>();
+        // Remove saved overrides so the owning feature supplies its factory default.
+        for (String key : RULES.keySet())
+            if (!NativeTabGroups.DATA.equals(key)) changes.put(key, JSONObject.NULL);
+        changes.putAll(minimalValues(adsOnly));
+        return changes;
+    }
+
     static boolean apply(Context c,Map<String,Object> values){
         SharedPreferences.Editor e=prefs(c).edit();for(Map.Entry<String,Object> v:values.entrySet()){
-            if(v.getValue() instanceof Boolean)e.putBoolean(v.getKey(),(Boolean)v.getValue());
+            if(v.getValue()==JSONObject.NULL)e.remove(v.getKey());
+            else if(v.getValue() instanceof Boolean)e.putBoolean(v.getKey(),(Boolean)v.getValue());
             else if(v.getValue() instanceof Integer)e.putInt(v.getKey(),(Integer)v.getValue());
             else if(v.getValue() instanceof String)e.putString(v.getKey(),(String)v.getValue());
         }boolean saved=e.commit();
@@ -477,8 +490,9 @@ public final class SettingsProfiles {
     }
     public static void shareChoices(Activity a) {
         new HaiagaruDialog.Builder(a).setTitle("今のHaiagaru設定を共有")
-                .setItems(new String[]{"設定ファイル（.haiagaru）", "すべての設定を設定リンクとして共有"}, (d, item) -> {
-                    if (item == 0) share(a);
+                .setItems(new String[]{"設定ファイルを保存（.haiagaru）", "設定ファイルを共有（.haiagaru）", "すべての設定を設定リンクとして共有"}, (d, item) -> {
+                    if (item == 0) SettingsExportActivity.chooseFile(a);
+                    else if (item == 1) share(a);
                     else shareLink(a);
                 }).setNegativeButton("キャンセル", null).show();
     }
@@ -505,17 +519,27 @@ public final class SettingsProfiles {
         }
     }
 
+    static byte[] exportBytes(Activity a) throws Exception {
+        catalog(a);
+        byte[] bytes=exportData(a).toString(2).getBytes("UTF-8");
+        if(bytes.length>MAX_BYTES)throw new IOException("設定ファイルは512KiBまでです");
+        return bytes;
+    }
+
     public static void share(Activity a){
-        try{catalog(a);byte[] bytes=exportData(a).toString(2).getBytes("UTF-8");
+        try{byte[] bytes=exportBytes(a);
             IO.execute(()->{try{
                 File dir=new File(a.getCacheDir(),"haiagaru-shares");if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("保存先を作成できません");
-                File file=new File(dir,UUID.randomUUID()+".haiagaru");
+                String id=UUID.randomUUID().toString();
+                File file=new File(dir,id+".haiagaru");
                 try(FileOutputStream out=new FileOutputStream(file)){out.write(bytes);}
-                Uri uri=Uri.parse("content://"+a.getPackageName()+".haiagaru.settings/"+file.getName());
+                // Some receivers use the URI's last segment instead of OpenableColumns.
+                Uri uri=new Uri.Builder().scheme("content").authority(a.getPackageName()+".haiagaru.settings")
+                        .appendPath(id).appendPath(FILE_NAME).build();
                 a.runOnUiThread(()->{if(a.isFinishing()||a.isDestroyed())return;
-                    Intent send=new Intent(Intent.ACTION_SEND).setType("application/vnd.haiagaru.settings").putExtra(Intent.EXTRA_STREAM,uri)
+                    Intent send=new Intent(Intent.ACTION_SEND).setType(MIME_TYPE).putExtra(Intent.EXTRA_STREAM,uri).putExtra(Intent.EXTRA_TITLE,FILE_NAME)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    send.setClipData(ClipData.newRawUri("Haiagaru設定",uri));
+                    send.setClipData(ClipData.newUri(a.getContentResolver(),"Haiagaru設定",uri));
                     a.startActivity(Intent.createChooser(send,"Haiagaru設定を共有"));
                 });
             }catch(Exception e){error(a,e);}});
@@ -584,9 +608,10 @@ public final class SettingsProfiles {
     static Map<String,Object> adsOnlyValues(){
         Map<String,Object> out=new LinkedHashMap<>();
         for(Map.Entry<String,Rule> entry:RULES.entrySet())
-            if(entry.getValue().accepts(false))out.put(entry.getKey(),false);
+            if(entry.getValue().accepts(false) && !FastUiAnimations.KEY.equals(entry.getKey()))out.put(entry.getKey(),false);
         out.put("hideAd",true);
         out.put("chtoio",true);
+        out.put(FastUiAnimations.KEY,true);
         out.put("settingsOptionLinksEnabled",true);
         out.put(Haiagaru.HIDE_DEVICE_INFO_ONLY_WARNING,true);
         out.put("urlVideoFetchMode",3);
@@ -600,13 +625,16 @@ public final class SettingsProfiles {
     static Map<String,Object> minimalValues(){return minimalValues(false);}
     static Map<String,Object> minimalValues(boolean adsOnly){
         if(adsOnly)return adsOnlyValues();
-        Map<String,Object> out=new LinkedHashMap<>();for(Map.Entry<String,Rule> e:RULES.entrySet())if(e.getValue().accepts(false))out.put(e.getKey(),false);
+        Map<String,Object> out=new LinkedHashMap<>();
+        for (String key : new String[]{"popularReplyPopup","popularReplyDirect","siteCardsEnabled",
+                "xPostPreviewEnabled"}) out.put(key,false);
         for(String key:new String[]{"edgeReporterId","edgeReporterBoardList","dedicatedViewerEnabled","kyodemoEnhancedViewer","automaticDat",
                 "hideAd","chtoio","videoViewerEnabled","videoYoutubeEnabled","urlImageFetchEnabled","videoFrameThumbnailsEnabled","wacchoiSearchEnabled","showEdgeSearch",
                 UpdateConnectionHeaders.KEY,"fast191UpdateConnect","optimize191UpdateProgress",
                 "settingsOptionLinksEnabled",ReporterSearchUi.ENABLED,ChMateMultiGesture.ENABLE_KEY,
                 Haiagaru.HIDE_DEVICE_INFO_ONLY_WARNING})out.put(key,true);
         ExpertSettings.enableOptimizations(out);
+        out.put(FastUiAnimations.KEY,true);
         out.put(PosterIdChainNg.PERFORMANCE_KEY,true);
         out.put("urlVideoFetchMode",0);
         out.put(GifAutoFetchPolicy.KEY,6);

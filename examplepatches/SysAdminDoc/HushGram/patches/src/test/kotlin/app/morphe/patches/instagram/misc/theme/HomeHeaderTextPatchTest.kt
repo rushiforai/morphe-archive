@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.misc.settings.ENTRY
@@ -42,22 +42,22 @@ class HomeHeaderTextPatchTest {
     @Test
     fun eitherHeadersHookedLogoIsEnough() {
         val older = PatchContexts.of(listOf(olderBar(withLongPress = true)))
-        assertFalse("nothing hooked yet", older.headerLogoHooked())
-        assertTrue(older.hookLogoLongPress())
-        assertTrue("the older header's logo", older.headerLogoHooked())
+        assertFalse("nothing hooked yet", headerLogoHooked())
+        assertTrue(hookLogoLongPress())
+        assertTrue("the older header's logo", headerLogoHooked())
 
         val newer = PatchContexts.of(listOf(newerBar()))
-        assertFalse("nothing hooked yet", newer.headerLogoHooked())
-        assertTrue(newer.hookMergedLogoLongPress())
-        assertTrue("the newer header's logo", newer.headerLogoHooked())
+        assertFalse("nothing hooked yet", headerLogoHooked())
+        assertTrue(hookMergedLogoLongPress())
+        assertTrue("the newer header's logo", headerLogoHooked())
     }
 
     @Test
     fun noHeaderOrOneThatWasntHookedLeavesNothingToDress() {
         val bare = PatchContexts.of(listOf(olderBar(withLongPress = false)))
-        PatchLogCapture.warnings { assertFalse(bare.hookLogoLongPress()) }
-        PatchLogCapture.warnings { assertFalse(bare.hookMergedLogoLongPress()) }
-        assertFalse(bare.headerLogoHooked())
+        PatchLogCapture.notes { assertFalse(hookLogoLongPress()) }
+        PatchLogCapture.notes { assertFalse(hookMergedLogoLongPress()) }
+        assertFalse(headerLogoHooked())
     }
 
     /** Both stand-ins reach HeaderText: the older one calls it, the newer one goes through the older. */
@@ -116,7 +116,7 @@ class HomeHeaderTextPatchTest {
                 ImmutableMethodImplementation(registers + 1 + parameters.size, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

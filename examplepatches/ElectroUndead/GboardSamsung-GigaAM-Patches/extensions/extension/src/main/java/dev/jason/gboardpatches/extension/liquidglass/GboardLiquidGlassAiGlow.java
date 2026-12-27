@@ -213,8 +213,22 @@ final class GboardLiquidGlassAiGlow extends View {
         return new Rect(left, top, right, bottom);
     }
 
+    static void stopImmediately() {
+        GboardLiquidGlassAiGlow g = instance;
+        if (g == null) return;
+        try {
+            Choreographer.getInstance().removeFrameCallback(g.frame);
+        } catch (Throwable ignored) {
+        }
+        g.ticking = false;
+        g.target = 0f;
+        g.prog = 0f;
+        g.alpha = 0f;
+        g.lastNs = 0L;
+    }
+
     private void start() {
-        if (ticking) return;
+        if (ticking || !isAttachedToWindow() || !isShown() || getWindowVisibility() != View.VISIBLE) return;
         ticking = true;
         lastNs = 0L;
         Choreographer.getInstance().postFrameCallback(frame);
@@ -224,6 +238,14 @@ final class GboardLiquidGlassAiGlow extends View {
         @Override
         public void doFrame(long ns) {
             try {
+                if (!isAttachedToWindow() || !isShown() || getWindowVisibility() != View.VISIBLE) {
+                    ticking = false;
+                    if (target == 0f) {
+                        alpha = 0f;
+                        prog = 0f;
+                    }
+                    return;
+                }
                 float dt = lastNs == 0L ? (1f / 120f) : Math.min(0.05f, (ns - lastNs) / 1e9f);
                 lastNs = ns;
                 t += dt;
@@ -236,10 +258,6 @@ final class GboardLiquidGlassAiGlow extends View {
                     prog = 0f;
                     ticking = false;
                     invalidate();
-                    return;
-                }
-                if (target > 0f && !isShown()) {
-                    ticking = false;
                     return;
                 }
                 Choreographer.getInstance().postFrameCallback(this);
@@ -336,7 +354,7 @@ final class GboardLiquidGlassAiGlow extends View {
             cometPaint.setAlpha((int) (255f * (0.55f + 0.45f * pulse)));
             canvas.drawRoundRect(rect, r, r, cometPaint);
             canvas.restoreToCount(saved);
-            if (host.isShown()) {
+            if (host.isAttachedToWindow() && host.isShown() && host.getWindowVisibility() == View.VISIBLE) {
                 invalidateSelf();
             }
         }

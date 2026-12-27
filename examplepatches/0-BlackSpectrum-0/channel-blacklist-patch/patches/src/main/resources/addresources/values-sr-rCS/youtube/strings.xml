@@ -130,7 +130,7 @@ Second \"item\" text"</string>
   <string name="morphe_shorts_copy_link_flyout_button_title">Prikaži Kopiraj vezu u Shorts meniju</string>
   <string name="morphe_shorts_copy_link_flyout_button_summary">Dodaje stavku Kopiraj vezu u meni Shorts plejera. Veza sadrži vremenski pečat ako je opcija \"Kopiraj vremenski pečat po defaultu\" uključena</string>
   <!-- interaction.discordrpc.discordRpcPatch -->
-  <string name="morphe_discord_rpc_screen_ai_hint">Prikazuje video koji gledate na statusu vašeg Discord korisničkog profila</string>
+  <string name="morphe_discord_rpc_enabled_ai_hint">Prikazuje video koji gledate na statusu vašeg Discord korisničkog profila</string>
   <string name="morphe_discord_rpc_about_summary">"Discord Rich Presence prikazuje video koji se reprodukuje na vašem Discord profilu
 
 Ako je Discord aplikacija instalirana na ovom uređaju, prikazuje video na nalogu na koji je prijavljena. U suprotnom, prijavite se sa svojim Discord nalogom
@@ -143,11 +143,17 @@ Da biste omogućili rad tokom reprodukcije u pozadini, postavite potrošnju bate
   <string name="morphe_discord_rpc_button_label_summary">Tekst dugmeta koje otvara video</string>
   <string name="morphe_discord_rpc_placeholders_summary">Placeholders: {video.name}, {channel.name}</string>
   <string name="morphe_discord_rpc_hide_when_paused_summary">Ukloni video sa svog profila dok je reprodukcija pauzirana</string>
+  <string name="morphe_discord_rpc_animated_artwork_title">Prikaži animirani pregled</string>
+  <string name="morphe_discord_rpc_animated_artwork_summary">"Prikaži kratak animirani pregled videa umesto njegove sličice, ako video ima takav pregled
+
+Zahteva prijavu na vaš Discord nalog"</string>
   <string name="morphe_discord_rpc_show_buttons_summary">Prikaži dugme koje otvara video na YouTube-u</string>
   <string name="morphe_discord_rpc_show_timestamps_summary">Prikaži proteklo i preostalo vreme videa</string>
   <!-- interaction.doubletap.disableDoubleTapActionsPatch -->
   <string name="morphe_disable_chapter_skip_double_tap_title">Onemogući preskakanje poglavlja dvostrukim dodirom</string>
   <string name="morphe_disable_chapter_skip_double_tap_summary">Onemogućava dvostruki dodir sa dva prsta koji preskače poglavlja, što se može slučajno aktivirati jednim prstom</string>
+  <string name="morphe_disable_double_tap_seek_pill_title">Onemogući indikator pretraživanja dvostrukim dodirom</string>
+  <string name="morphe_disable_double_tap_seek_pill_summary">Onemogućava prikaz sekundi koje su preskočene pored klizača trake za napredno i nazad nakon dvostrukog dodira</string>
   <!-- interaction.doubletap.doubleTapLengthPatch -->
   <!-- interaction.downloads.downloadsPatch -->
   <string name="morphe_download_force_4k_summary">Omogućava preuzimanja u 1440p i 4K rezoluciji čak i ako YouTube odluči da ovaj uređaj ne može da ih reprodukuje</string>
@@ -308,7 +314,7 @@ Folder za izvoz: %s"</string>
   <string name="morphe_loop_video_range_invalid_time">Nevažeći vremenski opseg</string>
   <string name="morphe_loop_video_range_dialog_title">Opseg petlje</string>
   <string name="morphe_loop_video_range_hint_end">[hh:]mm:ss (prazno = kraj videa)</string>
-  <string name="morphe_loop_video_range_hint_start">[hh:]mm:ss</string>
+  <string name="morphe_loop_video_range_hint_start">[hh:]mm:ss (prazno = početak videa)</string>
   <string name="morphe_loop_video_range_label_end">Kraj</string>
   <string name="morphe_loop_video_range_label_start">Početak</string>
   <!-- interaction.loop.loopVideoPatch -->
@@ -327,7 +333,7 @@ Folder za izvoz: %s"</string>
   <string name="morphe_video_bookmarks_library_button_title">Prikaži dugme za sve obeleživače</string>
   <string name="morphe_video_bookmarks_library_button_summary">Dodirnite da prikažete obeleživače svih video snimaka</string>
   <string name="morphe_video_bookmarks_library_title">Svi obeleživači</string>
-  <string name="morphe_video_bookmarks_library_summary">Prikažite, preimenujte i obrišite obeleživače svih video snimaka</string>
+  <string name="morphe_video_bookmarks_library_summary">Prikaži obeleživače svih video zapisa. Dodirnite i zadržite obeleživač da biste ga preimenovali ili izbrisali, ili video zapis da biste izbrisali sve njegove obeleživače</string>
   <string name="morphe_video_bookmarks_title">Obeleživači</string>
   <string name="morphe_video_bookmarks_search_hint">Pretražite video snimke i obeleživače</string>
   <string name="morphe_video_bookmarks_empty">Još uvek nema obeleživača. Dodirnite dugme za obeležavanje u video plejeru da obeležite trenutno vreme</string>
@@ -336,6 +342,7 @@ Folder za izvoz: %s"</string>
   <string name="morphe_video_bookmarks_already_added">Već je obeleženo na %s</string>
   <string name="morphe_video_bookmarks_label_hint">Naziv obeleživača</string>
   <string name="morphe_video_bookmarks_delete">Obriši</string>
+  <string name="morphe_video_bookmarks_delete_all_confirm">Izbriši sve obeleživače ovog video zapisa (%s)?</string>
   <!-- interaction.nativeplaylistqueue.nativePlaylistQueuePatch -->
   <string name="morphe_native_playlist_queue_clear">Obriši red čekanja</string>
   <string name="morphe_native_playlist_queue_cleared">Red čekanja je obrisan</string>
@@ -396,6 +403,8 @@ Napomena: Možda neće raditi na direktnim prenosima"</string>
   <string name="morphe_play_all_button_type_entry_11">Shorts samo članova</string>
   <string name="morphe_play_all_button_type_entry_12">Strimevi samo članova</string>
   <!-- interaction.playlist.playlistPatch -->
+  <string name="morphe_keep_playlist_panel_position_title">Zadrži poziciju panela plejliste</string>
+  <string name="morphe_keep_playlist_panel_position_summary">Plejlista ispod plejera se ne pomera kada dodirnete video u njoj</string>
   <string name="morphe_playlist_hide_removal_snackbar_title">Sakrij snackbar za uklanjanje plejliste</string>
   <string name="morphe_playlist_hide_removal_snackbar_summary">Potvrda se ne prikazuje nakon što video bude uklonjen iz plejliste</string>
   <string name="morphe_playlist_long_press_drag_title">Dugim pritiskom promenite redosled video snimaka u plejlisti</string>
@@ -620,6 +629,8 @@ Da biste to popravili, uključite 'Spoof video strimovi' i promenite 'Podrazumev
   <string name="morphe_volume_boost_title">Pojačanje glasnoće</string>
   <string name="morphe_volume_boost_summary">Prevlačenjem nagore preko maksimalne jačine zvuka, zvuk se dodatno pojačava, što može da izobliči glasan zvuk</string>
   <!-- layout.animations.forceAnimationsPatch -->
+  <string name="morphe_animate_search_cursor_title">Animiraj kursor trake za pretragu</string>
+  <string name="morphe_animate_search_cursor_summary">Kursor klizi dok kucate i nestaje umesto da treperi</string>
   <string name="morphe_force_animations_title">Prinudne animacije</string>
   <string name="morphe_force_animations_entry_default">Podrazumevan</string>
   <string name="morphe_force_animations_entry_always_on">Uvek uključeno</string>
@@ -662,6 +673,8 @@ Da biste to popravili, uključite 'Spoof video strimovi' i promenite 'Podrazumev
   <!-- 'Hype' should be translated using the same localized wording YouTube displays for the button.
           This button usually appears on videos uploaded by the logged-in user. -->
   <string name="morphe_hide_hype_button_title">Sakrij dugme „Hype”</string>
+  <string name="morphe_hide_like_count_title">Sakrij broj lajkova</string>
+  <string name="morphe_hide_like_count_summary">Sakriva broj lajkova, ali ne i dugme Like</string>
   <string name="morphe_hide_more_button_title">Sakrij dugme „Više”</string>
   <!-- 'Promote' should be translated using the same localized wording YouTube displays for the button. -->
   <string name="morphe_hide_promote_button_title">Sakrij dugme „Promoviši”</string>
@@ -697,6 +710,9 @@ Da biste to popravili, uključite 'Spoof video strimovi' i promenite 'Podrazumev
   <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_hide_home_button_title">Sakrij dugme „Početna”</string>
   <!-- 'You' should be translated using the same localized wording YouTube displays for the tab. -->
+  <string name="morphe_you_button">Vi</string>
+  <string name="morphe_move_you_button_to_toolbar_title">Premesti dugme \"You\" u alatnu traku</string>
+  <string name="morphe_move_you_button_to_toolbar_summary">Prikazuje dugme \"You\" u alatnoj traci umesto u navigacionoj traci</string>
   <string name="morphe_hide_you_button_title">Sakrij dugme „Vi”</string>
   <string name="morphe_hide_you_button_user_dialog_message">"Ovo sakriva dugme \"Vi\", koje se koristi za pristup Podešavanjima.
 
@@ -732,19 +748,24 @@ Da biste pristupili Podešavanjima, omogućite dugme za Podešavanja putem:
   <string name="morphe_navigation_bar_glass_bottom_margin_summary">Prilagodite razmak između staklene navigacione trake i dna ekrana ili sistemske navigacije</string>
   <string name="morphe_navigation_bar_glass_edge_title">Staklena ivica trake za navigaciju</string>
   <string name="morphe_navigation_bar_glass_edge_summary">Iscrtava svetlu ivicu oko staklene trake za navigaciju</string>
+  <string name="morphe_navigation_bar_glass_edge_match_player_title">Uskladi ivicu kontrola plejera</string>
+  <string name="morphe_navigation_bar_glass_edge_match_player_summary">Iscrtava ivicu oko staklene navigacione trake istom tankom, ujednačenom linijom kao oko staklenih kontrola plejera</string>
   <string name="morphe_navigation_bar_glass_opacity_summary">Prilagodi nivo transparentnosti staklene navigacione trake (0 je transparentno, 100 je neprozirno)</string>
   <string name="morphe_navigation_bar_glass_round_title">Staklena traka za navigaciju sa zaobljenim krajevima</string>
   <string name="morphe_navigation_bar_glass_round_summary">Daje staklenoj traci za navigaciju zaobljene krajeve, umesto uglova kao kod staklenog mini-plejera</string>
   <string name="morphe_navigation_bar_glass_size_title">Veličina staklene trake za navigaciju</string>
   <string name="morphe_navigation_bar_glass_size_summary">Podesite visinu, širinu i razmak između dugmića staklene trake za navigaciju, uz pregled. Dugmići koji ne stanu u širinu ekrana su sakriveni</string>
+  <string name="morphe_navigation_downloads">Preuzimanja</string>
+  <string name="morphe_navigation_history">Istorija</string>
   <string name="morphe_navigation_bar_style_title">Stil trake za navigaciju</string>
   <string name="morphe_navigation_bar_style_entry_1">Podrazumevan</string>
   <string name="morphe_navigation_bar_style_entry_2">Polutransparentno</string>
   <string name="morphe_navigation_bar_style_entry_3">Transparentno</string>
   <string name="morphe_navigation_bar_style_entry_4">Neprozirno</string>
   <string name="morphe_navigation_bar_style_user_dialog_message">Ovaj stil možda nije podržan na vašem uređaju ili verziji YouTube-a, i može uzrokovati probleme sa rasporedom ili rušenje aplikacije</string>
+  <string name="morphe_show_downloads_button_title">Prikaži dugme za preuzimanja</string>
+  <string name="morphe_show_history_button_title">Prikaži dugme „Istorija”</string>
   <string name="morphe_show_search_button_title">Prikaži dugme „Pretraga”</string>
-  <string name="morphe_show_settings_button_type_summary">Kada je omogućeno, dodirivanje otvara podešavanja Morphe-a, a držanje otvara podešavanja YouTube-a. Onemogućite da zamenite</string>
   <!-- 'Watch later' should be translated using the same localized wording YouTube displays for the playlist. -->
   <string name="morphe_show_watch_later_button_title">Prikaži dugme Gledaj kasnije</string>
   <string name="morphe_swap_create_with_notifications_button_title">Zameni dugme Napravi sa dugmetom Obaveštenja</string>
@@ -754,10 +775,10 @@ Da biste pristupili Podešavanjima, omogućite dugme za Podešavanja putem:
   <string name="morphe_you_button_account_switcher_title">Prečica za promenu naloga</string>
   <!-- 'You' should be translated using the same localized wording YouTube displays for the navigation button. -->
   <string name="morphe_you_button_account_switcher_summary">Dugo pritisnite dugme \"Vi\" da biste otvorili promenu naloga</string>
-  <string name="morphe_hide_account_picture_title">Sakrij sliku naloga</string>
-  <string name="morphe_hide_account_picture_summary">Zamenjuje vašu profilnu sliku u kartici \"Vi\" generičkom ikonom naloga</string>
-  <string name="morphe_hide_account_picture_as_library_title">Prikaži karticu kao Biblioteka</string>
-  <string name="morphe_hide_account_picture_as_library_summary">Zamenjuje vašu profilnu sliku u kartici \"Vi\" ikonom video biblioteke i naziva karticu Biblioteka</string>
+  <string name="morphe_you_tab_icon_title">Ikona kartice „Vi”</string>
+  <string name="morphe_you_tab_icon_entry_account_picture">Slika naloga</string>
+  <string name="morphe_you_tab_icon_entry_generic">Opšta ikona naloga</string>
+  <string name="morphe_you_tab_icon_entry_library">Ikona video biblioteke, a kartica se zove Biblioteka</string>
   <!-- layout.buttons.overlay.hidePlayerOverlayButtonsPatch -->
   <string name="morphe_overlay_buttons_screen_title">Dugmad preklopa</string>
   <string name="morphe_overlay_buttons_screen_summary">Odaberi koja dugmad se prikazuju iznad plejera videa</string>
@@ -781,7 +802,9 @@ Da biste pristupili Podešavanjima, omogućite dugme za Podešavanja putem:
   <string name="morphe_player_top_buttons_background_summary">Prikazuje pozadinu kontrolnih dugmadi i iza dugmadi na vrhu plejera, kako bi ostala čitljiva preko svetlog video snimka</string>
   <!-- layout.buttons.overlay.glassPlayerControlButtonsPatch -->
   <string name="morphe_glass_player_control_buttons_title">Staklena pozadina kontrola plejera</string>
-  <string name="morphe_glass_player_control_buttons_summary">Iscrtava pozadinu kontrolnih tastera plejera, vremena video zapisa, brzih akcija za pun ekran i tastera za preskakanje SponsorBlock kao matirano staklo. Zahteva Android 12 ili noviji</string>
+  <string name="morphe_glass_player_control_buttons_summary">Iscrtava pozadinu tastera za kontrolu plejera, vreme videa, brze akcije za pun ekran, SponsorBlock tastere za preskakanje i overlay za kontrole prevlačenja kao zamućeno staklo. Zahteva Android 12 ili noviji</string>
+  <string name="morphe_glass_player_control_buttons_edge_title">Ivićanje staklenih kontrola plejera</string>
+  <string name="morphe_glass_player_control_buttons_edge_summary">Crta svetleću ivicu oko stakla kontrola plejera</string>
   <string name="morphe_glass_player_control_buttons_tint_title">Nijansa staklenih kontrola plejera</string>
   <string name="morphe_glass_player_control_buttons_tint_entry_none">Bez nijanse</string>
   <string name="morphe_glass_player_control_buttons_tint_entry_blue">Plava</string>
@@ -807,11 +830,7 @@ Da biste pristupili Podešavanjima, omogućite dugme za Podešavanja putem:
   <string name="morphe_caption_regular_videos">Regularni video snimci</string>
   <string name="morphe_shorts_auto_captions_style_entry_inherit">Kao i za obične video snimke</string>
   <string name="morphe_caption_link_shorts">Koristite ista podešavanja za Shorts</string>
-  <string name="morphe_caption_known_languages_empty">Nijedan poznat jezik nije izabran</string>
   <string name="morphe_caption_known_picker_hint">Sakrij automatske titlove kada je audio zapis na jeziku koji ovde izaberete</string>
-  <!-- layout.captions.autoTranslateCaptionsPatch -->
-  <string name="morphe_auto_translate_additional_languages_title">Dodatni jezici za auto-prevođenje</string>
-  <string name="morphe_auto_translate_additional_languages_summary">Dodaje označene ciljne jezike za prevod u meni. Dostupnost zavisi od izabranog izvora</string>
   <!-- layout.captions.captionCookiesPatch -->
   <string name="morphe_caption_cookies_title">Kolačići za titlove</string>
   <string name="morphe_caption_cookies_summary">Kolačići koji će biti podešeni u zahtevima Timed Text API (Caption Data API)</string>
@@ -826,14 +845,13 @@ Da biste pristupili Podešavanjima, omogućite dugme za Podešavanja putem:
 'Kolačići titlova' moraju biti obezbeđeni"</string>
   <!-- layout.captions.captionsPatch -->
   <string name="morphe_captions_screen_title">Titlovi</string>
-  <string name="morphe_captions_enabled_title">Koristite Morphe titlove</string>
-  <string name="morphe_captions_enabled_summary">Isključite da biste koristili ugrađene YouTube titlove i kontrole transkripta. Vaša podešavanja su sačuvana</string>
+  <string name="morphe_captions_enabled_title">Omogući funkcije Morphe titlova</string>
+  <string name="morphe_captions_enabled_summary">Isključi da biste onemogućili sve funkcije titlova koje je dodao Morphe</string>
   <string name="morphe_captions_advanced_title">Napredno</string>
   <string name="morphe_captions_advanced_summary">Opcije kolačića i transkripata</string>
   <string name="morphe_captions_languages_title">Jezik i prevod</string>
   <string name="morphe_captions_presentation_title">Izgled i ponašanje</string>
   <string name="morphe_caption_visibility_group_title">Vidljivost</string>
-  <string name="morphe_caption_languages_group_title">Jezici</string>
   <string name="morphe_community_captions_title">Omogući titlove zajednice</string>
   <string name="morphe_community_captions_summary">Pošaljite trenutni YouTube ID video snimka NekoCap-u kako biste pronašli javne titlove. Sadržaj titlova se preuzima samo kada izaberete traku</string>
   <string name="morphe_community_captions_provider">NekoCap</string>
@@ -845,7 +863,6 @@ Da biste pristupili Podešavanjima, omogućite dugme za Podešavanja putem:
   <string name="morphe_community_captions_active">NekoCap · %s</string>
   <string name="morphe_community_captions_selected">Izabrano · %s</string>
   <string name="morphe_community_captions_no_video">Omogućite zajedničke titlove i otvorite video snimak u plejeru</string>
-  <string name="morphe_community_captions_no_tracks">NekoCap trake još uvek nisu dostupne. Sačekajte otkrivanje i pokušajte ponovo</string>
   <string name="morphe_community_captions_confirmed_empty">Nema javnih NekoCap traka za ovaj video</string>
   <string name="morphe_community_captions_checking">Provera NekoCap-a za titlove…</string>
   <string name="morphe_community_captions_short_end">Učitani su titlovi zajednice sa skraćenim krajnjim markerom. Originalni fajl može biti nepotpun</string>
@@ -903,9 +920,6 @@ Titlovi zajednice se reprodukuju sinhronizovano sa videom čak i kada je YouTube
 
 Pretraga šalje ID videa, a ne YouTube kolačiće ili podatke o nalogu. Sadržaj titlova se preuzima tek nakon što izaberete traku. Ova eksperimentalna funkcija je namenjena za Watch plejer i zavisi od dostupnosti NekoCap-a."</string>
   <!-- layout.captions.captionViewportPatch -->
-  <string name="morphe_caption_scale_title">Veličina titlova</string>
-  <string name="morphe_caption_scale_summary">Primenjuje se na jednojezične i dvojezične titlove</string>
-  <string name="morphe_caption_appearance_group_title">Izgled i ponašanje</string>
   <string name="morphe_caption_appearance_use_android_style">Koristi Android stil titlova</string>
   <string name="morphe_caption_appearance_android_summary">Oba jezika koriste stil titlova vašeg uređaja</string>
   <string name="morphe_caption_appearance_android_settings">Android podešavanja titlova</string>
@@ -915,8 +929,6 @@ Pretraga šalje ID videa, a ne YouTube kolačiće ili podatke o nalogu. Sadržaj
   <string name="morphe_caption_size_slider_title">Veličina</string>
   <string name="morphe_caption_position_slider_title">Pozicija</string>
   <string name="morphe_caption_position_automatic">YouTube (automatski)</string>
-  <string name="morphe_caption_appearance_style">Stil</string>
-  <string name="morphe_caption_appearance_style_summary">Profili titlova su nezavisni od Android podešavanja za titlove. Boja i providnost se mogu naslediti odvojeno</string>
   <string name="morphe_caption_appearance_back">Nazad</string>
   <string name="morphe_caption_appearance_layout">Изглед</string>
   <string name="morphe_caption_appearance_background">Pozadina</string>
@@ -928,13 +940,14 @@ Pretraga šalje ID videa, a ne YouTube kolačiće ili podatke o nalogu. Sadržaj
   <string name="morphe_caption_appearance_secondary">Sekundarni</string>
   <string name="morphe_caption_appearance_independent">Prilagodi svaki jezik</string>
   <string name="morphe_caption_appearance_match_primary">Uskladi sa primarnim titlovima</string>
+  <string name="morphe_caption_appearance_override_publisher_styles">Prepiši stilove izdavača</string>
+  <string name="morphe_caption_appearance_override_publisher_styles_summary">Koristi svoje izbore veličine i stila za jednjezične i dvojezične titlove. Zadrži pozicioniranje kreatora i sve stilove koji su ostali na podrazumevanim vrednostima</string>
   <string name="morphe_caption_appearance_automatic_width">Automatska širina</string>
   <string name="morphe_caption_appearance_automatic_position">Automatska pozicija</string>
   <string name="morphe_caption_appearance_gap">Razmak između jezika (dp)</string>
   <string name="morphe_caption_appearance_primary_below">Primarni ispod</string>
   <string name="morphe_caption_appearance_primary_above">Primarni iznad</string>
   <string name="morphe_caption_appearance_none">Bez</string>
-  <string name="morphe_caption_appearance_accessibility">Android podešavanja za titlove ne menjaju ovaj profil</string>
   <string name="morphe_caption_menu_appearance_title">Veličina i stil</string>
   <string name="morphe_caption_menu_appearance_summary">Prilagodite veličinu, boje i stil titlova</string>
   <string name="morphe_caption_appearance_editor_summary">Prilagodite veličinu, boje i dvojezične stilove</string>
@@ -960,17 +973,13 @@ Pretraga šalje ID videa, a ne YouTube kolačiće ili podatke o nalogu. Sadržaj
   <string name="morphe_caption_appearance_text_color">Boja teksta</string>
   <string name="morphe_caption_appearance_text_opacity">Neprozirnost teksta</string>
   <string name="morphe_caption_appearance_line_color">Boja pozadine linije</string>
-  <string name="morphe_caption_appearance_line_opacity">Neprozirnost pozadine linije</string>
   <string name="morphe_caption_appearance_window_color">Boja pozadine prozora</string>
-  <string name="morphe_caption_appearance_window_opacity">Neprozirnost pozadine prozora</string>
   <string name="morphe_caption_appearance_shadow">Efekat ivice</string>
   <string name="morphe_caption_appearance_shadow_color">Boja ivice</string>
   <string name="morphe_caption_appearance_outline">Kontura</string>
   <string name="morphe_caption_appearance_text_group">Tekst</string>
   <string name="morphe_caption_appearance_line_group">Pozadina linije</string>
   <string name="morphe_caption_appearance_window_group">Pozadina prozora</string>
-  <string name="morphe_caption_appearance_edge_group">Ivica teksta</string>
-  <string name="morphe_caption_appearance_inherit">Nasleđuj</string>
   <string name="morphe_caption_appearance_default">Podrazumevano</string>
   <string name="morphe_caption_appearance_color_auto">Automatski</string>
   <string name="morphe_caption_appearance_sans_serif">Sans serif</string>
@@ -993,14 +1002,13 @@ Pretraga šalje ID videa, a ne YouTube kolačiće ili podatke o nalogu. Sadržaj
   <string name="morphe_caption_appearance_green">Zelena</string>
   <string name="morphe_caption_appearance_red">Crvena</string>
   <string name="morphe_caption_appearance_blue">Plava</string>
-  <string name="morphe_caption_appearance_single">Pojedinačni titlovi</string>
   <string name="morphe_caption_preview_primary">Jezero je potpuno mirno jutros</string>
   <!-- These companion samples intentionally differ from the language of the editor. -->
-  <string name="morphe_caption_vertical_offset_title">Vertikalno pomeranje titlova</string>
-  <string name="morphe_caption_vertical_offset_summary">Pozitivne vrednosti podižu titlove u običnom plejeru. Reset vraća prvobitnu poziciju</string>
   <!-- layout.captions.copyTranscriptPatch -->
   <string name="morphe_captions_in_pip_title">Titlovi u režimu slika-u-slici</string>
   <string name="morphe_captions_in_miniplayer_title">Titlovi u mini plejeru</string>
+  <string name="morphe_hide_captions_on_fullscreen_drag_title">Sakrij titlove pri prevlačenju u punom ekranu</string>
+  <string name="morphe_hide_captions_on_fullscreen_drag_summary">Lagano povucite nadole u punom ekranu da sakrijete titlove dok ne pustite</string>
   <string name="morphe_captions_about_export_title">Izvoz transkripta</string>
   <string name="morphe_captions_about_export_summary">"Omogućite opciju Kopiraj transkript u odeljku Napredno, a zatim otvorite panel transkripta video snimka. Kopiraj stavlja tekst u privremenu memoriju; Izvoz čuva TXT, SRT ili WebVTT datoteke koristeći Android alat za izbor dokumenata.
 
@@ -1045,20 +1053,8 @@ Transkript mora biti dostupan. SRT i WebVTT koriste dostupne vremenske oznake; i
   <string name="morphe_copy_transcript_language_title">Jezik</string>
   <string name="morphe_copy_transcript_auto_generated">%s (automatski generisano)</string>
   <!-- layout.captions.preferredCaptionLanguagePatch -->
-  <string name="morphe_preferred_caption_language_title">Preferirani jezik titlova</string>
-  <string name="morphe_preferred_caption_language_summary">Bira odgovarajući trak kada su titlovi omogućeni. Može koristiti automatski prevod ako odgovarajući trak nije dostupan</string>
   <string name="morphe_preferred_caption_language_entry_off">Isključen</string>
   <string name="morphe_caption_original_language">Originalni jezik videa</string>
-  <string name="morphe_caption_video_language">Jezik videa</string>
-  <string name="morphe_caption_fallback_language_1_title">Jezik drugog prioriteta</string>
-  <string name="morphe_caption_fallback_language_2_title">Jezik trećeg prioriteta</string>
-  <string name="morphe_caption_fallback_language_summary">Za titlove na jednom jeziku, pokušajte da pronađete odgovarajuće trake po redosledu prioriteta pre automatskog prevoda</string>
-  <string name="morphe_caption_favorite_language_1_title">Prvi omiljeni jezik titlova</string>
-  <string name="morphe_caption_favorite_language_2_title">Drugi omiljeni jezik titlova</string>
-  <string name="morphe_caption_favorite_language_3_title">Treći omiljeni jezik titlova</string>
-  <string name="morphe_caption_favorite_language_summary">Pomera dostupni jezik na vrh menija za auto-prevod</string>
-  <string name="morphe_caption_show_recent_languages_title">Prikaži nedavno izabrane jezike titlova</string>
-  <string name="morphe_caption_show_recent_languages_summary">Prikazuje do pet ručno izabranih jezika nakon omiljenih u meniju za auto-prevođenje</string>
   <string name="morphe_caption_language_order_title">Preferirani jezici</string>
   <string name="morphe_caption_language_order_ai_hint">Titlovi se pojavljuju na pogrešnom jeziku</string>
   <string name="morphe_caption_language_order_empty">YouTube bira jezik</string>
@@ -1080,10 +1076,8 @@ Transkript mora biti dostupan. SRT i WebVTT koriste dostupne vremenske oznake; i
   <string name="morphe_caption_menu_favorites_summary">Omiljeno: %s</string>
   <string name="morphe_caption_menu_recent_enabled">Nedavni jezici uključeni</string>
   <string name="morphe_caption_menu_additional_enabled">Više jezika uključeno</string>
-  <string name="morphe_caption_menu_default">Podrazumevani YouTube meni</string>
   <!-- layout.captions.stableCaptionBlocksPatch -->
   <string name="morphe_caption_block_translation_failed">Neki prevodi titlova nisu dostupni. Prikazuju se dostupni titlovi</string>
-  <string name="morphe_caption_blocks_too_large">Oba jezika titlova ne stanu u ovaj plejer. Prikazuje se primarni jezik</string>
   <string name="morphe_dual_captions_enabled_title">Dvojezični titlovi</string>
   <string name="morphe_secondary_caption_language_title">Sekundarni jezik</string>
   <string name="morphe_secondary_caption_language_summary">Izbor jezika može aktivirati prevod ako je uključena opcija Dvojezični titlovi. Otpremljeni trakovi zadržavaju svoje vreme i stilove. Za prevod putem provajdera, tekst titlova se šalje Google-u ili Microsoft-u</string>
@@ -1151,11 +1145,16 @@ Svaki odgovor tada sadrži više podataka, pa se naslovi i sličice mogu učitav
   <string name="morphe_dearrow_guidelines_popup_open">Pokaži mi</string>
   <string name="morphe_dearrow_private_user_id_summary">Isti korisnički ID kao za SponsorBlock. Ovo treba da ostane privatno. Ovo je kao lozinka i ne bi trebalo da se deli ni sa kim. Ako neko ima ovo, može da se lažno predstavlja za vas</string>
   <string name="morphe_dearrow_submitting_title">Slanje naslova i sličica</string>
+  <string name="morphe_dearrow_icon_title">Ikona za prikaz originalnog naslova &amp; sličice</string>
+  <string name="morphe_dearrow_icon_entry_none">Nikada</string>
+  <string name="morphe_dearrow_icon_entry_titles">Crowdsourced naslovi</string>
+  <string name="morphe_dearrow_icon_entry_thumbnails">Zamenjene sličice</string>
+  <string name="morphe_dearrow_icon_entry_titles_and_thumbnails">Crowdsourced naslovi &amp; zamenjene sličice</string>
   <string name="morphe_dearrow_thumbnail_options_entry_1">Originalne sličice</string>
   <string name="morphe_dearrow_thumbnail_options_entry_2">DeArrow i originalne minijature</string>
   <string name="morphe_dearrow_thumbnail_options_entry_3">DeArrow i statične snimke</string>
   <string name="morphe_dearrow_thumbnail_options_entry_4">Zahvati kadra</string>
-  <string name="morphe_dearrow_thumbnail_home_ai_hint">Zamenite „clickbait“ sličice kadrom iz video snimka</string>
+  <string name="morphe_dearrow_thumbnail_home_ai_hint">Zamenite clickbait sličice videa izborima zajednice ili statičnim okvirima videa</string>
   <string name="morphe_dearrow_thumbnail_stills_about_title">Zahvati kadra iz videa</string>
   <string name="morphe_dearrow_thumbnail_stills_about_summary">Zahvati kadra se prave od početka/sredine/kraja svakog videa. Ove slike su ugrađene u YouTube i ne koristi se nijedan spoljni API</string>
   <string name="morphe_dearrow_thumbnail_stills_time_title">Ekstraktuje kadar videa iz</string>
@@ -1163,23 +1162,18 @@ Svaki odgovor tada sadrži više podataka, pa se naslovi i sličice mogu učitav
   <string name="morphe_dearrow_thumbnail_stills_time_entry_2">Sredina</string>
   <string name="morphe_dearrow_thumbnail_stills_time_entry_3">Kraj</string>
   <string name="morphe_dearrow_thumbnails_title">DeArrow sličice</string>
-  <string name="morphe_dearrow_thumbnails_ai_hint">Zamenite „clickbait“ sličice video snimaka izborima zajednice ili statičnim kadrovima iz videa</string>
   <!-- "DeArrow" must be kept untranslated. -->
   <string name="morphe_dearrow_titles_title">DeArrow naslovi</string>
-  <string name="morphe_dearrow_titles_ai_hint">Zamenite clickbait naslove video snimaka preciznim naslovima koje je kreirala zajednica</string>
   <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_dearrow_titles_where_title">Gde zameniti naslove</string>
+  <string name="morphe_dearrow_titles_where_ai_hint">Zamenite clickbait naslove videa preciznim naslovima iz crowdsourcing-a</string>
   <string name="morphe_dearrow_titles_home_title">Kartica „Početna”</string>
-  <string name="morphe_dearrow_titles_icon_title">Prikaži DeArrow ikonu</string>
-  <string name="morphe_dearrow_titles_icon_summary">Prikazuje DeArrow ikonu na naslovima video-snimaka sa crowdsourced naslovom ili sličicom, ili sličicom napravljenom od snimka ekrana. Dodirnite ikonu da biste prikazali originalni naslov i sličicu</string>
   <!-- 'You' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_dearrow_titles_library_title">Kartica „Vi”</string>
   <string name="morphe_dearrow_titles_player_title">Plejliste &amp; preporuke plejera</string>
   <string name="morphe_dearrow_titles_search_title">Rezultati pretrage</string>
   <!-- 'Subscriptions' should be translated using the same localized wording YouTube displays for the tab. -->
   <string name="morphe_dearrow_titles_subscription_title">Kartica „Praćenja”</string>
-  <string name="morphe_dearrow_unblur_thumbnails_title">Prikaži nezamagljene sličice</string>
-  <string name="morphe_dearrow_unblur_thumbnails_summary">Takođe zamenjuje sličice koje YouTube zamagli kao osetljiv sadržaj, tako da one nisu zamagljene</string>
   <string name="morphe_dearrow_vote_title">DeArrow</string>
   <string name="morphe_dearrow_vote_button_title">Prikaži DeArrow dugme</string>
   <string name="morphe_dearrow_vote_button_summary">Dodaje dugme na vrh video plejera za glasanje za DeArrow naslove i sličice, ili za slanje novih</string>
@@ -1230,6 +1224,10 @@ Promene uključuju:
   <!-- layout.feedcards.feedCardLayoutPatch -->
   <string name="morphe_feed_card_layout_title">Pregled kartica feed-a</string>
   <string name="morphe_feed_card_layout_entry_1">Klasik</string>
+  <string name="morphe_feed_card_layout_entry_2">Kartice</string>
+  <string name="morphe_feed_card_layout_entry_3">Kartice sa dugmadima za dopisivanje, komentarisanje i čuvanje</string>
+  <string name="morphe_feed_card_layout_entry_4">Kartice sa sjajem avatara</string>
+  <string name="morphe_feed_card_layout_entry_5">Kartice sa dugmadima za dopisivanje, komentarisanje i čuvanje i sjajem avatara</string>
   <!-- layout.feedrefresh.disableAutoFeedRefreshPatch -->
   <string name="morphe_disable_auto_feed_refresh_title">Onemogući automatsko osvežavanje izvora</string>
   <string name="morphe_disable_auto_feed_refresh_summary">Sprečava da se feed-ovi Početne strane i Pretplata, kao i plejliste, automatski osveže nakon što zastare</string>
@@ -1264,6 +1262,9 @@ Promene uključuju:
   <string name="morphe_queue_type_entry_2">Sistemski red čekanja</string>
   <string name="morphe_queue_type_entry_3">Morphe red čekanja</string>
   <string name="morphe_queue_type_entry_4">Morphe klijentski deo reda čekanja</string>
+  <!-- layout.font.restoreOldYouTubeFontPatch -->
+  <string name="morphe_restore_old_youtube_font_title">Vrati stari YouTube font</string>
+  <string name="morphe_restore_old_youtube_font_summary">Koristi prethodni YouTube font umesto novog YouTube Marquee fonta</string>
   <!-- layout.formfactor.changeFormFactorPatch -->
   <string name="morphe_change_form_factor_title">Raspored uređaja</string>
   <string name="morphe_change_form_factor_ai_hint">Učinite da aplikacija izgleda kao verzija za tablet, TV ili automobil</string>
@@ -1294,13 +1295,14 @@ Automotive raspored
   <string name="morphe_change_form_factor_car_display_hide_navigation_bar_delay_summary">Koliko dugo navigaciona traka ostaje nakon što se prikaže ili dodirne</string>
   <!-- layout.hide.ambientmode.ambientModePatch -->
   <string name="morphe_ambient_mode_screen_title">Režim ambijenta</string>
-  <string name="morphe_ambient_mode_screen_ai_hint">Podešavanja za obojeni sjaj oko video plejera i ponašanje osvetljenja</string>
   <string name="morphe_ambient_mode_screen_summary">Upravljaj vidljivošću i ograničenjima ambijentalnog režima</string>
   <string name="morphe_bypass_ambient_mode_restrictions_title">Prebaci ograničenja režima ambijenta</string>
   <string name="morphe_bypass_ambient_mode_restrictions_summary">Dozvoljava ambijentalnom režimu da ostane aktivan u režimu uštede baterije</string>
   <string name="morphe_disable_ambient_mode_title">Onemogući ambijentalni režim</string>
-  <string name="morphe_disable_ambient_mode_ai_hint">Sjaj boja video snimka oko plejera u tamnom režimu</string>
-  <string name="morphe_disable_fullscreen_ambient_mode_title">Onemogući „Ambijentalni režim” u režimu preko celog ekrana</string>
+  <string name="morphe_disable_ambient_mode_where_ai_hint">Sjaj boja videa oko plejera u tamnom režimu</string>
+  <string name="morphe_disable_ambient_mode_where_entry_never">Nikad</string>
+  <string name="morphe_disable_ambient_mode_where_entry_fullscreen">Na celom ekranu</string>
+  <string name="morphe_disable_ambient_mode_where_entry_always">Uvek</string>
   <string name="morphe_enhanced_ambient_mode_title">Unapređeni ambijentalni režim</string>
   <string name="morphe_enhanced_ambient_mode_summary">Osvetljava celu stranicu za gledanje i crne trake video snimkom, umesto ambijentalnog režima</string>
   <string name="morphe_enhanced_ambient_mode_battery_saving_title">Ušteda baterije</string>
@@ -1327,6 +1329,8 @@ Automotive raspored
   <string name="morphe_interface_ambient_colors_summary">Obojava vrh početne stranice i stranica kanala blagim sjajem na osnovu njihovih sličica, banera ili avatara</string>
   <string name="morphe_shorts_ambient_mode_title">Ambijentalni režim za Shorts</string>
   <string name="morphe_shorts_ambient_mode_summary">Popunjava tamne oblasti oko Shorts videa blagim sjajem u bojama videa</string>
+  <string name="morphe_watch_page_ambient_colors_title">Ambientne boje stranice za gledanje</string>
+  <string name="morphe_watch_page_ambient_colors_summary">Oboja stranicu za gledanje ispod plejera blagim sjajem iz sličice video-zapisa kada je Ambient režim isključen u meniju plejera. Isključuje unapređeni Ambient režim</string>
   <!-- layout.hide.autoplaypreview.hideAutoplayPreviewPatch -->
   <string name="morphe_hide_autoplay_preview_title">Sakrij prikazu automatskog reproduciranja</string>
   <string name="morphe_hide_autoplay_preview_summary">Sakriva prethodni pregled videa pre automatske reprodukcije</string>
@@ -1344,6 +1348,7 @@ Postavke → Reprodukcija (ili Automatsko puštanje) → Automatski pusti slede�
   <string name="morphe_hide_account_menu_badges_title">Sakrij značke</string>
   <string name="morphe_hide_account_menu_downloads_title">Sakrij preuzimanja</string>
   <string name="morphe_hide_account_menu_filter_strings_title">Filter donjeg menija Biblioteka / Vi</string>
+  <string name="morphe_filter_names_add_text_hint">Deo naziva za skrivanje</string>
   <string name="morphe_filter_names_discovered_hint">Stavke se ovde izlistaju nakon što su prikazane u aplikaciji</string>
   <string name="morphe_hide_account_menu_filter_strings_summary">Stavke donjeg menija Biblioteka / Vi koje treba sakriti</string>
   <string name="morphe_hide_account_menu_liked_videos_title">Sakrij „Omiljene video snimke”</string>
@@ -1432,10 +1437,11 @@ Postavke → Reprodukcija (ili Automatsko puštanje) → Automatski pusti slede�
           This button usually appears when searching for a YouTube creator. -->
   <string name="morphe_hide_show_more_button_title">Sakrij dugme „Prikaži još”</string>
   <string name="morphe_hide_show_more_button_summary">Sakriva dugme za proširenje ispod video zapisa u rezultatima pretrage</string>
-  <string name="morphe_hide_subscribed_channels_bar_title">Sakrij traku pretplaćenih kanala</string>
-  <string name="morphe_hide_subscribed_channels_bar_ai_hint">Uklonite horizontalni red avatara kanala na vrhu Pretplata</string>
-  <string name="morphe_hide_subscribed_channels_bar_names_title">Sakrij nazive pretplaćenih kanala</string>
-  <string name="morphe_hide_subscribed_channels_bar_names_summary">Sakriva nazive kanala u traci pretplaćenih kanala</string>
+  <string name="morphe_subscribed_channels_bar_title">Traka pretplaćenih kanala</string>
+  <string name="morphe_subscribed_channels_bar_ai_hint">Uklanja horizontalni red avatara kanala na vrhu stranice Pretplate</string>
+  <string name="morphe_subscribed_channels_bar_entry_show">Prikaži</string>
+  <string name="morphe_subscribed_channels_bar_entry_hide_names">Sakrij nazive kanala</string>
+  <string name="morphe_subscribed_channels_bar_entry_hide">Sakrij</string>
   <string name="morphe_hide_subscribers_community_guidelines_title">Sakrij smernice pratilaca</string>
   <string name="morphe_hide_surveys_title">Sakrij ankete</string>
   <string name="morphe_hide_surveys_summary">Sakriva ankete i predloge u vezi preciznosti preporuka za sadržaj</string>
@@ -1513,9 +1519,11 @@ Postavke → Reprodukcija (ili Automatsko puštanje) → Automatski pusti slede�
   <string name="morphe_hide_comments_menu_button_summary">Sakriva dugme menija sa 3 tačke svakog komentara</string>
   <string name="morphe_hide_comments_none_yet_title">Sakrij pregled „Još uvek nema komentara”</string>
   <string name="morphe_hide_comments_preview_comment_title">Sakrij komentar za pregled</string>
+  <string name="morphe_hide_comments_preview_comment_summary">Sakriva pregled komentara ili polje za pisanje komentara koje se prikazuje na dugmetu za komentare</string>
   <string name="morphe_hide_comments_preview_comment_cards_title">Sakrij kartice za pregled komentara</string>
   <string name="morphe_hide_comments_preview_comment_cards_summary">Sakriva klizne kartice i indikator stranica koji se prikazuju na dugmetu za komentare</string>
   <string name="morphe_hide_comments_section_title">Sakrij odeljak za komentare</string>
+  <string name="morphe_hide_comments_section_in_player_title">Sakrij odeljak sa komentarima u video plejeru</string>
   <string name="morphe_hide_comments_section_in_home_feed_title">Sakrij odeljak za komentare u Feed-u</string>
   <string name="morphe_hide_comments_topics_title">Sakrij \"Teme\"</string>
   <string name="morphe_hide_comments_topics_summary">Sakriva opciju \"Teme\" u traci filtera i preglede komentara po temama ispod videa</string>
@@ -1613,6 +1621,8 @@ Ključne reči mogu biti bilo koji tekst koji se prikazuje u naslovima video sni
   <string name="morphe_hide_stats_hidden_24h_reset_title">Resetovati brojač poslednjih 24 sata?</string>
   <string name="morphe_hide_stats_hidden_all_title">Video zapisi sakriveni, ukupno</string>
   <string name="morphe_hide_stats_hidden_all_reset_title">Da li da resetujem sve brojače vremena?</string>
+  <string name="morphe_show_full_feed_titles_title">Prikaži pune naslove video-zapisa u fidovima</string>
+  <string name="morphe_show_full_feed_titles_summary">Prelama dugačke naslove video-zapisa u fidovima, video-zapisima kanala, plejlistama, pretplatama i istoriji gledanja</string>
   <string name="morphe_unwatched_videos_screen_title">Nepregledani video snimci</string>
   <string name="morphe_unwatched_videos_screen_summary">Filtrirajte pogledane video snimke i izaberite gde da se prikaže prebacivač alatne trake</string>
   <string name="morphe_hide_watched_videos_title">Sakrij pogledane video snimke</string>
@@ -1689,7 +1699,11 @@ Ograničenja:
   <string name="morphe_post_buttons_screen_summary">Izaberite raspored dugmadi ispod objava zajednice i koja dugmad želite da sakrijete</string>
   <string name="morphe_hide_post_comments_preview_title">Sakrij pregled komentara</string>
   <string name="morphe_hide_post_comments_preview_summary">Sakriva pregled komentara ispod objava</string>
-  <string name="morphe_hide_post_dislike_button_summary">Sa „Prisilnim” izgledom, prostor za dugme ostaje prazan</string>
+  <string name="morphe_post_like_dislike_buttons_title">Dugmad Sviđa mi se i Ne sviđa mi se</string>
+  <string name="morphe_post_like_dislike_buttons_summary">Ako je sakriveno samo dugme Ne sviđa mi se, raspored Prisilno ostavlja prazno mesto</string>
+  <string name="morphe_post_like_dislike_buttons_entry_show">Prikaži</string>
+  <string name="morphe_post_like_dislike_buttons_entry_hide_dislike">Sakrij „Ne sviđa mi se”</string>
+  <string name="morphe_post_like_dislike_buttons_entry_hide">Sakrij oba</string>
   <string name="morphe_hide_post_share_button_summary">Dugme za preuzimanje slika objave je nacrtano pored dugmeta za deljenje, tako da je i ono sakriveno</string>
   <string name="morphe_post_buttons_layout_title">Izgled dugmadi za objave</string>
   <string name="morphe_post_buttons_layout_entry_1">Server</string>
@@ -1766,6 +1780,7 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <!-- layout.hide.shorts.hideShortsComponentsPatch -->
   <string name="morphe_disable_shorts_double_tap_to_like_title">Onemogući dvostruki dodir za lajk</string>
   <string name="morphe_disable_shorts_horizontal_swiping_title">Onemogući horizontalno prevlačenje</string>
+  <string name="morphe_disable_shorts_swiping_title">Onemogući prevlačenje</string>
   <string name="morphe_disable_shorts_vertical_swiping_title">Onemogući vertikalno prevlačenje</string>
   <string name="morphe_hide_shorts_action_button_labels_title">Sakrij oznake dugmadi za akcije</string>
   <string name="morphe_hide_shorts_ai_button_title">Sakrij dugme \"AI\"</string>
@@ -1774,6 +1789,7 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_hide_shorts_effect_button_title">Sakrij dugme „Efekat”</string>
   <string name="morphe_hide_shorts_full_video_link_label_title">Sakrij oznaku linka videa</string>
   <string name="morphe_hide_shorts_full_video_link_label_ai_hint">Uklonite povezanu pilulu za video u punoj dužini iznad naslova Shorts</string>
+  <string name="morphe_hide_shorts_gemini_button_title">Sakrij Gemini dugme</string>
   <string name="morphe_hide_shorts_gesture_hints_title">Sakrij nagoveštaje za pokrete</string>
   <string name="morphe_hide_shorts_green_screen_button_title">Sakrij dugme \'Zeleni ekran\'</string>
   <string name="morphe_hide_shorts_hashtag_button_title">Sakrij dugme heš-oznake</string>
@@ -1807,6 +1823,42 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_disable_sign_in_to_tv_popup_title">Onemogući iskačući prozor „Prijava na TV”</string>
   <!-- layout.hide.time.hideTimestampPatch -->
   <string name="morphe_hide_timestamp_title">Sakrij vremensku oznaku videa</string>
+  <!-- layout.liquidglass.liquidGlassPatch -->
+  <string name="morphe_liquid_glass_settings_title">Tečno staklo</string>
+  <string name="morphe_liquid_glass_settings_summary">Crta staklenu navigacionu traku, minimizovani plejer, menije, bedževe sličica i dugmad plejera i minimizovanog plejera kao tečno staklo</string>
+  <string name="morphe_liquid_glass_badges_summary">Primenjuje tečno staklo na staklene bedževe sličica</string>
+  <string name="morphe_liquid_glass_badges_title">Bedževi sličica</string>
+  <string name="morphe_liquid_glass_menus_summary">Primenjuje tečno staklo na staklene panele, menije i iskačuće prozore</string>
+  <string name="morphe_liquid_glass_menus_title">Meniji i iskačući prozori</string>
+  <string name="morphe_liquid_glass_miniplayer_summary">Primenjuje tečno staklo na stakleni minimalistički mini-plejer</string>
+  <string name="morphe_liquid_glass_miniplayer_title">Mini-plejer</string>
+  <string name="morphe_liquid_glass_navigation_bar_summary">Primenjuje tečno staklo na staklenu navigacionu traku</string>
+  <string name="morphe_liquid_glass_navigation_bar_title">Трака за навигацију</string>
+  <string name="morphe_liquid_glass_player_buttons_summary">Primenjuje tečno staklo na staklene kontrole plejera i na dugmad minimenijačera ako su staklene kontrole plejera uključene</string>
+  <string name="morphe_liquid_glass_player_buttons_title">Dugmad plejera i minimizovanog plejera</string>
+  <string name="morphe_liquid_glass_settings_summary_none">Uključeno, ali nije primenjeno nigde</string>
+  <string name="morphe_liquid_glass_settings_summary_off">Isključen</string>
+  <string name="morphe_liquid_glass_settings_summary_on">Uključeno: %s</string>
+  <string name="morphe_liquid_glass_studio_detached_search_summary">Prikazuje dugme za pretragu u sopstvenom staklenom krugu</string>
+  <string name="morphe_liquid_glass_studio_detached_search_title">Odvojeno dugme za pretragu</string>
+  <string name="morphe_liquid_glass_studio_enabled_summary">Uključuje ili isključuje efekat tečnog stakla svuda</string>
+  <string name="morphe_liquid_glass_studio_hint">Prevucite pregled ili dodirnite kartice</string>
+  <string name="morphe_liquid_glass_studio_hold_drag_summary">Držite i prevucite preko kartica sa podignutim staklenim sočivom</string>
+  <string name="morphe_liquid_glass_studio_hold_drag_title">Držite i klizite kroz kartice</string>
+  <string name="morphe_liquid_glass_studio_note">Tečno staklo se crta preko staklene navigacione trake, staklenog minimenijačera, staklenih menija, staklenih bedževa sličica i staklenih kontrola plejera. Uključite ih u njihovim sopstvenim podešavanjima. Dugmad minimenijačera koriste podešavanja staklenih kontrola plejera</string>
+  <string name="morphe_liquid_glass_studio_preview_dark">Tamna</string>
+  <string name="morphe_liquid_glass_studio_preview_light">Svetla</string>
+  <string name="morphe_liquid_glass_studio_preview_move">Pomera</string>
+  <string name="morphe_liquid_glass_studio_preview_pause">Pauza</string>
+  <string name="morphe_liquid_glass_studio_preview_tab_home">Početna</string>
+  <string name="morphe_liquid_glass_studio_preview_tab_shorts">Shorts</string>
+  <string name="morphe_liquid_glass_studio_preview_tab_subscriptions">Pretplate</string>
+  <string name="morphe_liquid_glass_studio_preview_tab_you">Vi</string>
+  <string name="morphe_liquid_glass_studio_section_navigation_bar">Трака за навигацију</string>
+  <string name="morphe_liquid_glass_studio_section_where">Gde ga koristiti</string>
+  <string name="morphe_liquid_glass_studio_tint_summary">Dodaje meki sloj kako bi ikonice i tekst ostali lako čitljivi preko svetlog sadržaja</string>
+  <string name="morphe_liquid_glass_studio_tint_title">Toni</string>
+  <string name="morphe_liquid_glass_studio_title">Tečno staklo</string>
   <!-- layout.livechat.liveChatTranslatePatch -->
   <string name="morphe_live_chat_translate_screen_title">Prevod ćaskanja uživo</string>
   <string name="morphe_live_chat_translate_screen_summary">Prevedite poruke ćaskanja uživo i ponovljenog ćaskanja uživo</string>
@@ -1885,7 +1937,7 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_override_youtube_music_buttons_summary">Otvara vašu omiljenu muzičku aplikaciju umesto standardne YouTube Music aplikacije</string>
   <!-- layout.niconicocomments.niconicoCommentsPatch -->
   <string name="morphe_niconico_comments_screen_title">Niconico komentari</string>
-  <string name="morphe_niconico_comments_screen_ai_hint">Prikažite danmaku ili čet poruke u stilu metaka koje lete preko videa</string>
+  <string name="morphe_niconico_comments_ai_hint">Prikaži danmaku ili skrolujuće poruke ćaskanja u stilu metaka koje lete preko videa</string>
   <string name="morphe_niconico_comments_screen_summary">Prikaži live chat i ponovnice chata kao komentare koji klize preko videa</string>
   <string name="morphe_niconico_comments_summary">Prikazuje overlay dugme u video plejeru. Dodirnite da prikažete ili sakrijete komentare, zadržite dodir za brza podešavanja</string>
   <string name="morphe_niconico_comments_display_area_title">Oblast prikaza</string>
@@ -1931,6 +1983,7 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_niconico_comments_timed_comments_with_replay_summary">Na ponovnim prikazima direktnih streamova i premijera, vremenski ograničeni komentari se takođe prikazuju uz ćaskanje</string>
   <string name="morphe_niconico_comments_translate_title">Prevedi komentare</string>
   <string name="morphe_niconico_comments_translate_summary">Prevodi komentare na stranim jezicima pre nego što ih prikaže na ekranu</string>
+  <string name="morphe_niconico_comments_translate_color_title">Boja prevedenog teksta</string>
   <string name="morphe_niconico_comments_translation_title">Prevod</string>
   <string name="morphe_niconico_comments_travel_duration_title">Trajanje putovanja</string>
   <string name="morphe_niconico_comments_travel_duration_summary">Koliko sekundi je potrebno komentarima da pređu ekran. Niže vrednosti se kreću brže</string>
@@ -1997,12 +2050,13 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_player_icon_style_entry_regular">Tanak</string>
   <string name="morphe_player_icon_style_entry_bold">Podebljan</string>
   <string name="morphe_player_icon_style_entry_custom">Prilagođeno</string>
+  <string name="morphe_tint_player_icons_title">Koristi boju teme za ikone plejera</string>
+  <string name="morphe_tint_player_icons_summary">Dugmad plejera koriste boju teksta i ikona teme umesto bele. Boje koje su previše tamne da bi se videle preko videa se ne koriste</string>
   <!-- layout.player.overlay.customPlayerOverlayOpacityPatch -->
   <string name="morphe_player_overlay_opacity_title">Neprozirnost preklopa plejera</string>
   <!-- layout.player.playlistpanel.fullscreenPlaylistPanelPatch -->
   <string name="morphe_fullscreen_playlist_panel_title">Prikaži panel plejliste u punom ekranu</string>
-  <string name="morphe_fullscreen_playlist_panel_summary_on">Panel plejliste se otvara preko plejera u punom ekranu</string>
-  <string name="morphe_fullscreen_playlist_panel_summary_off">Panel plejliste izlazi iz punog ekrana na tabletima</string>
+  <string name="morphe_fullscreen_playlist_panel_summary">Otvara panel sa plejlistom preko plejera u punom ekranu. Kada je isključeno, otvaranje panela izlazi iz režima punog ekrana na tabletima</string>
   <!-- layout.playlistautoplay.disablePlaylistAutoplayPatch -->
   <string name="morphe_disable_playlist_autoplay_title">Sprečava automatsko prelaženje na sledeći video u plejlisti</string>
   <string name="morphe_disable_playlist_autoplay_summary">Sprečava da se liste reprodukcije automatski prebacuju na sledeći video</string>
@@ -2021,8 +2075,11 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_ryd_feed_counts_position_entry_1">Pored broja pregleda</string>
   <string name="morphe_ryd_feed_counts_position_entry_2">Sredina desno</string>
   <string name="morphe_ryd_feed_counts_position_entry_3">Gore levo</string>
-  <string name="morphe_ryd_feed_like_count_title">Prikaži broj lajkova na smanjenoj slici feed-a</string>
-  <string name="morphe_ryd_feed_like_ratio_title">Prikaži procenat lajkova na smanjenoj slici feed-a</string>
+  <string name="morphe_ryd_feed_likes_title">Sviđanja na sličicama feeda</string>
+  <string name="morphe_ryd_feed_likes_entry_off">Isključen</string>
+  <string name="morphe_ryd_feed_likes_entry_count">Broj sviđanja</string>
+  <string name="morphe_ryd_feed_likes_entry_percentage">Procenat sviđanja</string>
+  <string name="morphe_ryd_feed_likes_entry_both">Broj i procenat sviđanja</string>
   <!-- Title of the dislike count row, added below the 'Likes' row of the 'Video details' section of the video description. -->
   <string name="morphe_ryd_video_details_dislikes">Dislajkovi</string>
   <!-- layout.returnyoutubeusername.returnYouTubeUsernamePatch -->
@@ -2056,6 +2113,34 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_shorts_autoplay_flyout_title_on">Autoplej Shorts videa · Uključeno</string>
   <!-- layout.shortsicons.shortsIconStylePatch -->
   <string name="morphe_shorts_icon_style_title">Stil ikonica za Shorts</string>
+  <string name="morphe_shorts_like_photo_title">Srce za Shorts dopisivanja</string>
+  <string name="morphe_shorts_like_photo_summary">Izaberite PNG ili fotografiju kojom ćete popuniti srce za dopisivanja na Shorts-u</string>
+  <string name="morphe_shorts_like_photo_studio_big_heart_summary">Takođe popunjava veliko srce koje se prikazuje kada se Short dvaput dodirne</string>
+  <string name="morphe_shorts_like_photo_studio_big_heart_title">Popunite i veliko srce</string>
+  <string name="morphe_shorts_like_photo_studio_change">Promeni fotografiju</string>
+  <string name="morphe_shorts_like_photo_studio_enabled_summary">Zamenjuje srce za sviđanje samo na Shorts videima</string>
+  <string name="morphe_shorts_like_photo_studio_enabled_title">Prikaži na Shorts videima</string>
+  <string name="morphe_shorts_like_photo_studio_heart_fill">Popunjavanje srca</string>
+  <string name="morphe_shorts_like_photo_studio_hint">Dodirnite srce da testirate</string>
+  <string name="morphe_shorts_like_photo_studio_original">Originalni PNG</string>
+  <string name="morphe_shorts_like_photo_studio_pick">Izaberite fotografiju ili PNG</string>
+  <string name="morphe_shorts_like_photo_studio_preview_liked_custom">Sviđalo se sa fotografijom. Dodirnite da uklonite sviđanje</string>
+  <string name="morphe_shorts_like_photo_studio_preview_liked_no_photo">Sviđalo se. Izaberite fotografiju ispod</string>
+  <string name="morphe_shorts_like_photo_studio_preview_liked_off">Sviđalo se. Fotografija je isključena</string>
+  <string name="morphe_shorts_like_photo_studio_preview_unliked">Nije sviđalo. Dodirnite da označite kao sviđa mi se</string>
+  <string name="morphe_shorts_like_photo_studio_rim_summary">Dodaje tanki okvir oko fotografija koje popunjavaju srce</string>
+  <string name="morphe_shorts_like_photo_studio_rim_title">Tanak beli okvir</string>
+  <string name="morphe_shorts_like_photo_studio_section_options">Opcije</string>
+  <string name="morphe_shorts_like_photo_studio_section_shape">Popuni oblik</string>
+  <string name="morphe_shorts_like_photo_studio_size_summary">Veća fotografija potpuno prekriva crvene ivice</string>
+  <string name="morphe_shorts_like_photo_studio_size_title">Veličina fotografije</string>
+  <string name="morphe_shorts_like_photo_studio_title">Srce za dopisivanje Shorts videa</string>
+  <string name="morphe_shorts_like_photo_summary_heart_fill">Popunjavanje srca, samo na Shorts videima</string>
+  <string name="morphe_shorts_like_photo_summary_no_photo">Izaberite PNG ili fotografiju da popunite srce za \"sviđalo mi se\" na Shorts videima</string>
+  <string name="morphe_shorts_like_photo_summary_off">Isključeno. Fotografija je sačuvana</string>
+  <string name="morphe_shorts_like_photo_summary_original">Originalni PNG, samo na Shorts videima</string>
+  <string name="morphe_shorts_like_photo_toast_invalid">Slika nije mogla biti učitana</string>
+  <string name="morphe_shorts_like_photo_toast_updated">Ažurirano srce za dopisane Shorts videe</string>
   <!-- layout.shortsincognito.enableShortsIncognitoScrollingPatch -->
   <string name="morphe_enable_shorts_incognito_scrolling_title">Omogući skrolovanje u inkognito režimu</string>
   <string name="morphe_enable_shorts_incognito_scrolling_ai_hint">Gledajte Shorts bez njihovog dodavanja u istoriju gledanja</string>
@@ -2067,9 +2152,21 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_shorts_player_type_regular_player">Običnog plejera</string>
   <string name="morphe_shorts_player_type_regular_player_fullscreen">Običnog plejera u režimu celog ekranu</string>
   <string name="morphe_shorts_player_type_shorts">Shorts plejera</string>
+  <!-- layout.shortsseekbar.shortsSeekbarPositionPatch -->
+  <string name="morphe_shorts_seekbar_position_title">Traka za premotavanje Shorts videa</string>
+  <string name="morphe_shorts_seekbar_position_summary">Pomerite traku za premotavanje Shorts plejera i promenite njegove bočne margine</string>
+  <string name="morphe_shorts_seekbar_position_summary_default">Podrazumevana pozicija</string>
+  <string name="morphe_shorts_seekbar_position_summary_height">Visina %s%%</string>
+  <string name="morphe_shorts_seekbar_studio_height_summary">Pomeraјte klizač od dna (0%%) do vrha (100%%)</string>
+  <string name="morphe_shorts_seekbar_studio_height_title">Visina</string>
+  <string name="morphe_shorts_seekbar_studio_note">Dodirnite i prevucite u pregledu iznad kako biste postavili klizač na tu visinu</string>
+  <string name="morphe_shorts_seekbar_studio_preview_label">%1$s%% (otprilike %2$s dp)</string>
+  <string name="morphe_shorts_seekbar_studio_section_position">Pozicija</string>
+  <string name="morphe_shorts_seekbar_studio_side_margin_summary">Drži krajeve klizača dalje od zaobljenih uglova ekrana. 0 zadržava podrazumevanu marginu</string>
+  <string name="morphe_shorts_seekbar_studio_side_margin_title">Bočni razmak</string>
+  <string name="morphe_shorts_seekbar_studio_title">Shorts traka za premotavanje</string>
   <!-- layout.snackbar.snackbarPatch -->
   <string name="morphe_snackbar_screen_title">Snackbar</string>
-  <string name="morphe_snackbar_screen_ai_hint">Prilagodite ili uklonite male toast banere koji se pojavljuju na dnu ekrana</string>
   <string name="morphe_snackbar_screen_summary">Sakrij snackbar-ove ili promeni njihove boje i oblik</string>
   <string name="morphe_custom_snackbar_color_dark_title">Boja pozadine tamne teme</string>
   <string name="morphe_custom_snackbar_color_dark_summary">Boja pozadine snackbar-ova u tamnoj temi. Tekst je crn ili beo, zavisno od toga šta je lakše za čitanje</string>
@@ -2098,19 +2195,19 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_change_start_page_entry_purchases">Kupovine</string>
   <string name="morphe_change_start_page_entry_shopping">Kupovina</string>
   <string name="morphe_change_start_page_entry_sports">Sport</string>
-  <string name="morphe_change_start_page_entry_trending">U trendu</string>
   <string name="morphe_change_start_page_entry_virtual_reality">Virtuelna realnost</string>
   <string name="morphe_change_start_page_entry_you">Vi</string>
   <string name="morphe_change_start_page_entry_your_clips">Vaši klipovi</string>
   <string name="morphe_change_start_page_entry_your_videos">Vaši video snimci</string>
   <!-- layout.statusbar.hideStatusBarPatch -->
   <string name="morphe_hide_status_bar_title">Sakrij statusnu traku</string>
-  <string name="morphe_hide_status_bar_ai_hint">Sakrijte sistemsku traku na vrhu sa satom, baterijom i obaveštenjima</string>
-  <string name="morphe_hide_status_bar_summary">Sakriva sistemsku statusnu traku. Prevucite prstom nadole od gornje ivice da biste je na trenutak prikazali</string>
+  <string name="morphe_hide_status_bar_mode_ai_hint">Sakriva sistemsku traku na vrhu sa satom, baterijom i obaveštenjima</string>
+  <string name="morphe_hide_status_bar_mode_summary">Prevucite nadole od gornje ivice da kratko prikažete statusnu traku. Režim stola je kada je uređaj napola presavijen, sa videom na gornjoj polovini i kontrolama na donjoj polovini</string>
+  <string name="morphe_hide_status_bar_mode_entry_never">Nikad</string>
+  <string name="morphe_hide_status_bar_mode_entry_tabletop">U režimu stola</string>
+  <string name="morphe_hide_status_bar_mode_entry_always">Uvek</string>
   <string name="morphe_hide_status_bar_avoid_cutout_title">Zadrži plejer ispod izreza na ekranu</string>
   <string name="morphe_hide_status_bar_avoid_cutout_summary">Pomera video plejer u portretnom režimu ispod izreza na ekranu kada je traka statusa skrivena, ostavljajući praznu traku na vrhu. Isključite ovo kako biste omogućili videu da ispuni ekran iza izreza</string>
-  <string name="morphe_hide_status_bar_tabletop_title">Sakrij traku stanja u tabletop režimu</string>
-  <string name="morphe_hide_status_bar_tabletop_summary">Sakriva sistemsku traku stanja tokom gledanja video zapisa u tabletop režimu na uređaju koji je prepolovljen, gde je video u gornjem delu, a kontrole za reprodukciju u donjem delu</string>
   <!-- layout.theme.themePatch -->
   <string name="morphe_gradient_loading_screen_title">Omogući gradijentnu pozadinu ekrana učitavanja</string>
   <string name="morphe_gradient_loading_screen_summary">Prikazuje gradijentnu pozadinu na ekranu u toku učitavanja umesto jednobojne</string>
@@ -2127,9 +2224,6 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_splash_screen_style_entry_7">Morphe Glow 1</string>
   <string name="morphe_splash_screen_style_entry_8">Morphe Glow 2</string>
   <string name="morphe_splash_screen_style_glow_not_supported">Ovaj uređaj ne podržava Glow početni ekran</string>
-  <string name="morphe_theme_color_change_foreground_title">Promenite boju prednjeg plana</string>
-  <string name="morphe_theme_color_change_foreground_summary">Koristi boju teme za tekst i ikonice</string>
-  <string name="morphe_theme_color_light_title">Pozadina svetle teme</string>
   <string name="morphe_theme_color_light_entry_2">Bela</string>
   <string name="morphe_theme_color_light_entry_3">Material You (Bela)</string>
   <string name="morphe_theme_color_light_entry_9">Svetlo roze</string>
@@ -2138,7 +2232,6 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_theme_color_light_entry_12">Svetlo žuta</string>
   <string name="morphe_theme_color_light_entry_13">Svetlo narandžasta</string>
   <string name="morphe_theme_color_light_entry_14">Svetlo crvena</string>
-  <string name="morphe_theme_color_light_custom_title">Prilagođena svetla pozadina</string>
   <!-- layout.thumbnails.bypassImageRegionRestrictionsPatch -->
   <string name="morphe_bypass_image_region_restrictions_title">Zaobiđi ograničenja regiona slike</string>
   <string name="morphe_bypass_image_region_restrictions_summary">Preusmerava zahteve za sličice na alternativni server kako bi se popravile nedostajuće slike u ograničenim zemljama</string>
@@ -2149,7 +2242,7 @@ Da biste prikazali meni 'Audio Track', promenite 'Lažiranje video strimova' na 
   <string name="morphe_searchbar_type_entry_extra_wide">Ekstra široka</string>
   <!-- misc.aislist.aiSListPatch -->
   <string name="morphe_hide_aislist_screen_title">AI filter kanala</string>
-  <string name="morphe_hide_aislist_screen_ai_hint">Blokirajte slop i sintetisane glasovne ili vizuelne sadržaje koristeći AiSList bazu podataka</string>
+  <string name="morphe_hide_aislist_blocklist_home_ai_hint">Blokirajte slop i sintetičke glasovne ili vizuelne upload-ove koristeći AiSList bazu podataka</string>
   <string name="morphe_hide_aislist_screen_summary">Sakrij video snimke sa kanala koje je zajednica AiSList označila kao sadržaj generisan veštačkom inteligencijom</string>
   <string name="morphe_aislist_submit_title">Prijavite AI kanal</string>
   <string name="morphe_aislist_submit_dialog_message">"Prijavite %s na AiSList, koristeći ovaj video kao dokaz?
@@ -2236,7 +2329,7 @@ Lista se preuzima sa GitHub-a, a video snimci se filtriraju na vašem uređaju"<
   <string name="morphe_video_action_bar_layout_entry_4">Klasična dva reda</string>
   <string name="morphe_video_action_bar_layout_user_dialog_message">Ograničenje: Klasični rasporedi se vraćaju na stari stil preklopa „Više video snimaka”</string>
   <string name="morphe_show_full_video_title_title">Prikaži pun naslov videa</string>
-  <string name="morphe_show_full_video_title_summary">Prikazuje dugačke naslove videa ispod plejera u dva reda umesto jednog</string>
+  <string name="morphe_show_full_video_title_summary">Prikazuje dugačke naslove video zapisa ispod plejera u onoliko redova koliko je potrebno</string>
   <!-- misc.gms.accountCredentialsInvalidTextPatch -->
   <string name="microg_offline_account_login_error">Ako ste nedavno promenili podatke za prijavu na nalog, deinstalirajte i ponovo instalirajte MicroG</string>
   <!-- misc.links.bypassLinkRedirectsPatch -->
@@ -2247,10 +2340,19 @@ Lista se preuzima sa GitHub-a, a video snimci se filtriraju na vašem uređaju"<
   <string name="morphe_external_browser_summary">Otvara linkove u spoljašnjem pregledaču umesto u ugrađenom pregledaču</string>
   <!-- misc.links.openSharedLinksPatch -->
   <string name="morphe_open_shared_links_no_link">Nema YouTube linka u podeljenom tekstu</string>
+  <!-- misc.litho.filter.lithoThreadLimitPatch -->
+  <string name="morphe_disable_litho_thread_limit_title">Onemogući Litho ograničenje niti</string>
+  <string name="morphe_disable_litho_thread_limit_summary">Omogućava aplikaciji da istovremeno priprema više komponenti rasporeda umesto jedne po jedne, što može ubrzati učitavanje stranica</string>
+  <string name="morphe_disable_litho_thread_limit_user_dialog_message">"Morphe ograničava Litho, renderer rasporeda aplikacije, na 1 nit kako bi sprečio probleme sa rasporedom.
+
+Isključivanje ograničenja može prouzrokovati:
+• Ponekad nestaju police na kartici Vi, kao što su Istorija i Plejliste
+• Komponente sakrivene samo na nekim karticama ponekad se prikazuju ili se sakrivaju na pogrešnoj kartici
+
+Ako primetite ove probleme, isključite ovo podešavanje."</string>
   <!-- misc.litho.rendernext.forceRenderNextPatch -->
   <string name="morphe_force_rendernext_title">Prisili RenderNext</string>
-  <string name="morphe_force_rendernext_summary_on">Komponente izgleda se crtaju pomoću RenderNext-a, novijeg renderera aplikacije. Komponente koje je Morphe sakrio i dalje se crtaju pomoću Litho-a</string>
-  <string name="morphe_force_rendernext_summary_off">Komponente izgleda se crtaju pomoću renderera koji je izabrala aplikacija</string>
+  <string name="morphe_force_rendernext_summary">Crta komponente layout-a pomoću RenderNext-a, novijeg renderera aplikacije. Komponente koje je Morphe sakrio i dalje se crtaju pomoću Litho-a</string>
   <string name="morphe_force_rendernext_user_dialog_message">RenderNext je i dalje eksperimentalan u aplikaciji, pa se neke komponente mogu crtati nepravilno ili uopšte ne crtati</string>
   <!-- misc.playercontrols.legacyPlayerControlsPatch -->
   <string name="morphe_restore_old_player_buttons_title">Vraćanje starog stila dugmadi plejera</string>
@@ -2260,11 +2362,10 @@ Lista se preuzima sa GitHub-a, a video snimci se filtriraju na vašem uređaju"<
   <string name="morphe_disable_post_history_summary">Objave zajednice koje otvorite ili koje preskočite skrolovanjem neće biti dodate u vašu YouTube istoriju</string>
   <!-- misc.privacy.ghostplay.ghostPlayPatch -->
   <string name="morphe_ghost_play_screen_title">Ghost režim</string>
-  <string name="morphe_ghost_play_screen_ai_hint">Privatna inkognito reprodukcija koja čuva vaše gledanje van istorije i predloga u feed-u</string>
   <string name="morphe_ghost_play_screen_summary">Gledajte video snimke bez uticaja na istoriju gledanja ili preporuke</string>
   <string name="morphe_ghost_play_already_saved_to_history_toast">Već je sačuvano u YouTube istoriju gledanja</string>
   <string name="morphe_ghost_play_anonymize_requests_title">Anonimizuj zahteve za reprodukciju</string>
-  <string name="morphe_ghost_play_anonymize_requests_summary">Uklanja zaglavlja naloga iz ghost reprodukcije i zahteva za događaje radi jače izolacije. Funkcije sa ograničenjem starosti, samo za članove i Premium funkcije nisu dostupne dok je ovo omogućeno</string>
+  <string name="morphe_ghost_play_anonymize_requests_summary">Uklanja zaglavlja naloga iz ghost playback i event zahteva za jaču izolaciju. Sadržaji sa ograničenjem starosti, liste putanja samo za članove, privatne liste putanja i Premium funkcije nisu dostupne dok je ovo omogućeno</string>
   <string name="morphe_ghost_play_auto_search_title">Auto-ghost video snimci iz pretrage</string>
   <string name="morphe_ghost_play_auto_search_summary">Automatski gleda video snimke otvorene iz rezultata pretrage u Ghost režimu</string>
   <string name="morphe_ghost_play_auto_shorts_title">Auto-ghost Shorts</string>
@@ -2458,7 +2559,7 @@ Reprodukcija videa s AV1 može zastajkivati ili preskakati kadrove"</string>
   <string name="morphe_ads_channel_whitelist_flyout_menu_title">Bela lista oglasa u meniju</string>
   <string name="morphe_ads_channel_whitelist_flyout_menu_summary">Dodaje stavku u meni koja omogućava prikazivanje oglasa na kanalu tog video snimka</string>
   <!-- "Spoof video streams" must use the same translation as morphe_spoof_video_streams_screen_title -->
-  <string name="morphe_ads_channel_whitelist_flyout_user_dialog_message">Za ovu funkciju može biti potrebno korišćenje PotHelper-a ili promena opcije \'Spoof video streams\' u prijavu za \'TV\' ili \'Android VR\'</string>
+  <string name="morphe_ads_channel_whitelist_flyout_user_dialog_message">Ova funkcija može zahtevati korišćenje opcije \"Morphe MicroG stream spoofing\" ili promenu opcije \"Spoof video streams\" na prijavu putem \"TV\" ili \"Android VR\"</string>
   <string name="morphe_playback_speed_channel_whitelist_title">Bela lista brzine kanala</string>
   <string name="morphe_playback_speed_channel_whitelist_summary">Video snimci sa kanala na beloj listi se uvek reprodukuju pri brzini od 1.0x</string>
   <string name="morphe_playback_speed_channel_whitelist_flyout_add">Dodaj kanal na belu listu brzine</string>
@@ -2480,16 +2581,20 @@ Reprodukcija videa s AV1 može zastajkivati ili preskakati kadrove"</string>
   <string name="morphe_playback_buffer_size_entry_medium">Srednji</string>
   <string name="morphe_playback_buffer_size_entry_maximum">Maksimalan</string>
   <!-- video.codecs.disableVideoCodecsPatch -->
-  <string name="morphe_disable_hdr_video_title">Onemogući HDR video</string>
-  <string name="morphe_disable_hdr_video_ai_hint">HDR video snimci izgledaju previše svetlo, isprano ili boje izgledaju pogrešno</string>
-  <string name="morphe_force_hdr_video_title">Forsiraj HDR video</string>
-  <string name="morphe_force_hdr_video_summary">Prisiljava aplikaciju da prepozna ovaj uređaj kao HDR‑kompatibilan</string>
-  <string name="morphe_force_hdr_video_user_dialog_message">"Koristite ovo ako HDR dekodiranje radi, ali YouTube ne nudi HDR, kao što su neki HyperOS uređaji koji skrivaju HLG.
+  <string name="morphe_hdr_video_title">HDR video</string>
+  <string name="morphe_hdr_video_ai_hint">HDR videi izgledaju previše svetlo, blago ili boje izgledaju pogrešno</string>
+  <string name="morphe_hdr_video_entry_default">Podrazumevano</string>
+  <string name="morphe_hdr_video_entry_disable">Onemogući</string>
+  <string name="morphe_hdr_video_entry_force">Prinudno</string>
+  <string name="morphe_hdr_video_user_dialog_message">"Onemogući
+• Videi se puštaju bez HDR-a
 
-Ograničenja:
-• Boje mogu izgledati pogrešno ako ekran zapravo ne može prikazati HDR
+Prinudno
+• Aplikacija tretira ovaj uređaj kao uređaj sa HDR podrškom
+• Koristite ovo ako HDR dekodiranje radi, ali YouTube ne nudi HDR, na primer na nekim HyperOS uređajima koji skrivaju HLG
+• Boje mogu izgledati pogrešno ako ekran zapravo ne može da prikaže HDR
 • Reprodukcija može da ne uspe ako dekoder ne može da obradi HDR
-• HDR i dalje zavisi od klijenta za lažiranje video tokova"</string>
+• HDR i dalje zavisi od klijenta koji imitira video tokove"</string>
   <string name="morphe_video_codec_title">Video kodek</string>
   <string name="morphe_video_codec_ai_hint">Izaberite lakši video format kako biste uštedeli bateriju i smanjili zagrevanje</string>
   <string name="morphe_video_codec_entry_default">Podrazumevan</string>
@@ -2592,6 +2697,7 @@ AVC (H.264)
 Automatsko snimanje je opciono. Zaustavlja se u privatnom modu ili kada se nalog promeni"</string>
   <string name="morphe_series_tracker_follow_unavailable">Epizode se nisu mogle učitati. Možete sačuvati plejlistu kao zabeležku</string>
   <string name="morphe_series_tracker_followed">Praćenje serija</string>
+  <string name="morphe_series_tracker_hide_episode">Sakrij epizodu u ovoj seriji</string>
   <string name="morphe_series_tracker_hide_watched">Sakrij gledano</string>
   <string name="morphe_series_tracker_identity_unavailable">Praćenje se ne može omogućiti u privatnom modu ili pre nego što je YouTube učitao trenutno stanje naloga. Vratite se na Početnu stranicu i pokušajte ponovo. Prijava nije potrebna</string>
   <string name="morphe_series_tracker_marked">Epizode označene kao gledane</string>
@@ -2622,12 +2728,15 @@ Automatsko beleženje staje u privatnom režimu, kada identitet naloga nije dost
   <string name="morphe_series_tracker_recovery_duplicate">Ova epizoda se sada pojavljuje više od jednom. Izaberite koju da nastavite od</string>
   <string name="morphe_series_tracker_recovery_missing">Vaša sačuvana epizoda više nije u ovoj plejlisti. Vaša sačuvana pozicija se zadržava</string>
   <string name="morphe_series_tracker_removed">Serije uklonjene</string>
+  <string name="morphe_series_tracker_restore_all_episodes">Vrati sve skrivene epizode</string>
+  <string name="morphe_series_tracker_restore_episode">Vrati skrivenu epizodu</string>
   <string name="morphe_series_tracker_resume_at">Nastavi na %s</string>
   <string name="morphe_series_tracker_reverse_order">Obrnuti redosled plejlista</string>
   <string name="morphe_series_tracker_saved_position">Sačuvan video · %s</string>
   <string name="morphe_series_tracker_search_series">Pretraži serije</string>
   <string name="morphe_series_tracker_show_button_title">Prikaži dugme za Praćenje serija</string>
   <string name="morphe_series_tracker_show_button_summary">Dodaje dugme plejera za praćenje ili otvaranje serije trenutnog videa</string>
+  <string name="morphe_series_tracker_show_hidden_episodes">Prikaži skrivene epizode</string>
   <string name="morphe_series_tracker_show_navigation_button_title">Prikaži serije u navigacionoj traci</string>
   <string name="morphe_series_tracker_start_here">Počni ovde</string>
   <string name="morphe_series_tracker_start_saved">Početna tačka sačuvana</string>
@@ -2740,7 +2849,7 @@ Automatsko beleženje staje u privatnom režimu, kada identitet naloga nije dost
   <string name="morphe_shorts_playback_speed_flyout_button_summary">Dodaje stavku za brzinu reprodukcije u meni Shorts plejera</string>
   <!-- video.voiceovertranslation.voiceOverTranslationPatch -->
   <string name="morphe_vot_screen_title">Glasovni prevod</string>
-  <string name="morphe_vot_screen_ai_hint">Sinhronizuj strane video snimke tako što ćeš naglas izgovoriti prevedene titlove pomoću TTS-a</string>
+  <string name="morphe_vot_enabled_ai_hint">Sinhronizuj strane video snimke tako što će TTS naglas izgovoriti prevedene titlove</string>
   <string name="morphe_vot_screen_summary">Čita titlove videa naglas pomoću ugrađenog pretvarača teksta u govor, sinhronizovano sa reprodukcijom</string>
   <string name="morphe_vot_caption_language_title">Jezik</string>
   <string name="morphe_vot_cost_free">Besplatno</string>
@@ -2778,10 +2887,8 @@ Dodirnite ovde da biste otvorili OpenRouter.ai"</string>
   <string name="morphe_vot_openrouter_not_configured_message">Unesite svoj OpenRouter API ključ u podešavanjima pre nego što izaberete ovog provajdera</string>
   <string name="morphe_vot_openrouter_open_website">Otvori OpenRouter.ai</string>
   <string name="morphe_vot_original_audio_volume_title">Glasnoća originalnog zvuka</string>
-  <string name="morphe_vot_original_audio_volume_summary">Glasnoća originalnog YouTube zvuka dok se prevod izgovara</string>
   <string name="morphe_vot_translation_service_title">Provajder prevoda</string>
   <string name="morphe_vot_translation_volume_title">Glasnoća prevoda</string>
-  <string name="morphe_vot_translation_volume_summary">Glasnoća glasa u sinhronizovanom prevodu</string>
   <string name="morphe_vot_tts_sample">Vreme je za morfing!</string>
   <string name="morphe_vot_tts_system">Sistem</string>
   <string name="morphe_vot_tts_voice_type">Glas</string>
@@ -2789,6 +2896,7 @@ Dodirnite ovde da biste otvorili OpenRouter.ai"</string>
   <string name="morphe_vot_voice_gender_female_multilingual">Ženski, multilingvalni</string>
   <string name="morphe_vot_voice_gender_male">Muški</string>
   <string name="morphe_vot_voice_gender_male_multilingual">Muški, multilingvalni</string>
+  <string name="morphe_vot_voice_unavailable">Glas %1$s ne odgovara, koristi se %2$s</string>
   <!-- Shared YouTube strings -->
   <string name="morphe_all_settings">Sva podešavanja</string>
   <string name="morphe_clear_all">Obriši sve</string>

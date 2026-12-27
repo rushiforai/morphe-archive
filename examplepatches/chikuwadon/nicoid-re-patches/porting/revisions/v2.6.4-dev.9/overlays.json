@@ -1,0 +1,227 @@
+[
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/CreatorChildTabs268;",
+    "kind": "replace",
+    "path": "navigation/deltas/e/e/a/CreatorChildTabs268.json",
+    "sha256": "ed022a7f09a1fe6d4003e0e161c1d142d951a62bf511dbbc16c87deebeb38a03",
+    "definition_sha256": "49eebe4cd38a6efcb3c38cb5acda8d50935d86ff2f5d636a6c13df5bfc6cc07e",
+    "parent_sha256": "f54659cb0f81261fdd12b80065bc1a835416801c562ec99ab248e72a56327df2"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/FeedRefresh209;",
+    "kind": "replace",
+    "path": "controls/deltas/e/e/a/FeedRefresh209.json",
+    "sha256": "2654077630846775159f9c0329889a894ce9b68a1c1b72ca02eca158c24acd5f",
+    "definition_sha256": "3f8fc4a74b94a1f38bccc45b5f9bb8ae12301fdc87e4a222b15baee1b6a8cf56",
+    "parent_sha256": "56f574486e310cf5a3e8bf9fde743fc2fb8073a525f6f78c6f67aaa9e62ebdc7"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/FollowFeed;",
+    "kind": "replace",
+    "path": "controls/deltas/e/e/a/FollowFeed.json",
+    "sha256": "9262351fe4e4de869a3486f61ca7ca3f693c4e2aca81832509e6a0b5cf103735",
+    "definition_sha256": "9eb5beeb26753df8bb77075e2edeefd7cdb9c61f869bf5653bcdfa6f2c25fce2",
+    "parent_sha256": "2da1a08116e0d7076c6ad939c3a36b8f7a74e26d55fd13f7bdb6160da7eea93a"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/ListSignal264;",
+    "kind": "replace",
+    "path": "controls/deltas/e/e/a/ListSignal264.json",
+    "sha256": "d0ea855eff773ecccdf15b717da846c2f6b0c85cca20d391b1bef7b7de380ad7",
+    "definition_sha256": "696256d61c90715995b828717f66ac6b456d5bc20bd7b859292dcaaa70b954c2",
+    "parent_sha256": "0b27a6bd23c22b7250b3214080887e63312022dd428761eb8a07876305b61a5f"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/LocalPlaylists;",
+    "kind": "replace",
+    "path": "player/deltas/e/e/a/LocalPlaylists.json",
+    "sha256": "4f423546c68908483369d4f6d74d4fc23f1d43cd776bc78670ef608f3bd48c99",
+    "definition_sha256": "4bbfeb4aed4ddcc8a4a5731c912425ef0ecdc2d5d8bbc46b1bb828113813c197",
+    "parent_sha256": "3536bc76c7ad661fc11334956b0275dbc6fade1ca800bb5ed829ffc1d9a7ac28"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/MiniSession225$Session;",
+    "kind": "replace",
+    "path": "advanced/deltas/e/e/a/MiniSession225$Session.json",
+    "sha256": "e0f7d389e2e8c4a5f14b6742e24d892e6e2328f8caac723e0e6d0732cf2751cd",
+    "definition_sha256": "b2fc4bf77a67566db915351f292ecc8989e22da87f58fea1a9db1407f199f3f9",
+    "parent_sha256": "ea1da6748d617bf8e035491c96895a2940cb950226791a7f350f6bd75cad4bbe"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/MultiTabs227$Host;",
+    "kind": "replace",
+    "path": "navigation/deltas/e/e/a/MultiTabs227$Host.json",
+    "sha256": "0ba5d66fa2bf855d33305e2af6f527052bd417b0d0ed455fcdf690cdda2ebaa6",
+    "definition_sha256": "5fa8e1703d0401a6bf8fa406a10e20fc807e8cb72340b691283e4dd564fd41f0",
+    "parent_sha256": "eee08fcf742f97efe5c45456116405c2b5c672cfa17309fe5e6fb230ee0a36c5"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/NicoliveActivity;",
+    "kind": "replace",
+    "path": "advanced/deltas/e/e/a/NicoliveActivity.json",
+    "sha256": "15571822c6cc1145da8d41cecf51ad21f3e9fa7bb2d7c355bd10af6f3b4661ae",
+    "definition_sha256": "f1e1652e75b8dc5d6acdf0fde52de0758d8ac26d01d481dc874657c81b0b1d15",
+    "parent_sha256": "1b4e305b08e7bd231c112707c8c911f20a68bddaf4d859601987ff27de13ac13"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/PageCache;",
+    "kind": "replace",
+    "path": "navigation/deltas/e/e/a/PageCache.json",
+    "sha256": "ea3223bd0e46676ae15152902e1f226c50e1f5850502ef23356640e419c9bdbf",
+    "definition_sha256": "da8345ba70a99ce6b4934d9669cc54d935f021bc58ad87bf5ae8748ba148890e",
+    "parent_sha256": "3ed7e4e55b11433ac94e1de19ac9a29a6565a19c9efd266ba0448fa8c29ca82e"
+  },
+  {
+    "payload": "nicoid/material-slider.mpe",
+    "type": "Le/e/a/PlayerPanel311$State;",
+    "kind": "replace",
+    "path": "player/material-deltas/e/e/a/PlayerPanel311$State.json",
+    "sha256": "81b0262ce20a435ae54c8e82d867b5def0fb688872342928f2aadf3c9e2cf7a6",
+    "definition_sha256": "a017b4620ca51f8a8b68cfe61fc1aa753a3c0bb2d8138aec65a1f6b088b260f5",
+    "parent_sha256": "e096675b7e057078fe91e5ad1169f8e17d8f3deb428f32e102a580dd79e36e5c"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/PredictiveBack264;",
+    "kind": "add",
+    "path": "advanced/additions/e/e/a/PredictiveBack264.smali",
+    "sha256": "32fc997b46e2ac5c43e73261503551f77c71f690c5bac59d7686b2787d7fdda2",
+    "definition_sha256": "32fc997b46e2ac5c43e73261503551f77c71f690c5bac59d7686b2787d7fdda2",
+    "parent_sha256": null
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/Refresh192;",
+    "kind": "replace",
+    "path": "controls/deltas/e/e/a/Refresh192.json",
+    "sha256": "72815ebb3030179f517912650ca90767d4c3e7f1f31aa7f2cf91cf5c50dd01b2",
+    "definition_sha256": "071af7d981c2336602f5c082c5cd0188a78ebdca0ca2aa5f7589067981a4bdd4",
+    "parent_sha256": "4edfc1412b94ccca4214a40ba7b7dcc421d784156b89935726298179bfb127ae"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/RefreshMotion264;",
+    "kind": "add",
+    "path": "controls/additions/e/e/a/RefreshMotion264.smali",
+    "sha256": "04cea43d1509ba896e3957249df294cbd48a97a0099f1042cace771a40b7d2df",
+    "definition_sha256": "04cea43d1509ba896e3957249df294cbd48a97a0099f1042cace771a40b7d2df",
+    "parent_sha256": null
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/SearchSwipe;",
+    "kind": "replace",
+    "path": "controls/deltas/e/e/a/SearchSwipe.json",
+    "sha256": "90f965858b6ac438d775e77abcd11b946d950cc188fc919fe7c03dca8e4d4e22",
+    "definition_sha256": "05795459db1b7d67c5466419a2badca58b29abc1a06bd4dac404ac28af03d487",
+    "parent_sha256": "0e38c41933ecab86c1ae945cb102adc2cba12f1a425d842a3e1f923c1c2f2bf1"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/SelectionSurface263;",
+    "kind": "replace",
+    "path": "shared/deltas/e/e/a/SelectionSurface263.json",
+    "sha256": "6fbb2fd83166841a5309635833fc65d5c9d2bcec69cd09f41733dcf7957537a7",
+    "definition_sha256": "69729215bdd2b113a61b16b9a59324df171edb10730f180d2bc90e6d498bb22a",
+    "parent_sha256": "093b2eebdb8e09976a842163261e337937d38c7016465a47db7df8dae0c6de6a"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/SeriesPlayback;",
+    "kind": "replace",
+    "path": "player/deltas/e/e/a/SeriesPlayback.json",
+    "sha256": "19dc5bf8c9f63aec29683a18e65d47656506cebceb7e756258c22206a6a6dc61",
+    "definition_sha256": "fa8980c4ade9a0a43e8283689c9d9352ee3d41ff8cb231d60b3f23d3a2e67f94",
+    "parent_sha256": "a281ed642e8c10097c21ba02af61cff8506e75aaff332cd0fd29a293ed88e78f"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/TabMotion241;",
+    "kind": "replace",
+    "path": "shared/deltas/e/e/a/TabMotion241.json",
+    "sha256": "1b495090881142ee4c4c17663ea100406008ca5ed97fd0270a66fe3d87eecf57",
+    "definition_sha256": "6c2afe313a098287e14abdd91ecc5f0c349a42e259320b8f84cc809a513d00ba",
+    "parent_sha256": "d253706e700b5b41230fa9197a177928b856887822aaf54e338d22202f7fe31f"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/TabPager233;",
+    "kind": "replace",
+    "path": "navigation/deltas/e/e/a/TabPager233.json",
+    "sha256": "d5c170debdc714dc3e465ca3fbfa27a9e7fb980a9ebf181e674f072fb957ec92",
+    "definition_sha256": "d282aa1024fd5532888b46be31ef26e9865f61e4887ce5ab47db77743a8ddd99",
+    "parent_sha256": "8ee454da081bb02a6c3990f053ec6bf2565df8d0d9fc431cbe6fb949e137bc62"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/TabPreview235;",
+    "kind": "replace",
+    "path": "navigation/deltas/e/e/a/TabPreview235.json",
+    "sha256": "7b4db15b20582be0c935b24ccd28a98c5765e98a195011437f91387b1323260a",
+    "definition_sha256": "eab5150e6934bea33868190d6d2fc9e331da53d31d8412da5869e8a3d84b250b",
+    "parent_sha256": "c2c11bfca1c65f8ad42979410f90fc65398dccc2020479b652946b7dc1ecaec3"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/TabPreview309$1;",
+    "kind": "add",
+    "path": "navigation/additions/e/e/a/TabPreview309$1.smali",
+    "sha256": "fd24fbe0815d872b7afab13b09782335730dbe51eeb1a6b20be478567ff45ae7",
+    "definition_sha256": "fd24fbe0815d872b7afab13b09782335730dbe51eeb1a6b20be478567ff45ae7",
+    "parent_sha256": null
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/TabPreview309$Entry;",
+    "kind": "add",
+    "path": "navigation/additions/e/e/a/TabPreview309$Entry.smali",
+    "sha256": "ef6ecd63d6cf8bf57b15941906bea13e8d4e8b63dbd5da140e9d92619003c7f5",
+    "definition_sha256": "ef6ecd63d6cf8bf57b15941906bea13e8d4e8b63dbd5da140e9d92619003c7f5",
+    "parent_sha256": null
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/TabPreview309;",
+    "kind": "add",
+    "path": "navigation/additions/e/e/a/TabPreview309.smali",
+    "sha256": "c51bb061805a06f0ed250c29f9bbe713bd5e84ca4c6288e8544289263ec281de",
+    "definition_sha256": "c51bb061805a06f0ed250c29f9bbe713bd5e84ca4c6288e8544289263ec281de",
+    "parent_sha256": null
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/TabRoutes228;",
+    "kind": "replace",
+    "path": "navigation/deltas/e/e/a/TabRoutes228.json",
+    "sha256": "b442c02b21e17ce3c628cf42ed7b0d8d1d3cfadb4d5da2177d959a8eadbd041d",
+    "definition_sha256": "b9dcf5827a1c47dd0701cc1522862227fb1b681e875a021f84c751f1c8b3c20f",
+    "parent_sha256": "c4fc21878a05f00524ba9c1177601596d2ece31d93e147850163f5d9461552d3"
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/TabWarmBudget309;",
+    "kind": "add",
+    "path": "navigation/additions/e/e/a/TabWarmBudget309.smali",
+    "sha256": "6a37765187a9bf1c04ee6776cc2428d9314665b42fd8bf39a5a6c5cdcee04079",
+    "definition_sha256": "6a37765187a9bf1c04ee6776cc2428d9314665b42fd8bf39a5a6c5cdcee04079",
+    "parent_sha256": null
+  },
+  {
+    "payload": "nicoid/helpers.mpe",
+    "type": "Le/e/a/VideoTabInlineController248;",
+    "kind": "replace",
+    "path": "navigation/deltas/e/e/a/VideoTabInlineController248.json",
+    "sha256": "6782450dafb5fc05a584536808386459c8a1369c13c92c7a7662a10f63dc8901",
+    "definition_sha256": "9436bf07feb9346fa5ef2e285b6baeb93ca2ac257b929ea16f8742784f7f6872",
+    "parent_sha256": "5fc3d7486c1636035dd5c5265e814aac19df46b2106dcbf6800fbd54f8d91f7c"
+  }
+]

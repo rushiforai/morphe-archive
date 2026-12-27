@@ -550,7 +550,7 @@ public final class GboardKeyEffectsStudioView {
         private final Runnable autoDemo = new Runnable() {
             @Override
             public void run() {
-                if (!isAttachedToWindow()) return;
+                if (!canRunDemo()) return;
                 activeKey = (activeKey + 1) % KEYS.length;
                 colorStep++;
                 animStartMs = SystemClock.uptimeMillis();
@@ -558,6 +558,17 @@ public final class GboardKeyEffectsStudioView {
                 postDelayed(this, 1050L);
             }
         };
+
+        private boolean canRunDemo() {
+            return isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown();
+        }
+
+        private void syncAutoDemoState(long initialDelayMs) {
+            removeCallbacks(autoDemo);
+            if (canRunDemo()) {
+                postDelayed(autoDemo, initialDelayMs);
+            }
+        }
 
         LivePreviewView(Context context, boolean dark) {
             super(context);
@@ -578,14 +589,33 @@ public final class GboardKeyEffectsStudioView {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            removeCallbacks(autoDemo);
-            postDelayed(autoDemo, 450L);
+            syncAutoDemoState(450L);
         }
 
         @Override
         protected void onDetachedFromWindow() {
             removeCallbacks(autoDemo);
             super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            if (visibility == VISIBLE) {
+                syncAutoDemoState(450L);
+            } else {
+                removeCallbacks(autoDemo);
+            }
+        }
+
+        @Override
+        protected void onVisibilityChanged(View changedView, int visibility) {
+            super.onVisibilityChanged(changedView, visibility);
+            if (visibility == VISIBLE) {
+                syncAutoDemoState(450L);
+            } else {
+                removeCallbacks(autoDemo);
+            }
         }
 
         @Override
@@ -703,7 +733,7 @@ public final class GboardKeyEffectsStudioView {
             paint.setColor(dark ? 0xFF2D3140 : 0xFFCBD5E1);
             canvas.drawRoundRect(panelRect, panelRadius, panelRadius, paint);
 
-            if (animRunning) {
+            if (animRunning && canRunDemo()) {
                 postInvalidateOnAnimation();
             }
         }
@@ -911,7 +941,15 @@ public final class GboardKeyEffectsStudioView {
                 paint.setStyle(Paint.Style.FILL);
             }
 
-            if (mode != 0 && isAttachedToWindow()) {
+            if (mode != 0 && isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown()) {
+                postInvalidateOnAnimation();
+            }
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            if (visibility == VISIBLE && mode != 0 && isAttachedToWindow()) {
                 postInvalidateOnAnimation();
             }
         }

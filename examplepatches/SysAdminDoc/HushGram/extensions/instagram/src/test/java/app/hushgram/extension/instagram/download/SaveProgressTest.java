@@ -57,6 +57,7 @@ import java.util.function.Predicate;
 
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /**
@@ -144,6 +145,14 @@ public class SaveProgressTest {
     private static Notification saveNotification() {
         for (Notification shown : Shadows.shadowOf(notifications()).getAllNotifications()) {
             if (SaveControl.CHANNEL.equals(shown.getChannelId())) return shown;
+        }
+        return null;
+    }
+
+    /** The notification a save that went well left to open its file, or null. */
+    private static Notification savedNotification() {
+        for (android.service.notification.StatusBarNotification up : notifications().getActiveNotifications()) {
+            if (SaveControl.SAVED_TAG.equals(up.getTag())) return up.getNotification();
         }
         return null;
     }
@@ -252,6 +261,9 @@ public class SaveProgressTest {
             // The first save ends: the oldest waiting one takes its turn, and the next still waits.
             gates.get(0).countDown();
             waitFor(() -> began.contains(3), () -> "the first waiting save never started: " + began);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("a save that said Queued said it started too", ShadowToast.showedToast(
+                    "Saving from @" + L10n.isolate("poster3") + "..."));
             Thread.sleep(300);
             assertFalse("the second waiting save started out of turn: " + began, began.contains(4));
             gates.get(1).countDown();
@@ -708,6 +720,94 @@ public class SaveProgressTest {
         assertEquals(Integer.valueOf(0), gallery.rows.get(1L).getAsInteger(MediaStore.MediaColumns.IS_PENDING));
         assertTrue("a published row is still on the pending list", pendingList().isEmpty());
         assertEquals(0, workFiles());
+    }
+
+    /**
+     * A save that went well leaves a notification on a channel of its own, which opens the file in
+     * a viewer with a tap and goes when tapped or swiped. With Save quietly on it leaves none.
+     */
+    @Test
+    @Config(sdk = {30, 37})
+    public void aFinishedSaveLeavesANotificationThatOpensTheFile() throws Exception {
+        server.serveGenerated("/whole.mp4", "video/mp4", MP4_HEAD, 256 * 1024, Long.MAX_VALUE, null);
+        Shadows.shadowOf(context.getContentResolver()).registerOutputStream(gallery.videoUri(1), published);
+
+        finish(save("/whole.mp4"));
+
+        assertNull("the progress notification outlived the save", saveNotification());
+        Notification left = savedNotification();
+        assertNotNull("no notification to open the save", left);
+        assertEquals(SaveControl.SAVED_CHANNEL, left.getChannelId());
+        assertEquals("Video saved", String.valueOf(left.extras.getCharSequence(Notification.EXTRA_TITLE)));
+        assertEquals("Saved to " + L10n.isolate("Movies/Instagram"),
+                String.valueOf(left.extras.getCharSequence(Notification.EXTRA_TEXT)));
+        assertTrue("it stays after a tap", (left.flags & Notification.FLAG_AUTO_CANCEL) != 0);
+        assertEquals("it can't be swiped away", 0, left.flags & Notification.FLAG_ONGOING_EVENT);
+        assertTrue(Shadows.shadowOf(left.contentIntent).isActivityIntent());
+        Intent open = Shadows.shadowOf(left.contentIntent).getSavedIntent();
+        assertEquals(Intent.ACTION_VIEW, open.getAction());
+        assertEquals(gallery.videoUri(1), open.getData());
+        assertEquals("video/mp4", open.getType());
+        assertTrue("the viewer can't read it", (open.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+        NotificationChannel channel = notifications().getNotificationChannel(SaveControl.SAVED_CHANNEL);
+        assertEquals("HushGram finished saves", String.valueOf(channel.getName()));
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.getImportance());
+        // The next start's sweep of stopped saves leaves it.
+        assertEquals(0, SaveControl.removeStale(context));
+        assertNotNull(savedNotification());
+
+        notifications().cancelAll();
+        Settings.DOWNLOAD_QUIET.save(true);
+        try {
+            Shadows.shadowOf(context.getContentResolver()).registerOutputStream(gallery.videoUri(2), published);
+            finish(save("/whole.mp4"));
+            assertEquals(Integer.valueOf(0), gallery.rows.get(2L).getAsInteger(MediaStore.MediaColumns.IS_PENDING));
+            assertNull("Save quietly left a notification", savedNotification());
+        } finally {
+            Settings.DOWNLOAD_QUIET.resetToDefault();
+        }
+    }
+
+    /**
+     * The notification says whose save it is, or the file's name when the template gives one that
+     * doesn't wait for the clock with the account in its header, and the toast at the end names the
+     * account too (#1196, #1115).
+     */
+    @Test
+    public void aSaveNamesItsAccountOrFileWhileItRunsAndWhenItEnds() throws Exception {
+        PostDetails post = new PostDetails("101", "natgeo", new java.util.Date(1_780_000_000_000L));
+        server.serveGenerated("/big.mp4", "video/mp4", MP4_HEAD, 100 * MIB, 4 * MIB, release);
+        MediaSave.Job job = MediaSave.fileJob(context, server.origin() + "/big.mp4", Downloader.Kind.VIDEO);
+        Thread worker = MediaSave.start(context, true, post, job);
+        assertEquals("@natgeo", String.valueOf(saveNotification().extras.getCharSequence(Notification.EXTRA_TITLE)));
+        assertEquals("Saving a video",
+                String.valueOf(saveNotification().extras.getCharSequence(Notification.EXTRA_SUB_TEXT)));
+        assertTrue(SaveControl.cancel(SaveControl.running().get(0).id));
+        finish(worker);
+        assertNull("a cancelled save left a notification to open", savedNotification());
+
+        Settings.FILENAME_TEMPLATE.save("{owner}_{video_id}");
+        assertEquals("natgeo_101", MediaSave.label(true, false, post));
+        // Under a file's name the header names the account it's from as well.
+        worker = MediaSave.start(context, true, post, job);
+        assertEquals("natgeo_101", String.valueOf(saveNotification().extras.getCharSequence(Notification.EXTRA_TITLE)));
+        assertEquals("Saving a video from @" + L10n.isolate("natgeo"),
+                String.valueOf(saveNotification().extras.getCharSequence(Notification.EXTRA_SUB_TEXT)));
+        assertTrue(SaveControl.cancel(SaveControl.running().get(0).id));
+        finish(worker);
+        Settings.FILENAME_TEMPLATE.save("a name that's far too long for one line of it {video_id}");
+        assertEquals("@natgeo", MediaSave.label(true, false, post));
+        assertNull(MediaSave.label(true, false, PostDetails.NONE));
+
+        String folder = L10n.isolate("Movies/Instagram");
+        assertEquals("Saved from @" + L10n.isolate("natgeo") + " to " + folder,
+                MediaSave.savedText(context, "natgeo", "Movies/Instagram"));
+        assertEquals("Saved to " + folder, MediaSave.savedText(context, null, "Movies/Instagram"));
+        // A long name gives way, and the message keeps to the 68 characters two lines hold.
+        String cut = MediaSave.savedText(context, "a.photographer.with.a.long.name", "Pictures/Instagram Saves");
+        assertEquals("Saved from @" + L10n.isolate("a.photographer.with.a.long.\u2026") + " to "
+                + L10n.isolate("Pictures/Instagram Saves"), cut);
+        assertEquals(68, cut.length() - 4);
     }
 
     @Test

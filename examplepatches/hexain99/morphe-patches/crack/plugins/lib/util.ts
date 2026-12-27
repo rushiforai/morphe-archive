@@ -10,6 +10,11 @@ export function isFunction(value: unknown): value is (...args: Array<unknown>) =
   return typeof value === 'function';
 }
 
+/** A text as it is, or '' for a value of any other type. */
+export function text(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 /** What a thrown value says, for a log or the user. */
 export function errorMessage(error: unknown): string {
   // Drizzle's DrizzleQueryError puts the query's arguments in its message, and those can be secrets
@@ -45,8 +50,23 @@ export function formatCount(count: number): string {
   return String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/** A time as a file's name has it, in the device's time zone, such as "20261221-1735". */
+export function fileStamp(at: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${at.getFullYear()}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;
+}
+
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
+}
+
+/** The set with the item added, or without it when it has it. */
+export function toggled<T>(set: ReadonlySet<T>, item: T): ReadonlySet<T> {
+  const next = new Set(set);
+  if (!next.delete(item)) {
+    next.add(item);
+  }
+  return next;
 }

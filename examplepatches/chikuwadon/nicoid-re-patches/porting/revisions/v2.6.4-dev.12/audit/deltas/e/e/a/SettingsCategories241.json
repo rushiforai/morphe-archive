@@ -1,0 +1,122 @@
+[
+  [
+    1094,
+    1095,
+    [
+      "    .registers 22\n"
+    ]
+  ],
+  [
+    1209,
+    1209,
+    [
+      "\n",
+      "    new-instance v15, Ljava/util/HashMap;\n",
+      "    invoke-direct {v15}, Ljava/util/HashMap;-><init>()V\n",
+      "    move-object/16 v20, v15\n"
+    ]
+  ],
+  [
+    1406,
+    1407,
+    [
+      "    move-object/from16 v15, v20\n",
+      "    invoke-static {v13, v15}, Le/e/a/SettingsCategories241;->locate(Landroid/preference/Preference;Ljava/util/HashMap;)[I\n"
+    ]
+  ],
+  [
+    2375,
+    2377,
+    [
+      ".method private static locate(Landroid/preference/Preference;Ljava/util/HashMap;)[I\n",
+      "    .registers 11\n"
+    ]
+  ],
+  [
+    2678,
+    2678,
+    [
+      "    if-nez v3, :goto_f7\n",
+      "    invoke-virtual {p1}, Ljava/util/HashMap;->isEmpty()Z\n",
+      "    move-result v6\n",
+      "    if-eqz v6, :search312\n",
+      "    invoke-static {p1}, Le/e/a/SettingsCategories241;->indexTitles312(Ljava/util/HashMap;)V\n",
+      "    :search312\n",
+      "    invoke-virtual {p1, p0}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "    move-result-object v6\n",
+      "    check-cast v6, [I\n",
+      "    if-eqz v6, :fallback312\n",
+      "    return-object v6\n",
+      "\n"
+    ]
+  ],
+  [
+    2685,
+    2685,
+    [
+      "    :fallback312\n"
+    ]
+  ],
+  [
+    2769,
+    2784,
+    []
+  ],
+  [
+    3425,
+    3425,
+    [
+      "\n",
+      "\n",
+      ".method private static indexTitles312(Ljava/util/HashMap;)V\n",
+      "    .registers 9\n",
+      "    sget-object v0, Le/e/a/SettingsCategories241;->ITEMS:[[Ljava/lang/String;\n",
+      "    const/4 v1, 0x0\n",
+      "    :outer\n",
+      "    array-length v2, v0\n",
+      "    if-ge v1, v2, :end\n",
+      "    aget-object v2, v0, v1\n",
+      "    const/4 v3, 0x0\n",
+      "    :inner\n",
+      "    array-length v4, v2\n",
+      "    if-ge v3, v4, :next\n",
+      "    aget-object v4, v2, v3\n",
+      "    filled-new-array {v1,v3}, [I\n",
+      "    move-result-object v5\n",
+      "    invoke-static {v4}, Le/e/a/SettingsCategories241;->normalized(Ljava/lang/CharSequence;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-virtual {p0, v6, v5}, Ljava/util/HashMap;->putIfAbsent(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "    sget-object v7, Ljava/util/Locale;->JAPANESE:Ljava/util/Locale;\n",
+      "    invoke-static {v4, v7}, Le/e/a/UiStrings;->translate(Ljava/lang/String;Ljava/util/Locale;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-static {v6}, Le/e/a/SettingsCategories241;->normalized(Ljava/lang/CharSequence;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-virtual {p0, v6, v5}, Ljava/util/HashMap;->putIfAbsent(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "    sget-object v7, Ljava/util/Locale;->ENGLISH:Ljava/util/Locale;\n",
+      "    invoke-static {v4, v7}, Le/e/a/UiStrings;->translate(Ljava/lang/String;Ljava/util/Locale;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-static {v6}, Le/e/a/SettingsCategories241;->normalized(Ljava/lang/CharSequence;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-virtual {p0, v6, v5}, Ljava/util/HashMap;->putIfAbsent(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "    sget-object v7, Ljava/util/Locale;->TRADITIONAL_CHINESE:Ljava/util/Locale;\n",
+      "    invoke-static {v4, v7}, Le/e/a/UiStrings;->translate(Ljava/lang/String;Ljava/util/Locale;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-static {v6}, Le/e/a/SettingsCategories241;->normalized(Ljava/lang/CharSequence;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-virtual {p0, v6, v5}, Ljava/util/HashMap;->putIfAbsent(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "    invoke-static {v4}, Le/e/a/UiStrings;->translate(Ljava/lang/String;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-static {v6}, Le/e/a/SettingsCategories241;->normalized(Ljava/lang/CharSequence;)Ljava/lang/String;\n",
+      "    move-result-object v6\n",
+      "    invoke-virtual {p0, v6, v5}, Ljava/util/HashMap;->putIfAbsent(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;\n",
+      "    add-int/lit8 v3, v3, 0x1\n",
+      "    goto :inner\n",
+      "    :next\n",
+      "    add-int/lit8 v1, v1, 0x1\n",
+      "    goto :outer\n",
+      "    :end\n",
+      "    return-void\n",
+      ".end method\n"
+    ]
+  ]
+]

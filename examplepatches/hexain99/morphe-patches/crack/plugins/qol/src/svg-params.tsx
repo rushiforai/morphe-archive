@@ -205,9 +205,6 @@ function ParamsDialog(props: {
   const [values, setValues] = useState(() => params.map(({ value }) => value));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  if (!DialogView) {
-    return null;
-  }
   const bottom = insets.bottom + keyboard;
   const submit = () => {
     const changed = withValues(url, values);
@@ -309,7 +306,6 @@ export function installSvgParams({ onCleanup, logger }: PalacePluginApi) {
     useEffect(() => () => setHeld?.(false), [setHeld]);
     const canEdit =
       isSvg &&
-      crack().DialogView !== undefined &&
       chatId !== null &&
       menu?.enabled === true &&
       (message.content === undefined || addressIn(url).test(message.content));

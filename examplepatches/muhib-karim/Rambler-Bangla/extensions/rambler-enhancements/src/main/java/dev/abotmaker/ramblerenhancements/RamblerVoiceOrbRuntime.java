@@ -234,6 +234,43 @@ public final class RamblerVoiceOrbRuntime {
         } catch (Throwable err) { logWarningSafely("onConfigurationChanged failed safely", err); }
     }
 
+    private static volatile boolean clipSearchMethodsResolved;
+    private static volatile Method clipSearchShowingMethod, clipSearchTopMethod;
+
+    private static void ensureClipSearchMethods() {
+        if (clipSearchMethodsResolved) return;
+        synchronized (RamblerVoiceOrbRuntime.class) {
+            if (clipSearchMethodsResolved) return;
+            try {
+                Class<?> cls = Class.forName("dev.jason.gboardpatches.extension.clipboard.GboardClipboardInlineSearch");
+                clipSearchShowingMethod = cls.getMethod("isShowing", View.class);
+                clipSearchTopMethod = cls.getMethod("getOverlayTopInDecor", View.class);
+            } catch (Throwable ignored) {
+                clipSearchShowingMethod = null;
+                clipSearchTopMethod = null;
+            }
+            clipSearchMethodsResolved = true;
+        }
+    }
+
+    private static boolean isClipboardInlineSearchShowing() {
+        ensureClipSearchMethods();
+        Method m = clipSearchShowingMethod;
+        if (m == null) return false;
+        try { return Boolean.TRUE.equals(m.invoke(null, (Object) null)); }
+        catch (Throwable ignored) { return false; }
+    }
+
+    private static int clipboardInlineSearchTopInDecor(View decor) {
+        ensureClipSearchMethods();
+        Method m = clipSearchTopMethod;
+        if (m == null) return -1;
+        try {
+            Object res = m.invoke(null, decor);
+            return res instanceof Integer i ? i : -1;
+        } catch (Throwable ignored) { return -1; }
+    }
+
     private static boolean isAnyModalSheetShowing() {
         return HexInlineMenuView.isShowing() || RamblerVoiceTranslateSheet.isShowing()
                 || RamblerBanglaAiSheet.isShowing() || RamblerMicWheelRuntime.isShowing();
@@ -243,15 +280,28 @@ public final class RamblerVoiceOrbRuntime {
     public static void adjustComputeInsets(Object service, InputMethodService.Insets outInsets) {
         if (outInsets == null) return;
         if (!floatingModeActive) {
-            if (!isAnyModalSheetShowing()) return;
+            boolean modal = isAnyModalSheetShowing();
+            boolean clipSearch = !modal && isClipboardInlineSearchShowing();
+            if (!modal && !clipSearch) return;
             try {
                 InputMethodService ims = service instanceof InputMethodService s ? s : activeService.get();
                 View decor = resolveDecorView(ims, overlayContainerRef.get()); if (decor == null) return;
                 int decorW = viewDim(decor.getWidth(), decor.getMeasuredWidth()), decorH = viewDim(decor.getHeight(), decor.getMeasuredHeight());
                 if (decorW <= 0 || decorH <= 0) return;
-                outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
-                LAST_TOUCHABLE_BOUNDS.set(0, 0, decorW, decorH); touchableRectCount = 1; TOUCHABLE_RECT_POOL[0].set(0, 0, decorW, decorH);
-                if (outInsets.touchableRegion != null) outInsets.touchableRegion.set(0, 0, decorW, decorH);
+                if (modal) {
+                    outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
+                    LAST_TOUCHABLE_BOUNDS.set(0, 0, decorW, decorH); touchableRectCount = 1; TOUCHABLE_RECT_POOL[0].set(0, 0, decorW, decorH);
+                    if (outInsets.touchableRegion != null) outInsets.touchableRegion.set(0, 0, decorW, decorH);
+                    return;
+                }
+                int clipTop = clipboardInlineSearchTopInDecor(decor);
+                if (clipTop >= 0) {
+                    int kbTop = outInsets.visibleTopInsets > 0 ? outInsets.visibleTopInsets : clipTop;
+                    int top = Math.max(0, Math.min(Math.min(clipTop, kbTop), decorH));
+                    outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
+                    LAST_TOUCHABLE_BOUNDS.set(0, top, decorW, decorH); touchableRectCount = 1; TOUCHABLE_RECT_POOL[0].set(0, top, decorW, decorH);
+                    if (outInsets.touchableRegion != null) outInsets.touchableRegion.set(0, top, decorW, decorH);
+                }
             } catch (Throwable err) { logWarningSafely("adjustComputeInsets (modal sheet) failed safely", err); }
             return;
         }

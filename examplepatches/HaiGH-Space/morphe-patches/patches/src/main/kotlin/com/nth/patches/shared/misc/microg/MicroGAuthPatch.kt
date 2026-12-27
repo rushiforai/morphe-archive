@@ -266,7 +266,7 @@ fun microGSupportPatch(
 ): Patch = patch(
     name = name,
     description = description,
-    default = false
+    default = true
 ) {
     compatibleWith(compatibility)
     dependsOn(microGAuthPatch)

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.4",
+  "version": "1.8.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -1195,6 +1195,18 @@
           "type": "kotlin.String",
           "default": "",
           "values": null
+        },
+        {
+          "key": "gms-provider",
+          "title": "GmsCore / MicroG provider",
+          "description": "Select which MicroG / GmsCore package to target. Use \"app.revanced\" for MicroG-RE 7.x / ReVanced GmsCore (app.revanced.android.gms), or \"app.morphe\" for Morphe MicroG 8.0+ (app.morphe.android.gms).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "Legacy MicroG-RE / ReVanced (app.revanced)": "app.revanced",
+            "Morphe MicroG 8.0+ (app.morphe)": "app.morphe"
+          }
         }
       ]
     },

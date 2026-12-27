@@ -21,7 +21,7 @@ public final class ProjectionAreaTest {
     public static final class Presentation {
         Rect insets;
         int updates;
-        public void A(Rect value) { insets = new Rect(value); updates++; }
+        public void B(Rect value) { insets = new Rect(value); updates++; }
     }
     public static final class Controller {
         public final Rect v = new Rect();

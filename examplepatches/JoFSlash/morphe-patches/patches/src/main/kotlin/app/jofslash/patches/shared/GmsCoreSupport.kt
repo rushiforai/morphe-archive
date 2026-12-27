@@ -25,8 +25,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 import java.util.logging.Logger
 
-/** Package prefix of MicroG-RE, the GmsCore build Morphe and ReVanced use. */
-private const val VENDOR = "app.revanced"
+/** Package prefix of MicroG-RE 8.0 and newer. MicroG-RE 7.x and older used "app.revanced". */
+private const val VENDOR = "app.morphe"
 private const val GMS_CORE_PACKAGE = "$VENDOR.android.gms"
 
 /**
@@ -179,6 +179,7 @@ internal fun microGSupportPatch(
 
                 document.setMetaData("$GMS_CORE_PACKAGE.SPOOFED_PACKAGE_NAME", packageName)
                 document.setMetaData("$GMS_CORE_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", signature)
+                // Every MicroG uses this key; MicroG-RE 8.0 reads it to find apps still patched for 7.x.
                 document.setMetaData("app.revanced.MICROG_PACKAGE_NAME", GMS_CORE_PACKAGE)
 
                 // Android 11+ only lets the app see MicroG-RE when it is listed in <queries>.

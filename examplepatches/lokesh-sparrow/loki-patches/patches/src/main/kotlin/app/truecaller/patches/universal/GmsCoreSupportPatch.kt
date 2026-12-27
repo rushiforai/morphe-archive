@@ -31,7 +31,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
 /** Vendor id GmsCore uses where the app would otherwise name "com.google". */
-private const val GMS_CORE_VENDOR = "app.revanced"
+private const val GMS_CORE_VENDOR = "app.morphe"
 
 private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR.android.gms"
 
@@ -567,7 +567,7 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
 val gmsCoreSupportPatch = bytecodePatch(
     name = "GmsCore support (Truecaller)",
     description = "Google sign-in, Drive backup and notifications work through MicroG-RE instead of Google Play " +
-        "services. MicroG-RE must be installed and signed in.",
+        "services. Needs MicroG-RE 8 or newer, signed in.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)

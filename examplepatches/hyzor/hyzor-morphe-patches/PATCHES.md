@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.26.0** (`main`) · **70 patches** across **18 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.27.0** (`main`) · **71 patches** across **18 apps** · back to [README](README.md)
 
 ---
 
@@ -48,7 +48,7 @@
 
 <img src="https://publicmetadata.co.uk/com.chess" width="48" height="48" alt="">
 
-**Supported versions:** `4.10.38-googleplay`
+**Supported versions:** `4.10.40-googleplay`
 
 | Patch | Details |
 |---|---|
@@ -60,6 +60,7 @@
 | **Clone Chess.com** | Renames the app to com.chess.hyzor so it installs next to the real Chess.com app instead of over it. Leave it off to keep updating your current install. |
 | **Customize Home screen** | Choose which tiles and sections the Home screen shows, and the order of the tiles. |
 | **Customize bottom bar** | Choose the tabs between Home and More (Puzzles, Learn, Watch, Bots, Train) and their order, in hyzor's Patches → Bottom bar. |
+| **Disable tracking** | Stops Chess.com's own usage analytics and game metrics, Crashlytics crash reports, AppsFlyer attribution, the UID2 advertising identity, chess engine log uploads and the Firebase and Facebook collection defaults, and removes the advertising-ID and install-referrer permissions. |
 | **GmsCore support** | Makes signing in with Google work through Morphe MicroG instead of Google Play services, which refuse a patched app. Needs Morphe MicroG 8.0 or newer (app.morphe.android.gms) installed, with your Google account added to it. |
 | **Hide Premium-only content** | Free accounts no longer see what only Premium members can use: Premium-only bots are not listed, and the Premium toolbar button, the Home and More banners and the Settings Upgrade row, the Home diamond, the sale banner and More's Membership row are gone. Nothing is unlocked. |
 | **Lichess Puzzles** | Puzzles from Lichess becomes the Puzzles tab's big button, with chess.com's Solve Puzzles above it. Lichess's puzzles play in chess.com's own puzzle screen (board, coach, sounds), rated on the phone the way Lichess rates them; nothing is sent to chess.com. |
@@ -142,7 +143,7 @@
 
 <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="48" height="48" alt="">
 
-**Supported versions:** `90800 (9.0.8)`
+**Supported versions:** `90900 (9.0.9)`
 
 | Patch | Details |
 |---|---|
@@ -210,7 +211,7 @@
 
 <img src="https://publicmetadata.co.uk/com.snorelab.app" width="48" height="48" alt="">
 
-**Supported versions:** `2.34.0.8791`
+**Supported versions:** `2.34.1.8988`
 
 | Patch | Details |
 |---|---|
@@ -224,7 +225,7 @@
 
 <img src="https://publicmetadata.co.uk/pl.solidexplorer2" width="48" height="48" alt="">
 
-**Supported versions:** `3.7.2b`
+**Supported versions:** `3.7.3b`
 
 | Patch | Details |
 |---|---|
@@ -262,7 +263,7 @@
 
 <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="48" height="48" alt="">
 
-**Supported versions:** `3.34.1`
+**Supported versions:** `3.34.2`
 
 | Patch | Details |
 |---|---|

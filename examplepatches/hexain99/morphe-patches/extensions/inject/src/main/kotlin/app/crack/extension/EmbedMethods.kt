@@ -22,7 +22,6 @@ internal object EmbedMethods {
     private val NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*")
     private const val CONNECT_TIMEOUT_MS = 30_000
     private const val READ_TIMEOUT_MS = 60_000
-    private const val MAX_REDIRECTS = 5
 
     /** A download that is running: how far it is, and whether it was asked to stop. */
     private class Transfer {
@@ -81,8 +80,14 @@ internal object EmbedMethods {
         val part = File(directory, "$name.part")
         try {
             directory.mkdirs()
-            val connection = open(url)
+            val source = URL(url)
+            if (source.protocol != "https") throw IOException("Not an HTTPS URL: $url")
+            val connection = source.openConnection() as HttpURLConnection
             try {
+                connection.connectTimeout = CONNECT_TIMEOUT_MS
+                connection.readTimeout = READ_TIMEOUT_MS
+                val status = connection.responseCode
+                if (status != HttpURLConnection.HTTP_OK) throw IOException("HTTP $status from $url")
                 transfer.total = connection.contentLengthLong
                 val digest = MessageDigest.getInstance("SHA-256")
                 connection.inputStream.use { input ->
@@ -108,34 +113,6 @@ internal object EmbedMethods {
         } finally {
             part.delete()
             transfers.remove(key)
-        }
-    }
-
-    /** Opens an HTTPS URL, following redirects to other hosts, which HttpURLConnection does not do by itself across protocols. */
-    private fun open(url: String): HttpURLConnection {
-        var next = url
-        var redirects = 0
-        while (true) {
-            val parsed = URL(next)
-            if (parsed.protocol != "https") throw IOException("Not an HTTPS URL: $next")
-            val connection = parsed.openConnection() as HttpURLConnection
-            connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = READ_TIMEOUT_MS
-            connection.instanceFollowRedirects = false
-            val status = connection.responseCode
-            if (status in 300..399 && redirects < MAX_REDIRECTS) {
-                val location = connection.getHeaderField("Location")
-                connection.disconnect()
-                if (location == null) throw IOException("Redirect without a location from $next")
-                next = URL(parsed, location).toString()
-                redirects++
-                continue
-            }
-            if (status != 200) {
-                connection.disconnect()
-                throw IOException("HTTP $status from $next")
-            }
-            return connection
         }
     }
 

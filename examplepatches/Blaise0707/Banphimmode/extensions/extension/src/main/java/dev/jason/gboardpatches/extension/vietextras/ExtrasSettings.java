@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.text.Normalizer;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -16,6 +17,8 @@ final class ExtrasSettings {
 
     static final String FEATURE_LANGUAGE_KEY = "dev.jason.gboardpatches.feature.language_key";
     static final String FEATURE_TRACKPAD = "dev.jason.gboardpatches.feature.cursor_trackpad";
+
+    static final String FEATURE_HAPTICS = "dev.jason.gboardpatches.feature.keypress_haptics";
 
     static final int SWIPE_AUTO = 0;
     static final int SWIPE_ALWAYS = 1;
@@ -31,6 +34,9 @@ final class ExtrasSettings {
     static final String KEY_TAILS = "keep_tails";
     static final String KEY_COMMA = "comma_hold";
     static final String KEY_SPACE_LANGUAGES = "space_languages";
+    static final String KEY_CALCULATOR = "calculator";
+    static final String KEY_STICKER_HINTS = "sticker_hints";
+    static final String KEY_MEMORY = "typing_memory";
     /** Of 5.3.0, where the comma key could only have languages or stay as it is. */
     private static final String KEY_LANGUAGE_KEY = "language_key";
     private static final String KEY_PICK = "pick:";
@@ -39,6 +45,14 @@ final class ExtrasSettings {
     private static Map<String, String> parsed = new HashMap<>();
 
     private ExtrasSettings() {
+    }
+
+    /** Something the user chose or taught, and nothing that was measured on this phone. */
+    static boolean isChoice(String key) {
+        return key.startsWith(KEY_PICK) || Arrays.asList(KEY_SWIPE_MODE, KEY_EMOJI_BAR,
+                KEY_SWIPE_CHOICES, KEY_EQUAL_PANELS, KEY_SHAKE, KEY_HORN,
+                KEY_TAILS, KEY_COMMA, KEY_SPACE_LANGUAGES, KEY_LANGUAGE_KEY, KEY_CALCULATOR,
+                KEY_STICKER_HINTS, KEY_MEMORY).contains(key);
     }
 
     static SharedPreferences prefs(Context context) {
@@ -81,6 +95,21 @@ final class ExtrasSettings {
     /** Whether the held space bar shows the languages if it does not move the cursor. */
     static boolean spaceLanguages(Context context) {
         return prefs(context).getBoolean(KEY_SPACE_LANGUAGES, true);
+    }
+
+    /** "125*3" offers "375". */
+    static boolean calculator(Context context) {
+        return prefs(context).getBoolean(KEY_CALCULATOR, true);
+    }
+
+    /** A word that was given to a sticker offers it. */
+    static boolean stickerHints(Context context) {
+        return prefs(context).getBoolean(KEY_STICKER_HINTS, true);
+    }
+
+    /** Learns the user's words and phrases, for swipes and to offer them. */
+    static boolean memory(Context context) {
+        return prefs(context).getBoolean(KEY_MEMORY, true);
     }
 
     static boolean shakeToUndo(Context context) {

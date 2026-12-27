@@ -45,7 +45,7 @@ check: build
         exit 1
     fi
     test ! -e "$scratch/wrong-site/patches.json"
-    python3 scripts/catalog/parity.py reseam ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
+    uv run --no-project python scripts/catalog/parity.py reseam ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
 
 # Apply the local Reseam bundle to a clean APK and sign with the shared test certificate
 [positional-arguments]

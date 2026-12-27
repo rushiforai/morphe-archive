@@ -16,8 +16,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
 
@@ -51,6 +54,9 @@ final class TweetActionsSheet {
 
     private static final String OVERLAY_TAG = "f4t_tweet_actions_sheet";
     private static final int SCRIM_COLOR = 0x99000000;
+    // TweetModel has no highlighted flag; remember toggles this session.
+    private static final Set<Long> HIGHLIGHTED_TWEETS =
+            Collections.synchronizedSet(new HashSet<Long>());
 
     private final Activity activity;
     private final HarpyTheme theme;
@@ -137,6 +143,26 @@ final class TweetActionsSheet {
                 && model.authorHandle != null && !model.authorHandle.isEmpty()
                 && model.authorHandle.equalsIgnoreCase(currentUser.screenName);
         if (isOwnTweet && model.tweetId > 0) {
+            panel.addView(buildItem(HarpyIcons.Icon.PIN,
+                    model.pinned
+                            ? HarpyI18n.t("action.unpin_post", "unpin from profile")
+                            : HarpyI18n.t("action.pin_post", "pin to profile"),
+                    true, new RowAction() {
+                        @Override
+                        public void run() {
+                            togglePinned();
+                        }
+                    }));
+            panel.addView(buildItem(HarpyIcons.Icon.SUN,
+                    isHighlightedLocally()
+                            ? HarpyI18n.t("action.unhighlight_post", "remove from highlights")
+                            : HarpyI18n.t("action.highlight_post", "add to highlights"),
+                    true, new RowAction() {
+                        @Override
+                        public void run() {
+                            toggleHighlighted();
+                        }
+                    }));
             panel.addView(buildItem(HarpyIcons.Icon.EDIT,
                     HarpyI18n.t("action.edit_post", "edit post"), true,
                     new RowAction() {
@@ -508,6 +534,85 @@ final class TweetActionsSheet {
 
     private void androideToast(String message) {
         HarpyToast.show(activity, theme, message, false);
+    }
+
+    private boolean isHighlightedLocally() {
+        return HIGHLIGHTED_TWEETS.contains(Long.valueOf(model.tweetId));
+    }
+
+    private void togglePinned() {
+        final boolean next = !model.pinned;
+        HarpyBackend.get().tweets().setPinned(model.tweetId, next,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(final Boolean ok) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                if (Boolean.TRUE.equals(ok)) {
+                                    model.pinned = next;
+                                    androideToast(HarpyI18n.t(next ? "action.pinned" : "action.unpinned",
+                                            next ? "pinned to profile" : "removed from profile"));
+                                } else {
+                                    androideToast(HarpyI18n.t("action.failed", "action failed"));
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                    androideToast(HarpyI18n.t("action.failed", "action failed"));
+                                }
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void toggleHighlighted() {
+        final boolean next = !isHighlightedLocally();
+        HarpyBackend.get().tweets().setHighlighted(model.tweetId, next,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(final Boolean ok) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                if (Boolean.TRUE.equals(ok)) {
+                                    if (next) {
+                                        HIGHLIGHTED_TWEETS.add(Long.valueOf(model.tweetId));
+                                    } else {
+                                        HIGHLIGHTED_TWEETS.remove(Long.valueOf(model.tweetId));
+                                    }
+                                    androideToast(HarpyI18n.t(
+                                            next ? "action.highlighted" : "action.unhighlighted",
+                                            next ? "added to highlights" : "removed from highlights"));
+                                } else {
+                                    androideToast(HarpyI18n.t("action.failed", "action failed"));
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                    androideToast(HarpyI18n.t("action.failed", "action failed"));
+                                }
+                            }
+                        });
+                    }
+                });
     }
 
     private void muteAuthor() {

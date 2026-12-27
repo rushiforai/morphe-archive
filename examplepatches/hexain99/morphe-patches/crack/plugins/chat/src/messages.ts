@@ -597,13 +597,7 @@ export function createMessages(deps: MessagesDeps): Messages {
 
     reroll(room, by) {
       rerolls.delete(keyOf(room));
-      let asked: ReadonlyArray<string>;
-      try {
-        asked = deps.rerolling(room, by);
-      } catch (error) {
-        deps.warn(`Cannot say who adds to a reroll: ${errorMessage(error)}`);
-        return null;
-      }
+      const asked = deps.rerolling(room, by);
       if (!asked.length) {
         return null;
       }

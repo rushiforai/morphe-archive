@@ -63,6 +63,7 @@ Pre-flight verifies, **without running Morphe**:
 | Discover+ promotion display path (`SHEALTH#PromotionDiscoverCardViewModel` tag) | `PromotionPanelStubber.kt` heuristic |
 | Samsung Analytics collector host + DiagMon authority strings | `DiagnosticsPatch.kt` scope |
 | Sharing screens (`isHealthSharingAvailable: Not Samsung Device` log line) | `HealthSharingPatch.kt` scope |
+| Browser sign-in hand-off (the redirect receiver's callback dispatch, the screen that registers the callback, the accessor for its captured screen) | `SignInReturnPatch.kt` scope |
 | `com.osp.app.signin` dex string presence | `SigninPackageReplacer.kt` scope |
 
 ### 3. Interpret the report
@@ -85,7 +86,8 @@ stubbers no-op on zero matches — so the report has two classes:
 | OOBE scans (`oobe_knox_popup_launcher`, `home_app_close_root_check`, `knox_handler_viewmodel_*`, `rooted_file_check`) at 0 hits | OOBE restructured after 6.32; zero hits verified fine on 7.00.0.107 |
 | `promotion_display_path` at 0 hits | Build ships no Discover+ ad package — `hideHomePromotionPanelPatch` no-ops by design |
 | `diagnostics_sa_endpoint_strings` / `diagnostics_diagmon_strings` at 0 hits | Build ships no Samsung Analytics SDK / DiagMon bridge — `disableSamsungDiagnosticsPatch` no-ops by design |
-| `health_sharing_gates` at 0 hits | Build predates Health data sharing — `enableHealthDataSharingPatch` no-ops by design. Non-zero but the patched build fails `health_sharing_forced` in stage 4 means a sharing screen's shape drifted and was skipped |
+| `health_sharing_gates` at 0 hits | Build predates Health data sharing — `enableHealthDataSharingPatch` no-ops by design. Non-zero but the patched build fails `health_sharing_forced` in stage 4 means a sharing screen's shape drifted and was skipped — the case on 6.32.0.001 and 6.31.3.013 (`no sharing check takes the DeepLinkIntent`) |
+| `signin_return_handoff` at 0 hits | The browser sign-in hand-off is shaped differently on this build — `returnToAppAfterWebSignInPatch` no-ops by design. The report's detail line names the shape that drifted; fix the discovery step in `SignInReturnPatch.kt`, never hardcode the obfuscated names. With the receiver still dispatching a callback, stage 4 fails `signin_return_refront` instead — the case on 7.00.6.011, 7.00.0.107, 6.32.0.001 and 6.31.3.013 with the v1.8.0-dev.1 bundle (the patch takes effect on 7.1.4.003 only so far) |
 | `obfuscated_sak_checker` class names differ between builds | Renamed per build (`qsv` → `gtv` between 7.00.0.107 and 7.00.6.011) — that is why the scan exists |
 
 #### 3a. Inspecting drift (modern decompilation flow)
@@ -158,7 +160,7 @@ loaded APK directly in the GUI/CLI before editing `Fingerprints.kt`.
 
 1. Resolves a `.mpp` bundle: `patches/build/libs/patches-*.mpp` if built, else the latest GitHub release artifact. To build the *current* tree: `./gradlew :patches:buildAndroid generatePatchesList` (patcher 2.9 pulls from Maven Central — no GitHub token).
 2. Patches the APK headless with morphe-desktop (jar auto-downloaded to `.cache/tools/`, Java 21 via `/opt/homebrew/opt/openjdk@21` if present): `java -jar morphe-desktop-*-all.jar patch -p bundle.mpp app.apk`.
-3. `scripts/verify_patched.py` re-indexes the patched dex and asserts: every fingerprint method starts with the stub early-return (optional ones checked only when present in the build — patcher 2.9 prepends the stub, leaving the original body as dead code), the 7.x provider fetch under `SamsungAccountDataSourceImpl` is a null stub, no const-string still references `com.osp.app.signin`, the promotion display path is stubbed (or the package is absent), every Samsung Analytics collector host carries the `.invalid` suffix and the DiagMon writers start with `return-void` (or the anchors are absent), and every sharing screen's device-maker check reads Samsung (or the sharing log line is absent). Report: `.cache/apks/verify-<version>.json`.
+3. `scripts/verify_patched.py` re-indexes the patched dex and asserts: every fingerprint method starts with the stub early-return (optional ones checked only when present in the build — patcher 2.9 prepends the stub, leaving the original body as dead code), the 7.x provider fetch under `SamsungAccountDataSourceImpl` is a null stub, no const-string still references `com.osp.app.signin`, the promotion display path is stubbed (or the package is absent), every Samsung Analytics collector host carries the `.invalid` suffix and the DiagMon writers start with `return-void` (or the anchors are absent), and every sharing screen's device-maker check reads Samsung (or the sharing log line is absent), and the browser sign-in's redirect receiver brings the waiting sign-in screen back to the front after its callback dispatch — opcodes, register roles, flags and all three branch targets (or the build has no such hand-off). Report: `.cache/apks/verify-<version>.json`.
 
 A stage-4 PASS means the dex-level patch is proven. The CI counterpart
 (`patch-verify.yml`, manual dispatch) repeats that check on ubuntu-latest with
@@ -200,6 +202,14 @@ scripts/rea.sh collect-adb-bugreport <serial> --output-directory .cache/apks/
 
 Conventional commit — `feat: add Samsung Health x.y.z patch support`. Semantic
 release publishes on push to `main`. Never commit unless the user asks.
+
+To ship before the device gate as a pre-release: fast-forward `dev` onto `main`
+plus the commit (`git push origin <branch>:dev`). Semantic-release publishes
+`x.y.z-dev.N` as a GitHub pre-release (`releases/latest` still points at the
+stable) and `open_pull_request.yml` opens a draft PR `dev` → `main` for the
+stable promotion once the device test passes — provided the repository
+setting "Allow GitHub Actions to create and approve pull requests" is on;
+otherwise it fails with a 403 and the PR has to be opened by hand.
 
 ## Hard rules (from AGENTS.md — still binding)
 

@@ -12,16 +12,23 @@ Reads every extensions/shared/library/src/main/l10n/<lang>.tsv (English TAB tran
 entry per line, # comments) and writes:
 
   extensions/shared/library/src/main/java/app/hushgram/extension/shared/L10nTranslations.java
+  extensions/shared/library/src/main/java/app/hushgram/extension/shared/l10n/Table<Lang>_<n>.java
 
 The English text in the code is the lookup key, so only the translations are stored. They
 travel in the extension's own DEX: HushGram adds no resources to Instagram.
 
-Each language becomes a nested class of its own, because one class's constant pool holds at most
-65535 entries and every string takes two: all twelve tables in one class passed that in November
-2026 ("too many constants"). A nested class compiles to its own class file, so the file stays one
-source. Each table is filled across several methods so no single one approaches the 64 KB
-bytecode limit. Every character past ASCII is written as a \\u escape,
-so the generated file reads the same in any editor and can't hide a character in plain sight.
+L10nTranslations is the lookup, and the rows are in the l10n folder, a class of their own for each
+language, because one class's constant pool holds at most 65535 entries and every string takes
+two: all twelve tables in one class passed that in November 2026 ("too many constants"). They
+were nested classes of one source until it reached 12.8 MB in December 2026, past lint's 2500 KB
+source limit and the 8192 KB one it was given instead. A language whose class would pass
+PART_LIMIT is split into as many parts as keep each one under it, each row in the part its
+English text's CRC-32 picks, so a new row changes one part and the parts only move when their
+number does. The folder holds nothing but these classes: a part no table produces any more is
+deleted, and anything else there stops the run. Each part is filled across several methods so
+no single one approaches the 64 KB bytecode limit. Every character past ASCII is written as a
+\\u escape, so the generated files read the same in any editor and can't hide a character in
+plain sight.
 
 Anything it can't make sense of stops the run with the file and line rather than being dropped
 on the way past: a row with no source text, a key that begins with the comment character, a
@@ -35,6 +42,15 @@ into one, so a translator sees the sentence the words sit in.
 
 Escapes. A backslash is written as \\\\, and a line feed as \\n. Sequential decoding keeps
 literal backslash+n text distinct from a line feed. Unknown or unfinished escapes fail.
+
+Feature tables. A feature that registers itself from its own folder (RegisteredFamily) may keep
+its text beside it in <Name>Feature.tsv, language TAB English TAB translation on each line, with
+a row in every language for each of its keys. Its rows are checked with the shared tables, as if
+they were written there, and a key a shared table or another feature already has stops the run.
+They're written into <Name>FeatureText.java beside the table, never into the shared parts, so
+two features added at once touch no line in common and today's parts stay as they are. A class
+whose table is gone is deleted. sync-l10n.py leaves a feature's keys out of the shared catalog;
+moving the rows into the shared tables, and deleting the feature's table, is one change.
 
 Plurals. A count is written as two English keys, the one form and the other form, and
 L10n.quantity picks between them by the phone language's CLDR plural rule. A language with more
@@ -50,6 +66,7 @@ import re
 import sys
 import tempfile
 import unicodedata
+import zlib
 from collections import Counter
 
 # sync-l10n.py and test-l10n.py load this file first, so the check below covers all three.
@@ -71,12 +88,30 @@ def require_python(version=sys.version_info):
 require_python()
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-L10N = os.path.join(ROOT, "extensions", "shared", "library", "src", "main", "l10n")
-JAVA = os.path.join(ROOT, "extensions", "shared", "library", "src", "main", "java", "app", "hushgram",
-                    "extension", "shared", "L10nTranslations.java")
+TABLES = os.path.join("extensions", "shared", "library", "src", "main", "l10n")
+SHARED = os.path.join("extensions", "shared", "library", "src", "main", "java", "app", "hushgram",
+                      "extension", "shared")
+# The lookup, at the path the merge tooling regenerates after a conflict, and the folder of rows.
+DISPATCHER = os.path.join(SHARED, "L10nTranslations.java")
+GENERATED = os.path.join(SHARED, "l10n")
+GENERATED_PACKAGE = "app.hushgram.extension.shared.l10n"
+L10N = os.path.join(ROOT, TABLES)
 
 # Entries per generated method. 60 pairs is roughly 2 KB of bytecode, well inside the limit.
 CHUNK = 60
+
+# The most bytes one generated part may take. Lint skips a source over 2500 KB and fails the build
+# for it, and the biggest language came to 1.5 MB in December 2026.
+PART_LIMIT = 1024 * 1024
+
+# What the generated folder may hold: a part's class, or a temporary file a stopped run left.
+PART_FILE = re.compile(r"Table[A-Z][A-Za-z0-9_]*_[0-9]+\.java")
+# A feature's own table, and the class written beside it.
+FEATURES = os.path.join("extensions", "instagram", "src", "main", "java")
+FEATURE_TABLE = re.compile(r"([A-Z][A-Za-z0-9]*)Feature\.tsv")
+FEATURE_CLASS = re.compile(r"([A-Z][A-Za-z0-9]*)FeatureText\.java")
+FEATURE_MARK = "generated by scripts/gen-l10n.py from the table"
+LEFTOVER = re.compile(r"tmp[^.]*\.tmp")
 
 # Three languages have two ISO codes, and the two runtimes disagree about which one to give
 # back. Android's Locale.getLanguage() answers with the legacy code, a JVM since 17 answers with
@@ -336,11 +371,15 @@ def source_catalog(root=ROOT):
     """The source literals the runtime receives, matching L10nCatalogTest.keysInCode."""
     keys, others = set(), set()
     call_pattern = re.compile(r"\bL10n\s*\.\s*(t|f|quantity)\s*\(")
+    # The generated rows hold the keys as data, not as text the code shows.
+    generated = os.path.normcase(os.path.normpath(os.path.join(root, GENERATED)))
     for tree in ("extensions/shared/library/src/main/java", "extensions/instagram/src/main/java"):
         folder = os.path.join(root, tree)
         if not os.path.isdir(folder):
             raise ValueError("no Java source tree at " + folder)
-        for directory, _, names in os.walk(folder):
+        for directory, folders, names in os.walk(folder):
+            folders[:] = [child for child in folders
+                          if os.path.normcase(os.path.normpath(os.path.join(directory, child))) != generated]
             for name in sorted(names):
                 if not name.endswith(".java") or name == "L10nTranslations.java":
                     continue
@@ -417,27 +456,211 @@ def literal(text):
     return '"{}"'.format("".join(out))
 
 
+def labels(lang, known):
+    """The tags a table answers to: its own, lower case, and its other ISO code when no table has that."""
+    name = lang.lower()
+    found = [name]
+    head, dash, tail = name.partition("-")
+    alias = ALIASES.get(head)
+    if alias and alias + dash + tail not in known:
+        found.append(alias + dash + tail)
+    return found
+
+
+def read_feature(text, path, languages):
+    """A feature's table: {language: {English: translation}}, every language with the same keys."""
+    rows = {}
+    text = text.removeprefix("\ufeff")
+    with io.StringIO(text) as handle:
+        for number, line in enumerate(handle, 1):
+            if line.endswith("\n"):
+                line = line[:-1]
+                line = line.removesuffix("\r")
+            if not line or (line.startswith(COMMENT) and "\t" not in line):
+                continue
+            fields = line.split("\t")
+            if len(fields) != 3:
+                sys.exit(f"{path}:{number}: a feature's row is language TAB English TAB translation")
+            language, english, translated = fields
+            if language not in languages:
+                sys.exit(f"{path}:{number}: there's no {language}.tsv for this row's language")
+            try:
+                add(rows.setdefault(language, {}), decode_field(english), decode_field(translated), path, number)
+            except ValueError as error:
+                sys.exit(f"{path}:{number}: {error}")
+    keys = set().union(*(entries.keys() for entries in rows.values())) if rows else set()
+    if not keys:
+        sys.exit(f"{path}: no rows")
+    for language in languages:
+        missing = keys - rows.get(language, {}).keys()
+        if missing:
+            sys.exit(f"{path}: {language} has no row for: {', '.join(sorted(map(encode_field, missing)))}")
+    return rows
+
+
+def table_languages(root):
+    folder = os.path.join(root, TABLES)
+    return sorted(name[:-4] for name in os.listdir(folder) if name.endswith(".tsv"))
+
+
+def feature_tables(root, languages):
+    """Every feature's table under FEATURES as (path, name, rows), in path order."""
+    found = []
+    for directory, folders, names in os.walk(os.path.join(root, FEATURES)):
+        folders.sort()
+        for name in sorted(names):
+            match = FEATURE_TABLE.fullmatch(name)
+            if match:
+                path = os.path.join(directory, name)
+                with open(path, encoding="utf-8", newline="") as handle:
+                    found.append((path, match.group(1), read_feature(handle.read(), path, languages)))
+    return found
+
+
+def feature_keys(root=ROOT):
+    """The English keys the features' own tables hold, which the shared tables leave to them."""
+    return {english for _, _, rows in feature_tables(root, table_languages(root))
+            for entries in rows.values() for english in entries}
+
+
+def render_feature(package, feature, rows, languages):
+    """The class a feature's table is written into: a fill for each language, by the tags it answers to."""
+    name = feature + "FeatureText"
+    known = [lang.lower() for lang in languages]
+    lines = [
+        "/*",
+        " * Copyright 2026 HushGram contributors",
+        " * https://github.com/SysAdminDoc/HushGram",
+        " */",
+        f"package {package};",
+        "",
+        "import java.util.Map;",
+        "",
+        "/**",
+        f" * The rows of {feature}Feature.tsv, {FEATURE_MARK} beside it. Don't edit",
+        " * it by hand: edit the table and run the script. L10n puts them into each language's table as",
+        " * it reads it.",
+        " */",
+        f"public final class {name} {{",
+        f"    private {name}() {{",
+        "    }",
+        "",
+        "    /** Puts the rows for [language], a tag as L10nTranslations names it, into [table]. */",
+        "    public static void fill(String language, Map<String, String> table) {",
+        "        switch (language) {",
+    ]
+    present = sorted(rows)
+    for lang in present:
+        for label in labels(lang, known):
+            lines.append(f"            case {literal(label)}:")
+        lines += [f"                fill{method_name(lang)}(table);", "                return;"]
+    lines += ["            default:", "                return;", "        }", "    }"]
+    for lang in present:
+        lines += ["", f"    private static void fill{method_name(lang)}(Map<String, String> table) {{"]
+        lines += [part_rows(english, rows[lang][english]).rstrip("\n") for english in sorted(rows[lang])]
+        lines.append("    }")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
 def method_name(lang):
     """The build method for a table. Only the first letter is raised, so pt-rBR stays apart."""
     name = lang.replace("-", "_").replace("+", "_")
     return name[:1].upper() + name[1:]
 
 
-def render(tables):
-    if not tables:
-        sys.exit("no .tsv tables in " + L10N)
+HEADER = [
+    "/*",
+    " * Copyright 2026 Hushfacebook contributors",
+    " * https://github.com/SysAdminDoc/Hushfacebook",
+    " *",
+    " * Modified for HushGram (Instagram), 2026.",
+    " */",
+]
 
-    lines = [
-        "/*",
-        " * Copyright 2026 Hushfacebook contributors",
-        " * https://github.com/SysAdminDoc/Hushfacebook",
-        " *",
-        " * Modified for HushGram (Instagram), 2026.",
+
+def part_name(lang, index):
+    """A part's class. The underscore keeps a tag that ends in digits apart from the part number."""
+    return f"Table{method_name(lang)}_{index + 1}"
+
+
+def part_rows(english, translated):
+    return (f"        table.put({literal(english)},\n"
+            f"                {literal(translated)});\n")
+
+
+def render_part(lang, index, count, rows):
+    """One part's class: the rows given, filled CHUNK at a time."""
+    name = part_name(lang, index)
+    chunks = [rows[at:at + CHUNK] for at in range(0, len(rows), CHUNK)]
+    lines = HEADER + [
+        f"package {GENERATED_PACKAGE};",
+        "",
+        "import java.util.Map;",
+        "",
+        "/**",
+        f" * Part {index + 1} of {count} of the {lang} table, generated by scripts/gen-l10n.py from",
+        f" * extensions/shared/library/src/main/l10n/{lang}.tsv. Don't edit it by hand: edit the table",
+        " * and run the script. L10nTranslations.of puts the parts together.",
         " */",
+        f"public final class {name} {{",
+        f"    private {name}() {{",
+        "    }",
+        "",
+        "    /** Puts this part's rows into [table]. */",
+        "    public static void fill(Map<String, String> table) {",
+    ]
+    lines += [f"        fill{at}(table);" for at in range(len(chunks))]
+    lines.append("    }")
+    text = "\n".join(lines) + "\n"
+    for at, chunk in enumerate(chunks):
+        text += f"\n    private static void fill{at}(Map<String, String> table) {{\n"
+        text += "".join(row for _, row in chunk)
+        text += "    }\n"
+    return text + "}\n"
+
+
+def split(lang, pairs, limit):
+    """[lang]'s rows as the fewest parts that each render to at most [limit] bytes.
+
+    A row goes to the part its English text's CRC-32 picks, so a new row changes one part, and
+    the rows only move between parts when their number changes.
+    """
+    rows = [(english, part_rows(english, translated)) for english, translated in pairs]
+    for count in range(1, 2 * len(rows) + 2):
+        buckets = [[] for _ in range(count)]
+        for english, row in rows:
+            buckets[zlib.crc32(english.encode("utf-8")) % count].append((english, row))
+        parts = [render_part(lang, index, count, bucket) for index, bucket in enumerate(buckets)]
+        if all(len(part) <= limit for part in parts):
+            return parts
+    raise ValueError(f"{lang}: no split keeps every part under {limit} bytes")
+
+
+def render(tables, limit=PART_LIMIT):
+    """The lookup's source and each part's, by class name."""
+    if not tables:
+        raise ValueError("no .tsv tables in " + L10N)
+
+    languages = sorted(tables)
+    counts = {}
+    parts = {}
+    for lang in languages:
+        entries = tables[lang]
+        rendered = split(lang, [(english, entries[english]) for english in sorted(entries)], limit)
+        counts[lang] = len(rendered)
+        for index, text in enumerate(rendered):
+            parts[part_name(lang, index)] = text
+
+    lines = HEADER + [
         "package app.hushgram.extension.shared;",
         "",
         "import java.util.HashMap;",
         "import java.util.Map;",
+        "",
+    ]
+    lines += [f"import {GENERATED_PACKAGE}.{name};" for name in sorted(parts)]
+    lines += [
         "",
         "/**",
         " * HushGram's text in every language the bundle carries.",
@@ -445,95 +668,123 @@ def render(tables):
         " * <p>Generated by scripts/gen-l10n.py from extensions/shared/library/src/main/l10n. Don't",
         " * edit it by hand: edit the table and run the script.",
         " *",
-        " * <p>Each language's table is a nested class of its own, since one class's constant pool",
-        " * holds at most 65535 entries and every string takes two.",
+        f" * <p>The rows are in {GENERATED_PACKAGE}, a class of their own for each",
+        " * language, since one class's constant pool holds at most 65535 entries and every string",
+        " * takes two. A language too big for one source file lint reads comfortably comes in parts.",
         " */",
         "public final class L10nTranslations {",
         "    private L10nTranslations() {",
         "    }",
         "",
+        "    /** The language tags with a table, lower case. */",
+        "    static final String[] LANGUAGES = {{{}}};".format(", ".join(literal(lang.lower()) for lang in languages)),
+        "",
+        "    /**",
+        "     * The table for one language tag, or null when nothing was translated into it.",
+        "     * A language with two ISO codes answers to both, because Android reports the",
+        "     * legacy one and a desktop JVM reports the new one.",
+        "     */",
+        "    static Map<String, String> of(String language) {",
+        "        switch (language) {",
     ]
-
-    languages = sorted(tables)
-    lines.append("    /** The language tags with a table, lower case. */")
-    lines.append("    static final String[] LANGUAGES = {{{}}};".format(", ".join(literal(lang.lower()) for lang in languages)))
-    lines.append("")
-    lines.append("    /**")
-    lines.append("     * The table for one language tag, or null when nothing was translated into it.")
-    lines.append("     * A language with two ISO codes answers to both, because Android reports the")
-    lines.append("     * legacy one and a desktop JVM reports the new one.")
-    lines.append("     */")
-    lines.append("    static Map<String, String> of(String language) {")
-    lines.append("        switch (language) {")
     known = [other.lower() for other in languages]
     for lang in languages:
-        name = lang.lower()
-        labels = [name]
-        head, dash, tail = name.partition("-")
-        alias = ALIASES.get(head)
-        if alias and alias + dash + tail not in known:
-            labels.append(alias + dash + tail)
-        for label in labels:
+        for label in labels(lang, known):
             lines.append(f"            case {literal(label)}:")
-        lines.append(f"                return Table{method_name(lang)}.build();")
-    lines.append("            default:")
-    lines.append("                return null;")
-    lines.append("        }")
-    lines.append("    }")
+        lines.append(f"                return build{method_name(lang)}();")
+    lines += [
+        "            default:",
+        "                return null;",
+        "        }",
+        "    }",
+    ]
 
     for lang in languages:
-        entries = tables[lang]
-        pairs = [(english, entries[english]) for english in sorted(entries)]
-        chunks = [pairs[at:at + CHUNK] for at in range(0, len(pairs), CHUNK)]
-        name = method_name(lang)
-
-        lines.append("")
-        lines.append(f"    private static final class Table{name} {{")
-        lines.append(f"        private Table{name}() {{")
-        lines.append("        }")
-        lines.append("")
-        lines.append("        static Map<String, String> build() {")
-        lines.append(f"            Map<String, String> table = new HashMap<>({len(pairs) * 2});")
-        for index in range(len(chunks)):
-            lines.append(f"            fill{index}(table);")
-        lines.append("            return table;")
-        lines.append("        }")
-        for index, chunk in enumerate(chunks):
-            lines.append("")
-            lines.append(f"        private static void fill{index}(Map<String, String> table) {{")
-            for english, translated in chunk:
-                lines.append(f"            table.put({literal(english)},")
-                lines.append(f"                    {literal(translated)});")
-            lines.append("        }")
-        lines.append("    }")
+        lines += [
+            "",
+            f"    private static Map<String, String> build{method_name(lang)}() {{",
+            f"        Map<String, String> table = new HashMap<>({len(tables[lang]) * 2});",
+        ]
+        lines += [f"        {part_name(lang, index)}.fill(table);" for index in range(counts[lang])]
+        lines += [
+            "        return table;",
+            "    }",
+        ]
 
     lines.append("}")
+    return "\n".join(lines) + "\n", parts
 
-    return "\n".join(lines) + "\n"
 
-
-def main():
-    tables = {name[:-4]: read(os.path.join(L10N, name)) for name in sorted(os.listdir(L10N))
-              if name.endswith(".tsv")}
-    try:
-        keys, others = source_catalog()
-        for entries in tables.values():
-            validate_keys(entries, keys, others)
-        output = render(tables)
-    except ValueError as error:
-        sys.exit(str(error))
+def write(path, text):
+    """Replace [path] with [text] in one step, so a stopped run leaves the old file or the new."""
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", newline="\n", delete=False,
-                                         dir=os.path.dirname(JAVA), suffix=".tmp") as handle:
+                                         dir=os.path.dirname(path), suffix=".tmp") as handle:
             temporary = handle.name
-            handle.write(output)
+            handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temporary, JAVA)
+        os.replace(temporary, path)
     finally:
         if temporary and os.path.exists(temporary):
             os.unlink(temporary)
+
+
+def generate(root=ROOT, limit=PART_LIMIT):
+    """Read [root]'s tables and write its generated sources. Returns the tables read."""
+    folder = os.path.join(root, TABLES)
+    tables = {name[:-4]: read(os.path.join(folder, name)) for name in sorted(os.listdir(folder))
+              if name.endswith(".tsv")}
+    generated = os.path.join(root, GENERATED)
+    features = feature_tables(root, sorted(tables))
+    try:
+        keys, others = source_catalog(root)
+        # A feature's rows are checked as if its table's lines were in the shared one.
+        merged = {lang: dict(entries) for lang, entries in tables.items()}
+        for path, _, rows in features:
+            for lang, entries in rows.items():
+                for english, translated in entries.items():
+                    if english in merged[lang]:
+                        raise ValueError(f"{path}: {lang}.tsv or another feature's table has a row for: "
+                                         f"{encode_field(english)}")
+                    merged[lang][english] = translated
+        for entries in merged.values():
+            validate_keys(entries, keys, others)
+        dispatcher, parts = render(tables, limit)
+        present = os.listdir(generated) if os.path.isdir(generated) else []
+        strays = sorted(name for name in present if not PART_FILE.fullmatch(name) and not LEFTOVER.fullmatch(name))
+        if strays:
+            raise ValueError(f"{generated} holds only generated tables, and these aren't: {', '.join(strays)}")
+    except ValueError as error:
+        sys.exit(str(error))
+    os.makedirs(generated, exist_ok=True)
+    for name, text in parts.items():
+        write(os.path.join(generated, name + ".java"), text)
+    write(os.path.join(root, DISPATCHER), dispatcher)
+    wanted = {name + ".java" for name in parts}
+    for name in os.listdir(generated):
+        if name not in wanted:
+            os.unlink(os.path.join(generated, name))
+    tree = os.path.join(root, FEATURES)
+    for path, feature, rows in features:
+        folder = os.path.dirname(path)
+        package = os.path.relpath(folder, tree).replace(os.sep, ".")
+        write(os.path.join(folder, feature + "FeatureText.java"), render_feature(package, feature, rows, sorted(tables)))
+    for directory, _, names in os.walk(tree):
+        for name in names:
+            match = FEATURE_CLASS.fullmatch(name)
+            if not match or os.path.exists(os.path.join(directory, match.group(1) + "Feature.tsv")):
+                continue
+            with open(os.path.join(directory, name), encoding="utf-8", errors="replace") as handle:
+                written = FEATURE_MARK in handle.read()
+            if written:
+                os.unlink(os.path.join(directory, name))
+    return tables
+
+
+def main():
+    tables = generate()
     print(f"wrote {sum(map(len, tables.values()))} translations for {', '.join(sorted(tables))}")
 
 

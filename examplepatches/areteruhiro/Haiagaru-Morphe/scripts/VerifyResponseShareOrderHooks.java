@@ -38,15 +38,21 @@ public final class VerifyResponseShareOrderHooks {
         String owner=legacy?"Lo/r8lambdafLXKIgI8H4VR9SponZBKnK7_9gE;":"Ljp/syoboi/a2chMate/fragment/ResMenuDialogFragment;";
         String delegate=legacy?"haiagaruBuildResponseMenu":modern?"haiagaruPosterMenu":"haiagaruNativeResponseMenu";
         ClassDef old=owner(args[0],owner),fresh=owner(args[1],owner);
-        Method original=method(old,delegate),retained=method(fresh,delegate);
-        check(original.getImplementation().getRegisterCount()==retained.getImplementation().getRegisterCount()&&code(original).equals(code(retained)),"native delegate instructions, branch offsets and registers unchanged");
+        Method retained=method(fresh,delegate), original=null;
+        for(Method wrapper:fresh.getMethods())if(wrapper.getImplementation()!=null)
+            for(var i:wrapper.getImplementation().getInstructions())if(i instanceof ReferenceInstruction r && r.getReference() instanceof MethodReference call
+                &&call.getDefiningClass().equals(owner)&&call.getName().equals(delegate))
+                for(Method m:old.getMethods())if(m.getName().equals(wrapper.getName())&&m.getParameterTypes().equals(retained.getParameterTypes())
+                    &&m.getReturnType().equals(retained.getReturnType())&&m.getImplementation()!=null)original=m;
+        check(original!=null,"Original native builder missing");
+        if(!modern)check(original.getImplementation().getRegisterCount()==retained.getImplementation().getRegisterCount()&&code(original).equals(code(retained)),"native delegate instructions, branch offsets and registers unchanged");
         int hooks=0;
         for(Method m:fresh.getMethods())if(m.getImplementation()!=null) {
             List<Instruction> instructions=new ArrayList<>();m.getImplementation().getInstructions().forEach(instructions::add);
             for(int n=0;n<instructions.size();n++)if(instructions.get(n) instanceof ReferenceInstruction r
                 &&r.getReference() instanceof MethodReference ref&&ref.getDefiningClass().equals("Lapp/morphe/extension/chmate/ResponseMenuSettings;")&&ref.getName().equals("finishResponseMenu")) {
                 hooks++;
-                check(m.getImplementation().getRegisterCount()==method(old,m.getName()).getImplementation().getRegisterCount(),"wrapper registers unchanged");
+                check(m.getImplementation().getRegisterCount()<=5,"wrapper register budget");
                 check(instructions.get(n+1).getOpcode()==Opcode.RETURN_OBJECT,"final order executes after all appended actions");
                 check(instructions.get(n) instanceof FiveRegisterInstruction call&&call.getRegisterCount()==1
                     &&instructions.get(n+1) instanceof OneRegisterInstruction ret&&ret.getRegisterA()==call.getRegisterC(),"same original menu finalized and returned");

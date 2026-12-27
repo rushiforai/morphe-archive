@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "patches": [
     {
       "name": "Allow screenshots",
@@ -3597,6 +3597,18 @@
           "default": "app.mobilestream.justwatch",
           "values": {
             "Default": "app.mobilestream.justwatch"
+          }
+        },
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG app installed on your phone. MicroG 8 has a new package name, so an app patched for one version does not work with the other.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "MicroG 8 or newer": "app.morphe",
+            "MicroG 7 or ReVanced GmsCore": "app.revanced"
           }
         }
       ]

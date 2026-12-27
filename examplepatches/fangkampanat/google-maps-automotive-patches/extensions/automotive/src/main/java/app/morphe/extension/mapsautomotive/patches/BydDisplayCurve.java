@@ -25,12 +25,12 @@ import java.util.function.LongSupplier;
  * undone; 2.09 → 2.17 points rms against the arrival; moving down at once instead: 4.6 changes, 11 undone). Each
  * forecast ({@link #onForecast}) sets every stop's arrival energy and held whole percent; a level within
  * {@link #BAND_MATCH} of a stop's energy shows the band on that held percent, the same figure whether Maps' screen builds
- * the new value before or after the forecast (120003.E: both read the route's per-destination EV data, on separate
+ * the new value before or after the forecast (300005.E: both read the route's per-destination EV data, on separate
  * threads). Held percents are figured on the capacity the route's levels carry once one showed it ({@link #FRESH}
  * before). The car's own level (within {@link #OWN_LEVEL_WH} of the reading), a charging stop's departure (as near its
  * minimum departure energy), levels with no guided stop near (the route preview has no forecast) and a display mapping
  * from Maps' server keep Maps' figure. Another row within 2 points of a guided stop's figure (a search result) gets that stop's band: at
- * most 1 point from Maps'. Maps' raw percentage, which no view of 120003.E reads, stays; its charging-stop check of the
+ * most 1 point from Maps'. Maps' raw percentage, which no view of 300005.E reads, stays; its charging-stop check of the
  * arrival against a target battery reads the figure shown (one point, at a boundary).
  * <p>
  * Plain Java (the JVM probe runs it). The injection points run on Maps' threads for every level: one or two volatile

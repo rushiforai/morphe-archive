@@ -28,9 +28,6 @@ updates:
     target-branch: dev
     schedule:
       interval: weekly
-    allow:
-      - dependency-name: "gradle-wrapper"
-      - dependency-name: "com.google.code.gson:gson"
 
   - package-ecosystem: gradle
     labels: []

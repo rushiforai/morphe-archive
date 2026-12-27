@@ -15,8 +15,8 @@ import java.io.File;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
+import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 
@@ -36,13 +36,15 @@ public final class SeekSprites {
             return bitmap.getAllocationByteCount();
         }
     };
+
+    static {
+        // Only a drag shows them, so a video playing on in the background lets them go.
+        BackgroundPlay.emptiedInTheBackground(CACHE);
+    }
+
     /** The sprites being fetched, and the ones that failed. */
     private static final Set<String> ASKED = ConcurrentHashMap.newKeySet();
-    private static final ExecutorService LOADER = Executors.newSingleThreadExecutor(work -> {
-        Thread thread = new Thread(work, "hushgram-seek-sprites");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService LOADER = Utils.singleThreadPool("hushgram-seek-sprites");
 
     private SeekSprites() {
     }

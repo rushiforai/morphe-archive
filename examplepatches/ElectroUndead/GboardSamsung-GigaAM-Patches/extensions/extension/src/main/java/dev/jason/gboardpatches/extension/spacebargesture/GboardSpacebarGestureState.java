@@ -3,7 +3,7 @@ package dev.jason.gboardpatches.extension.spacebargesture;
 /**
  * Pure JVM state machine for Samsung-style spacebar gestures:
  * tap (space), horizontal swipe before long-press (NEXT/PREVIOUS language),
- * and hold (~300 ms) + 2D drag (left/right/up/down cursor control).
+ * and hold (~300 ms) for 2D cursor control or a single web search.
  */
 public final class GboardSpacebarGestureState {
     public enum State {
@@ -12,7 +12,7 @@ public final class GboardSpacebarGestureState {
         LANGUAGE_SWIPE_CONSUMED,
         CURSOR_MODE,
         /**
-         * Gesture was aborted after a synthetic {@code ACTION_CANCEL} was already dispatched to
+         * Gesture ended or was aborted after a synthetic {@code ACTION_CANCEL} was already dispatched to
          * {@code SoftKeyboardView}. Continues consuming remaining events until {@code ACTION_UP}
          * or {@code ACTION_CANCEL} so orphaned touch events never leak into the keyboard.
          */
@@ -74,6 +74,9 @@ public final class GboardSpacebarGestureState {
                 new LongPressResult(false, false, false);
         public static final LongPressResult ACTIVATED =
                 new LongPressResult(true, true, true);
+
+        private static final LongPressResult SEARCH =
+                new LongPressResult(true, true, false);
 
         public final boolean activated;
         public final boolean sendCancel;
@@ -255,8 +258,17 @@ public final class GboardSpacebarGestureState {
     }
 
     public LongPressResult onLongPressTimeout() {
+        return onLongPressTimeout(false);
+    }
+
+    LongPressResult onLongPressTimeout(boolean webSearch) {
         if (state != State.SPACE_TRACKING) {
             return LongPressResult.NOT_ACTIVATED;
+        }
+        if (webSearch) {
+            // Consume the release even with an empty selection. Never move the cursor or type.
+            state = State.CONSUMED_DRAIN;
+            return LongPressResult.SEARCH;
         }
         state = State.CURSOR_MODE;
         cursorAccumulatorDp = 0f;

@@ -84,6 +84,23 @@ public final class RamblerRowSwipeTest {
     }
 
     @Test
+    public void spacebarSwipeNeedsEightyPercentWidthAndCommitsOnRelease() {
+        RamblerRowSwipeGesture g = new RamblerRowSwipeGesture();
+        g.beginSpacebar(0, 100f, 500f, 1000L, 600f, 100f);
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.HOLD, g.onMove(0, 300f, 500f, 1040L, 2f, 16f, 300L));
+        assertFalse(g.isSpacebarSwipeReady());
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.SWALLOW_CONSUMED, g.onMove(0, 600f, 500f, 1080L, 2f, 16f, 300L));
+        assertTrue(g.isSpacebarSwipeReady());
+        assertEquals(1, g.spacebarSwipeDirection());
+
+        g.beginSpacebar(0, 500f, 500f, 2000L, 600f, 100f);
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.HOLD, g.onMove(0, 480f, 500f, 2050L, 2f, 16f, 300L));
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.SWALLOW_CONSUMED, g.onMove(0, 0f, 500f, 3400L, 2f, 16f, 300L));
+        assertTrue(g.isSpacebarSwipeReady());
+        assertEquals(-1, g.spacebarSwipeDirection());
+    }
+
+    @Test
     public void gestureDisqualifiesVerticalDiagonalLongPressAndSlowDrag() {
         RamblerRowSwipeGesture g = new RamblerRowSwipeGesture();
         g.begin(0, 200f, 500f, 1000L, 80f, 100f);

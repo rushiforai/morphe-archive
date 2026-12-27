@@ -11,14 +11,20 @@ import java.util.regex.*;
 /** Portable archive identities. Never substitutes a guessed 5ch server for a missing one. */
 public final class ArchiveOriginPaths {
     private static final Pattern THREAD = Pattern.compile("/(?:test/read\\.(?:cgi|php)|bbs/read(?:_archive)?\\.cgi|boards)/.+?/(\\d{9,13})(?:/.*)?$");
+    private static final java.util.Map<String,String> THREAD_KEYS = new java.util.LinkedHashMap<String,String>(128,.75f,true) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,String> entry){return size()>4096;}
+    };
     private ArchiveOriginPaths() { }
     public static String threadKey(String url) {
         try {
-            if (url == null || url.length() > 8192) return null;
+            if (url == null || url.length() > 8192 || !(url.contains("/test/read.")
+                    || url.contains("/bbs/read") || url.contains("/boards/"))) return null;
+            synchronized(THREAD_KEYS){if(THREAD_KEYS.containsKey(url))return THREAD_KEYS.get(url);}
             URI uri = URI.create(url);
             if (!("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
                     || uri.getHost() == null || uri.getUserInfo() != null) return null;
-            Matcher m = THREAD.matcher(uri.getPath()); return m.find() ? m.group(1) : null;
+            Matcher m = THREAD.matcher(uri.getPath());String key=m.find()?m.group(1):null;
+            synchronized(THREAD_KEYS){THREAD_KEYS.put(url,key);}return key;
         } catch (Exception ignored) { return null; }
     }
     public static String relative(File root, File file) throws IOException {

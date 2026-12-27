@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.direct.ghost
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -67,7 +67,7 @@ class BlockGhostActionsHookTest {
         val context = PatchContexts.of(classes)
         val idle = { context.mutableClassDefBy(FETCHER).methods.single { it.name == "A09" }.implementation!!.instructions.map { it.opcode } }
         val idleBefore = idle()
-        val found = context.findGhostActions()
+        val found = findGhostActions()
         val firsts = found.atStart.map { (method, _) -> stock.getValue(method.definingClass).body(method).first().opcode }
         blockGhostActions(found)
 
@@ -131,7 +131,7 @@ class BlockGhostActionsHookTest {
         val classes = world(extra = listOf(mergedReply()))
         val context = PatchContexts.of(classes)
         val before = context.code(MERGED)
-        val found = context.findGhostActions()
+        val found = findGhostActions()
         blockGhostActions(found)
 
         assertEquals(listOf("$COMPOSER->A06"), found.textReplies.map { it.where() })
@@ -169,7 +169,7 @@ class BlockGhostActionsHookTest {
     private fun refuses(case: String, why: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to context.code(it.type) }
-        val failure = assertThrows(case, PatchException::class.java) { blockGhostActions(context.findGhostActions()) }
+        val failure = assertThrows(case, PatchException::class.java) { blockGhostActions(findGhostActions()) }
         assertTrue("$case: ${failure.message}", failure.message!!.contains(why))
         for ((type, code) in before) assertEquals("$case: $type unchanged", code, context.code(type))
     }
@@ -194,7 +194,7 @@ class BlockGhostActionsHookTest {
         val classes = (loading + taken).distinctBy { it.type } + ExtensionDex.classDef(GHOST_ACTIONS)
         val stock = classes.associateBy { it.type }
         val context = PatchContexts.of(classes)
-        val found = context.findGhostActions()
+        val found = findGhostActions()
         val firsts = found.atStart.map { (method, _) -> stock.getValue(method.definingClass).body(method).first().opcode }
         val heartStock = stock.getValue(found.storyHeart.method.definingClass).body(found.storyHeart.method)
         blockGhostActions(found)
@@ -446,7 +446,7 @@ class BlockGhostActionsHookTest {
         fun method(owner: String, name: String, parameters: List<String>, returns: String, registers: Int, flags: Int, body: String): Method =
             MutableMethod(ImmutableMethod(owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns,
                 flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body.trimIndent())
+                addInstructions(0, body.trimIndent())
             }.let(ImmutableMethod::of)
     }
 }

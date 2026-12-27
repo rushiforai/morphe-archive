@@ -20,7 +20,7 @@ If authentication fails, check that the token is valid and can read the required
 
 ## Problem report server (optional)
 
-The app's "Report a problem" sends reports to a server that is set when the bundle is built. Without it the app shows the reports screen without a send button. To set it, add both to your user-level Gradle properties:
+The app's "Report a problem" sends reports to a server that is set when the bundle is built. Without it the app shows the reports screen without a send button, and Vehicle icon offers Google's three models only. The app reads the other cars from `<url>/vehicles/models.json`. To set it, add both to your user-level Gradle properties:
 
 ```properties
 mapsCarReportUrl=https://reports.example.com

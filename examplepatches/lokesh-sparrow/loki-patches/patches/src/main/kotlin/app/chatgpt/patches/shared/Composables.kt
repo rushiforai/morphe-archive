@@ -27,19 +27,20 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  */
 
 /** The composables that tag themselves [tag]: every method drawing it, as ChatGPT often builds one in two places. */
-internal class Composable(val tag: String, val static: Boolean) {
+internal class Composable(val tag: String, val static: Boolean, val parameters: Int) {
     /**
      * Matched by the tag alone, never by the exact parameter count: ChatGPT adds parameters between releases, and a
-     * count that is off by one left the ad card showing. Small methods with the tag are lambdas, not the composable.
+     * count that is off by one left the ad card showing. Small methods with the tag are lambdas, not the composable;
+     * the few composables that take less than 5 say so in [parameters].
      */
     fun matches(method: Method) = method.returnType == "V" && !method.name.startsWith("<") &&
-        method.parameterTypes.size >= 5 && AccessFlags.STATIC.isSet(method.accessFlags) == static &&
+        method.parameterTypes.size >= parameters && AccessFlags.STATIC.isSet(method.accessFlags) == static &&
         method.implementation?.instructions?.any {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == tag
         } == true
 }
 
-internal fun composable(tag: String, static: Boolean = true) = Composable(tag, static)
+internal fun composable(tag: String, static: Boolean = true, parameters: Int = 5) = Composable(tag, static, parameters)
 
 /**
  * Makes each composable draw nothing.

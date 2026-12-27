@@ -67,6 +67,7 @@
     "pattern": "\\d+(\\.\\d+)+",
     "example": "7.1.6",
     "source": "apkmirror",
+    "apk_cpus": ["arm64-v8a", "x86_64"],
     "apkmirror": "/apk/ookla/speedtest/",
     "file": "apk",
     "signer": "Ookla",

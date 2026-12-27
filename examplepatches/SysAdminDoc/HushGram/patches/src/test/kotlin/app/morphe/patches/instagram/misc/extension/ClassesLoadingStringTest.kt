@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -27,19 +27,19 @@ class ClassesLoadingStringTest {
         val context = PatchContexts.of(classes())
         assertEquals(
             listOf(POOL, HOLDER, ASKER, ADD_LITERAL, WIDER_CONST),
-            context.classesLoadingString("wanted").map { it.type },
+            classesLoadingString("wanted").map { it.type },
         )
     }
 
     @Test
     fun aStringThePoolAnswersForTwoNumbersFindsTheAskersOfEach() {
         val context = PatchContexts.of(classes())
-        assertEquals(listOf(POOL, OTHER_NUMBER, THIRD_NUMBER), context.classesLoadingString("twice").map { it.type })
+        assertEquals(listOf(POOL, OTHER_NUMBER, THIRD_NUMBER), classesLoadingString("twice").map { it.type })
     }
 
     @Test
     fun aStringNoClassLoadsFindsNothing() {
-        assertEquals(emptyList<String>(), PatchContexts.of(classes()).classesLoadingString("missing").map { it.type })
+        assertEquals(emptyList<String>(), PatchContexts.of(classes()).let { _ -> classesLoadingString("missing") }.map { it.type })
     }
 
     private companion object {
@@ -64,7 +64,7 @@ class ClassesLoadingStringTest {
                     ImmutableMethodImplementation(3, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali)
+            method.addInstructions(0, smali)
             return ImmutableMethod.of(method)
         }
 

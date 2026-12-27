@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.stories.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.media.taptoplay.PAUSE_STORY
 import app.morphe.patches.instagram.media.taptoplay.REEL_VIEWER_FRAGMENT
@@ -83,10 +84,11 @@ private const val VIEW = "Landroid/view/View;"
  * again (#1012). First thing in the viewer's pause, the patch tells StoryStuckHold the viewer and
  * the reason, which looks once the fingers lift whether the story it expected to play did.
  *
- * Scrub through stories (#1000) rides on this patch too: see [findStoryScrubber].
+ * Scrub through stories (#1000) rides on this patch too: see [findStoryScrubber] and, for keeping the
+ * scrubber open through a reel whose items are still loading, [findStoryScrubberBinder].
  */
 @Suppress("unused")
-val storySeekBarPatch = bytecodePatch(
+val storySeekBarPatch = patch(
     name = "Seek bar on stories",
     description = "Shows a bar near the bottom of a video story that you can drag to jump to any point in the " +
         "video. Photos don't get one. A choice under it makes the bar see-through or puts it on frosted glass, and " +
@@ -100,8 +102,10 @@ val storySeekBarPatch = bytecodePatch(
         requireStatusMethod("storySeekBar")
         val seek = findStorySeek()
         val scrubber = findStoryScrubber()
+        val binder = findStoryScrubberBinder()
         hookStorySeek(seek)
         hookStoryScrubber(scrubber)
+        binder?.let { hookStoryScrubberBinder(it) }
         enableStatus("storySeekBar")
     }
 }
@@ -147,7 +151,7 @@ internal class StorySeekSites(
  *   457), with `this` still the viewer at each of its returns. Speed button on stories hooks the same
  *   callback.
  */
-internal fun BytecodePatchContext.findStorySeek(): StorySeekSites {
+internal fun findStorySeek(): StorySeekSites {
     val viewer = classDefByOrNull(REEL_VIEWER_FRAGMENT) ?: refuse("this build has no $REEL_VIEWER_FRAGMENT")
     if (!AccessFlags.PUBLIC.isSet(viewer.accessFlags)) refuse("$REEL_VIEWER_FRAGMENT isn't public")
     val field = viewer.fields.singleOrNull { it.name == VIDEO_PLAYER_FIELD && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -309,7 +313,7 @@ private fun ClassDef.lifecycleSite(name: String): Int {
  * after onResume's and onPause's super calls, before each return of the video start callback, and
  * first thing in the pause (#1012).
  */
-internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
+internal fun hookStorySeek(found: StorySeekSites) {
     val viewer = found.viewer
     val field = "$viewer->$VIDEO_PLAYER_FIELD:${found.playerInterface}"
     val player = found.playerInterface
@@ -327,7 +331,7 @@ internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
         """,
     )
     listOf("position" to found.position, "duration" to found.duration).forEach { (name, getter) ->
-        stub(name).addInstructionsWithLabels(
+        stub(name).addInstructions(
             0,
             """
                 check-cast p0, $viewer
@@ -342,7 +346,7 @@ internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
             """,
         )
     }
-    stub("seekTo").addInstructionsWithLabels(
+    stub("seekTo").addInstructions(
         0,
         """
             check-cast p0, $viewer

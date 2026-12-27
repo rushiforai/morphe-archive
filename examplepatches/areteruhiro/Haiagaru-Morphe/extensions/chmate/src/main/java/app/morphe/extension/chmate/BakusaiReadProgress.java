@@ -49,9 +49,18 @@ final class BakusaiReadProgress implements AutoCloseable {
         path = boardList ? "/" + board + "/" : "/test/read.cgi/" + board + "/" + thread + "/";
         original = Uri.parse(originalUrl);
     }
+
+    long remainingTimeoutMillis() {
+        if (timeoutDeadline == 0) return 0;
+        return Math.max(0, timeoutDeadline - SystemClock.elapsedRealtime());
+    }
+
     private volatile long waitUntil;
     private volatile int pendingPages;
+    private volatile int cachedPages;
     private volatile boolean closed;
+    private volatile boolean uiDismissed;
+    private BakusaiThreadFetchService.Session notification;
     private WeakReference<Activity> owner;
     private PopupWindow popup;
     private TextView label;
@@ -69,22 +78,55 @@ final class BakusaiReadProgress implements AutoCloseable {
 
     void start() {
         // Avoid flashing the banner when the first list page is available immediately.
+        if (!boardList) {
+            Context app = Haiagaru.applicationContextForExtension();
+            if (app != null) {
+                boolean notify = app.getSharedPreferences(SiteBoardGateway.PREFS, Context.MODE_PRIVATE)
+                        .getBoolean(SiteBoardGateway.NOTIFY_BAKUSAI_THREAD_FETCH, true);
+                boolean background = app.getSharedPreferences(SiteBoardGateway.PREFS, Context.MODE_PRIVATE)
+                        .getBoolean(SiteBoardGateway.BACKGROUND_BAKUSAI_THREAD_FETCH, false);
+                notification = BakusaiThreadFetchService.begin(app, original.toString(), notify, background);
+            }
+        }
         MAIN.postDelayed(tick, INITIAL_DELAY_MS);
     }
 
     void remaining(int pages) {
         pendingPages = pages;
+        notifyStatus();
+    }
+
+    void cachedPage() {
+        cachedPages++;
+        notifyStatus();
+    }
+
+    void completed(int responses) {
+        if (notification != null) notification.finish(true, "・" + responses + "件");
+        notification = null;
+    }
+
+    void failed() {
+        if (notification != null) notification.finish(false, "");
+        notification = null;
+    }
+
+    private void notifyStatus() {
+        BakusaiThreadFetchService.Session session = notification;
+        if (session != null) session.update(message().replace('\n', '・'));
     }
 
     void waiting(long delay) {
         if (delay <= 0 || closed) return;
         waitUntil = SystemClock.elapsedRealtime() + delay;
+        notifyStatus();
         refresh();
     }
 
     void requesting() {
         if (waitUntil == 0 || closed) return;
         waitUntil = 0;
+        notifyStatus();
         refresh();
     }
 
@@ -94,7 +136,7 @@ final class BakusaiReadProgress implements AutoCloseable {
     }
 
     private void render() {
-        if (closed) return;
+        if (closed || uiDismissed) return;
         Activity activity = Haiagaru.toolbarActivity(null);
         boolean ownsRequest = activity != null && !activity.isFinishing() && !activity.isDestroyed()
                 && (owner == null || owner.get() == activity) && showsRequest(activity);
@@ -102,12 +144,12 @@ final class BakusaiReadProgress implements AutoCloseable {
             // ChMate can send the request before its destination pane is resumed or measured.
             if (owner == null && SystemClock.elapsedRealtime() < destinationDeadline)
                 MAIN.postDelayed(tick, DESTINATION_RETRY_MS);
-            else close();
+            else dismissDisplay();
             return;
         }
         String status = message();
         if (popup == null) {
-            if (visible != null && visible != this) visible.close();
+            if (visible != null && visible != this) visible.dismissDisplay();
             owner = new WeakReference<>(activity);
             label = new TextView(activity);
             label.setTextColor(0xfff5f5f5);
@@ -313,6 +355,7 @@ final class BakusaiReadProgress implements AutoCloseable {
         if (timeoutDeadline > now) {
             status += "\n設定したタイムアウトまで 約 " + seconds(timeoutDeadline - now) + " 秒";
         }
+        if (cachedPages > 0) status += "\n取得済みページを再利用 " + cachedPages + "件";
         return title + "\n" + status;
     }
 
@@ -333,8 +376,16 @@ final class BakusaiReadProgress implements AutoCloseable {
         label = null;
     }
 
+    private void dismissDisplay() {
+        if (uiDismissed) return;
+        uiDismissed = true;
+        MAIN.removeCallbacks(tick);
+        MAIN.post(this::dismiss);
+    }
+
     @Override public void close() {
         if (closed) return;
+        if (notification != null) failed();
         closed = true;
         MAIN.removeCallbacks(tick);
         MAIN.post(this::dismiss);

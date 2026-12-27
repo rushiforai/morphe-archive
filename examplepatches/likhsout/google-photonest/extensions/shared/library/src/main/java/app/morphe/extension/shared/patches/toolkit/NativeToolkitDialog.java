@@ -75,6 +75,8 @@ public class NativeToolkitDialog {
     private static List<StorageScanner.AlbumInfo> availableAlbums = new ArrayList<>();
     private static final AtomicInteger sScanSequence = new AtomicInteger(0);
     private static Runnable sRepopulateAlbumCardsRunnable = null;
+    /** Album to tick when the dialog next opens; consumed by that open. */
+    private static volatile String sPresetAlbumKey = null;
     private static volatile boolean sLockedFolderAuthenticated = false;
     private static SortOrder currentSortOrder = SortOrder.DATE_DESC;
     private static ProgressBar sProgressBar = null;
@@ -99,7 +101,20 @@ public class NativeToolkitDialog {
     private interface OnIndexSelectedListener { void onSelected(int index); }
     private interface SimpleConsumer { void accept(String s); }
 
-    public static void show(Activity activity) {
+    /**
+     * Opens the Toolkit on the Albums source with one album already ticked, so its items are
+     * listed straight away. {@code albumKey} is the album's key as {@link StorageScanner#getAvailableAlbums}
+     * reports it; an empty key opens the Toolkit as usual.
+     */
+    public static void showForAlbum(Activity activity, String albumKey) {
+        open(activity, albumKey != null && !albumKey.trim().isEmpty() ? albumKey.trim() : null);
+    }
+
+    public static void show(Activity activity) { open(activity, null); }
+
+    private static void open(Activity activity, String presetAlbumKey) {
+        // Set on every open, so a preset from an open that never reached the screen cannot leak into the next one.
+        sPresetAlbumKey = presetAlbumKey;
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         activity.runOnUiThread(() -> {
             try { showDialogInternal(activity); }
@@ -208,6 +223,12 @@ public class NativeToolkitDialog {
         float d = activity.getResources().getDisplayMetrics().density;
         Theme theme = Theme.get(activity);
         currentCriteria = new StorageScanner.FilterCriteria();
+        String presetAlbum = sPresetAlbumKey;
+        sPresetAlbumKey = null;
+        if (presetAlbum != null) {
+            currentCriteria.source = StorageScanner.SourceType.ALBUMS;
+            currentCriteria.albumsInclude.add(presetAlbum);
+        }
         currentSortOrder = SortOrder.DATE_DESC;
         allQueriedItems.clear();
         availableAlbums.clear();
@@ -1174,18 +1195,40 @@ public class NativeToolkitDialog {
 
     private static void populateAlbumCheckboxes(Activity a, Theme theme, LinearLayout content, Runnable updateBadge, boolean isExclude, Runnable onFilterChanged) {
         content.removeAllViews();
-        if (availableAlbums.isEmpty()) { content.addView(tv(a, "No albums loaded.", 12.5f, theme.textSecondary, false)); return; }
+        // One snapshot per build: the album list is replaced from a background thread on reload.
+        List<StorageScanner.AlbumInfo> albums = availableAlbums;
+        if (albums.isEmpty()) { content.addView(tv(a, "No albums loaded.", 12.5f, theme.textSecondary, false)); return; }
         List<String> list = isExclude ? currentCriteria.albumsExclude : currentCriteria.albumsInclude;
-        for (StorageScanner.AlbumInfo alb : availableAlbums) {
-            CheckBox cb = new CheckBox(a);
-            cb.setText(isExclude ? "Exclude: " + alb.title : alb.title + " (" + alb.itemCount + ")");
-            cb.setTextColor(theme.textPrimary); cb.setChecked(list.contains(alb.mediaKey));
-            cb.setOnCheckedChangeListener((b, c) -> {
-                if (c) { if (!list.contains(alb.mediaKey)) list.add(alb.mediaKey); } else list.remove(alb.mediaKey);
-                updateBadge.run(); if (onFilterChanged != null) onFilterChanged.run();
-            });
-            content.addView(cb);
+        float d = a.getResources().getDisplayMetrics().density;
+        List<String> titles = new ArrayList<>(albums.size());
+        for (StorageScanner.AlbumInfo alb : albums) titles.add(alb.title);
+        LinearLayout rows = col(a);
+        SimpleConsumer fill = query -> {
+            rows.removeAllViews();
+            // Ticked albums are listed first, so a selection stays visible in a long list.
+            List<Boolean> ticked = new ArrayList<>(albums.size());
+            for (StorageScanner.AlbumInfo alb : albums) ticked.add(list.contains(alb.mediaKey));
+            List<Integer> order = AlbumSearch.order(titles, ticked, query);
+            for (int idx : order) {
+                StorageScanner.AlbumInfo alb = albums.get(idx);
+                CheckBox cb = new CheckBox(a);
+                cb.setText(isExclude ? "Exclude: " + alb.title : alb.title + " (" + alb.itemCount + ")");
+                cb.setTextColor(theme.textPrimary); cb.setChecked(ticked.get(idx));
+                cb.setOnCheckedChangeListener((b, c) -> {
+                    if (c) { if (!list.contains(alb.mediaKey)) list.add(alb.mediaKey); } else list.remove(alb.mediaKey);
+                    updateBadge.run(); if (onFilterChanged != null) onFilterChanged.run();
+                });
+                rows.addView(cb);
+            }
+            if (order.isEmpty()) rows.addView(tv(a, "No albums match.", 12.5f, theme.textSecondary, false));
+        };
+        if (albums.size() >= AlbumSearch.MIN_ALBUMS_FOR_SEARCH) {
+            EditText etSearch = createFilterInput(a, d, theme, "Search albums...", false);
+            attachTextWatcher(etSearch, fill, null, 0);
+            content.addView(etSearch);
         }
+        content.addView(rows);
+        fill.accept("");
     }
 
     private static View addRadioFilterCard(Activity a, LinearLayout cont, float d, Theme t, Set<String> exp,

@@ -21,7 +21,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.reandroid.apk.ApkModule
 import com.reandroid.arsc.coder.ValueCoder
-import com.reandroid.arsc.value.ValueType
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -337,9 +336,11 @@ class EviePatchesTest {
                         assertEquals("?attr/loadMenuBackground", wallpaper["android:navigationBarColor"])
                         assertEquals(fallback.keys, dynamic.keys)
                         for (value in dynamic.values) {
+                            assertTrue(value.matches(Regex("@0x01[0-9a-f]{6}")),
+                                "Palette colours must be numeric Android references")
                             val reference = ValueCoder.encodeUnknownResourceId(value)
                             assertNotNull(reference, "Palette colours must encode as references, not file-name strings")
-                            assertEquals(ValueType.REFERENCE, reference.valueType)
+                            assertEquals(value.substring(3).toInt(16), reference.value)
                             assertEquals(1, reference.value ushr 24, "Palette references must belong to Android")
                         }
                         for (path in listOf("res/values/styles.xml", "res/values-v21/styles.xml")) {

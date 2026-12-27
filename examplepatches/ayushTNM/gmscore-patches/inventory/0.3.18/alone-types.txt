@@ -1,0 +1,3 @@
+Lorg/microg/gms/auth/login/LoginActivity;->paintStrip[Lorg/microg/gms/auth/login/LoginActivity;]V Landroid/graphics/drawable/BitmapDrawable; as Landroid/graphics/drawable/Drawable;, argument of Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
+Lorg/microg/gms/auth/login/LoginActivity;->paintStrip[Lorg/microg/gms/auth/login/LoginActivity;]V Lorg/microg/gms/auth/login/LoginActivity; as Landroid/content/Context;, argument of Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+Lorg/microg/gms/auth/login/LoginActivity;->run[]V Lorg/microg/gms/auth/login/LoginActivity; as Landroid/content/Context;, argument of Landroid/content/Context;->getResources()Landroid/content/res/Resources;

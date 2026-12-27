@@ -1,3 +1,10 @@
+## [1.8.0](https://github.com/Freeman022026/rustore-privacy-patches/compare/v1.7.0...v1.8.0) (2026-12-26)
+
+- Support RuStore 1.118.0.4
+- Disable the login-before-download gate triggered when advertising IDs are zeroed
+- Update startup cancellation for the renamed tabs-order worker
+- Target Morphe 2.9.1 (Morphe Manager 2.12)
+
 ## [1.7.0](https://github.com/Freeman022026/rustore-privacy-patches/compare/v1.6.0...v1.7.0) (2026-12-16)
 
 - Support RuStore 1.117.1.0

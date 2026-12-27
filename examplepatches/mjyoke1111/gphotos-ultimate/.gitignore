@@ -101,3 +101,5 @@ rust/*/target/
 *.dylib
 *.dll
 *.a
+# Private Morphe bundle signing key — never commit
+morphe-signing.key

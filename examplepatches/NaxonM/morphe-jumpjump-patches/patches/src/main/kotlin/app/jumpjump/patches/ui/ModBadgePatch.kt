@@ -1,5 +1,6 @@
 package app.jumpjump.patches.ui
 
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP
 import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.jumpjump.patches.shared.methodRef
@@ -15,7 +16,7 @@ private const val STATE_BRIDGE = "$EXTENSION_PACKAGE/VpnStateBridge;"
 @Suppress("unused")
 val modBadgePatch = patch(
     name = "MOD version label",
-    description = "Appends \"MOD\" to the app version reported by PackageInfoPlugin so the Home/Settings corner and Versions row show \"3.6.5 MOD\".",
+    description = "Show 3.6.5 MOD in the app version label.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_JUMPJUMP)
@@ -62,5 +63,6 @@ val modBadgePatch = patch(
         }
 
         check(patched) { "Failed to locate PackageInfoPlugin version map entry" }
+        recordFeature("label")
     }
 }

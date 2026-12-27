@@ -106,12 +106,6 @@ export interface CallCost {
   usd?: number | null;
   unknown?: boolean;
   estimated?: boolean;
-  /** The call was asked twice, and this is both together. */
-  repairRetry?: boolean;
-  /** Some of the calls counted here have no known price. */
-  hasUnknown?: boolean;
-  /** The cost of a whole-chat extraction: every call of the run together. */
-  isBatchAggregate?: boolean;
 }
 
 /** One line of a chat's extraction log. */
@@ -122,10 +116,6 @@ export interface ExtLogItem {
   isManual: boolean;
   status?: string;
   error?: string;
-  api?: { status: number; error: string | null; retries: number } | null;
-  model?: string;
-  elapsedMs?: number;
-  cost?: CallCost | null;
 }
 
 /** One line of a chat's refiner log: a reply that passed, was corrected, or could not be checked. */

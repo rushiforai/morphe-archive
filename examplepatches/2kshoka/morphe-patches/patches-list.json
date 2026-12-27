@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "version": "1.12.1-dev.1",
   "patches": [
     {
       "name": "AMOLED theme & colors",
@@ -218,7 +218,7 @@
     },
     {
       "name": "Dynamic cover theme",
-      "description": "Dynamically themes SoundCloud's Compose design system, bars, comments, scrims, and player gradient smoothly from the playing track's cover art.",
+      "description": "Dynamically themes SoundCloud's Compose design system, tab headers, tablet RailTabBar, track menus, dividers, scrims, and window-space gradients smoothly from the playing track's cover art.",
       "default": false,
       "category": "Interface",
       "compatiblePackages": [
@@ -705,7 +705,7 @@
     },
     {
       "name": "Smooth Waveform",
-      "description": "Fixes 2 FPS waveform stuttering during playback by keeping 60 FPS ProgressAnimator active across power-saving/animation scales and increasing ExoPlayer progress polling from 500ms to 100ms.",
+      "description": "Fixes 2 FPS waveform stuttering (60 FPS ProgressAnimator + 100ms polling), stops landscape waveform jumping between 0:00 and playhead during sheet expand/collapse, and promotes the sliding player to a GPU layer with layout/status-bar deduplication.",
       "default": true,
       "category": "Playback & Features",
       "compatiblePackages": [

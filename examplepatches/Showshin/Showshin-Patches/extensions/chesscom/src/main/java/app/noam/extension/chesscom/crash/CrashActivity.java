@@ -36,7 +36,7 @@ public final class CrashActivity extends Activity {
         getWindow().setNavigationBarColor(UiKit.BG);
 
         String trace = getIntent().getStringExtra("trace");
-        if (trace == null || trace.isEmpty()) trace = "No crash details were saved.";
+        if (trace == null || trace.isEmpty()) trace = Strings.t("No crash details were saved.");
         final String details = trace;
 
         LinearLayout root = new LinearLayout(this);
@@ -44,12 +44,12 @@ public final class CrashActivity extends Activity {
         root.setBackgroundColor(UiKit.BG);
         root.setPadding(dp(16), dp(20), dp(16), dp(16));
 
-        TextView title = UiKit.text(this, "Chess.com stopped", 19, UiKit.DANGER);
+        TextView title = UiKit.text(this, Strings.t("Chess.com stopped"), 19, UiKit.DANGER);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView subtitle = UiKit.text(this,
-            "A patch or the app ran into an error. The details below can be copied into a report.",
+            Strings.t("A patch or the app ran into an error. The details below can be copied into a report."),
             13, UiKit.MUTED);
         subtitle.setPadding(0, dp(6), 0, dp(14));
         root.addView(subtitle);
@@ -98,7 +98,7 @@ public final class CrashActivity extends Activity {
             } catch (Throwable ignored) {
                 // Plain link still works.
             }
-            Toast.makeText(this, "Copied. Paste it into the report.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, Strings.t("Copied. Paste it into the report."), Toast.LENGTH_LONG).show();
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         });
         buttons.addView(report, reportParams);

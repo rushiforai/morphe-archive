@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 4 patches. Supported AccuWeather versions: 21.2.3-1-rc, 21.2.2-1-rc.
+Version 1.18.0, 4 patches. Supported AccuWeather versions: 21.2.3-1-rc, 21.2.2-1-rc.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

@@ -59,7 +59,6 @@ export function createRoomChoices(
       },
       (error: unknown) => {
         warn(`Cannot read which chats use this plugin, so none does: ${errorMessage(error)}`);
-        byDefault = false;
         return [];
       },
     )

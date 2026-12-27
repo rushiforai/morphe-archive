@@ -1,11 +1,21 @@
 [versions]
-kotlin = "2.4.21"
+morphe-patcher = "2.9.0"
+smali = "a68ae1212f"
+arsclib = "07bc67108b"
 r8 = "9.1.31"
 gson = "2.14.0"
+androidx-annotation = "1.11.0"
+animalsniffer = "2.0.1"
+gummy-bears = "0.16.0"
 
 [libraries]
+arsclib = { module = "com.github.MorpheApp:ARSCLib", version.ref = "arsclib" }
 r8 = { module = "com.android.tools:r8", version.ref = "r8" }
+androidx-annotation = { module = "androidx.annotation:annotation-jvm", version.ref = "androidx-annotation" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
+# Added to the build by the Morphe Gradle plugin.
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 
 [plugins]
-kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+animalsniffer = { id = "ru.vyarus.animalsniffer", version.ref = "animalsniffer" }

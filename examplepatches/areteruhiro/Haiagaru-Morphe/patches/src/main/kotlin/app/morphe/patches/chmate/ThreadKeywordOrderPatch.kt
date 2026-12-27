@@ -2,6 +2,8 @@ package app.morphe.patches.chmate
 
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -31,8 +33,15 @@ internal fun BytecodePatchContext.patchThreadKeywordOrder(version: String) {
     val branch = body.getOrNull(index + 1)
     check(branch?.opcode == Opcode.IF_EQ && branch is TwoRegisterInstruction &&
         (branch.registerA == register || branch.registerB == register)) { "242 keyword sort guard changed" }
-    // Leave empty-list handling and sortIndex >= 2 (reversed/alternate modes)
-    // untouched. The native matcher/group builder still performs all grouping.
+    val sortId = if (branch.registerA == register) branch.registerB else branch.registerA
+    val indexLimit = body[index + 2] as? NarrowLiteralInstruction
+    val success = body[index + 4]
+    check(indexLimit?.narrowLiteral == 2 && body[index + 3].opcode == Opcode.IF_GE &&
+        success.opcode == Opcode.RETURN_OBJECT) { "242 keyword index guard changed" }
+    // The alternate direction of thread order also needs the keyword list.
+    // Keep the native index guard for the other sort modes.
     method.replaceInstruction(index + 1, "nop")
+    method.addInstructionsWithLabels(index + 2, "if-eq v$sortId, v$register, :keyword_order_return",
+        ExternalLabel("keyword_order_return", success))
     println("242 keyword grouping: enabled for thread-order ID 200 -> ${method.definingClass}")
 }

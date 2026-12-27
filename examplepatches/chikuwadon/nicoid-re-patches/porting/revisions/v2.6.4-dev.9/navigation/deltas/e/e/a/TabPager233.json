@@ -1,0 +1,104 @@
+[
+  [
+    129,
+    129,
+    [
+      "\n",
+      "    iget-object v1, p0, Le/e/a/TabPager233$Drag;->host:Le/e/a/MultiTabs227$Host;\n",
+      "    iget-object v1, v1, Le/e/a/MultiTabs227$Host;->bar:Landroid/view/View;\n",
+      "    invoke-static {v1, v0}, Le/e/a/SelectionSurface263;->swipe(Landroid/view/View;Landroid/view/View;)V\n"
+    ]
+  ],
+  [
+    326,
+    329,
+    [
+      "    invoke-static {}, Le/e/a/ExpressiveMotion264;->fastEffects()Landroid/view/animation/Interpolator;\n",
+      "    move-result-object v1\n"
+    ]
+  ],
+  [
+    438,
+    438,
+    [
+      "\n",
+      "    iget-object v1, p0, Le/e/a/TabPager233$Drag;->body:Landroid/view/View;\n",
+      "    invoke-static {v1}, Le/e/a/ExpressiveMotion264;->startEnabled(Landroid/view/View;)Z\n",
+      "    move-result v1\n",
+      "    if-nez v1, :motion_enabled309\n",
+      "    const/4 v1, 0x2\n",
+      "    iput v1, p0, Le/e/a/TabPager233$Drag;->neighborVisibility:I\n",
+      "    goto :cond_3b\n",
+      "    :motion_enabled309\n"
+    ]
+  ],
+  [
+    579,
+    580,
+    [
+      "    iget v1, p0, Le/e/a/TabPager233$Drag;->dx:F\n"
+    ]
+  ],
+  [
+    581,
+    582,
+    [
+      "    cmpg-float v1, v1, v2\n"
+    ]
+  ],
+  [
+    583,
+    584,
+    [
+      "    if-gez v1, :cond_9f\n"
+    ]
+  ],
+  [
+    591,
+    592,
+    [
+      "    int-to-float v1, v0\n"
+    ]
+  ],
+  [
+    593,
+    594,
+    [
+      "    add-float/2addr p1, v1\n"
+    ]
+  ],
+  [
+    598,
+    598,
+    [
+      "    iget-object v0, p0, Le/e/a/TabPager233$Drag;->host:Le/e/a/MultiTabs227$Host;\n",
+      "    iget-object v0, v0, Le/e/a/MultiTabs227$Host;->bar:Landroid/view/View;\n",
+      "    iget-object v1, p0, Le/e/a/TabPager233$Drag;->stage:Landroid/widget/FrameLayout;\n",
+      "    invoke-static {v0, v1}, Le/e/a/SelectionSurface263;->swipe(Landroid/view/View;Landroid/view/View;)V\n"
+    ]
+  ],
+  [
+    648,
+    652,
+    [
+      "    iget-object v0, p0, Le/e/a/TabPager233$Drag;->host:Le/e/a/MultiTabs227$Host;\n",
+      "    iget-object v1, p0, Le/e/a/TabPager233$Drag;->body:Landroid/view/View;\n",
+      "    invoke-static {v0, p1, v1}, Le/e/a/TabPreview309;->get(Le/e/a/MultiTabs227$Host;Le/e/a/SavedTabs227$Tab;Landroid/view/View;)Landroid/graphics/Bitmap;\n"
+    ]
+  ],
+  [
+    653,
+    661,
+    [
+      "    # Cache miss retains the existing labelled placeholder. Do not draw GONE cached children.\n"
+    ]
+  ],
+  [
+    974,
+    975,
+    [
+      "    iget-object v1, p0, Le/e/a/TabPager233$Drag;->host:Le/e/a/MultiTabs227$Host;\n",
+      "    invoke-static {v1, v0}, Le/e/a/TabPreview309;->capture(Le/e/a/MultiTabs227$Host;Landroid/view/View;)Landroid/graphics/Bitmap;\n"
+    ]
+  ]
+]

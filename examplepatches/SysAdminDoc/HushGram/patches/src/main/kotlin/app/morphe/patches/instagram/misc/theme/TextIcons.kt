@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -52,13 +53,13 @@ internal const val TAB_LAYOUT = "Lcom/google/android/material/tabs/TabLayout;"
  * itself (`A01` on 386314286): an instance ()V calling ImageView.setImageTintList. The colors come from
  * the view's layout or from code, and every way to its tint ends there, a new image included. Many of
  * these views are given Instagram's text and icon color, the comment composer's buttons among them, so
- * the icon style never reached them (#187). Answers null with a warning when there isn't one. Refuses
+ * the icon style never reached them (#187). Answers null with a note when there isn't one. Refuses
  * when the extension lacks [TEXT_ICONS] or `this` is written over before a return.
  */
-internal fun BytecodePatchContext.findColorFilterTint(): MutableMethod? {
+internal fun findColorFilterTint(): MutableMethod? {
     val setters = classDefByOrNull(TAB_ICON_VIEW)?.methods?.filter { it.laysItsTint() }.orEmpty()
     val setter = setters.singleOrNull() ?: run {
-        patchLog.warning("$PATCH: ${setters.size} methods of $TAB_ICON_VIEW lay its tint, not one, so its icons keep Instagram's text color")
+        patchLog.info("$PATCH: ${setters.size} methods of $TAB_ICON_VIEW lay its tint, not one, so its icons keep Instagram's text color")
         return null
     }
     requireHook(TEXT_ICONS)
@@ -77,7 +78,7 @@ private fun Method.laysItsTint(): Boolean =
  * return's own label so a branch to it passes through too, which answers the theme's icon color for a
  * tint in its text color with Icons in the accent color on (#187).
  */
-internal fun BytecodePatchContext.tintColorFilterIcons() {
+internal fun tintColorFilterIcons() {
     val method = findColorFilterTint() ?: return
     for (at in method.code().returnsVoid().reversed()) {
         method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { p0 .. p0 }, $TEXT_ICONS")
@@ -93,13 +94,13 @@ internal class BadgedIconColor(val method: MutableMethod, val at: Int, val conte
  * constructor loads the icon by its resource and tints it with Context.getColor of the theme's text and
  * icon color, which the profile's top bar, the feed's, Explore's and others build theirs with: the bell,
  * the Threads icon, the menu and the back arrow on a profile (#187). Finds that constructor's one
- * getColor(int) with its answer taken right after. Answers null with a warning when there's no such
+ * getColor(int) with its answer taken right after. Answers null with a note when there's no such
  * class, constructor or read, a register past v15 holds the Context or the color, or something jumps
  * to right after the read, which would skip the hook. Refuses when the extension lacks [TEXT_ICON].
  */
-internal fun BytecodePatchContext.findBadgedIconColor(): BadgedIconColor? {
+internal fun findBadgedIconColor(): BadgedIconColor? {
     fun skip(why: String): BadgedIconColor? {
-        patchLog.warning("$PATCH: $why, so the icons on a profile's top bar keep Instagram's text color")
+        patchLog.info("$PATCH: $why, so the icons on a profile's top bar keep Instagram's text color")
         return null
     }
     val bar = classDefByOrNull(IGDS_ACTION_BAR) ?: return skip("no $IGDS_ACTION_BAR")
@@ -128,7 +129,7 @@ private fun Method.isIconConstructor(): Boolean = name == "<init>" && parameterT
  * Hands the color [findBadgedIconColor]'s constructor tints its icon with to the extension right after
  * reading it, with the Context it was read from, and takes the answer instead (#187).
  */
-internal fun BytecodePatchContext.tintBadgedIcons() {
+internal fun tintBadgedIcons() {
     val found = findBadgedIconColor() ?: return
     found.method.addInstructions(
         found.at + 1,
@@ -147,13 +148,13 @@ internal class TabIndicatorRead(val method: MutableMethod, val at: Int, val tabs
  * stores) in a draw(Canvas) that tints a drawable with it within the next few instructions: the strip
  * drawing the line under the selected tab (`LX/0Ed0;->draw` on 386314286). Layouts and fragments give
  * that line Instagram's text and icon color, so it stayed white or black under the follow lists' tabs
- * (#187). Answers null with a warning when there isn't one such read, a register past v15 holds the
+ * (#187). Answers null with a note when there isn't one such read, a register past v15 holds the
  * strip or the color, or something jumps to right after the read. Refuses when the extension lacks
  * [TAB_INDICATOR].
  */
-internal fun BytecodePatchContext.findTabIndicatorRead(): TabIndicatorRead? {
+internal fun findTabIndicatorRead(): TabIndicatorRead? {
     fun skip(why: String): TabIndicatorRead? {
-        patchLog.warning("$PATCH: $why, so the line under a selected tab keeps Instagram's text color")
+        patchLog.info("$PATCH: $why, so the line under a selected tab keeps Instagram's text color")
         return null
     }
     val layout = classDefByOrNull(TAB_LAYOUT) ?: return skip("no $TAB_LAYOUT")
@@ -197,7 +198,7 @@ private fun List<Instruction>.tints(at: Int): Boolean {
  * Hands the color [findTabIndicatorRead]'s draw reads for the line under the selected tab to the
  * extension right after the read, with the strip's TabLayout, and takes the answer instead (#187).
  */
-internal fun BytecodePatchContext.tintTabIndicator() {
+internal fun tintTabIndicator() {
     val found = findTabIndicatorRead() ?: return
     found.method.addInstructions(
         found.at + 1,
@@ -209,13 +210,13 @@ internal fun BytecodePatchContext.tintTabIndicator() {
 }
 
 /** The hooks for icons in Instagram's text color, each finding its own place (#187). */
-internal fun BytecodePatchContext.tintTextIcons() {
+internal fun tintTextIcons() {
     tintColorFilterIcons()
     tintBadgedIcons()
     tintTabIndicator()
 }
 
-private fun BytecodePatchContext.requireHook(hook: String) {
+private fun requireHook(hook: String) {
     val present = classDefByOrNull(ACCENT_THEME)?.methods?.any {
         "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
             AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)

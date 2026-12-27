@@ -144,7 +144,7 @@ private val newsDetailApiVersionPatch = patch {
                     val reg = insn.registerA
                     remoteMethod.replaceInstruction(
                         index,
-                        "invoke-static {}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->getApiVersion()Ljava/lang/String;"
+                        "invoke-static {}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->getApiVersion()Ljava/lang/String;"
                     )
                     remoteMethod.addInstructions(
                         index + 1,
@@ -168,7 +168,7 @@ private val injectApiToolbarButtonPatch = patch {
             setupMethod.addInstructions(
                 returnIndex,
                 """
-                    invoke-static {p0, p1}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->onToolbarReady(Ljava/lang/Object;Ljava/lang/Object;)V
+                    invoke-static {p0, p1}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->onToolbarReady(Ljava/lang/Object;Ljava/lang/Object;)V
                 """
             )
         }
@@ -176,8 +176,8 @@ private val injectApiToolbarButtonPatch = patch {
         UpdateOptionMenuShareNudgeStateFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {p0}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->setFragmentRef(Ljava/lang/Object;)V
-                invoke-static {p2}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->injectApiToggleButton(Ljava/lang/Object;)V
+                invoke-static {p0}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->setFragmentRef(Ljava/lang/Object;)V
+                invoke-static {p2}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->injectApiToggleButton(Ljava/lang/Object;)V
             """
         )
     }
@@ -188,7 +188,7 @@ private val newsDetailAutoRetryPatch = patch {
         GetNewsDetailFetchFromNetworkFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->onFetchStarted()V
+                invoke-static {}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->onFetchStarted()V
             """
         )
 
@@ -199,7 +199,7 @@ private val newsDetailAutoRetryPatch = patch {
                 dtoCtor.addInstructions(
                     index,
                     """
-                        invoke-static/range {p0 .. p0}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->onNewsDetailDtoParsed(Ljava/lang/Object;)V
+                        invoke-static/range {p0 .. p0}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->onNewsDetailDtoParsed(Ljava/lang/Object;)V
                     """
                 )
             }
@@ -212,7 +212,7 @@ private val forceActivePremiumStatusUiPatch = patch {
         SubscriptionStatusOnViewCreatedFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {p0}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->onSubscriptionFragmentReady(Ljava/lang/Object;)V
+                invoke-static {p0}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->onSubscriptionFragmentReady(Ljava/lang/Object;)V
             """
         )
 
@@ -220,7 +220,7 @@ private val forceActivePremiumStatusUiPatch = patch {
         method.addInstructions(
             0,
             """
-                invoke-static/range {p0 .. p1}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->forceActivePremiumState(Ljava/lang/Object;Ljava/lang/Object;)Z
+                invoke-static/range {p0 .. p1}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->forceActivePremiumState(Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :cond_allow_emit
                 sget-object v0, Lewc;->a:Lewc;
@@ -243,7 +243,7 @@ private val restrictLoginToEpaperAndProfilePatch = patch {
                 returnIdx,
                 """
                     iget-object v0, p0, Lcom/dainikbhaskar/loginprofilepreferences/ui/LoginFlowControllerFragment;->c:Lcom/dainikbhaskar/libraries/actions/data/LoginFlowControllerDeepLinkData;
-                    invoke-static {v0}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->setCurrentLoginSource(Ljava/lang/Object;)V
+                    invoke-static {v0}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->setCurrentLoginSource(Ljava/lang/Object;)V
                 """
             )
         }
@@ -256,7 +256,7 @@ private val restrictLoginToEpaperAndProfilePatch = patch {
             onViewCreatedMethod.addInstructions(
                 viewCreatedReturnIdx,
                 """
-                    invoke-static {}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->isCurrentLoginSourceAllowed()Z
+                    invoke-static {}, Lapp/darkbyte/dainikbhaskar/DainikBhaskarExtension;->isCurrentLoginSourceAllowed()Z
                     move-result v0
                     if-nez v0, :cond_allow_flow_controller
                     invoke-virtual {p0}, Lcom/dainikbhaskar/loginprofilepreferences/ui/LoginFlowControllerFragment;->i()Lu57;

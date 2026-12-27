@@ -382,13 +382,8 @@ public final class Shapes {
     }
 
     static void refreshPlayLocation(Context c) {
-        GpsSpoofer.ensureLoaded(c);
-        if (!locationSourcePatched()) {
-            GpsSpoofer.noteProcessLocationInit(false);
-            return;
-        }
+        if (!locationSourcePatched()) return;
         SOURCE = locationSourceInUse(c);
-        GpsSpoofer.noteProcessLocationInit(!SOURCE_ANDROID.equals(SOURCE));
     }
 
     private static String sourceInUse() {
@@ -404,7 +399,6 @@ public final class Shapes {
 
     /** Called from the fused-provider availability check, possibly before any Activity exists. */
     public static boolean playLocation() {
-        if (GpsSpoofer.isSpoofEnabled()) return false;
         return !SOURCE_ANDROID.equals(sourceInUse());
     }
 

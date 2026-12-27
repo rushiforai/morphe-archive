@@ -6,15 +6,7 @@ import app.morphe.patcher.string
 /**
  * `UnolingoDatabase.onCreate(SQLiteDatabase)` in 1.9.8.
  *
- * This seeds the `packs` and `packs_puzzles` catalog tables (all 9 series,
- * 1,472 puzzles in total) but only copies the free introductory pack into the
- * playable `puzzles` table; every paid pack is copied in later, when its
- * purchase is applied. Inserting the unlock SQL right after the last
- * `loadStoreTables` call (i.e. after Series 9 has been loaded, before the
- * isAmazonBuild branch) makes all puzzles playable on a fresh install.
- *
- * The app is not obfuscated, so the class/method names are stable for 1.9.8;
- * the CREATE TABLE string pins it to this database schema.
+ * Validate the original schema before using its catalog from the provider.
  */
 object DatabaseOnCreateFingerprint : Fingerprint(
     definingClass = "Lcom/equazi/provider/UnolingoDatabase;",

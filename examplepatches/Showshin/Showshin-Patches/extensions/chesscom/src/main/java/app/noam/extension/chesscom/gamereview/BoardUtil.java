@@ -174,7 +174,7 @@ public final class BoardUtil {
     }
 
     // Does a piece at `from` attack the square `to`? Sliders need a clear path.
-    private static boolean attacks(char[] b, int from, int to) {
+    public static boolean attacks(char[] b, int from, int to) {
         char p = b[from];
         if (p == '.' || from == to) return false;
         int fr = from / 8, ff = from % 8, tr = to / 8, tf = to % 8;
@@ -311,12 +311,141 @@ public final class BoardUtil {
     }
 
     /** Does the mover's move leave the opponent's king attacked? */
-    private static boolean givesCheck(char[] b, boolean moverWhite) {
+    public static boolean givesCheck(char[] b, boolean moverWhite) {
         char king = moverWhite ? 'k' : 'K';
         for (int square = 0; square < 64; square++) {
             if (b[square] == king) return attacked(b, square, moverWhite);
         }
         return false;
+    }
+
+    /** True when the moved piece was already en prise and simply moved to safety without checking. */
+    public static boolean isRetreat(char[] before, char[] after, boolean moverWhite, String uci) {
+        if (before == null || after == null || uci == null || uci.length() < 4) return false;
+        int from = square(uci, 0), to = square(uci, 2);
+        if (from < 0 || to < 0) return false;
+        return see(before, from, !moverWhite) >= 1
+            && see(after, to, !moverWhite) == 0
+            && !givesCheck(after, moverWhite);
+    }
+
+    /**
+     * Counts distinct non-pawn enemy targets newly threatened after {@code uci}: checks, pieces
+     * attacked by a cheaper moved piece, or pieces whose SEE for the mover rises to at least 2.
+     */
+    public static int countNewForkTargets(char[] before, char[] after, boolean moverWhite, String uci) {
+        if (before == null || after == null || uci == null || uci.length() < 4) return 0;
+        int to = square(uci, 2);
+        if (to < 0) return 0;
+        int movedVal = pieceValue(after[to]);
+        int count = 0;
+        for (int s = 0; s < 64; s++) {
+            char p = after[s];
+            if (p == '.' || Character.isUpperCase(p) == moverWhite) continue;
+            char lo = Character.toLowerCase(p);
+            if (lo == 'p') continue;
+            if (lo == 'k') {
+                if (attacked(after, s, moverWhite) && !attacked(before, s, moverWhite)) count++;
+            } else {
+                if (!attacked(after, s, moverWhite)) continue;
+                boolean wasAtt = before[s] == p && attacked(before, s, moverWhite);
+                int sa = see(after, s, moverWhite);
+                int sb = before[s] == p ? see(before, s, moverWhite) : 0;
+                if ((sa >= 2 && sa > sb) || (!wasAtt && pieceValue(p) > movedVal && attacks(after, to, s))) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /** Flips side to move in a FEN (clears en-passant square) for a null-move threat probe. */
+    public static String flipSideFen(String fen) {
+        if (fen == null) return null;
+        String[] parts = fen.trim().split(" +");
+        if (parts.length < 2) return null;
+        parts[1] = "w".equals(parts[1]) ? "b" : "w";
+        if (parts.length >= 4) parts[3] = "-";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            if (i > 0) sb.append(' ');
+            sb.append(parts[i]);
+        }
+        return sb.toString();
+    }
+
+    /** Builds a legal FEN after applying {@code uci} on {@code fen} (updates placement, side and castling). */
+    public static String fenAfterMove(String fen, String uci) {
+        if (fen == null || uci == null || uci.length() < 4) return null;
+        String[] parts = fen.trim().split(" +");
+        if (parts.length < 2) return null;
+        char[] board = parseBoard(fen);
+        int from = square(uci, 0), to = square(uci, 2);
+        if (from < 0 || to < 0) return null;
+        apply(board, uci);
+        String side = "w".equals(parts[1]) ? "b" : "w";
+        String castling = parts.length > 2 ? parts[2] : "-";
+        if (!"-".equals(castling)) {
+            if (from == 60 || to == 60) castling = castling.replace("K", "").replace("Q", "");
+            if (from == 63 || to == 63) castling = castling.replace("K", "");
+            if (from == 56 || to == 56) castling = castling.replace("Q", "");
+            if (from == 4 || to == 4) castling = castling.replace("k", "").replace("q", "");
+            if (from == 7 || to == 7) castling = castling.replace("k", "");
+            if (from == 0 || to == 0) castling = castling.replace("q", "");
+            if (castling.isEmpty()) castling = "-";
+        }
+        int full = 1;
+        if (parts.length > 5) {
+            try { full = Integer.parseInt(parts[5]); } catch (NumberFormatException ignored) {}
+        }
+        if ("w".equals(side)) full++;
+        return placement(board) + " " + side + " " + castling + " - 0 " + full;
+    }
+
+    /**
+     * Up to two legal greedy captures by the opponent on distinct squares that differ from
+     * {@code oppBest}'s destination, where the opponent appears to win net material (SEE >= 1)
+     * and the target was newly offered or directly supported by {@code played}.
+     */
+    public static java.util.List<String> candidateBaitCaptures(
+            char[] before, char[] after, boolean moverWhite, String played, char captured, String oppBest) {
+        java.util.List<String> out = new java.util.ArrayList<>(2);
+        if (before == null || after == null || played == null || played.length() < 4) return out;
+        int mvTo = square(played, 2);
+        int oppBestTo = oppBest != null && oppBest.length() >= 4 ? square(oppBest, 2) : -1;
+        int gained = captured == '.' ? 0 : pieceValue(captured);
+        for (int target = 0; target < 64 && out.size() < 2; target++) {
+            if (target == oppBestTo) continue;
+            char tp = after[target];
+            if (tp == '.' || Character.isUpperCase(tp) != moverWhite) continue;
+            if (pieceValue(tp) - gained < 1) continue;
+            if (see(after, target, !moverWhite) < 1) continue;
+            boolean wasEnPrise = before[target] == tp && see(before, target, !moverWhite) >= 1;
+            if (wasEnPrise && target != mvTo && !attacks(after, mvTo, target)) continue;
+            // Find the cheapest legal opponent piece that can capture on `target`.
+            int bestFrom = -1, bestVal = Integer.MAX_VALUE;
+            for (int from = 0; from < 64; from++) {
+                char ap = after[from];
+                if (ap == '.' || Character.isUpperCase(ap) == moverWhite) continue;
+                if (!attacks(after, from, target)) continue;
+                int v = pieceValue(ap);
+                if (Character.toLowerCase(ap) == 'k') v = 100;
+                if (v >= bestVal) continue;
+                String uci = squareName(from) + squareName(target);
+                if (Character.toLowerCase(ap) == 'p' && (target / 8 == 0 || target / 8 == 7)) uci += "q";
+                char[] test = after.clone();
+                apply(test, uci);
+                if (givesCheck(test, moverWhite)) continue; // Illegal (pinned or king into check).
+                bestVal = v;
+                bestFrom = from;
+            }
+            if (bestFrom >= 0) {
+                String uci = squareName(bestFrom) + squareName(target);
+                if (Character.toLowerCase(after[bestFrom]) == 'p' && (target / 8 == 0 || target / 8 == 7)) uci += "q";
+                out.add(uci);
+            }
+        }
+        return out;
     }
 
     /**

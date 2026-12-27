@@ -1,0 +1,1 @@
+package android.graphics;public class Rect{public int left,top,right,bottom;public int width(){return right-left;}public int height(){return bottom-top;}public void inset(int x,int y){left+=x;right-=x;top+=y;bottom-=y;}}

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-11T14:40:38",
-  "description": "## [1.5.0](https://github.com/PionicLithium/lithium-patches/compare/v1.4.0...v1.5.0) (2026-12-11)\n\n### Features\n\n* **meteofrance:** add Fix MainActivity lifecycle ([745dab0](https://github.com/PionicLithium/lithium-patches/commit/745dab0ab106fe6d61dfbf4398d6916ab9c01609ee79bfdb46097f111fc228b0))",
-  "download_url": "https://github.com/PionicLithium/lithium-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2026-12-26T14:45:59",
+  "description": "## [2.0.0](https://github.com/PionicLithium/lithium-patches/compare/v1.5.0...v2.0.0) (2026-12-26)\n\n### ⚠ BREAKING CHANGES\n\n* **meteofrance:** Remove the built-in PairIP Bypass patch. Users must now use an external PairIP patch source.\n\n### Features\n\n* **meteofrance:** restore application startup and remove ads ([f937088](https://github.com/PionicLithium/lithium-patches/commit/f937088dbb9ea8c10d538151961d450563d821a4bdbb08d38b0df657d37b7bc9))\n\n### Bug Fixes\n\n* **meteofrance:** restore application startup and remove ads ([e44d08d](https://github.com/PionicLithium/lithium-patches/commit/e44d08d9f008d0e1f36769dcfa64beb31c329ccd681f092ed67e90a12f806dd5))",
+  "download_url": "https://github.com/PionicLithium/lithium-patches/releases/download/v2.0.0/patches-2.0.0.mpp",
   "signature_download_url": "",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "public_key": "Xn5sK5Pl9aYbx+OPrso6biMn/3RRAjgBZGsMiy0XsmA="
 }

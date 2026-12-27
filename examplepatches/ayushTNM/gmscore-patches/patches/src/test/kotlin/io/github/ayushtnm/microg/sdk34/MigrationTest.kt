@@ -15,8 +15,8 @@ import io.github.ayushtnm.microg.core.readDocument
 import io.github.ayushtnm.microg.core.usesSdk
 import io.github.ayushtnm.microg.dex.edit
 import io.github.ayushtnm.microg.dex.observeCode
-import io.github.ayushtnm.microg.entry.accounts
 import io.github.ayushtnm.microg.entry.companion
+import io.github.ayushtnm.microg.entry.microgCompanion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -88,7 +88,7 @@ class MigrationTest {
     fun theFinishedAppTargetsAndroid14() {
         val probe =
             patch {
-                dependsOn(accounts)
+                dependsOn(microgCompanion)
                 execute {
                     assertEquals("34", readDocument(MANIFEST).usesSdk().getAttribute("android:targetSdkVersion"))
                     assertTrue(runCatching { updateTargetSdk() }.exceptionOrNull() is IllegalArgumentException)

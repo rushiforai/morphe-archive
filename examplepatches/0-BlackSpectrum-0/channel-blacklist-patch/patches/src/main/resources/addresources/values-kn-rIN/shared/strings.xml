@@ -24,6 +24,7 @@ Second \"item\" text"</string>
 <resources>
   <!-- misc.settings.settingsResourcePatch -->
   <!-- How many switches of a group are on, such as '2 of 5 on' -->
+  <!-- Below a setting that cannot be changed. %s is the names of the settings that turn it on or off -->
   <!-- %s is a comma separated list of the setting keys that were not copied -->
   <!-- %s is the path of the folder the settings file is saved to -->
   <!-- %s is the name of the settings file -->
@@ -42,7 +43,7 @@ Second \"item\" text"</string>
   <!-- Keep short, four of these are shown in one row. -->
   <!-- Keep short, four of these are shown in one row. -->
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
-  <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <!-- misc.gms.microGSupportResourcePatch -->
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
   <!-- "Don't kill my app" should be kept in English and not translated -->
   <!-- misc.sharesheet.openSystemShareSheetPatch -->

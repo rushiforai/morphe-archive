@@ -8,8 +8,10 @@
 package app.morphe.extension.youtube.patches.components;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import androidx.annotation.Nullable;
 
@@ -18,6 +20,7 @@ import org.junit.Test;
 import java.util.Collections;
 import java.util.List;
 
+import app.morphe.extension.youtube.innertube.NextResponseOuterClass.AnimatedTeaserCarouselItemModel;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.ApplyFilterCommand;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CarouselItemDatas;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CarouselItemViewModel;
@@ -28,6 +31,8 @@ import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CollapsedRe
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CommentTeaserAuthor;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CommentThreadModel;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CommentTeaserCarouselItemViewModel;
+import app.morphe.extension.youtube.innertube.NextResponseOuterClass.OpenCommentsCommand;
+import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CommentsSimpleboxViewModel;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CommentTeasers;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CommentsEntryPointTeaserViewModel;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.CommentsFilterFormData;
@@ -206,7 +211,7 @@ public class CommentsElementsTest {
     public void removesTopicPreviews() {
         var element = carousel(new String[]{"Comments"}, teaser(true), teaser(false), teaser(true));
 
-        var result = CommentsElements.filterCarousel(element, true, Collections.emptyList(), null);
+        var result = CommentsElements.filterCarousel(element, true, false, Collections.emptyList(), null);
 
         assertNotNull(result);
         assertEquals(2, dataOf(result).getCarouselItemDatas(0).getCarouselItemViewModel()
@@ -217,14 +222,14 @@ public class CommentsElementsTest {
     public void keepsPreviewsWithoutAnyAuthor() {
         var element = carousel(new String[]{"Comments"}, teaser(false));
 
-        assertNull(CommentsElements.filterCarousel(element, true, Collections.emptyList(), null));
+        assertNull(CommentsElements.filterCarousel(element, true, false, Collections.emptyList(), null));
     }
 
     @Test
     public void filtersTitlesAndTopicPreviews() {
         var element = carousel(new String[]{"Comments", "Ask"}, teaser(true), teaser(false));
 
-        var result = CommentsElements.filterCarousel(element, true, List.of("Ask"), null);
+        var result = CommentsElements.filterCarousel(element, true, false, List.of("Ask"), null);
 
         assertNotNull(result);
         var data = dataOf(result);
@@ -236,9 +241,112 @@ public class CommentsElementsTest {
     }
 
     @Test
+    public void filtersTitlesByPartIgnoringCase() {
+        var result = CommentsElements.filterCarousel(carousel(new String[]{"Comments", "Name's Community"}, teaser(false)),
+                false, false, List.of("community"), null);
+
+        assertNotNull(result);
+        assertEquals(1, dataOf(result).getCarouselTitleDatasCount());
+        assertEquals("Comments", dataOf(result).getCarouselTitleDatas(0).getTitle());
+    }
+
+    @Test
     public void keepsTopicPreviewsWhenSettingIsOff() {
         var element = carousel(new String[]{"Comments"}, teaser(true), teaser(false));
 
-        assertNull(CommentsElements.filterCarousel(element, false, List.of("Ask"), null));
+        assertNull(CommentsElements.filterCarousel(element, false, false, List.of("Ask"), null));
+    }
+
+    private static CommentTeaserCarouselItemViewModel pageOf(NewElement element) {
+        return dataOf(element).getCarouselItemDatas(0).getCarouselItemViewModel().getCommentTeaserCarouselItemViewModel();
+    }
+
+    @Test
+    public void removesPreviewCommentsAndKeepsPage() {
+        var result = CommentsElements.filterCarousel(carousel(new String[]{"Comments", "Ask"}, teaser(true), teaser(false)),
+                true, true, Collections.emptyList(), null);
+
+        assertNotNull(result);
+        assertEquals(2, dataOf(result).getCarouselTitleDatasCount());
+        assertEquals(2, dataOf(result).getCarouselItemDatasCount());
+        assertTrue(dataOf(result).getCarouselItemDatas(0).getCarouselItemViewModel()
+                .hasCommentTeaserCarouselItemViewModel());
+        assertEquals(0, pageOf(result).getTeasersCount());
+        assertEquals("Comments" + CommentsElements.EMPTY_PAGE_TITLE_MARKER, dataOf(result).getCarouselTitleDatas(0).getTitle());
+        assertEquals("Ask" + CommentsElements.CAROUSEL_TITLE_MARKER, dataOf(result).getCarouselTitleDatas(1).getTitle());
+    }
+
+    /**
+     * @return The only page of a carousel after its preview comment is hidden, or null if it is not changed.
+     */
+    @Nullable
+    private static CarouselItemDatas hidePreviewComment(CarouselItemDatas.Builder page) {
+        var result = CommentsElements.filterCarousel(element(Model.newBuilder().setVideoMetadataCarouselModel(
+                VideoMetadataCarouselModel.newBuilder().setData(Data.newBuilder()
+                        .addCarouselTitleDatas(CarouselTitleDatas.newBuilder().setTitle("Comments"))
+                        .addCarouselItemDatas(page))).build()), false, true, Collections.emptyList(), null);
+        return result == null ? null : dataOf(result).getCarouselItemDatas(0);
+    }
+
+    /**
+     * @return A command with fields that are not known here, and must be kept.
+     */
+    private static OpenCommentsCommand openComments() throws Exception {
+        return OpenCommentsCommand.parseFrom(new byte[]{8, 5});
+    }
+
+    @Test
+    public void replacesCommentBoxWithPageThatOpensComments() throws Exception {
+        var box = CommentsSimpleboxViewModel.newBuilder().setOpenCommentsCommand(openComments());
+
+        var viewModel = hidePreviewComment(CarouselItemDatas.newBuilder().setCarouselItemViewModel(
+                CarouselItemViewModel.newBuilder().setCommentsSimpleboxViewModel(box)));
+        var model = hidePreviewComment(CarouselItemDatas.newBuilder().setCommentsSimpleboxModel(box));
+
+        assertNotNull(viewModel);
+        assertFalse(viewModel.getCarouselItemViewModel().hasCommentsSimpleboxViewModel());
+        assertEquals(openComments(), viewModel.getCarouselItemViewModel()
+                .getCommentTeaserCarouselItemViewModel().getOpenCommentsCommand());
+        assertNotNull(model);
+        assertFalse(model.hasCommentsSimpleboxModel());
+        assertFalse(model.hasCarouselItemViewModel());
+        assertEquals(openComments(), model.getCommentTeaserCarouselItemModel().getOpenCommentsCommand());
+    }
+
+    @Test
+    public void removesPreviewCommentsOfOlderModels() throws Exception {
+        var emptyPage = CommentTeaserCarouselItemViewModel.newBuilder().setOpenCommentsCommand(openComments()).build();
+        var teasers = emptyPage.toBuilder().addTeasers(teaser(true));
+        var teaserModels = emptyPage.toBuilder()
+                .addTeaserModels(teaser(true).getCommentsEntryPointTeaserViewModel());
+
+        for (var page : List.of(teasers, teaserModels)) {
+            assertEquals(CarouselItemDatas.newBuilder().setCommentTeaserCarouselItemModel(emptyPage).build(),
+                    hidePreviewComment(CarouselItemDatas.newBuilder().setCommentTeaserCarouselItemModel(page)));
+            assertEquals(CarouselItemDatas.newBuilder().setCarouselItemViewModel(CarouselItemViewModel.newBuilder()
+                            .setCommentTeaserCarouselItemViewModel(emptyPage)).build(),
+                    hidePreviewComment(CarouselItemDatas.newBuilder().setCarouselItemViewModel(
+                            CarouselItemViewModel.newBuilder().setCommentTeaserCarouselItemViewModel(page))));
+        }
+    }
+
+    @Test
+    public void removesAnimatedPreviewsOnlyOfComments() throws Exception {
+        var animated = CarouselItemDatas.newBuilder().setAnimatedTeaserCarouselItemModel(
+                AnimatedTeaserCarouselItemModel.newBuilder().setOpenCommentsCommand(openComments()));
+
+        var result = hidePreviewComment(animated.setTeaserType(1));
+
+        assertNotNull(result);
+        assertFalse(result.hasAnimatedTeaserCarouselItemModel());
+        assertEquals(openComments(), result.getCommentTeaserCarouselItemModel().getOpenCommentsCommand());
+        // The 'Ask' page.
+        assertNull(hidePreviewComment(animated.setTeaserType(3)));
+    }
+
+    @Test
+    public void keepsPageWithoutPreviewComments() {
+        assertNull(CommentsElements.filterCarousel(carousel(new String[]{"Comments"}), false, true,
+                Collections.emptyList(), null));
     }
 }

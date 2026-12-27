@@ -57,6 +57,12 @@ final class BackendInstaller {
                             }
 
                             @Override
+                            public java.util.List<app.ra1nify.f4t.extension.twitter.MessagesModel.Conversation> getArchivedConversations() {
+                                return DmStore.loadArchivedConversations(
+                                        HarpyAccount.getAppContext());
+                            }
+
+                            @Override
                             public void addConversationsListener(
                                     final app.ra1nify.f4t.extension.twitter.backend.BackendServices.DmService.ConversationsListener listener) {
                                 if (listener == null) return;
@@ -68,6 +74,11 @@ final class BackendInstaller {
                                         public void onConversationsChanged(
                                                 java.util.List<app.ra1nify.f4t.extension.twitter.MessagesModel.Conversation> conversations) {
                                             listener.onConversationsChanged(conversations);
+                                        }
+
+                                        @Override
+                                        public void onLoadError(String reason) {
+                                            listener.onLoadError(reason);
                                         }
                                     };
                                     listenerWrappers.put(listener, wrapper);
@@ -237,6 +248,37 @@ final class BackendInstaller {
                                                 callback.onSuccess(result);
                                             }
                                         });
+                            }
+
+                            @Override
+                            public void createPasscode(
+                                    String pin,
+                                    final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback) {
+                                if (callback == null) return;
+                                XChatBridge.createPasscode(pin,
+                                        boolAdapter(callback, "create_passcode_failed"));
+                            }
+
+                            @Override
+                            public void resetPasscode(
+                                    final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback) {
+                                if (callback == null) return;
+                                try {
+                                    runXChatMutation("resetPasscode", "xchat_reset_passcode",
+                                            new org.json.JSONObject(), callback);
+                                } catch (Throwable t) {
+                                    callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            t.getMessage()));
+                                }
+                            }
+
+                            @Override
+                            public void deleteLocalKeys(
+                                    final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback) {
+                                if (callback == null) return;
+                                XChatBridge.deleteLocalKeys(
+                                        boolAdapter(callback, "delete_local_keys_failed"));
                             }
 
                             @Override
@@ -671,6 +713,47 @@ final class BackendInstaller {
                                             "xchat_delete_conversation", vars, callback);
                                 } catch (Throwable t) {
                                     callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                            app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                            t.getMessage()));
+                                }
+                            }
+
+                            @Override
+                            public void setConversationArchived(
+                                    final String conversationId, final boolean archived,
+                                    final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> callback) {
+                                if (conversationId == null || conversationId.isEmpty()) {
+                                    if (callback != null) {
+                                        callback.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
+                                                app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
+                                                "invalid_conversation_id"));
+                                    }
+                                    return;
+                                }
+                                // Refresh the local store on success so the inbox drops
+                                // (or regains) the archived row without a manual sync.
+                                final app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean> wrapped =
+                                        new app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Callback<Boolean>() {
+                                            @Override
+                                            public void onSuccess(Boolean result) {
+                                                DmStore.refresh(HarpyAccount.getAppContext());
+                                                if (callback != null) callback.onSuccess(result);
+                                            }
+
+                                            @Override
+                                            public void onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error err) {
+                                                if (callback != null) callback.onError(err);
+                                            }
+                                        };
+                                try {
+                                    org.json.JSONObject vars = new org.json.JSONObject();
+                                    vars.put("conversation_id", conversationId);
+                                    vars.put("action_signatures", org.json.JSONObject.NULL);
+                                    runXChatMutation(archived ? "archiveConversation" : "unarchiveConversation",
+                                            archived ? "xchat_archive_conversation" : "xchat_unarchive_conversation",
+                                            vars, wrapped);
+                                } catch (Throwable t) {
+                                    wrapped.onError(app.ra1nify.f4t.extension.twitter.backend.BackendTypes.Error.of(
                                             app.ra1nify.f4t.extension.twitter.backend.BackendTypes.ErrorKind.UNKNOWN,
                                             t.getMessage()));
                                 }

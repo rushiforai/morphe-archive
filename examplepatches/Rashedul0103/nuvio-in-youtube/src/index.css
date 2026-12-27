@@ -27,32 +27,61 @@
 }
 
 /* Host YouTube / Morphe theme presets inherited by the Nuvio/Stremio viewport */
+[data-yt-theme] {
+  --yt-radius-card: 16px;
+  --yt-radius-inner: 10px;
+  --yt-radius-ctrl: 8px;
+}
+
 [data-yt-theme="youtube"] {
   --yt-bg: #FFFFFF;
-  --yt-surface: #F2F2F2;
-  --yt-surface-2: #E6E6E6;
-  --yt-border: rgba(0, 0, 0, 0.1);
-  --yt-text: #0F0F0F;
-  --yt-muted: #606060;
+  --yt-surface: #F4F4F6;
+  --yt-surface-2: #E9E9EE;
+  --yt-border: rgba(15, 15, 20, 0.085);
+  --yt-text: #0F0F12;
+  --yt-muted: #5C5C66;
   --yt-accent: #FF0033;
 }
 .dark [data-yt-theme="youtube"] {
-  --yt-bg: #0F0F0F;
-  --yt-surface: #1A1A1A;
-  --yt-surface-2: #262626;
-  --yt-border: rgba(255, 255, 255, 0.1);
-  --yt-text: #F1F1F1;
-  --yt-muted: #AAAAAA;
+  --yt-bg: #0F0F10;
+  --yt-surface: #18181B;
+  --yt-surface-2: #232327;
+  --yt-border: rgba(255, 255, 255, 0.085);
+  --yt-text: #F4F4F6;
+  --yt-muted: #9E9EA7;
   --yt-accent: #FF0033;
+  letter-spacing: 0.005em;
 }
 
 [data-yt-theme="amoled"] {
   --yt-bg: #000000;
-  --yt-surface: #121212;
-  --yt-surface-2: #1E1E1E;
-  --yt-border: rgba(255, 255, 255, 0.1);
-  --yt-text: #F5F5F5;
-  --yt-muted: #9E9E9E;
+  --yt-surface: #111113;
+  --yt-surface-2: #1D1D21;
+  --yt-border: rgba(255, 255, 255, 0.09);
+  --yt-text: #F5F5F7;
+  --yt-muted: #9797A0;
+  --yt-accent: #FF0033;
+  letter-spacing: 0.005em;
+}
+
+[data-yt-theme="dark"] {
+  --yt-bg: #0F0F10;
+  --yt-surface: #18181B;
+  --yt-surface-2: #232327;
+  --yt-border: rgba(255, 255, 255, 0.085);
+  --yt-text: #F4F4F6;
+  --yt-muted: #9E9EA7;
+  --yt-accent: #FF0033;
+  letter-spacing: 0.005em;
+}
+
+[data-yt-theme="light"] {
+  --yt-bg: #FFFFFF;
+  --yt-surface: #F4F4F6;
+  --yt-surface-2: #E9E9EE;
+  --yt-border: rgba(15, 15, 20, 0.085);
+  --yt-text: #0F0F12;
+  --yt-muted: #5C5C66;
   --yt-accent: #FF0033;
 }
 
@@ -60,29 +89,109 @@
   --yt-bg: #F4F6FB;
   --yt-surface: #E7ECF6;
   --yt-surface-2: #DCE3F0;
-  --yt-border: rgba(24, 34, 52, 0.1);
+  --yt-border: rgba(24, 34, 52, 0.09);
   --yt-text: #161B26;
   --yt-muted: #566074;
   --yt-accent: #3B62C4;
 }
 .dark [data-yt-theme="material-you"] {
   --yt-bg: #12161E;
-  --yt-surface: #1C222D;
-  --yt-surface-2: #262E3C;
-  --yt-border: rgba(208, 222, 255, 0.11);
+  --yt-surface: #1B212C;
+  --yt-surface-2: #252D3B;
+  --yt-border: rgba(208, 222, 255, 0.095);
   --yt-text: #E9EEF8;
   --yt-muted: #99A6BE;
   --yt-accent: #7FA7FF;
+  letter-spacing: 0.005em;
 }
 
 [data-yt-theme="catppuccin"] {
   --yt-bg: #1E1E2E;
-  --yt-surface: #28283C;
+  --yt-surface: #27273A;
   --yt-surface-2: #313244;
-  --yt-border: rgba(205, 214, 244, 0.12);
+  --yt-border: rgba(205, 214, 244, 0.1);
   --yt-text: #CDD6F4;
   --yt-muted: #A6ADC8;
   --yt-accent: #CBA6F7;
+  letter-spacing: 0.005em;
+}
+
+/* Selectable Material 3 theme — cool tonal surfaces with Apple blue accent */
+[data-yt-theme="material"] {
+  --yt-bg: #F5F7FB;
+  --yt-surface: #ECEFF6;
+  --yt-surface-2: #E2E7F0;
+  --yt-border: rgba(15, 23, 42, 0.08);
+  --yt-text: #111318;
+  --yt-muted: #5A6270;
+  --yt-accent: #007AFF;
+  --yt-accent-container: rgba(0, 122, 255, 0.14);
+  --yt-on-accent-container: #0055B3;
+  --yt-radius-card: 20px;
+  --yt-radius-inner: 16px;
+  --yt-radius-ctrl: 9999px;
+}
+.dark [data-yt-theme="material"] {
+  --yt-bg: #0D1016;
+  --yt-surface: #171B24;
+  --yt-surface-2: #222836;
+  --yt-border: rgba(226, 232, 240, 0.09);
+  --yt-text: #EEF2F8;
+  --yt-muted: #98A3B5;
+  --yt-accent: #0A84FF;
+  --yt-accent-container: rgba(10, 132, 255, 0.22);
+  --yt-on-accent-container: #A6D4FF;
+  --yt-radius-card: 20px;
+  --yt-radius-inner: 16px;
+  --yt-radius-ctrl: 9999px;
+  letter-spacing: 0.005em;
+}
+
+/* Zero-bloat Material 3 scoped geometry (leaves Cinema Contrast modes untouched) */
+[data-yt-theme="material"] .m3-card,
+[data-yt-theme="material"] .m3-overview {
+  border-radius: 20px;
+  border-color: transparent;
+}
+[data-yt-theme="material"] .m3-overview {
+  background: var(--yt-accent-container) !important;
+}
+[data-yt-theme="material"] .m3-nav-badge {
+  border-radius: 9999px;
+  background-color: var(--yt-accent-container) !important;
+  color: var(--yt-on-accent-container);
+}
+[data-yt-theme="material"] .m3-pill {
+  border-radius: 9999px;
+}
+[data-yt-theme="material"] .m3-seg {
+  border-radius: 9999px;
+  border-color: transparent;
+}
+[data-yt-theme="material"] .m3-seg-inactive {
+  background-color: var(--yt-surface-2);
+  border-color: transparent;
+}
+[data-yt-theme="material"] .m3-switch {
+  height: 28px;
+  width: 46px;
+}
+[data-yt-theme="material"] .m3-switch-thumb {
+  height: 20px;
+  width: 20px;
+  top: 4px;
+  left: 4px;
+}
+[data-yt-theme="material"] .m3-switch-thumb-on {
+  transform: translateX(18px);
+}
+[data-yt-theme="material"] .m3-sheet {
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  border-top-color: transparent;
+}
+[data-yt-theme="material"] .m3-poster {
+  border-radius: 14px;
 }
 
 .no-scrollbar::-webkit-scrollbar {

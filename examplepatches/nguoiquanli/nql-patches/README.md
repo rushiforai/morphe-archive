@@ -18,8 +18,8 @@
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | <img src=".github/assets/apps/com.facebook.katana.png" width="24" height="24" align="absmiddle" alt=""> [**Facebook**](PATCHES.md#facebook-comfacebookkatana) | 1 | `Any · checked at patch time` | [`com.facebook.katana`](https://play.google.com/store/apps/details?id=com.facebook.katana) |
-| 2 | <img src=".github/assets/apps/com.soundcloud.android.png" width="24" height="24" align="absmiddle" alt=""> [**SoundCloud**](PATCHES.md#soundcloud-comsoundcloudandroid) | 25 | `Any · checked at patch time` | [`com.soundcloud.android`](https://play.google.com/store/apps/details?id=com.soundcloud.android) |
-| 3 | <img src=".github/assets/apps/com.tuya.smart.png" width="24" height="24" align="absmiddle" alt=""> [**Tuya Smart**](PATCHES.md#tuya-smart-comtuyasmart) | 20 | `Any · checked at patch time` | [`com.tuya.smart`](https://play.google.com/store/apps/details?id=com.tuya.smart) |
+| 2 | <img src=".github/assets/apps/com.soundcloud.android.png" width="24" height="24" align="absmiddle" alt=""> [**SoundCloud**](PATCHES.md#soundcloud-comsoundcloudandroid) | 27 | `Any · checked at patch time` | [`com.soundcloud.android`](https://play.google.com/store/apps/details?id=com.soundcloud.android) |
+| 3 | <img src=".github/assets/apps/com.tuya.smart.png" width="24" height="24" align="absmiddle" alt=""> [**Tuya Smart**](PATCHES.md#tuya-smart-comtuyasmart) | 21 | `Any · checked at patch time` | [`com.tuya.smart`](https://play.google.com/store/apps/details?id=com.tuya.smart) |
 | 4 | <img src=".github/assets/universal-icon.svg" width="24" height="24" align="absmiddle" alt=""> [**Universal**](PATCHES.md#universal) | 12 | — | — |
 <!-- PATCHES_END -->
 

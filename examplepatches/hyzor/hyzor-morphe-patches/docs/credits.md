@@ -54,12 +54,10 @@ attribution:
   (GPLv3); the "Disable tracking" patch is ported from
   [hxreborn/revanced-patches](https://gitlab.com/hxreborn/revanced-patches) (GPL-3.0-only)
   through [nl-morphe-patches](https://gitlab.com/johninnld/nl-morphe-patches).
-- **Solid Explorer:** port of
-  [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (GPLv3); the `isPro()`
-  license condition, the à-la-carte product hook and the "Disable telemetry" patch are adapted
-  from
-  [BholeyKaBhakt/android-patches-xtra](https://github.com/BholeyKaBhakt/android-patches-xtra)
-  (GPLv3).
+- **Solid Explorer:** "Enable Pro" was originally ported from
+  [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) (GPLv3), with its state condition from
+  [BholeyKaBhakt/android-patches-xtra](https://github.com/BholeyKaBhakt/android-patches-xtra) (GPLv3), and has
+  since been rewritten. "Disable telemetry" is adapted from the latter.
 - **nzb360:** port of
   [rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches) (GPLv3).
 - **Trakt:** port of

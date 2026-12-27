@@ -10,6 +10,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -61,6 +62,7 @@ import java.util.concurrent.TimeUnit;
 
 import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
@@ -820,6 +822,39 @@ public class MediaSaveTest {
     }
 
     /**
+     * Save quietly (#1259): a save that goes well says nothing, neither that it started nor that it
+     * was saved, and one that fails still says so.
+     */
+    @Test
+    public void saveQuietlyLeavesOutTheStartAndTheSavedWordButNotAFailure() throws InterruptedException {
+        byte[] body = mp4(4096);
+        serve("/v.mp4", "video/mp4", body, body.length);
+        Settings.DOWNLOAD_QUIET.save(true);
+        // The set-up's clear of the diagnostic data posts its own toast, which isn't the save's.
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        ShadowToast.reset();
+        try {
+            Thread worker = MediaSave.start(context, true, MediaSave.fileJob(context, origin + "/v.mp4",
+                    Downloader.Kind.VIDEO));
+            worker.join(30_000);
+            assertFalse("the save never finished", worker.isAlive());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(1, gallery.inserts.size());
+            assertEquals("a quiet save said " + ShadowToast.getTextOfLatestToast(), 0, ShadowToast.shownToastCount());
+
+            Context broken = new BrokenLedger(context, false);
+            Thread failing = MediaSave.start(broken, true, MediaSave.fileJob(broken, origin + "/v.mp4",
+                    Downloader.Kind.VIDEO));
+            failing.join(30_000);
+            assertFalse("the failing save never finished", failing.isAlive());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("Download failed", ShadowToast.getTextOfLatestToast());
+        } finally {
+            Settings.DOWNLOAD_QUIET.resetToDefault();
+        }
+    }
+
+    /**
      * A failed save says what to check when the failure tells: the connection, or that and free
      * storage. Nothing to save, or a file that couldn't be put together, asks for neither.
      */
@@ -827,12 +862,42 @@ public class MediaSaveTest {
     public void aFailedSaveSaysWhatToCheckWhenItKnows() {
         assertEquals("Download failed. Check your connection and try again.",
                 MediaSave.message(context, Downloader.Status.NETWORK_ERROR, null, false));
-        assertEquals("Download didn't finish. Check your connection and free storage, then try again.",
+        assertEquals("The file couldn't be written. Check your free storage.",
                 MediaSave.message(context, Downloader.Status.WRITE_ERROR, null, false));
         assertEquals("the server's own refusal", "Download failed",
                 MediaSave.message(context, Downloader.Status.HTTP_ERROR, null, false));
         assertEquals("nothing to save, or tracks that wouldn't join", "Download failed",
                 MediaSave.message(context, Downloader.Status.BUILD_ERROR, null, false));
+    }
+
+    /**
+     * Each thing the network does to a save has its own words, and the one that needs a setting
+     * changed names the server a blocklist holds (#1239). None of them names the whole host.
+     */
+    @Test
+    public void aFailedFetchSaysWhatTheNetworkDid() {
+        String host = "scontent-mia3-1.cdninstagram.com";
+        for (Downloader.Trouble blocked : new Downloader.Trouble[] { Downloader.Trouble.NOT_FOUND,
+                Downloader.Trouble.BLOCKED, Downloader.Trouble.NOT_SECURE }) {
+            Downloader.Result result = Downloader.Result.fail(Downloader.Status.NETWORK_ERROR, "no").because(blocked).at(host);
+            assertEquals("Can't reach " + L10n.isolate("cdninstagram.com") + ". Check your DNS, VPN or ad blocker.",
+                    MediaSave.failureText(context, result));
+            assertEquals("NETWORK_ERROR (no, at cdninstagram.com)", result.toString());
+        }
+        assertEquals("Instagram's server took too long. Try again.", MediaSave.failureText(context,
+                Downloader.Result.fail(Downloader.Status.NETWORK_ERROR, "no").because(Downloader.Trouble.TIMED_OUT)));
+        assertEquals("The connection dropped. Try again.", MediaSave.failureText(context,
+                Downloader.Result.cutOff(Downloader.Status.WRITE_ERROR, "no").because(Downloader.Trouble.DROPPED)));
+        assertEquals("Download failed. The server answered 503.", MediaSave.failureText(context,
+                Downloader.Result.answered(Downloader.Status.HTTP_ERROR, 503)));
+        assertNull("storage has its own message", MediaSave.failureText(context, Downloader.Result.noRoom("full")));
+
+        android.net.ConnectivityManager manager =
+                (android.net.ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        Shadows.shadowOf(manager).setDefaultNetworkActive(false);
+        Shadows.shadowOf(manager).setActiveNetworkInfo(null);
+        assertEquals("You're offline. Connect and try again.", MediaSave.failureText(context,
+                Downloader.Result.fail(Downloader.Status.NETWORK_ERROR, "no").because(Downloader.Trouble.NOT_FOUND)));
     }
 
     /**

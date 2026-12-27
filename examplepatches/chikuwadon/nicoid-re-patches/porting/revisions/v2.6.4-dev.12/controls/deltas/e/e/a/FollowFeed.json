@@ -1,0 +1,87 @@
+[
+  [
+    1814,
+    1815,
+    [
+      "    .registers 11\n"
+    ]
+  ],
+  [
+    1841,
+    1841,
+    [
+      "    iget-object v0, p1, Le/e/a/FollowFeed$State;->visible:Ljava/util/ArrayList;\n",
+      "    invoke-virtual {v0}, Ljava/util/ArrayList;->isEmpty()Z\n",
+      "    move-result v2\n",
+      "    iget-object v0, p1, Le/e/a/FollowFeed$State;->items:Ljava/util/ArrayList;\n",
+      "    invoke-virtual {v0}, Ljava/util/ArrayList;->size()I\n",
+      "    move-result v3\n"
+    ]
+  ],
+  [
+    1856,
+    1856,
+    [
+      "    invoke-virtual {p0}, Ljava/util/ArrayList;->size()I\n",
+      "    move-result v0\n",
+      "    if-eq v0, v3, :already_ordered312\n"
+    ]
+  ],
+  [
+    1862,
+    1862,
+    [
+      "    :already_ordered312\n"
+    ]
+  ],
+  [
+    1966,
+    1966,
+    [
+      "    if-eqz v2, :no_entrance312\n",
+      "    invoke-virtual {p1}, Le/e/a/FollowFeed$State;->active()Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :no_entrance312\n",
+      "    iget-object v0, p1, Le/e/a/FollowFeed$State;->visible:Ljava/util/ArrayList;\n",
+      "    invoke-virtual {v0}, Ljava/util/ArrayList;->isEmpty()Z\n",
+      "    move-result v0\n",
+      "    if-nez v0, :no_entrance312\n",
+      "    iget-object v0, p1, Le/e/a/FollowFeed$State;->list:Landroid/widget/ListView;\n",
+      "    if-eqz v0, :no_entrance312\n",
+      "    const v1, 0x3f6b851f\n",
+      "    invoke-static {v0, v1}, Le/e/a/ListSignal264;->reveal(Landroid/view/View;F)V\n",
+      "    :no_entrance312\n"
+    ]
+  ],
+  [
+    3778,
+    3780,
+    []
+  ],
+  [
+    3846,
+    3846,
+    [
+      "    if-nez p2, :refresh_rebuild312\n",
+      "    iget-object v3, p1, Le/e/a/FollowFeed$State;->visible:Ljava/util/ArrayList;\n",
+      "    invoke-virtual {v3}, Ljava/util/ArrayList;->isEmpty()Z\n",
+      "    move-result v3\n",
+      "    if-eqz v3, :refresh_ui_only312\n",
+      "    :refresh_rebuild312\n"
+    ]
+  ],
+  [
+    3847,
+    3848,
+    [
+      "    :refresh_ui_only312\n"
+    ]
+  ],
+  [
+    4461,
+    4462,
+    [
+      "    invoke-static {v0, p0}, Le/e/a/ListSignal264;->changed(Landroid/widget/TextView;Ljava/lang/CharSequence;)V\n"
+    ]
+  ]
+]

@@ -325,8 +325,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html");
       await p.evaluate(() => { setPicker(false); quickSection("sponsorblock"); }); await sleep(1400);
-      const r = await p.evaluate(() => { const e = document.querySelector("#list [data-row]"); return { k: e && e.dataset.row, note: !!e && e.classList.contains("note") }; });
-      ok(r.k === "morphe_sb_about_api", `SponsorBlock starts with ${r.k}`);
+      const r = await p.evaluate(() => { const [m, e] = document.querySelectorAll("#list [data-row]"); return { main: m?.dataset.row, k: e && e.dataset.row, note: !!e && e.classList.contains("note") }; });
+      ok(r.main === "morphe_sb_enabled" && r.k === "morphe_sb_about_api", `SponsorBlock starts with ${r.main}, ${r.k}`); // (its main switch first since Dec 26)
       ok(r.note, "About this screen is not drawn as an information card");
       ok(!errors.length, errors.join("; "));
       await ctx.close();

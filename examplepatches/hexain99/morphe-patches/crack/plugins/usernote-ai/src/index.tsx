@@ -13,21 +13,15 @@ import { getAi } from '../../ai/src/api.ts';
 import { findDesignSystem } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { migrations } from './migrations.ts';
-import { cloneElement, h, isElement, isFunctionComponent, withChildren } from '../../lib/react.ts';
+import { cloneElement, h, isElement, withChildren, wrapFunction } from '../../lib/react.ts';
 import type { ReactElement } from 'react';
-import type { Component, Node } from '../../lib/react.ts';
+import type { Node } from '../../lib/react.ts';
 import { errorMessage } from '../../lib/util.ts';
 import { featuresOf, PLUGIN, readSettings } from './ai.ts';
 import { UserNoteAiPanel } from './panel.tsx';
 import type { NoteField, SettingsStore } from './panel.tsx';
 
-interface NoteProps {
-  value: string;
-  onChangeText: (text: string) => void;
-  maxLength?: number;
-}
-
-function isNoteArea(node: unknown): node is ReactElement<NoteProps> {
+function isNoteArea(node: unknown): node is ReactElement<NoteField> {
   return (
     isElement(node) &&
     typeof node.props.value === 'string' &&
@@ -45,8 +39,8 @@ function isNoteArea(node: unknown): node is ReactElement<NoteProps> {
  */
 function withAfterNote(
   node: Node,
-  after: (area: NoteProps) => Node,
-): { node: Node; area?: NoteProps } {
+  after: (area: NoteField) => Node,
+): { node: Node; area?: NoteField } {
   if (!isElement(node)) {
     return { node };
   }
@@ -140,10 +134,7 @@ palace.plugin({
       },
     };
 
-    return palace.react.wrapComponent<Component<object>>('UserNoteSettingScreen', (Screen) => {
-      if (!isFunctionComponent(Screen)) {
-        return Screen;
-      }
+    return wrapFunction('UserNoteSettingScreen', (Screen) => {
       return function UserNoteAiScreen(props: object) {
         // Crack's screen renders as part of this component, hooks and all, so that the section can
         // go under its text area and reach the note's current value.
@@ -152,12 +143,7 @@ palace.plugin({
           return screen;
         }
         const { node } = withAfterNote(screen, (area) => {
-          const note: NoteField = {
-            value: area.value,
-            maxLength: area.maxLength,
-            set: (text) => area.onChangeText(text),
-          };
-          return <UserNoteAiPanel store={store} ai={ai} note={note} />;
+          return <UserNoteAiPanel store={store} ai={ai} note={area} />;
         });
         return node;
       };

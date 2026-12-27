@@ -8,7 +8,7 @@ Patches for the [Speedtest by Ookla](https://play.google.com/store/apps/details?
 Android app, the internet speed test, applied with [Morphe](https://morphe.software). The patches take out the
 ads and stop the third-party trackers, so the speed test runs on its own with nothing watching.
 
-Works with Speedtest <!-- VERSIONS_START -->7.1.5<!-- VERSIONS_END --> on Android 9 or newer. No account and no
+Works with Speedtest <!-- VERSIONS_START -->7.1.6 and 7.1.5<!-- VERSIONS_END --> on Android 9 or newer. No account and no
 root needed.
 
 - **No ads:** no banner and no ad after a speed test, and the ad networks (Google Ad Manager, Prebid and Amazon)
@@ -53,7 +53,7 @@ need a subscription; the patches don't change what your subscription gives you.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 4 patches. Supported Speedtest versions: 7.1.5.
+Version 1.18.0, 4 patches. Supported Speedtest versions: 7.1.6, 7.1.5.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

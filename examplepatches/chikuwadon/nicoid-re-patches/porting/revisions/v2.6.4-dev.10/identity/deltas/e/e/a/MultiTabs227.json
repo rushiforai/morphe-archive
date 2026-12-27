@@ -1,0 +1,29 @@
+[
+  [
+    942,
+    942,
+    [
+      "    const-string v1, \"video\"\n",
+      "    iget-object v2,p0,Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;\n",
+      "    invoke-virtual {v1,v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n",
+      "    move-result v1\n",
+      "    if-eqz v1,:ordinary\n",
+      "    invoke-static {p0}, Le/e/a/VideoTabPersistence248;->valid(Le/e/a/SavedTabs227$Tab;)Z\n",
+      "    move-result v1\n",
+      "    if-nez v1,:typed\n",
+      "    const/4 v0,0x0\n",
+      "    return-object v0\n",
+      "    :typed\n",
+      "    iget-object v1,p0,Le/e/a/SavedTabs227$Tab;->id:Ljava/lang/String;\n",
+      "    iget-object v2,p0,Le/e/a/SavedTabs227$Tab;->item:Ljava/lang/String;\n",
+      "    iget-object v3,p0,Le/e/a/SavedTabs227$Tab;->videoHistory248:Le/e/a/VideoTabHistory248;\n",
+      "    invoke-virtual {v3}, Le/e/a/VideoTabHistory248;->current()Le/e/a/VideoTabHistory248$Entry;\n",
+      "    move-result-object v3\n",
+      "    iget v3,v3,Le/e/a/VideoTabHistory248$Entry;->page:I\n",
+      "    invoke-static {v0,v1,v2,v3},Le/e/a/VideoTabInlineController248;->matchingSlot310(Le/e/a/SavedTabs227;Ljava/lang/String;Ljava/lang/String;I)Le/e/a/SavedTabs227$Tab;\n",
+      "    move-result-object v0\n",
+      "    return-object v0\n",
+      "    :ordinary\n"
+    ]
+  ]
+]

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-21T22:37:12",
-  "description": "fix: Tuya Smart Life - Hide app creation",
-  "download_url": "https://github.com/nguoiquanli/nql-patches/releases/download/v3.5.4/patches-3.5.4.mpp",
+  "created_at": "2026-12-27T03:27:44",
+  "description": "## SoundCloud\n\n### Download file\n- Replaced the third-party handoff with a themed, in-app file dialog. Select Original, WAV, FLAC or MP3. Choose bit depth for WAV/FLAC and bitrate for MP3.\n- Original preserves the supplied audio stream without re-encoding. It may differ from the artist's upload. Format conversion excludes EQ, effects, speed, pitch and A–B repeats.\n- Choose the file name and destination in Android's system picker. Removed Track Export from Advanced audio settings. Offline listening remains separate.\n- Download tracks from anywhere now uses the Advanced audio settings patch for its playback integration. Start playback first if SoundCloud has not initialized the player.\n\n### Advanced audio settings\n- Preview changes while listening. Use the checkmark to save or select Save or Discard when leaving with unsaved changes. Discard restores the previous settings.\n- Choose whether to save settings for this track or as the global profile. A–B loops remain track-specific.\n\n### Patch options\n- Moved the base color and dynamic cover options into Appearance → Background color.\n- Update Home title, miniplayer dismissal, Cast, Inbox and Notifications without a restart prompt.\n- Save visibility switches immediately. Ask about restarting once on leaving a changed menu page. Navigation tabs can be hidden directly. Restoring hidden tabs prompts for a restart.",
+  "download_url": "https://github.com/nguoiquanli/nql-patches/releases/download/v4.2.5/patches-4.2.5.mpp",
   "signature_download_url": "",
   "public_key": "1nxcpGWYS4WCsaHCcKTuMRZgHMDb7nFHyYU2GF5vEC8=",
-  "version": "3.5.4"
+  "version": "4.2.5"
 }

@@ -5,6 +5,19 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.6.1 — Beta startup safety and Morphe Manager compatibility
+
+**Signing key change:** The v1.6.0 recovery passphrase was unavailable. This release uses a new Ed25519 signing key. Verify the following public key before trusting the update in Morphe:
+
+`e2W/fxtk6DY6cMFuu/UVLreaphn2BImP8ZKsXw8+n9g=`
+
+- Restrict unsafe startup-error suppression on Opera Beta 105.
+- Document Morphe Manager 2.12.0 split/ABI handling and the workaround: disable native library stripping when patching Beta 105.
+- Added regression coverage for the reported four options and default/all-option patching.
+- Codespaces: 52 Python regressions, 8 JVM manifest assertions, 8 stock-base cases and Manager host test matrix passed. Android DEX build and new-key signature verified.
+
+**Remaining limitations:** Real ARM-device startup, navigation and on-device Manager integration are not verified. This is not a fix for Manager’s post-patching ABI stripping behavior. See [testing notes](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.6.1/docs/v1.6.1-testing.md) and [PR #15](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/15).
+
 ## v1.6.0 — Opera compatibility and offline filter profiles
 
 **Beta 105.1.5290.91889 warning.** A v1.5.0 phone test reported Morphe failures with live scores, first-use ad blocking, VPN Pro banners and local appearance, followed by a purple startup screen with those options off. This release does not establish a fix. All 16 base APK checks passed in Codespaces across both versions. Manager split handling and Android startup remain unverified.

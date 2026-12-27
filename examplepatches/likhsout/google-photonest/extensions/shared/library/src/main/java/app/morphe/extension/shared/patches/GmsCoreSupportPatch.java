@@ -221,9 +221,17 @@ public class GmsCoreSupportPatch {
 
     private static String getGmsCoreDownload() {
         return switch (getGmsCoreVendorGroupId()) {
-            case "app.revanced" -> "https://morphe.software/microg";
+            case "app.morphe", "app.revanced" -> "https://morphe.software/microg";
             default -> getGmsCoreVendorGroupId() + ".android.gms";
         };
+    }
+
+    public static String getEffectiveGmsCoreVendorGroupId() {
+        return getGmsCoreVendorGroupId();
+    }
+
+    public static String getGmsCorePackageName() {
+        return getGmsCoreVendorGroupId() + ".android.gms";
     }
 
     private static String getGmsCoreVendorGroupId() {

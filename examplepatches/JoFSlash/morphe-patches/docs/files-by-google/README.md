@@ -14,6 +14,14 @@ The patched app is signed with a different key, so uninstall the official Files 
 keeps on the phone. Things that check the app's signature, such as signing in with Google or showing Google's maps, may
 not work in the patched app.
 
+- **If Files by Google came with your phone, the patched app can't be installed.** On many phones (Pixel and other phones
+  with Google's own apps) Files by Google is a system app. Android keeps the system app's signature even after you
+  uninstall its updates or remove it for your user, so it refuses an app with the same name signed with another key.
+- **Turn on "All files access" yourself.** A preinstalled Files by Google is allowed to read the storage from the start;
+  the patched app is a normal app and isn't. If it shows no files, open Android settings > Apps > Files by Google >
+  Permissions (or Special app access) > **All files access** (also called "Manage all files") and allow it. Allowing
+  only photos and videos isn't enough.
+
 ## Install
 
 1. Install Morphe Manager from [morphe.software](https://morphe.software).
@@ -27,7 +35,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 1 patches. Supported Files by Google versions: 1.13615.1043354034.0-release.
+Version 1.18.0, 1 patches. Supported Files by Google versions: 1.13615.1043354034.0-release.
 
 <details>
 <summary><b>Privacy</b> (1)</summary>

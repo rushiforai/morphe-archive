@@ -20,8 +20,9 @@ including any suffix. Never mix two versions in one directory.
 `tools/new-workdir.sh <app> <version>` creates it, is safe to re-run, and prints the `in/` path to hand to
 whoever supplies the APK.
 
-**Old versions are the rollback store**, for when a developer ships a buggy build. Keep the current target plus up
-to two older versions per app; when a new one would exceed that, delete the oldest directory. In the older ones:
+**Old versions are the rollback store**, for when a developer ships a buggy build. Per app, keep
+the **two latest stable versions**, plus **one beta** when it is newer than the latest stable. Delete the other
+version directories once the new target is verified. In the versions that are no longer a target:
 
 - keep `in/` (the stock APK is the one file that is painful to replace), the known-good patched APK with its
   apply JSON, the logs, screenshots and notes;
@@ -57,14 +58,17 @@ An app missing from any of these is only half-added:
 6. A `## <App>` paragraph in [app-summaries.md](app-summaries.md), in alphabetical order, and a row in
    [device-checks.md](device-checks.md#per-app-checks).
 7. `AGENTS.md`: a row in the app table and the commit scope.
-8. Build, apply with `--validate`, run the device checks, and record what was not exercised.
+8. A [flow](device-checks.md#automated-checks) in `tools/device_flows/`.
+9. Build, apply with `--validate`, run the device checks, and record what was not exercised.
 
 If a new app needs another file or step, add it here in the same PR.
 
 ## Supporting a new app version
 
-The policy is **one solidly supported version per app**: port the patches to the new build and drop the old
-target. Keep a previous target only with a concrete reason, such as a stable fallback next to a beta.
+The policy is **always the latest stable version, plus the latest beta when it is newer than that stable**.
+Port the patches to the new build and drop the targets it replaces: a new stable replaces the old stable and any
+beta that isn't newer, and a new beta replaces only the old beta. While both are targets, every fingerprint has to
+match both builds, so apply and test each one.
 
 1. Get the stock file (see [below](#getting-the-stock-apk)).
 2. Run `python3 tools/verify_fingerprints.py .tmp/<app>/<version>/in/<file>` and note every `MISS`. It opens APK,
@@ -74,7 +78,8 @@ target. Keep a previous target only with a concrete reason, such as a stable fal
 4. Update `shared/Constants.kt` (version string, `versionCode`, `minSdk`, `apkFileType`) and `TARGETS` in
    `tools/verify_fingerprints.py`. Never bump the version before the fingerprints are verified: Morphe would show
    it as compatible while the patch fails or patches the wrong method.
-5. Build, apply, and run the [device checks](device-checks.md).
+5. Build, apply, and run the [device checks](device-checks.md). Update the app's flow in `tools/device_flows/`, or add
+   it if there is none.
 6. Walk the first-run flow on a clean install and re-record it. Onboarding changes between releases, so the old tap
    path is not evidence for the new target.
 7. Update the handbook: replace the old target's names and verification record. Shared files don't name versions,
@@ -99,7 +104,9 @@ python3 tools/download_app.py <app> <older-version> --allow-older
 
 It creates the version directory and saves the file in `in/`. The variant (container, ABIs, DPI and language
 splits) is matched to the last accepted stock file of that app. It tries APKMirror, then Uptodown, then APKPure;
-Projectivy also gets the GitHub universal APK. APKMirror does not always carry the current build: SnoreLab is
+Projectivy also gets the GitHub universal APK. Mirrors can package the same version
+differently: the tool notes when a file lacks feature modules that an earlier one had, and tries Uptodown first for
+Solid Explorer because of that. APKMirror does not always carry the current build: SnoreLab is
 stale there, and 1Weather and Sleep are often newer elsewhere.
 
 If every source fails, or there is no previous file to match, it prints the links, the expected variant and the

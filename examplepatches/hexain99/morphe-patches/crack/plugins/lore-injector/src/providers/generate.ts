@@ -4,19 +4,12 @@
 // the calls go through. That requester sends every call at once, so the injector's calls wait for
 // each other here, as the userscript's do (callGeminiApi).
 import { aiHelpers } from '../../../ai/src/api.ts';
-import type {
-  Ai,
-  AiChoice,
-  AiErrorCode,
-  AiFeatureRef,
-  GenerateOptions,
-  Provider,
-  Usage,
-} from '../../../ai/src/api.ts';
+import type { Ai, AiChoice, AiFeatureRef, GenerateOptions, Provider } from '../../../ai/src/api.ts';
 import type { Config, ThinkingFeature } from '../defaults.ts';
 import { serial } from '../util.ts';
 import { sleep } from '../../../lib/util.ts';
 import type { CallCost } from '../types.ts';
+import { recordUsage } from './cost.ts';
 import type { CostContext, CostLog } from './cost.ts';
 
 /** The ai plugin's options, reasoning as `reasoning` and `reasoningBudget`, with the provider and credential as the injector's settings name them, and where the cost goes. */
@@ -28,7 +21,6 @@ export interface GenerationOpts extends Omit<
   apiType?: string;
   /** The ID of the provider's connection to call. Empty: the provider's first. One that is gone is not replaced, and the call is not made. */
   credential?: string;
-  deepSeekPromptOverridesEnabled?: boolean;
   costContext?: CostContext | null;
   /** Run now instead of after the calls already waiting, for a call a send is waiting on. */
   skipGenerationQueue?: boolean;
@@ -41,30 +33,18 @@ export interface GenerationResult {
   /** The HTTP status of the last answer, or 0 when there was none. */
   status: number;
   error: string | null;
-  /** Why there is no answer, as the ai plugin's stable code, for a feature to branch on. */
-  code?: AiErrorCode;
   retries: number;
   cost?: CallCost | null;
-  finishReason?: string;
 }
 
 export type Generate = (prompt: string, opts?: GenerationOpts) => Promise<GenerationResult>;
 
-const PROVIDER_OF: Partial<Record<string, Provider>> = {
-  key: 'gemini',
-  deepseek: 'deepseek',
-  anthropic: 'anthropic',
-  'openai-api': 'openai-api',
-  openrouter: 'openrouter',
-  openai: 'openai',
-  firebase: 'firebase',
-  codex: 'codex',
-  antigravity: 'antigravity',
-};
-
 /** The ai plugin's provider for an API type, or undefined for one this plugin cannot call, such as the userscript's Vertex mode. */
 export function providerOf(apiType: string | undefined): Provider | undefined {
-  return PROVIDER_OF[apiType || 'key'];
+  if (!apiType || apiType === 'key') {
+    return 'gemini';
+  }
+  return aiHelpers().isProvider(apiType) ? apiType : undefined;
 }
 
 /** The API type that calls a provider: the inverse of providerOf. */
@@ -86,11 +66,6 @@ const REGISTERED: Partial<Record<string, string>> = {
   rerank: 'rerank',
   judge: 'judge',
   refine: 'refine',
-  refineDecision: 'refine-decision',
-  decide: 'refine-decision',
-  embed: 'embed',
-  importEmbed: 'embed',
-  serverRestoreEmbed: 'embed',
 };
 
 /** The registered feature a call is made for, which the ai plugin's usage counts its answers under. */
@@ -102,11 +77,10 @@ export const featureRef = (
 const UNSUPPORTED_API =
   '앱 버전은 Vertex 모드를 지원하지 않음. API 설정에서 Gemini API 키, DeepSeek, Anthropic API, OpenAI API, OpenRouter, OpenAI 호환, Firebase AI Logic, ChatGPT (Codex), Google Antigravity 중 하나를 선택할 것.';
 
-const unsent = (error: string, code?: AiErrorCode): GenerationResult => ({
+const unsent = (error: string): GenerationResult => ({
   text: null,
   status: 0,
   error,
-  ...(code ? { code } : null),
   retries: 0,
 });
 
@@ -125,28 +99,11 @@ export function createGenerate(
   const queue = serial();
   let lastEndedAt = 0;
 
-  function record(usage: Usage, context: CostContext | null | undefined): CallCost | null {
-    try {
-      const ctx = context || { feature: 'unknown', chatKey: 'global' };
-      const { tokens, ...counts } = usage;
-      return costs.record({
-        chatKey: ctx.chatKey,
-        feature: ctx.feature,
-        ...counts,
-        estimated: tokens === 'estimated',
-        uncounted: tokens === 'unknown',
-      });
-    } catch {
-      return null;
-    }
-  }
-
   async function callNow(prompt: string, opts: GenerationOpts): Promise<GenerationResult> {
     const {
       apiType,
       credential: chosen,
       costContext,
-      deepSeekPromptOverridesEnabled: _overrides,
       skipGenerationQueue: _skip,
       ...options
     } = opts;
@@ -167,13 +124,13 @@ export function createGenerate(
       scope: costContext?.chatKey,
       feature: featureRef(costContext, 'extract'),
     });
-    const logged = answer.usage.map((usage) => record(usage, costContext));
+    const context = costContext || { feature: 'unknown', chatKey: 'global' };
+    const logged = answer.usage.map((usage) => recordUsage(costs, usage, context));
     if (!answer.ok) {
       return {
         text: null,
         status: answer.error.status ?? 0,
         error: answer.error.message,
-        code: answer.error.code,
         retries: answer.retries,
       };
     }
@@ -183,7 +140,6 @@ export function createGenerate(
       error: null,
       retries: answer.retries,
       cost: logged[logged.length - 1],
-      finishReason: answer.value.finishReason,
     };
   }
 
@@ -197,7 +153,7 @@ export function createGenerate(
         await sleep(waitMs);
       }
       if (opts.signal?.aborted) {
-        return unsent('취소됨', 'cancelled');
+        return unsent('취소됨');
       }
       try {
         return await callNow(prompt, opts);
@@ -380,7 +336,6 @@ export function buildGenerationOpts(
     reasoning: saved.reasoning,
     ...(saved.budget === undefined ? null : { reasoningBudget: saved.budget }),
     deepSeekJsonSystemPrompt: config.deepSeekJsonSystemPrompt || '',
-    deepSeekPromptOverridesEnabled: config.deepSeekPromptOverridesEnabled,
     model: configuredModel(config, 'autoExtModel') || generationFallbackModel(config),
     maxRetries: config.autoExtMaxRetries || 1,
     responseMimeType: 'application/json',

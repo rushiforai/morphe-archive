@@ -14,14 +14,11 @@
 // An account can have thousands of charges a month, so the page of a reply's time is searched for by
 // halving instead of reading all pages before it. New charges only push older ones to later pages, so
 // a later search for an older reply goes on from the page an earlier one ended at.
+import { CHARGE_WINDOW_MS, START_PRECISION_MS } from '../../lib/crack-chat.ts';
 import type { CrackRequest } from '../../lib/crack-chat.ts';
 import { isRecord } from '../../lib/util.ts';
 
 const PAGE_SIZE = 20;
-/** How long after its start a reply can be charged for. */
-const CHARGE_WINDOW_MS = 3 * 60 * 1000;
-/** A reply's start is rounded down to the second: the reply started less than this after it. */
-const START_PRECISION_MS = 1000;
 
 interface Charge {
   at: number;

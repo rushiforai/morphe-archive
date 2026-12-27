@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **15 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.5.0** (`main`) · **16 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -8,22 +8,23 @@
 
 **Supported versions:** `3.6.5`
 
-| Patch | Details |
-|---|---|
-| **Bypass Iran domains &amp; IPs** | Replaces bundled geoip.dat/geosite.dat (~27 MB -&gt; 8.3 MB) with Chocolate4U Iran-v2ray-rules (geoip-lite + geosite) and routes Iranian domains (.ir, geosite:ir), Iranian/private IPs (geoip:ir, geoip:private) directly outside the tunnel while blocking geosite:ads (PersianBlocker + AdGuard). |
-| **Clean Home &amp; Settings UI** | Hides the Home Mail button, Settings SECURITY section, and trims APP to Languages and Versions in libapp.so. Keeps ACCOUNT visible for free login. |
-| **Custom DNS &amp; LAN bypass** | Configures custom primary/secondary DNS inside the VPN tunnel (default: AdGuard 94.140.14.14 + Cloudflare 1.1.1.1), marks the tunnel unmetered (Android 10+), bypasses private LAN subnets (Android 13+), and labels the session "JumpJump MOD".<br><sub>Options: Primary DNS, Secondary DNS</sub> |
-| **Custom app icon** | Replaces legacy, round, and adaptive launcher icons with the custom dark-navy glowing J icon. |
-| **Custom package name** | Renames the app package (default: app.jumpjumpvpn.mod) so it installs side-by-side with the original app while keeping the original launcher label (JumpJumpVPN) unless customized, updates provider authorities and internal intent strings, and returns the original package name in libgojni.so for backend compatibility.<br><sub>Options: Package name, App name</sub> |
-| **Hide Account section** | Optionally hides the Settings ACCOUNT section in libapp.so. Leave disabled if you want to register or sign in to a free account. |
-| **Hide locked VIP servers** | Filters paid VIP groups (memberLevel &gt; 0) out of the server picker so only the 13 free server groups are shown. |
-| **MOD version label** | Appends "MOD" to the app version reported by PackageInfoPlugin so the Home/Settings corner and Versions row show "3.6.5 MOD". |
-| **Mod info, changelog &amp; updates** | Shows a centered Mod Info dialog on launch, adds a Home-only MOD pill, dynamic launcher shortcuts, and a GitHub Releases update checker that opens Morphe Manager. |
-| **Preset Iran bypass list** | Sets Split Tunneling to "Bypass VPN" mode with 48 Iranian banking, messenger, map, transport, shopping, streaming, telecom, and government apps pre-selected on first launch. |
-| **Quick Settings tile** | Adds a monochrome J Quick Settings tile ("JumpJump MOD") that reflects real VPN state and connects/disconnects even when the app is closed. |
-| **Remove ads &amp; telemetry** | Strips ad, billing, Age Signals, and analytics components/permissions from the manifest, spoofs device IDs, disables AppMetrica/Play Integrity/DataTransport/Firebase/Tencent Beacon collection, and removes dead ad/media/billing SDK assets, drawables, native libs, and 57.9k+ classes (~32 MB total APK reduction with Iran rules). |
-| **Skip onboarding screens** | Pre-populates preferences on first launch so language and data-collection consent screens are skipped straight to the Home screen. |
-| **Unlock features &amp; strip prompts** | Rewrites API responses to hide VIP banners, invite prompts, ads, and forced updates; unlocks Split Tunneling; overrides the VPN end-time check; and disables traffic/rating timers and disk loggers. Leaves disconnect detection intact. |
-| **Verify bypass &amp; no timeout** | Returns the original Play Store signing cert summary inside libgojni.so (fixes server upgrade/52004 errors), removes the 90-minute runtime cutoff, and disables native Go telemetry, pprof, and Prometheus endpoints. |
+| Patch | Default | Details |
+|---|---|---|
+| **Bypass Iran domains &amp; IPs** | On | Send Iranian domains, Iranian IPs and private IPs outside the VPN. Optionally block ad domains and add custom direct or blocked rules.<br><sub>Options: Block ad domains, Extra direct domains, Extra blocked domains</sub> |
+| **Clean Home &amp; Settings UI** | On | Remove Mail from Home and Security from Settings. Keep Languages and Versions under App. |
+| **Custom DNS &amp; LAN bypass** | On | Set two IPv4 DNS servers for the tunnel (94.140.14.14 and 1.1.1.1 by default). Mark it unmetered on Android 10+ and exclude LAN, CGNAT/Tailscale, link-local and multicast ranges on Android 13+.<br><sub>Options: Primary DNS, Secondary DNS</sub> |
+| **Custom app icon** | On | Use the navy J launcher icon, including round and adaptive variants. |
+| **Custom package name** | On | Install alongside JumpJumpVPN as app.jumpjumpvpn.mod by default. Optionally change the package ID and launcher name.<br><sub>Options: Package name, App name</sub> |
+| **Hide Account section** | Off | Hide the Account section in Settings. Leave this off to keep sign-in and registration. |
+| **Hide locked VIP servers** | On | Hide locked VIP groups in the server picker. Requires Unlock features &amp; strip prompts. |
+| **MOD version label** | On | Show 3.6.5 MOD in the app version label. |
+| **Mod info, changelog &amp; updates** | On | Open MOD for release notes, installed patches and updates. Show notes once per version unless you opt out. |
+| **Preset Iran bypass list** | On | Preset Split Tunneling to send 48 Iranian apps outside the VPN and safely add missing defaults when upgrading in Bypass VPN mode. |
+| **Quick Settings tile** | On | Connect or disconnect from Android Quick Settings. Add the JumpJump MOD tile from the tile editor. |
+| **Remove ads &amp; telemetry** | On | Remove ad and billing components, reduce analytics and replace device identifiers. Strip unused SDKs and assets to reduce app size. |
+| **Skip onboarding screens** | On | Skip the language and data collection prompts by setting first-launch preferences automatically. |
+| **Unlock features &amp; strip prompts** | On | Enable Split Tunneling, hide VIP, invite and forced update prompts, and disable app-side session timers. |
+| **VPN status notification** | On | Show a silent persistent VPN notification (v2rayNG-style) with localized server location, real exit IP, protocol, elapsed timer, and Stop / Restart actions. |
+| **Verify bypass &amp; no timeout** | On | Remove the native 90-minute cutoff, change how the app reports its signing certificate and disable native telemetry. |
 
 ---

@@ -124,7 +124,7 @@ export const featureRef = (feature: 'learn' | 'ask' | 'links' | 'replies'): AiFe
   feature,
 });
 
-const KINDS = ['turns', 'drafts', 'memories', 'replies', 'questions'] as const;
+export const KINDS = ['turns', 'drafts', 'memories', 'replies', 'questions'] as const;
 
 /** The names the player knows the features and what they send by, and the option a check reads while it asks the learning connection. */
 export interface FeatureWords {

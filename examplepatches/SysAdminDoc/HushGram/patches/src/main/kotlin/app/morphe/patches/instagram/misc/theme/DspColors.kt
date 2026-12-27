@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -29,14 +30,14 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
  * The one constructor of [DSP_COLOR], taking two spectrum references, the light color and the dark one.
  * Meta's own sheets in Instagram, the account switcher among them, build their colors as these from
  * tables written into the code, so no theme read or style reaches them and they kept Meta's blue and
- * dark gray (#187). Answers null with a warning when the class or that one constructor isn't there or
+ * dark gray (#187). Answers null with a note when the class or that one constructor isn't there or
  * something jumps onto its start, and refuses without the extension's hooks.
  */
-internal fun BytecodePatchContext.findDspColor(): MutableMethod? {
+internal fun findDspColor(): MutableMethod? {
     val constructors = classDefByOrNull(DSP_COLOR)?.methods?.filter { it.name == "<init>" }.orEmpty()
     val constructor = constructors.singleOrNull()?.takeIf { it.parameterTypes.map(Any::toString) == DSP_COLOR_PARAMETERS && it.implementation != null }
     if (constructor == null) {
-        patchLog.warning("$PATCH: found no one $DSP_COLOR constructor taking a light and a dark color, so Meta's menus keep their own colors")
+        patchLog.info("$PATCH: found no one $DSP_COLOR constructor taking a light and a dark color, so Meta's menus keep their own colors")
         return null
     }
     for (hook in listOf(SWAP_DSP_LIGHT, SWAP_DSP_DARK)) {
@@ -49,7 +50,7 @@ internal fun BytecodePatchContext.findDspColor(): MutableMethod? {
         }
     }
     if (0 in constructor.jumpTargets()) {
-        patchLog.warning("$PATCH: something jumps onto the start of $DSP_COLOR's constructor, so Meta's menus keep their own colors")
+        patchLog.info("$PATCH: something jumps onto the start of $DSP_COLOR's constructor, so Meta's menus keep their own colors")
         return null
     }
     return mutableClassDefBy(DSP_COLOR).methods.single { it.name == "<init>" }
@@ -61,7 +62,7 @@ internal fun BytecodePatchContext.findDspColor(): MutableMethod? {
  * (#187). Neither touches `this`, which is fine before the super call. Leaves the colors as they are
  * when there's no such constructor.
  */
-internal fun BytecodePatchContext.swapDspColors() {
+internal fun swapDspColors() {
     findDspColor()?.addInstructions(
         0,
         """

@@ -15,3 +15,10 @@ discord-update:
       - any-glob-to-any-file:
           - 'scripts/hbc/**'
           - 'patches/src/main/resources/bettercord/bootstrap.js'
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '*.md'
+          - 'docs/**'
+          - '.github/ISSUE_TEMPLATE/**'

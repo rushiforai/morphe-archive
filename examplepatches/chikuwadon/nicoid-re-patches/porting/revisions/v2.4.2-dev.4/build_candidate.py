@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the Cast cleanup fallback candidate from the verified v2.4.2-dev.3 MPP."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import copy
 import hashlib
 import runpy
@@ -92,28 +93,32 @@ def build(base, inputs, gradle, output, exercise_rollback=False, *, candidate_ve
                                       '     log("Injected optional residual cleanup skip");')
             java_source = work / PRUNER.name
             java_source.write_text(source)
-        compiled = compile_host(work, ecj, morphe, gradle, java_source)
-        updates = {name: path.read_bytes() for name, path in compiled.items()}
-        dex = work / "android-donor"
-        dex.mkdir()
-        subprocess.run(["java", "-cp", str(d8), "com.android.tools.r8.D8", "--release",
-                        "--min-api", "28", "--no-desugaring", "--lib", str(android), "--output", str(dex),
-                        *map(str, compiled.values())], check=True)
-        root_dir = work / "android-root"
-        root_classes = api.disassemble(original.read(ANDROID_PATCH), root_dir, cp)
-        android_classes = api.disassemble((dex / ANDROID_PATCH).read_bytes(), work / "android-classes", cp)
-        descriptors = {"L" + name.removesuffix(".class") + ";" for name in compiled}
-        api.require(set(android_classes) == descriptors <= set(root_classes), "Unexpected Android patch class inventory")
-        updates[ANDROID_PATCH] = tools["assemble"](root_classes, root_dir, cp,
-                                                    {name: android_classes[name][1] for name in descriptors})
-        dex_dir = work / "helpers"
-        classes = api.disassemble(original.read(HELPERS), dex_dir, cp)
-        changes = {}
-        for owner in tools["base_tools"]["previous"].VERSIONS:
-            source = classes[owner][1]
-            api.require(PREVIOUS in source, f"Missing runtime version in {owner}")
-            changes[owner] = source.replace(PREVIOUS, version)
-        updates[HELPERS] = tools["assemble"](classes, dex_dir, cp, changes)
+        def build_helpers(data):
+            dex_dir = work / "helpers"
+            classes = api.disassemble(data, dex_dir, cp)
+            changes = {}
+            for owner in tools["base_tools"]["previous"].VERSIONS:
+                source = classes[owner][1]
+                api.require(PREVIOUS in source, f"Missing runtime version in {owner}")
+                changes[owner] = source.replace(PREVIOUS, version)
+            return tools["assemble"](classes, dex_dir, cp, changes)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            helper_job = pool.submit(build_helpers, original.read(HELPERS))
+            compiled = compile_host(work, ecj, morphe, gradle, java_source)
+            updates = {name: path.read_bytes() for name, path in compiled.items()}
+            dex = work / "android-donor"
+            dex.mkdir()
+            subprocess.run(["java", "-cp", str(d8), "com.android.tools.r8.D8", "--release",
+                            "--min-api", "28", "--no-desugaring", "--lib", str(android), "--output", str(dex),
+                            *map(str, compiled.values())], check=True)
+            root_dir = work / "android-root"
+            root_classes = api.disassemble(original.read(ANDROID_PATCH), root_dir, cp)
+            android_classes = api.disassemble((dex / ANDROID_PATCH).read_bytes(), work / "android-classes", cp)
+            descriptors = {"L" + name.removesuffix(".class") + ";" for name in compiled}
+            api.require(set(android_classes) == descriptors <= set(root_classes), "Unexpected Android patch class inventory")
+            updates[ANDROID_PATCH] = tools["assemble"](root_classes, root_dir, cp,
+                                                        {name: android_classes[name][1] for name in descriptors})
+            updates[HELPERS] = helper_job.result()
         updates[MANIFEST] = tools["replace"](original.read(MANIFEST), f"Version: {PREVIOUS}\r\n".encode(),
                                              f"Version: {version}\r\n".encode())
         api.require(updates.keys() <= set(original.namelist()), "Missing required base entries")

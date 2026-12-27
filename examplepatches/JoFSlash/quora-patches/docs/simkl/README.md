@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.17.1, 2 patches. Supported Simkl Lists versions: 1.6.1.
+Version 1.18.0, 2 patches. Supported Simkl Lists versions: 1.6.1.
 
 <details>
 <summary><b>Interface</b> (1)</summary>

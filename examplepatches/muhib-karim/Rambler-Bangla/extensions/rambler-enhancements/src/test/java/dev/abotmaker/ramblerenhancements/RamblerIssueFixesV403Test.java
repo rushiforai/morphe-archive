@@ -140,30 +140,37 @@ public final class RamblerIssueFixesV403Test {
         keyboard.addView(spacebar); keyboard.layout(0, 0, 900, 540); spacebar.layout(150, 400, 750, 520);
 
         assertEquals("en-US", langBackend.getActiveLanguage(app).languageTag);
-        assertTrue(dispatchHorizontalSwipe(keyboard, 300f, 460f, 360f, 460f, 1000L, 45L));
+        // Ridmik / AOSP: the slide must cross 80% of the spacebar width and commits on finger-up.
+        assertTrue(dispatchHorizontalSwipe(keyboard, 200f, 460f, 700f, 460f, 1000L, 45L));
         assertEquals("bn-BD", langBackend.getActiveLanguage(app).languageTag); assertEquals(1, GboardRamblerScriptFix.currentLayout3());
-        assertTrue(dispatchHorizontalSwipe(keyboard, 300f, 460f, 360f, 460f, 2000L, 45L));
+        assertTrue(dispatchHorizontalSwipe(keyboard, 200f, 460f, 700f, 460f, 2000L, 45L));
         assertEquals("bn-XU", langBackend.getActiveLanguage(app).languageTag); assertEquals(2, GboardRamblerScriptFix.currentLayout3());
-        assertTrue(dispatchHorizontalSwipe(keyboard, 450f, 460f, 390f, 460f, 3000L, 45L));
+        assertTrue(dispatchHorizontalSwipe(keyboard, 700f, 460f, 200f, 460f, 3000L, 45L));
         assertEquals("bn-BD", langBackend.getActiveLanguage(app).languageTag);
+        // A slow slide that starts moving before the long-press timeout still commits after 600 ms.
+        assertTrue(dispatchHorizontalSwipe(keyboard, 200f, 460f, 700f, 460f, 3200L, 950L));
+        assertEquals("bn-XU", langBackend.getActiveLanguage(app).languageTag);
+        // A short slide under 80% of the spacebar width does not switch language.
+        assertTrue(dispatchHorizontalSwipe(keyboard, 300f, 460f, 360f, 460f, 3600L, 45L));
+        assertEquals("bn-XU", langBackend.getActiveLanguage(app).languageTag);
 
         RamblerEnhancementsSettings.writeSpacebarSwipeLanguageDirection(app, RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_LEFT_NEXT);
-        assertTrue(dispatchHorizontalSwipe(keyboard, 450f, 460f, 390f, 460f, 4000L, 45L));
-        assertEquals("bn-XU", langBackend.getActiveLanguage(app).languageTag);
+        assertTrue(dispatchHorizontalSwipe(keyboard, 700f, 460f, 200f, 460f, 4000L, 45L));
+        assertEquals("en-US", langBackend.getActiveLanguage(app).languageTag);
 
         assertFalse(touch(keyboard, 5000L, 5000L, MotionEvent.ACTION_DOWN, 400f, 460f));
         assertFalse(touch(keyboard, 5000L, 5040L, MotionEvent.ACTION_UP, 402f, 461f));
-        assertEquals("bn-XU", langBackend.getActiveLanguage(app).languageTag);
+        assertEquals("en-US", langBackend.getActiveLanguage(app).languageTag);
 
         assertFalse(touch(keyboard, 6000L, 6000L, MotionEvent.ACTION_DOWN, 400f, 460f));
         assertFalse(touch(keyboard, 6000L, 6350L, MotionEvent.ACTION_MOVE, 402f, 460f));
         assertFalse(touch(keyboard, 6000L, 6380L, MotionEvent.ACTION_MOVE, 470f, 460f));
         assertFalse(touch(keyboard, 6000L, 6400L, MotionEvent.ACTION_UP, 470f, 460f));
-        assertEquals("bn-XU", langBackend.getActiveLanguage(app).languageTag);
+        assertEquals("en-US", langBackend.getActiveLanguage(app).languageTag);
 
         RamblerEnhancementsSettings.writeSpacebarSwipeLanguageEnabled(app, false);
         assertFalse(dispatchHorizontalSwipe(keyboard, 300f, 460f, 370f, 460f, 7000L, 45L));
-        assertEquals("bn-XU", langBackend.getActiveLanguage(app).languageTag);
+        assertEquals("en-US", langBackend.getActiveLanguage(app).languageTag);
     }
 
     @Test

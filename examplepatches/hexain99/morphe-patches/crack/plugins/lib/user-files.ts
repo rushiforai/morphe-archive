@@ -2,7 +2,7 @@
 // Download folder. The picker is the one Crack ships, @react-native-documents/picker, called through
 // its native module, which works before any of Crack's screens that use it have loaded. Not the
 // SQLite documents of documents.ts, which a plugin keeps in its own database.
-import { isRecord } from './util.ts';
+import { isRecord, text } from './util.ts';
 import { native } from './react.ts';
 
 export interface UserFiles {
@@ -36,8 +36,6 @@ function isDocumentPicker(module: unknown): module is DocumentPicker {
     typeof module.keepLocalCopy === 'function'
   );
 }
-
-const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 export function nativeUserFiles(): UserFiles {
   return {

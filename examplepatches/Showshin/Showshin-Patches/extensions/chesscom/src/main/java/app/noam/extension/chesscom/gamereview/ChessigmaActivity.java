@@ -17,6 +17,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -40,12 +41,14 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import app.noam.extension.chesscom.UiKit;
 import app.noam.extension.chesscom.Utils;
+import app.noam.extension.chesscom.misc.Network;
 import app.noam.extension.chesscom.settings.Strings;
 import app.noam.extension.chesscom.theme.Accent;
 
@@ -58,8 +61,17 @@ import app.noam.extension.chesscom.theme.Accent;
 public final class ChessigmaActivity extends Activity {
     private static final String EXTRA_PGN = "morphe_pgn";
     private static final String API_SUBMIT = "https://www.chessigma.com/public-api/v1/game";
+    private static final String ANALYSIS_URL = "https://www.chessigma.com/tools/analysis?pgn=";
     private static final String HOME_URL = "https://www.chessigma.com/";
     private static final int MAX_PGN_LENGTH = 10_000;
+    private static final int MAX_DEEP_LINK_ENCODED = 6_000;
+    /** Caches prepared PGN -> Chessigma game URL so reopening the same game never burns the 30 req/min API quota. */
+    private static final Map<String, String> SUBMITTED_URLS = new LinkedHashMap<String, String>(32, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > 24;
+        }
+    };
     private static final String[] BLOCKED_HOSTS = {
         "googletagmanager.com", "google-analytics.com", "doubleclick.net",
         "googlesyndication.com", "googleadservices.com", "adservice.google.com",
@@ -103,6 +115,20 @@ public final class ChessigmaActivity extends Activity {
             + "if(document.body&&window.MutationObserver){"
             + "new MutationObserver(sweep).observe(document.body,{childList:true,subtree:true});"
             + "}"
+            + "})();";
+
+    /** Bridges navigator.clipboard.writeText to Android's ClipboardManager so "Copy FEN" / "Copy PGN" work in WebView. */
+    private static final String CLIPBOARD_SHIM_JS =
+        "(function(){"
+            + "if(window.__ssClipShimmed||!window.__ssClip)return;window.__ssClipShimmed=1;"
+            + "var copy=function(t){try{window.__ssClip.copy(t==null?'':String(t));return Promise.resolve();}catch(e){return Promise.reject(e);}};"
+            + "try{"
+            + "if(navigator.clipboard){"
+            + "try{navigator.clipboard.writeText=copy;}catch(e){Object.defineProperty(navigator.clipboard,'writeText',{value:copy,configurable:true});}"
+            + "}else{"
+            + "Object.defineProperty(navigator,'clipboard',{value:{writeText:copy},configurable:true});"
+            + "}"
+            + "}catch(e){}"
             + "})();";
 
     static void open(Context context, String pgn) {
@@ -185,6 +211,7 @@ public final class ChessigmaActivity extends Activity {
         settings.setDatabaseEnabled(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        web.addJavascriptInterface(new ClipboardBridge(), "__ssClip");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -212,6 +239,7 @@ public final class ChessigmaActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 pageUrl = url;
                 if (url != null && url.contains("chessigma.com")) {
+                    view.evaluateJavascript(CLIPBOARD_SHIM_JS, null);
                     view.evaluateJavascript(DISMISS_UPSELL_JS, null);
                 }
             }
@@ -275,17 +303,21 @@ public final class ChessigmaActivity extends Activity {
         Thread importer = new Thread(() -> {
             String prepared = preparePgn(pgn);
             String url = submitGame(prepared);
+            String fallback = url == null ? fallbackUrl(prepared) : null;
             runOnUiThread(() -> {
                 if (isFinishing() || web == null) return;
                 status.setVisibility(View.GONE);
-                if (url == null) {
+                if (url != null) {
+                    pageUrl = url;
+                    web.loadUrl(url);
+                } else if (fallback != null) {
+                    pageUrl = fallback;
+                    web.loadUrl(fallback);
+                } else {
                     copyPgn(prepared);
                     Utils.toast(Strings.t("Chessigma submit failed; PGN copied to clipboard."));
                     pageUrl = HOME_URL;
                     web.loadUrl(HOME_URL);
-                } else {
-                    pageUrl = url;
-                    web.loadUrl(url);
                 }
             });
         }, "ChessigmaImport");
@@ -296,14 +328,33 @@ public final class ChessigmaActivity extends Activity {
     static String preparePgn(String raw) {
         String pgn = raw == null ? "" : raw.trim();
         if (pgn.length() > MAX_PGN_LENGTH) {
-            pgn = pgn.replaceAll("\\{[^}]*\\}", "").replaceAll("[ \\t]{2,}", " ").trim();
+            pgn = stripComments(pgn);
         }
         StringBuilder prefix = new StringBuilder();
         if (!pgn.contains("[White ")) prefix.append("[White \"White\"]\n");
         if (!pgn.contains("[Black ")) prefix.append("[Black \"Black\"]\n");
         if (!pgn.contains("[Result ")) prefix.append("[Result \"*\"]\n");
-        if (prefix.length() > 0) pgn = prefix.append('\n').append(pgn).toString();
-        return pgn.length() > MAX_PGN_LENGTH ? pgn.substring(0, MAX_PGN_LENGTH) : pgn;
+        if (prefix.length() > 0) {
+            if (!pgn.startsWith("[")) prefix.append('\n');
+            pgn = prefix.append(pgn).toString();
+        }
+        if (pgn.length() > MAX_PGN_LENGTH) {
+            int cut = pgn.lastIndexOf(' ', MAX_PGN_LENGTH);
+            pgn = pgn.substring(0, cut > 0 ? cut : MAX_PGN_LENGTH);
+        }
+        return pgn;
+    }
+
+    private static String stripComments(String pgn) {
+        return pgn.replaceAll("\\{[^}]*\\}", "").replaceAll("[ \\t]{2,}", " ").trim();
+    }
+
+    /** Zero-API Chessigma analysis deep link used when POST /public-api/v1/game is rate-limited (429) or unreachable. */
+    static String fallbackUrl(String pgn) {
+        String compact = stripComments(pgn);
+        if (compact.isEmpty()) return null;
+        String encoded = Uri.encode(compact);
+        return encoded.length() <= MAX_DEEP_LINK_ENCODED ? ANALYSIS_URL + encoded : null;
     }
 
     static boolean isBlockedHost(String host) {
@@ -315,12 +366,16 @@ public final class ChessigmaActivity extends Activity {
         return false;
     }
 
-    /** Submits the PGN to Chessigma's public API (1 retry on transient IO failure); returns game URL or null. */
+    /** Submits the PGN to Chessigma's public API (with cache + 429/IO retry); returns game URL or null. */
     private static String submitGame(String pgn) {
+        synchronized (SUBMITTED_URLS) {
+            String cached = SUBMITTED_URLS.get(pgn);
+            if (cached != null) return cached;
+        }
         for (int attempt = 0; attempt < 2; attempt++) {
             HttpURLConnection connection = null;
             try {
-                connection = (HttpURLConnection) new URL(API_SUBMIT).openConnection();
+                connection = Network.openConnection(API_SUBMIT);
                 connection.setRequestMethod("POST");
                 connection.setConnectTimeout(10_000);
                 connection.setReadTimeout(20_000);
@@ -340,12 +395,25 @@ public final class ChessigmaActivity extends Activity {
                         String url = new JSONObject(body.toString("UTF-8")).optString("url", null);
                         if (url != null && (url.startsWith("https://www.chessigma.com/")
                             || url.startsWith("https://chessigma.com/"))) {
+                            synchronized (SUBMITTED_URLS) {
+                                SUBMITTED_URLS.put(pgn, url);
+                            }
                             return url;
                         }
                     }
                     return null;
                 }
                 Utils.log("Chessigma submit answered " + code);
+                if (code == 429 && attempt == 0) {
+                    long waitMs = retryAfterMs(connection.getHeaderField("Retry-After"));
+                    try {
+                        Thread.sleep(waitMs);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        return null;
+                    }
+                    continue;
+                }
                 if (code >= 400 && code < 500) return null;
             } catch (Throwable throwable) {
                 Utils.logError("Chessigma submit failed (attempt " + (attempt + 1) + ")", throwable);
@@ -354,6 +422,26 @@ public final class ChessigmaActivity extends Activity {
             }
         }
         return null;
+    }
+
+    private static long retryAfterMs(String header) {
+        if (header != null) {
+            try {
+                long sec = Long.parseLong(header.trim());
+                if (sec > 0) return Math.min(4_000L, sec * 1_000L);
+            } catch (NumberFormatException ignored) {
+                // Non-numeric Retry-After date; use default brief backoff.
+            }
+        }
+        return 2_000L;
+    }
+
+    private final class ClipboardBridge {
+        @JavascriptInterface
+        public void copy(String text) {
+            if (text == null || text.length() > 50_000) return;
+            runOnUiThread(() -> copyPgn(text));
+        }
     }
 
     private void copyPgn(String pgn) {

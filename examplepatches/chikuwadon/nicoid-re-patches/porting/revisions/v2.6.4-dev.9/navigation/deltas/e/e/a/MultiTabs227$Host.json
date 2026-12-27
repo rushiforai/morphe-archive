@@ -1,0 +1,34 @@
+[
+  [
+    94,
+    94,
+    [
+      "    invoke-static {p1}, Le/e/a/TabPreview309;->observe(Landroid/app/Activity;)V\n"
+    ]
+  ],
+  [
+    940,
+    940,
+    [
+      "\n",
+      "    iget-object v4, v0, Le/e/a/MultiTabs227$Host;->bar:Landroid/view/View;\n",
+      "    invoke-static {v4}, Le/e/a/SelectionSurface263;->refresh(Landroid/view/View;)V\n"
+    ]
+  ],
+  [
+    1999,
+    1999,
+    [
+      "    invoke-static {p0}, Le/e/a/TabPreview309;->departure(Le/e/a/MultiTabs227$Host;)V\n",
+      "\n"
+    ]
+  ],
+  [
+    2772,
+    2772,
+    [
+      "    invoke-static {p1}, Le/e/a/TabPreview309;->forget(Ljava/lang/String;)V\n",
+      "\n"
+    ]
+  ]
+]

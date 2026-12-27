@@ -2,21 +2,59 @@ package app.jofslash.patches.speedtest.tracking
 
 import app.jofslash.patches.speedtest.shared.Constants.COMPATIBILITY_SPEEDTEST
 import app.jofslash.patches.speedtest.shared.editManifest
-import app.jofslash.patches.shared.isStatic
 import app.jofslash.patches.shared.methodOf
 import app.jofslash.patches.shared.methodsWhere
 import app.jofslash.patches.shared.returnEarly
 import app.jofslash.patches.speedtest.shared.setApplicationMetaData
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 
-// Both manager classes keep their package; the class name is R8-assigned, so the patches throw if
-// they are gone. AppvestorManagerImpl starts the Appvestor monetization/stats SDK in initialize().
-private const val APPVESTOR_MANAGER_IMPL = "Lcom/ookla/mobile4/app/q9;"
+// Both manager classes are in this package, but R8 gives them a new name in each version (7.1.5 q9
+// and fa, 7.1.6 s9 and ha), so they are found by their shape. Each shape must match one class, or
+// the patch throws.
+private const val APP_PACKAGE = "Lcom/ookla/mobile4/app/"
 
-// CellRebelManagerImpl wires up the CellRebel SDK (com.cellrebel.sdk) that collects and sells
-// network/coverage measurements: a(...) is initializeDefault, b(...) is initialize.
-private const val CELL_REBEL_MANAGER_IMPL = "Lcom/ookla/mobile4/app/fa;"
+/** Whether [classDef] is a top-level class of [APP_PACKAGE] (not in a subpackage, not nested). */
+private fun inAppPackage(classDef: ClassDef): Boolean {
+    val name = classDef.type.removePrefix(APP_PACKAGE)
+    return name != classDef.type && '/' !in name && '$' !in name
+}
+
+private fun Method.hasCode() = implementation != null
+
+/**
+ * AppvestorManagerImpl starts the Appvestor monetization/stats SDK in initialize(). It is the class
+ * of the package with code in initialize() that also watches the activities (onActivityStarted).
+ */
+private fun isAppvestorManager(classDef: ClassDef) = inAppPackage(classDef) &&
+        classDef.methods.any { it.name == "initialize" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.hasCode() } &&
+        classDef.methods.any { it.name == "onActivityStarted" }
+
+/**
+ * CellRebelManagerImpl wires up the CellRebel SDK (com.cellrebel.sdk) that collects and sells
+ * network/coverage measurements: a(Application, ...) is initializeDefault, b(Observable, ...) is
+ * initialize. Its interface has the same methods without code.
+ */
+private fun isCellRebelWiring(method: Method) = !AccessFlags.STATIC.isSet(method.accessFlags) &&
+        method.hasCode() && method.returnType == "V" && method.parameterTypes.size >= 2 && (
+        (method.name == "a" && method.parameterTypes.first().toString() == "Landroid/app/Application;") ||
+                (method.name == "b" && method.parameterTypes.first().toString() == "Lio/reactivex/Observable;"))
+
+private fun isCellRebelManager(classDef: ClassDef) = inAppPackage(classDef) &&
+        classDef.methods.count(::isCellRebelWiring) == 2
+
+/** The one class that [matches], as "Lcom/example/...;". */
+private fun BytecodePatchContext.onlyClass(what: String, matches: (ClassDef) -> Boolean): String {
+    val found = mutableListOf<String>()
+    classDefForEach { if (matches(it)) found += it.type }
+    if (found.size != 1) throw PatchException("Expected one $what, found ${found.size}: $found")
+    return found.single()
+}
 
 private val blockTrackingResourcePatch = resourcePatch {
     execute {
@@ -48,13 +86,12 @@ val blockTrackingPatch = bytecodePatch(
     execute {
         // Appvestor: initialize() registers the SDK and its lifecycle callbacks. Not started, it
         // sends nothing.
-        methodOf(APPVESTOR_MANAGER_IMPL, "initialize").returnEarly()
+        methodOf(onlyClass("Appvestor manager", ::isAppvestorManager), "initialize", emptyList()).returnEarly()
 
         // CellRebel: both wiring methods (initialize and initializeDefault) build and start the
-        // measurement SDK. The class has only these two public void methods; matched by name and
-        // shape so the obfuscated parameter types don't have to be spelled out.
-        methodsWhere(CELL_REBEL_MANAGER_IMPL, "initialize / initializeDefault") {
-            !it.isStatic() && it.returnType == "V" && it.name in setOf("a", "b") && it.parameterTypes.size >= 2
+        // measurement SDK.
+        methodsWhere(onlyClass("CellRebel manager", ::isCellRebelManager), "initialize / initializeDefault") {
+            isCellRebelWiring(it)
         }.forEach { it.returnEarly() }
     }
 }

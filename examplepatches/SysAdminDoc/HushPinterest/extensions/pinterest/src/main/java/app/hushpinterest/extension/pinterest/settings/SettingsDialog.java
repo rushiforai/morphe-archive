@@ -250,6 +250,58 @@ public final class SettingsDialog extends DialogFragment {
         }
     }
 
+    /** What {@link #lightButtonsOver} took off Pinterest's window: its light buttons flag, or the same look on its controller. */
+    private static final int LEGACY_BUTTONS = 1, CONTROLLED_BUTTONS = 2;
+
+    /** What onStart took off Pinterest's window, for onStop to give back. */
+    private int hostButtons;
+
+    /**
+     * With three-button navigation the buttons take their look from Pinterest's window under this
+     * one, not from this dialog's, so in light mode they stayed dark over the black page. While the
+     * screen shows, the light-buttons look comes off Pinterest's window [host]: its flag when the
+     * look comes from that, or else the look on its controller. Answers what came off, for
+     * {@link #giveBackButtons}. The controller's calls sit right under their own SDK check.
+     */
+    @SuppressWarnings("deprecation")
+    static int lightButtonsOver(Window host) {
+        View decor = host.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if ((flags & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) != 0) {
+            decor.setSystemUiVisibility(flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            return LEGACY_BUTTONS;
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController bars = host.getInsetsController();
+            int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (bars != null && (bars.getSystemBarsAppearance() & light) != 0) {
+                bars.setSystemBarsAppearance(0, light);
+                return CONTROLLED_BUTTONS;
+            }
+        }
+        return 0;
+    }
+
+    /** Gives Pinterest's window [host] back the look {@link #lightButtonsOver} [took] off it. */
+    @SuppressWarnings("deprecation")
+    static void giveBackButtons(Window host, int took) {
+        if (took == LEGACY_BUTTONS) {
+            View decor = host.getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        } else if (took == CONTROLLED_BUTTONS && Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController bars = host.getInsetsController();
+            int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (bars != null) bars.setSystemBarsAppearance(light, light);
+        }
+    }
+
+    /** Pinterest's window under this one, or null. */
+    @Nullable
+    private Window hostWindow() {
+        Activity host = getActivity();
+        return host == null ? null : host.getWindow();
+    }
+
     /** The settings page this dialog holds, or null before it's attached. */
     @Nullable
     private HushPinterestPreferenceFragment page() {
@@ -1218,8 +1270,17 @@ public final class SettingsDialog extends DialogFragment {
 
     @Override public void onStart() {
         super.onStart();
+        Window host = hostWindow();
+        if (host != null && hostButtons == 0) hostButtons = lightButtonsOver(host);
         // The framework restores an existing child's view after this dialog's onViewCreated.
         if (mountFailed && recovery != null) coverChild();
+    }
+
+    @Override public void onStop() {
+        Window host = hostWindow();
+        if (host != null && hostButtons != 0) giveBackButtons(host, hostButtons);
+        hostButtons = 0;
+        super.onStop();
     }
 
     @Override public void onSaveInstanceState(Bundle outState) {

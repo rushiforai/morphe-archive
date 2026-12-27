@@ -48,7 +48,7 @@ GROUP_CHILDREN = {
         "Emoji Kitchen & Frequent", "Google Sans Flex",
     ],
     "Layout & Toolbar": [
-        "Top Toolbar Item Count", "Second Toolbar Row", "Access Points menu style",
+        "Top Toolbar Item Count", "Customize toolbar items", "Second Toolbar Row", "Access Points menu style",
         "Dismiss Suggestions Button", "Emojis, stickers & GIFs Tab Order",
         "Split keyboard", "Show accessibility layout", "Hide Long-Press Accents",
         "English Up-Flick Uppercase", "English Globe Key Ignore Delay",

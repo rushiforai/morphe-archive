@@ -1,0 +1,101 @@
+[
+  [
+    13328,
+    13329,
+    [
+      "    .registers 22\n"
+    ]
+  ],
+  [
+    13359,
+    13361,
+    [
+      "    iget-object v0, v1, Le/e/a/d0;->K:Landroid/content/Context;\n",
+      "    invoke-static {v0}, Le/e/a/SessionCookies194;->local314(Landroid/content/Context;)Lorg/apache/http/client/CookieStore;\n",
+      "    move-result-object v0\n",
+      "    iput-object v0, v1, Le/e/a/d0;->I:Lorg/apache/http/client/CookieStore;\n"
+    ]
+  ],
+  [
+    13363,
+    13363,
+    [
+      "    iget-object v0, v1, Le/e/a/d0;->K:Landroid/content/Context;\n",
+      "    invoke-static {v0}, Le/e/a/SessionCookies194;->needsLegacy314(Landroid/content/Context;)Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :auth_worker314\n",
+      "\n"
+    ]
+  ],
+  [
+    13375,
+    13375,
+    [
+      "    :auth_worker314\n"
+    ]
+  ],
+  [
+    13422,
+    13422,
+    [
+      "    iget-object v0, v1, Le/e/a/d0;->n:Ljava/lang/Boolean;\n",
+      "    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z\n",
+      "    move-result v20\n",
+      "    invoke-static {}, Le/e/a/SessionCookies194;->currentGeneration314()J\n",
+      "    move-result-wide v18\n",
+      "\n"
+    ]
+  ],
+  [
+    13468,
+    13468,
+    [
+      "    invoke-static/range {v18 .. v20}, Le/e/a/SessionCookies194;->sameNative314(JZ)Z\n",
+      "    move-result v5\n",
+      "    if-eqz v5, :auth_stale_result314\n"
+    ]
+  ],
+  [
+    13612,
+    13612,
+    [
+      "    invoke-static/range {v18 .. v20}, Le/e/a/SessionCookies194;->sameNative314(JZ)Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :auth_stale_result314\n"
+    ]
+  ],
+  [
+    13631,
+    13631,
+    [
+      "    invoke-static/range {v18 .. v20}, Le/e/a/SessionCookies194;->sameNative314(JZ)Z\n",
+      "    move-result v0\n",
+      "    if-eqz v0, :auth_stale_result314\n"
+    ]
+  ],
+  [
+    13657,
+    13657,
+    [
+      "    invoke-static/range {v18 .. v20}, Le/e/a/SessionCookies194;->sameNative314(JZ)Z\n",
+      "    move-result v5\n",
+      "    if-eqz v5, :auth_stale_result314\n"
+    ]
+  ],
+  [
+    13709,
+    13709,
+    [
+      "    invoke-static/range {v18 .. v20}, Le/e/a/SessionCookies194;->sameNative314(JZ)Z\n",
+      "    move-result v5\n",
+      "    if-eqz v5, :auth_stale_result314\n"
+    ]
+  ],
+  [
+    13737,
+    13737,
+    [
+      "    :auth_stale_result314\n"
+    ]
+  ]
+]

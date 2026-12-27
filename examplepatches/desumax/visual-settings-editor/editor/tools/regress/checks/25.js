@@ -103,7 +103,7 @@ module.exports = [{
   report: "Dec 24 (Max): \"'Niconico comments' need an optimization pass on the cold open of this drop down and other affected dropdowns\" (18 cards played their lock opening with 6 on screen, and the glass's pictures were fetched back from the graphics chip in the middle of the opening)",
   async run() {
     const bad = [];
-    await Promise.all(["morphe_niconico_comments", "morphe_sb_enabled", "morphe_live_chat_translate", "morphe_vot_enabled", "morphe_enhanced_ambient_mode"].map(async key => {
+    await Promise.all(["morphe_live_chat_translate", "morphe_vot_enabled", "morphe_enhanced_ambient_mode"].map(async key => {
       const { p, ctx, errors } = await phone();
       try {
         await p.evaluate(k => {

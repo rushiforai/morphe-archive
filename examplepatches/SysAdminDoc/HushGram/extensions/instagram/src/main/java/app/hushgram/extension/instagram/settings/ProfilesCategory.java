@@ -10,6 +10,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_PROFILE_HISTORY;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_SENT_REQUESTS;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_UNFOLLOWERS;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.EXPORT_FOLLOWING;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearOnlineHistory;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearProfileHistory;
@@ -17,6 +18,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearUnfollowers;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.followerHistoryRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.followLabelPlaceRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.loadedOrderRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onlineHistoryRow;
@@ -36,7 +38,8 @@ import android.preference.PreferenceScreen;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.feed.ProfileFollowCounts;
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
+import app.hushgram.extension.instagram.profile.FollowingExport;
+import app.hushgram.extension.instagram.settings.SettingsRowBasics.Row;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Profiles category of HushGram settings. */
@@ -171,6 +174,32 @@ final class ProfilesCategory {
                                     + "them. Dates start the first time you scroll a list to the end with this on, so "
                                     + "accounts already there get none.")));
                 }
+                if (PatchFamily.followingListMarkInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.HIDE_FOLLOWING_MESSAGE, L10n.t("Hide Message on your Following list"),
+                            L10n.t("Leaves out the Message button at the end of each account you follow on your own "
+                                    + "Following list, so the name gets the room. The three dots still unfollow.")));
+                }
+                if (PatchFamily.followListBlockInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS, L10n.t("Block button on follow lists"),
+                            L10n.t("Puts a Block button on each account in any Followers or Following list. A tap opens "
+                                    + "Instagram's own block screen for that account, and nothing is blocked until you "
+                                    + "confirm there.")));
+                }
+                if (PatchFamily.unfollowersInBuild()) {
+                    Row exportFollowing = new Row(context);
+                    exportFollowing.setKey(EXPORT_FOLLOWING);
+                    exportFollowing.setPersistent(false);
+                    exportFollowing.actsAtOnce = true;
+                    exportFollowing.setTitle(L10n.t("Export usernames"));
+                    exportFollowing.setSummary(L10n.t("Saves the usernames your own Following list last loaded as a CSV "
+                            + "file in Downloads. Scroll the list to the end first to get everyone. Nothing more is "
+                            + "asked of Instagram."));
+                    exportFollowing.setOnPreferenceClickListener(p -> {
+                        FollowingExport.export(p.getContext());
+                        return true;
+                    });
+                    profiles.addPreference(mark(exportFollowing, SettingsIcons.EXPORT));
+                }
             }
             if (build.contains(PatchFamily.ASK_BEFORE_FOLLOW)) {
                 profiles.addPreference(toggle(context, Settings.ASK_BEFORE_FOLLOW, L10n.t("Ask before a follow"),
@@ -271,6 +300,17 @@ final class ProfilesCategory {
                             L10n.t("Adds Likes to the top of the screen the three lines on your profile open. It opens "
                                     + "the posts and reels you liked, the same screen Your activity shows.")));
                 }
+                if (PatchFamily.likedFeedInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.LIKED_FEED, L10n.t("Likes feed in the profile menu"),
+                            L10n.t("Adds Likes feed to the top of the screen the three lines on your profile open. It "
+                                    + "opens the posts and reels you liked as one feed, newest first, and older likes "
+                                    + "load as you scroll.")));
+                }
+                if (PatchFamily.savedTileUnsaveInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.SAVED_TILE_UNSAVE, L10n.t("Unsave button in Saved"),
+                            L10n.t("Adds a bookmark to the corner of each post in Saved and your collections. Tap it to "
+                                    + "unsave that one post, and tap again to save it back.")));
+                }
             }
             if (build.contains(PatchFamily.THREADS_BUTTON)) {
                 profiles.addPreference(toggle(context, Settings.HIDE_THREADS_BUTTON, L10n.t("Hide the Threads button"),
@@ -338,7 +378,22 @@ final class ProfilesCategory {
             if (build.contains(PatchFamily.PROFILE_REEL_SORT)) {
                 profiles.addPreference(toggle(context, Settings.PROFILE_REEL_SORT, L10n.t("Sort reels on profiles"),
                         L10n.t("Puts the arrow next to Reels on every profile, so you can sort them by Latest or "
-                                + "Most viewed where Instagram took the choice away.")));
+                                + "Most viewed where Instagram took the choice away. Most viewed shows the loaded reels "
+                                + "with the most views first. Scroll down to load more.")));
+                // Its hooks can miss a build the rest of the patch fits (#1096).
+                if (PatchFamily.loadedOrderInBuild()) profiles.addPreference(loadedOrderRow(context));
+                if (PatchFamily.loadedSearchInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.PROFILE_LOADED_SEARCH, L10n.t("Search loaded posts"),
+                            L10n.t("Adds Search loaded posts to the menu on a profile. The grids then show only the "
+                                    + "loaded posts and reels whose caption, hashtags or alt text have your words. "
+                                    + "No more posts load until you clear it.")));
+                }
+                if (PatchFamily.savedSearchInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.SAVED_LOADED_SEARCH, L10n.t("Search in Saved"),
+                            L10n.t("Adds Search loaded posts to the options of Saved and of each collection. The grid "
+                                    + "then shows only the loaded posts whose caption, hashtags or @username have your "
+                                    + "words. No more posts load until you clear it.")));
+                }
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 profiles.addPreference(toggle(context, Settings.FULL_SCREEN_PROFILE, L10n.t("Full screen profile"),

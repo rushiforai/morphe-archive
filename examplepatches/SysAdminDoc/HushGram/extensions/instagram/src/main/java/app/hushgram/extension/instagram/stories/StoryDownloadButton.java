@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -30,7 +31,11 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import app.hushgram.extension.instagram.download.DownloadQuality;
 import app.hushgram.extension.instagram.download.DownloadTick;
+import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.download.QualityPick;
+import app.hushgram.extension.instagram.download.SavedDot;
 import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -102,9 +107,35 @@ public final class StoryDownloadButton {
         default List<StoryDownload.Row> highlight(@Nullable Object reel, View button, Object media) {
             return Collections.emptyList();
         }
+
+        /** Instagram's id of [media], which a save is written down under, or null. */
+        @Nullable
+        default String mediaId(Object media) {
+            return null;
+        }
+
+        /** The qualities a press and hold offers for the video story [media], or none (#1135). */
+        default List<DownloadQuality> qualities(Object media) {
+            return Collections.emptyList();
+        }
+
+        /** Lists [offered] under [button]; the one tapped runs [save] at that quality. */
+        default void pickQuality(View button, List<DownloadQuality> offered, Runnable save) {
+            PopupMenu list = QualityPick.ask(button, offered, () -> {
+                save.run();
+                return true;
+            }, () -> {});
+            // The story holds still while the list is open, so the one in front is the one saved.
+            if (list != null) StoryListHold.over(list);
+        }
     }
 
     static final Reader PATCHED = new Reader() {
+        @Override
+        public List<DownloadQuality> qualities(Object media) {
+            return QualityPick.offered(media, false);
+        }
+
         @Override
         public Object media(Object item) {
             return StoryDownloadButton.media(item);
@@ -123,6 +154,11 @@ public final class StoryDownloadButton {
         @Override
         public List<StoryDownload.Row> highlight(Object reel, View button, Object media) {
             return StoryHighlight.rows(reel, button, media);
+        }
+
+        @Override
+        public String mediaId(Object media) {
+            return InstagramMedia.mediaId(media);
         }
     };
 
@@ -207,6 +243,10 @@ public final class StoryDownloadButton {
             }
             StoryButtonRows.place(button, root, row, footer, low, StoryDownloadButton::insert, true, FamilyNames.STORY_DOWNLOAD);
             StoryButtonRows.color(button);
+            // A green dot on it when this story was saved before, or is saved while it shows (#792).
+            Drawable icon = button.getDrawable();
+            Drawable marked = SavedDot.remark(root.getContext(), icon, reader.mediaId(media));
+            if (marked != icon) button.setImageDrawable(marked);
             button.setTag(new Bound(media, reel, session));
             button.setVisibility(View.VISIBLE);
         } catch (Throwable failure) {
@@ -241,7 +281,8 @@ public final class StoryDownloadButton {
     /**
      * A press and hold on [button] (#745): on a reel with more than one story, asks whether to save
      * the one in front or all of them, and on a highlight with Highlight cover and details on also
-     * offers its cover and what Instagram said about it (#1035). A lone story with nothing more to
+     * offers its cover and what Instagram said about it (#1035), and a video story that comes in more
+     * than one quality offers Download quality, saved this once at the one picked (#1135). A lone story with nothing more to
      * offer, or a reel that can't be read, saves as a tap does. Answers whether the press was used,
      * so the lift doesn't tap as well. Never throws.
      */
@@ -259,7 +300,13 @@ public final class StoryDownloadButton {
                 return true;
             }
             List<Object> stories = stories(bound, reader);
-            List<StoryDownload.Row> more = reader.highlight(bound.reel.get(), button, media);
+            List<StoryDownload.Row> more = new ArrayList<>(reader.highlight(bound.reel.get(), button, media));
+            // A video story that comes in more than one quality gets Download quality (#1135).
+            List<DownloadQuality> qualities = reader.qualities(media);
+            if (!qualities.isEmpty()) {
+                more.add(new StoryDownload.Row(L10n.t("Download quality"),
+                        () -> reader.pickQuality(button, qualities, () -> saver.accept(button, media))));
+            }
             if (stories.size() < 2 && more.isEmpty()) {
                 HookStatus.counted(FamilyNames.STORY_DOWNLOAD, "story button tapped");
                 saver.accept(button, media);
@@ -336,20 +383,36 @@ public final class StoryDownloadButton {
     static ImageView find(ViewGroup row) {
         for (int i = 0; i < row.getChildCount(); i++) {
             View child = row.getChildAt(i);
-            if (child instanceof ImageView && ((ImageView) child).getDrawable() instanceof Arrow) return (ImageView) child;
+            if (child instanceof ImageView && SavedDot.unwrap(((ImageView) child).getDrawable()) instanceof Arrow) {
+                return (ImageView) child;
+            }
         }
         return null;
     }
 
     /**
      * Puts [button] before the three-dot menu, or its stub, or at the end when the row has neither.
-     * The Copy text and Speed buttons go in the same way.
+     * The Copy text button goes in the same way.
      */
     static void insert(LinearLayout row, View button) {
-        int at = row.getChildCount();
+        insert(row, button, -1);
+    }
+
+    /**
+     * Puts [button] before the Download button when the row has one, so Download keeps its place
+     * next to the three-dot menu on photos and videos alike (#1224), or else as {@link #insert}
+     * does. The Speed button, which shows on videos only, goes in this way.
+     */
+    static void insertBeforeDownload(LinearLayout row, View button) {
+        ImageView download = find(row);
+        insert(row, button, download == null ? -1 : row.indexOfChild(download));
+    }
+
+    private static void insert(LinearLayout row, View button, int before) {
+        int at = before >= 0 ? before : row.getChildCount();
         int menu = id(row, MENU);
         int stub = id(row, MENU_STUB);
-        for (int i = 0; i < row.getChildCount(); i++) {
+        for (int i = 0; before < 0 && i < row.getChildCount(); i++) {
             int child = row.getChildAt(i).getId();
             if (child != View.NO_ID && (child == menu || child == stub)) {
                 at = i;

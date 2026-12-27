@@ -67,10 +67,31 @@ ad delegate base shares `Lab4;` with unrelated classes, and the Scorecast strate
 | DeferredAdLoader | `Lx16;->y(MainActivity,yo,m35)` (impls `wod, z1f, zp1`) | interface with an abstract `(MainActivity, L, L)Object` |
 | Video pre-roll | inlined into `ExoPlayerView.b(String,Z,Integer,String,Uri)V` | strings `vid_d`/`vpmute` + a Uri parameter (nulled) |
 | Video ad tag | gone: `bg9.m(String,EventInfo,o35)` now returns Unit | fingerprint keeps `Comparable` return so it no longer matches |
-| Recent league chips | `Ll6c;->a(LeaguesMeta,o35)` | same class as the Spotlight method; `RECENT_LEAGUES` moved to the storage class |
+| Recent league chips | `Ll6c;->a(LeaguesMeta,o35)` | patch removed (not on the redesigned picker) |
 | Bottom nav ctor | `Lj33;-><init>(List,iq8,I,nw9,a3f,List,nw9)` | extra trailing param; tabs = last List param |
 | League tabs emit | `Likc;->a(Object,m35)` (invoke-virtual) | obfuscated: last invoke with `(Object, L)Object` shape |
 | Scorecast strategies | `Lyyd;`, `Luyd;`, `Lwyd;` (7 getters), enum `Lnsd;` | enum found by constant names; strategies = classes whose constructor reads it, plus subclasses |
+
+#### Redesigned screens in 26.17.0
+theScore now serves redesigned (Compose) screens behind remote flags. The classic code is still in the app, so the
+patches cover both. Names below are for 26.17.0.
+
+- **Game screen**, flag `com.thescore.new_matchup_page` (`Luxd;` swaps the destination to `MatchupFragment`).
+  - Tabs for every sport are built in `Ls09;->invokeSuspend` as a list of enum `Ly3e;` (names kept: `BETTING`, `CHAT`,
+    `FEED`, `MATCHUP`, `SCORECAST`…), each wrapped in `MatchupTab(type=…)` (`Li3e;`). Hook: filter the enum list first.
+    Anchor: strings `com.thescore.public_chat` + `location_country`.
+  - The default tab is resolved by index from that list (`Lz5e;`): requested tab, else Matchup/Scorecast, else the first.
+  - The Matchup tab still opens `MatchupConfig`, so it uses the same block strategies as the classic Scorecast tab.
+    Exception: `Lawc;->a` returns null when the flag is on, so `LIVE_STREAM_CTA` is never shown there.
+- **League picker**, flag `com.thescore.leagues_menu_redesign_v2` (`LeagueMenuFragment`).
+  - Server sections `spotlight`, `my_leagues`, `top_leagues`, `all_leagues` (`Ld2c;->c`) become display sections in
+    `Lelf;->invokeSuspend`: `LeagueMenuLayout(sections=…)` (`Lq1c;`), each with an unobfuscated `getId()`.
+    `Lzi;` rebuilds the layout for search. Hook: filter the list passed to the layout constructor.
+  - Don't filter the server sections: `Liac;`/`Lnxi;` also use Top Leagues to build `LeaguesMeta`.
+  - There is no recent-league chip row; that patch was removed.
+- **Promo card on league pages** (CFP Bracket, Paramount+): not an ad but a `Spotlight` (`SpotlightItem`, `Luck;`, layout
+  `item_spotlight_header`). Built only by `Lq19;->b0(List)ArrayList`, for league scores (`Lyzb;`), tournament scores
+  (`Lmem;`), league news (`Ly7i;`) and `Lw01;`. Returning null is the app's own "none" result.
 
 ## 2. Ads
 

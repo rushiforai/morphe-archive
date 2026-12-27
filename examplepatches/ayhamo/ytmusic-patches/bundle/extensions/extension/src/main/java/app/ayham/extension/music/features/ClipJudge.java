@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Prism's Canvas judging (FrameJudge on the storyboard, ClipRefine on the clip's own frames), as
+ * The canvas judging, adapted from Prism's Grid and FrameJudge (on the storyboard) and ClipRefine (on the clip's own frames), as
  * plain arithmetic on small grey grids so it is tested without a phone.
  *
  * <p>Storyboard: black bars, a still upload, every ~8 s window scored by its movement (some, not
@@ -12,7 +12,7 @@ import java.util.List;
  * near YouTube's "Most replayed" peak is taken first, else near the chorus, else the middle third,
  * else the best; the crop goes where the detail and movement are. Real frames: where the video cuts, the loop
  * ending on its last cut 5 to 9 s in, and the flash guard (more than three flashes in a second over
- * a quarter of the picture is never shown).
+ * a quarter of the picture is never shown; the limits are WCAG 2.0's).
  */
 final class ClipJudge {
     static final int W = 32, H = 18;
@@ -170,7 +170,7 @@ final class ClipJudge {
     }
 
     /**
-     * The loop's window (Prism's FrameJudge.choose): the best near YouTube's "Most replayed" [peakMs] (one
+     * The loop's window: the best near YouTube's "Most replayed" [peakMs] (one
      * in the first HEAD_MS is the intro everyone replays: ignored), else near the song's [chorusMs] (from
      * synced lyrics), else in the middle third, each only from windows scoring above 0 and at least
      * GOOD_ENOUGH of the best; else the best anywhere, even at 0. Null without windows. [peakMs] and
@@ -222,7 +222,7 @@ final class ClipJudge {
     }
 
     /**
-     * Prism's FrameJudge.judge: bars, the still check, the windows, the chosen one and its crop. Null for a
+     * The storyboard's verdict: bars, the still check, the windows, the chosen one and its crop. Null for a
      * still upload, also when every window is left out (still steps, or the ends of a roomy video).
      */
     static Loop judge(List<int[]> frames, long intervalMs, long lengthMs, Long peakMs, Long chorusMs) {
@@ -243,7 +243,7 @@ final class ClipJudge {
         return l;
     }
 
-    /** The middle WINDOW_MS of a video with no preview frames (Prism's FrameJudge.noFrames): {startMs, endMs}. */
+    /** The middle WINDOW_MS of a video with no preview frames: {startMs, endMs}. */
     static long[] noFrames(long lengthMs) {
         long window = Math.min(WINDOW_MS, lengthMs);
         long start = Math.max(0, (lengthMs - window) / 2);
@@ -252,8 +252,8 @@ final class ClipJudge {
 
     /**
      * Where the crop sits across the picture inside the bars (0 left, 0.5 centred, 1 right): the band
-     * of CROP_SHARE of its width (what a full-height upright crop of a 16:9 picture keeps, as Prism's
-     * FrameJudge) that holds the most detail and movement, when it leads the centre by CROP_LEAD; ties
+     * of CROP_SHARE of its width (what a full-height upright crop of a 16:9 picture keeps)
+     * that holds the most detail and movement, when it leads the centre by CROP_LEAD; ties
      * go to the band nearer the centre.
      */
     static float cropX(List<int[]> frames, float[] bars) {

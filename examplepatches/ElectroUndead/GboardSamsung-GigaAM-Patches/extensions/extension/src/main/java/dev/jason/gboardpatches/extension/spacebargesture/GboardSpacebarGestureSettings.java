@@ -4,6 +4,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoSettings;
 
@@ -32,6 +36,13 @@ public final class GboardSpacebarGestureSettings {
             "pref_hide_language_switch_key";
     public static final boolean DEFAULT_HIDE_LANGUAGE_SWITCH_KEY = false;
 
+    private static final String PREF_LONG_PRESS_ACTION = "pref_spacebar_long_press_action";
+    private static final String PREF_SEARCH_BROWSER = "pref_spacebar_search_browser";
+    private static final String PREF_HIDDEN_BROWSERS = "pref_spacebar_hidden_browsers";
+    static final String CURSOR_CONTROL = "cursor_control";
+    static final String WEB_SEARCH = "web_search";
+    static final String SEARCH_AND_CURSOR = "web_search_and_cursor";
+
     private static final long CACHE_TTL_MS = 1000L;
 
     private static volatile boolean cachedSwipeEnabled = DEFAULT_SPACEBAR_LANGUAGE_SWIPE_ENABLED;
@@ -48,6 +59,68 @@ public final class GboardSpacebarGestureSettings {
     private static volatile long cachedHideGlobeTimestampMs = -1L;
 
     private GboardSpacebarGestureSettings() {
+    }
+
+    static String readLongPressAction(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(context,
+                prefs -> normalizeAction(prefs.getString(PREF_LONG_PRESS_ACTION, CURSOR_CONTROL)),
+                CURSOR_CONTROL);
+    }
+
+    static boolean writeLongPressAction(Context context, String action) {
+        return writeString(context, PREF_LONG_PRESS_ACTION, normalizeAction(action));
+    }
+
+    private static String normalizeAction(String action) {
+        return WEB_SEARCH.equals(action) || SEARCH_AND_CURSOR.equals(action)
+                ? action : CURSOR_CONTROL;
+    }
+
+    static boolean useSearchGesture(String action, String selectedText) {
+        return WEB_SEARCH.equals(action)
+                || (SEARCH_AND_CURSOR.equals(action) && selectedText != null);
+    }
+
+    static String readSearchBrowser(Context context) {
+        String browser = GboardPatchesSettings.readRuntimeSetting(context,
+                prefs -> prefs.getString(PREF_SEARCH_BROWSER, ""), "");
+        return "system_default".equals(browser) ? "" : browser;
+    }
+
+    static Set<String> hiddenBrowsers(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(context,
+                prefs -> new HashSet<>(prefs.getStringSet(PREF_HIDDEN_BROWSERS, Collections.emptySet())),
+                Collections.emptySet());
+    }
+
+    static boolean writeSearchBrowser(Context context, String browser) {
+        return updateBrowser(context, browser, false);
+    }
+
+    static boolean hideSearchBrowser(Context context, String browser) {
+        return updateBrowser(context, browser, true);
+    }
+
+    private static boolean updateBrowser(Context context, String browser, boolean hide) {
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
+        if (prefs == null) return false;
+        try {
+            Set<String> hidden = new HashSet<>(prefs.getStringSet(
+                    PREF_HIDDEN_BROWSERS, Collections.emptySet()));
+            SharedPreferences.Editor edit = prefs.edit();
+            if (hide) {
+                hidden.add(browser);
+                if (browser.equals(prefs.getString(PREF_SEARCH_BROWSER, ""))) {
+                    edit.remove(PREF_SEARCH_BROWSER);
+                }
+            } else {
+                hidden.remove(browser);
+                edit.putString(PREF_SEARCH_BROWSER, browser);
+            }
+            return edit.putStringSet(PREF_HIDDEN_BROWSERS, hidden).commit();
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     public static boolean isSpacebarLanguageSwipeEnabled(Context context) {

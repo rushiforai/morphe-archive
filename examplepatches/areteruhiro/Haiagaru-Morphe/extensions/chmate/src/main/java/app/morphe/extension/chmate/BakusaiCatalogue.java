@@ -8,7 +8,7 @@ import org.jsoup.nodes.Element;
 
 /** Read additional list pages without following links outside the selected board. */
 final class BakusaiCatalogue {
-    private static final Pattern PAGE=Pattern.compile("/thr_tl/(acode=[0-9]{1,3}/ctgid=[0-9]{1,6}/bid=[0-9]{1,8}/)p=([1-9][0-9]{0,2})/");
+    private static final Pattern PAGE=Pattern.compile("/thr_tl/(acode=[0-9]{1,3}/ctgid=[0-9]{1,6}/bid=[0-9]{1,8}/)p=([1-9][0-9]{0,2})/(?:tp=[0-9]{1,3}/)?");
     static final class Page {
         final List<SiteBoardProtocol.Topic> topics;
         final String next;
@@ -34,7 +34,7 @@ final class BakusaiCatalogue {
             topics.putIfAbsent(topic.id, topic);
         }
         String next = null;
-        if (number < 15 && topics.size() < limit && topics.size() > before) {
+        if (number < 100 && topics.size() < limit && topics.size() > before) {
             for (Element anchor : document.select("a[href*=/thr_tl/][href*=p=]")) {
                 String url = anchor.absUrl("href");
                 try {

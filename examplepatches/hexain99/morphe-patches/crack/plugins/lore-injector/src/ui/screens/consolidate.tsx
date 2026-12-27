@@ -155,7 +155,6 @@ function Consolidate(props: { ui: Ui }) {
       <Section title="선택한 로어 AI 병합">
         <Note text="현재 채팅에서 켠 로어팩의 로어 중 합칠 항목만 직접 선택합니다. 유사도 임계값은 후보를 좁힐 때만 사용하며, 최종 병합 대상은 체크한 로어로 확정됩니다. 병합 후 검색 준비는 자동으로 갱신됩니다." />
         <Switch
-          accessibilityLabel="유사도 후보 필터"
           label="유사도 후보 필터"
           description="켜면 검색 준비된 로어 중 임계값 이상인 같은 유형의 후보만 찾습니다."
           value={useThreshold}

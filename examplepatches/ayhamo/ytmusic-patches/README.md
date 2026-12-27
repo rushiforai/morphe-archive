@@ -38,7 +38,7 @@ The settings are in YouTube Music under **Settings > Morphe > Fork settings**.
 | Android | 8.0 or newer |
 | Phone | 64-bit ARM (arm64-v8a) for Automix v2 |
 
-Other versions are untested. Since 2.8.0, the version number of a release follows the Morphe patches it is made for.
+Other versions are untested. Since 2.8.0, the version number of a release follows the Morphe patches it is made for. Our own small fixes add a fourth number: 2.8.0.1 is the first fix for Morphe patches 2.8.0.
 
 With Morphe 2.8.0, YouTube Music streams with tokens from Morphe's own server. That is part of Morphe's official patches, and this project doesn't change it. To turn it off, set **Morphe MicroG stream spoofing** to **Disabled** in Morphe's settings, then turn on **Spoof video streams**.
 
@@ -95,7 +95,8 @@ Run the Python tests from the main folder with `python -m unittest discover -s t
 
 Added in this project (licence texts in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)):
 
-- [Metrolist](https://github.com/MetrolistGroup/Metrolist) (GPL-3.0): animated covers, blurred full-screen art and canvas lookup
+- [Metrolist](https://github.com/MetrolistGroup/Metrolist) (GPL-3.0): the Spotify canvas lookup, the artist picture and video lookup, the full-screen art's zoom and fade bounds, black bar removal on video covers, and how the canvas sources that are on are saved
+- [Prism](https://github.com/Yigder/Prism) (GPL-3.0): choosing the music video and its loop, the best part of a song, and the Apple album page lookup
 - [AutoMix](https://github.com/heydavidf/automix) by heydavidf (AGPL-3.0): the base of Automix
 - Song analysis: [Beat This!](https://github.com/CPJKU/beat_this) and [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [FireRedVAD](https://github.com/FireRedTeam/FireRedVAD) (Apache-2.0), [Essentia](https://github.com/MTG/essentia) (AGPL-3.0)
 - [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT)

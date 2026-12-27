@@ -97,7 +97,8 @@ public final class TalosBundleAdapter {
             if (!canonicalPath.contains("/files/talos/dpmbundles/bdmap.mapclient.userCenter/")
                     && !canonicalPath.contains("/files/talos/dpmbundles/bdmap.mapclient.userSystem/")
                     && !canonicalPath.contains("/files/talos/dpmbundles/bdmap.mapcjh.pano/")
-                    && !canonicalPath.contains("/files/talos/dpmbundles/bdmap.pubTravel.rtBus/BMPTBus/")) {
+                    && !canonicalPath.contains("/files/talos/dpmbundles/bdmap.pubTravel.rtBus/BMPTBus/")
+                    && !canonicalPath.contains("/files/talos/dpmbundles/bdmap.navi.mainPage/BNNaviTalosDrivePage/")) {
                 return pkgPath;
             }
 
@@ -143,7 +144,8 @@ public final class TalosBundleAdapter {
                 || "userCenter".equals(pkgName)
                 || "messageCenter".equals(pkgName)
                 || "NearbyTalosPage".equals(pkgName)
-                || ("BMPTBus".equals(pkgName) && HIDDEN_FEATURES.contains("busTaxiCornerBadge"));
+                || ("BMPTBus".equals(pkgName) && HIDDEN_FEATURES.contains("busTaxiCornerBadge"))
+                || ("BNNaviTalosDrivePage".equals(pkgName) && HIDDEN_FEATURES.contains("driveCarBindBanner"));
     }
 
     static String filterBundle(
@@ -160,8 +162,44 @@ public final class TalosBundleAdapter {
                     ? replaceUnique(source, "s-if=\"item.red_name\"", "s-if=\"false\"")
                     : source;
         }
+        if ("BNNaviTalosDrivePage".equals(pkgName)) {
+            return hiddenFeatures != null && hiddenFeatures.contains("driveCarBindBanner")
+                    ? filterDriveCarBindBanner(source)
+                    : source;
+        }
         String result = filterCardList(source, hiddenIds);
         return filterFeatures(result, hiddenFeatures);
+    }
+
+    private static String filterDriveCarBindBanner(String source) {
+        String cardLoop = "s-for=\"item in cardSort\"";
+        String bannerBinding = "banner-info=\"{{bannerInfo}}\"";
+        int bannerIdx = uniqueIndex(source, "s-elif=\"item === \\'car_talos_banner\\' && isShowBanner\"");
+        int initIdx = uniqueIndex(source, "initData:function(){return{containerId:\"du_card_navi_address\",");
+        if (bannerIdx < 0 || initIdx < 0 || uniqueIndex(source, "id:\"car_bind\"") < 0
+                || source.contains("__morpheDriveBanners") || source.contains("__morpheDriveCards")) return source;
+
+        int loopIdx = source.lastIndexOf(cardLoop, bannerIdx);
+        int bindingIdx = source.indexOf(bannerBinding, bannerIdx);
+        int bannerEnd = source.indexOf("/>", bannerIdx);
+        int createdIdx = source.indexOf("created:function(){", initIdx);
+        if (loopIdx < 0 || source.indexOf("</div>", loopIdx) < bannerIdx
+                || bindingIdx < 0 || bannerEnd < bindingIdx || initIdx <= bannerEnd
+                || createdIdx < 0 || !source.regionMatches(createdIdx - 3, "}},", 0, 3)
+                || source.substring(initIdx, createdIdx).contains("computed:")) return source;
+
+        String computed = "computed:{__morpheDriveBanners:function(){var a=this.data.get('bannerInfo');"
+                + "return Array.isArray(a)?a.filter(function(x){return !x||x.id!=='car_bind';}):a;},"
+                + "__morpheDriveCards:function(){var a=this.data.get('cardSort'),b=this.data.get('bannerInfo');"
+                + "return Array.isArray(a)&&Array.isArray(b)&&b.length>0&&"
+                + "this.data.get('bannerLoadStatus')==='success'&&b.every(function(x){return x&&x.id==='car_bind';})"
+                + "?a.filter(function(x){return x!=='car_talos_banner';}):a;}},";
+
+        String result = source.substring(0, createdIdx) + computed + source.substring(createdIdx);
+        result = result.substring(0, bindingIdx) + "banner-info=\"{{__morpheDriveBanners}}\""
+                + result.substring(bindingIdx + bannerBinding.length());
+        return result.substring(0, loopIdx) + "s-for=\"item in __morpheDriveCards\""
+                + result.substring(loopIdx + cardLoop.length());
     }
 
     private static String filterCardList(String source, List<String> hiddenIds) {

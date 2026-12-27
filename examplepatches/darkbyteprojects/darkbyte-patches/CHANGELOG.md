@@ -1,3 +1,70 @@
+## [1.8.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.7.0...v1.8.0) (2026-12-27)
+
+### ✨ New Features
+
+* **Samsung Capture:** Add `Enable selfie camera overlay button` patch ([fd2ffa5](https://github.com/darkbyteprojects/darkbyte-patches/commit/fd2ffa5d76535f2cfab77872d80fb6639145b1fa))
+
+### 🐛 Bug Fixes
+
+* **Samsung Capture - Disable share one app toggle:** Fix toggle issues and remove from experimental ([77878e9](https://github.com/darkbyteprojects/darkbyte-patches/commit/77878e9f93d94b27f3e13d927f646657186024a7))
+* **Samsung Capture - Enable non-One UI ROM support:** Fix delete issue in One UI and now this display deleted items in recycle bin ([787a65f](https://github.com/darkbyteprojects/darkbyte-patches/commit/787a65fe82ed2d3b0b50ab8d134eedbc55630ae4))
+* **Samsung Capture - Unlock selfie camera:** Fix selfie camera issue in version `6.2.12` ([a30c799](https://github.com/darkbyteprojects/darkbyte-patches/commit/a30c7993bfb1f35997b5b122c055fb747ee8aa86))
+
+## [1.8.0-dev.2](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **Samsung Capture - Unlock selfie camera:** Fix selfie camera issue in version `6.2.12` ([a30c799](https://github.com/darkbyteprojects/darkbyte-patches/commit/a30c7993bfb1f35997b5b122c055fb747ee8aa86))
+
+## [1.8.0-dev.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.7.1-dev.1...v1.8.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* **Samsung Capture:** Add `Enable selfie camera overlay button` patch ([fd2ffa5](https://github.com/darkbyteprojects/darkbyte-patches/commit/fd2ffa5d76535f2cfab77872d80fb6639145b1fa))
+
+## [1.7.1-dev.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.7.0...v1.7.1-dev.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **Samsung Capture - Disable share one app toggle:** Fix toggle issues and remove from experimental ([77878e9](https://github.com/darkbyteprojects/darkbyte-patches/commit/77878e9f93d94b27f3e13d927f646657186024a7))
+* **Samsung Capture - Enable non-One UI ROM support:** Fix delete issue in One UI and now this display deleted items in recycle bin ([787a65f](https://github.com/darkbyteprojects/darkbyte-patches/commit/787a65fe82ed2d3b0b50ab8d134eedbc55630ae4))
+
+## [1.7.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.6.0...v1.7.0) (2026-12-26)
+
+### ✨ New Features
+
+* **MicroG support:** Add Morphe MicroG as default package name `app.morphe.android.gms` ([01a25d6](https://github.com/darkbyteprojects/darkbyte-patches/commit/01a25d65eb921982e1ae7eb3235b4665cdd82cd0))
+* **Samsung Capture:** Add `Change package name` patch ([d159576](https://github.com/darkbyteprojects/darkbyte-patches/commit/d1595761c000a7ab54b25aaf77d2fd7e587f8461))
+* **Samsung Capture:** Add `Disable share one app toggle` experimental patch ([1c3b431](https://github.com/darkbyteprojects/darkbyte-patches/commit/1c3b431ceb31981212d7dd7ff0c30215e9b35da5))
+* **Samsung Capture:** Add `Enable non-One UI ROM support` patch ([79b2a7c](https://github.com/darkbyteprojects/darkbyte-patches/commit/79b2a7c1b1330f61299a7fc7e20bd3c59feced90))
+
+### 🚀 Updated App Support
+
+* **Samsung Capture:** Add support for `6.2.44.29` ([3744d2f](https://github.com/darkbyteprojects/darkbyte-patches/commit/3744d2faffd1eea4773a899f57d87af289449c1c))
+
+## [1.7.0-dev.3](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-26)
+
+### ✨ New Features
+
+* **Samsung Capture:** Add `Disable share one app toggle` experimental patch ([1c3b431](https://github.com/darkbyteprojects/darkbyte-patches/commit/1c3b431ceb31981212d7dd7ff0c30215e9b35da5))
+
+### 🚀 Updated App Support
+
+* **Samsung Capture:** Add support for `6.2.44.29` ([3744d2f](https://github.com/darkbyteprojects/darkbyte-patches/commit/3744d2faffd1eea4773a899f57d87af289449c1c))
+
+## [1.7.0-dev.2](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-25)
+
+### ✨ New Features
+
+* **MicroG support:** Add Morphe MicroG as default package name `app.morphe.android.gms` ([01a25d6](https://github.com/darkbyteprojects/darkbyte-patches/commit/01a25d65eb921982e1ae7eb3235b4665cdd82cd0))
+
+## [1.7.0-dev.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **Samsung Capture:** Add `Change package name` patch ([d159576](https://github.com/darkbyteprojects/darkbyte-patches/commit/d1595761c000a7ab54b25aaf77d2fd7e587f8461))
+* **Samsung Capture:** Add `Enable non-One UI ROM support` patch ([79b2a7c](https://github.com/darkbyteprojects/darkbyte-patches/commit/79b2a7c1b1330f61299a7fc7e20bd3c59feced90))
+
 ## [1.6.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.5.0...v1.6.0) (2026-12-23)
 
 ### ✨ New Features

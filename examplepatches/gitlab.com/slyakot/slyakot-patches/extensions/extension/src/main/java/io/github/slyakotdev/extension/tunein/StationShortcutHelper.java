@@ -6,6 +6,10 @@ import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
@@ -67,6 +71,13 @@ public class StationShortcutHelper {
         }).start();
     }
 
+    // Android adaptive icons use a 108dp canvas where only the inner 72dp (66.7%) is
+    // visible and the inner 66dp (61.1%) is the circular safe zone. Compositing the
+    // station artwork into the center ~64% on a border-matched background prevents wide
+    // station logos from being cropped by circular/squircle launcher masks.
+    private static final int ADAPTIVE_CANVAS_PX = 216;
+    private static final int ADAPTIVE_CONTENT_PX = 138;
+
     private static Bitmap fetchArtwork(String artworkUrl) {
         HttpURLConnection connection = null;
         try {
@@ -75,9 +86,10 @@ public class StationShortcutHelper {
             connection.setReadTimeout(8000);
             connection.setInstanceFollowRedirects(true);
             connection.setRequestProperty("User-Agent", "Mozilla/5.0");
-            InputStream input = connection.getInputStream();
-            Bitmap bitmap = BitmapFactory.decodeStream(input);
-            input.close();
+            Bitmap bitmap;
+            try (InputStream input = connection.getInputStream()) {
+                bitmap = BitmapFactory.decodeStream(input);
+            }
             if (bitmap == null) {
                 return null;
             }
@@ -88,7 +100,12 @@ public class StationShortcutHelper {
                     (bitmap.getHeight() - size) / 2,
                     size,
                     size);
-            return Bitmap.createScaledBitmap(cropped, 192, 192, true);
+            if (cropped != bitmap) {
+                bitmap.recycle();
+            }
+            Bitmap adaptive = buildAdaptiveBitmap(cropped);
+            cropped.recycle();
+            return adaptive;
         } catch (Exception ignored) {
             return null;
         } finally {
@@ -96,5 +113,67 @@ public class StationShortcutHelper {
                 connection.disconnect();
             }
         }
+    }
+
+    private static Bitmap buildAdaptiveBitmap(Bitmap squareArtwork) {
+        int bgColor = sampleBorderColor(squareArtwork);
+        Bitmap canvasBitmap = Bitmap.createBitmap(
+                ADAPTIVE_CANVAS_PX, ADAPTIVE_CANVAS_PX, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(canvasBitmap);
+        canvas.drawColor(bgColor);
+        int inset = (ADAPTIVE_CANVAS_PX - ADAPTIVE_CONTENT_PX) / 2;
+        Rect dst = new Rect(inset, inset, inset + ADAPTIVE_CONTENT_PX, inset + ADAPTIVE_CONTENT_PX);
+        Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        canvas.drawBitmap(squareArtwork, null, dst, paint);
+        return canvasBitmap;
+    }
+
+    private static int sampleBorderColor(Bitmap bitmap) {
+        int w = bitmap.getWidth();
+        int h = bitmap.getHeight();
+        if (w <= 0 || h <= 0) {
+            return Color.BLACK;
+        }
+        long rSum = 0;
+        long gSum = 0;
+        long bSum = 0;
+        int count = 0;
+        int step = Math.max(1, Math.min(w, h) / 24);
+        for (int x = 0; x < w; x += step) {
+            int top = bitmap.getPixel(x, 0);
+            if (Color.alpha(top) >= 200) {
+                rSum += Color.red(top);
+                gSum += Color.green(top);
+                bSum += Color.blue(top);
+                count++;
+            }
+            int bottom = bitmap.getPixel(x, h - 1);
+            if (Color.alpha(bottom) >= 200) {
+                rSum += Color.red(bottom);
+                gSum += Color.green(bottom);
+                bSum += Color.blue(bottom);
+                count++;
+            }
+        }
+        for (int y = step; y < h - 1; y += step) {
+            int left = bitmap.getPixel(0, y);
+            if (Color.alpha(left) >= 200) {
+                rSum += Color.red(left);
+                gSum += Color.green(left);
+                bSum += Color.blue(left);
+                count++;
+            }
+            int right = bitmap.getPixel(w - 1, y);
+            if (Color.alpha(right) >= 200) {
+                rSum += Color.red(right);
+                gSum += Color.green(right);
+                bSum += Color.blue(right);
+                count++;
+            }
+        }
+        if (count == 0) {
+            return Color.BLACK;
+        }
+        return Color.rgb((int) (rSum / count), (int) (gSum / count), (int) (bSum / count));
     }
 }

@@ -2,6 +2,7 @@
 """Freeze the staged release MPP before upload and verify the published bytes."""
 from __future__ import annotations
 
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
-from verify_android_mpp import validate_manager_dex
+from verify_android_mpp import validate_manager_dex, validate_manifest_version
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUIRED = (
@@ -48,59 +49,77 @@ def sha256(blob: bytes) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
+def file_identity(st):
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+
 def inspect(bundle: Path, version: str, baseline: Path | None = None) -> dict:
     require(bool(re.fullmatch(r"\d+\.\d+\.\d+", version)), "Invalid stable release version")
     require(bundle.is_file(), f"Missing MPP: {bundle}")
     require(bundle.stat().st_size > 0, f"Empty MPP: {bundle}")
     try:
-        with ZipFile(bundle) as archive:
+        # Bind the pinned hash and ZIP inspection to the same descriptor and reject
+        # replacement or in-place modification. Record/check still run independently.
+        with ExitStack() as stack:
+            source = stack.enter_context(bundle.open("rb"))
+            ident = file_identity(os.fstat(source.fileno()))
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: source.read(1 << 20), b""):
+                digest.update(chunk)
+            bundle_sha = digest.hexdigest()
+            archive = stack.enter_context(ZipFile(source))
             require(archive.testzip() is None, "Corrupt release MPP ZIP")
             missing = set(REQUIRED) - set(archive.namelist())
             require(not missing, f"Missing MPP entries: {sorted(missing)}")
+            if version == "2.6.4":
+                require(len(archive.namelist()) == len(set(archive.namelist())) == 140,
+                        "Unexpected v2.6.4 package members")
+                require(bundle_sha == "d4d7e799cda55788c8fd52a1340c7db7e59939d7911f6ef9951ef3eec555e1c9",
+                        "Unreviewed v2.6.4 MPP")
             if version == "2.6.3":
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 140,
                         "Unexpected v2.6.3 package members")
-                require(sha256(bundle.read_bytes()) == "1483abb8db01e9bd3f6eb45b4a0722ecb2379659855be1d5312ed8dd5027ea69",
+                require(bundle_sha == "1483abb8db01e9bd3f6eb45b4a0722ecb2379659855be1d5312ed8dd5027ea69",
                         "Unreviewed v2.6.3 MPP")
             if version == "2.6.2":
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 99,
                         "Unexpected v2.6.2 package members")
-                require(sha256(bundle.read_bytes()) == "18094909059a124aa9300ac52cf8079b94f8024337b7fbb8c1b59f5f7baa5cfd",
+                require(bundle_sha == "18094909059a124aa9300ac52cf8079b94f8024337b7fbb8c1b59f5f7baa5cfd",
                         "Unreviewed v2.6.2 MPP")
             if version == "2.6.1":
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 99,
                         "Unexpected v2.6.1 package members")
-                require(sha256(bundle.read_bytes()) == "dc93be4ee4562886a41cc256eb482ece869b0099dbae184781d5788555f2adfd",
+                require(bundle_sha == "dc93be4ee4562886a41cc256eb482ece869b0099dbae184781d5788555f2adfd",
                         "Unreviewed v2.6.1 MPP")
             if version == "2.6.0":
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 97,
                         "Unexpected v2.6.0 package members")
-                require(sha256(bundle.read_bytes()) == "69438668d5633b4468a18611fc350dbea679ccd4fc4c2e2b8a94824a5085b955",
+                require(bundle_sha == "69438668d5633b4468a18611fc350dbea679ccd4fc4c2e2b8a94824a5085b955",
                         "Unreviewed v2.6.0 MPP")
             if version == "2.5.6":
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 87,
                         "Unexpected v2.5.6 package members")
-                require(sha256(bundle.read_bytes()) == "e3dba2b36b6f605aaefaa5971e0325d13ec4fc16fd719f90ff220e3b46fa21b4",
+                require(bundle_sha == "e3dba2b36b6f605aaefaa5971e0325d13ec4fc16fd719f90ff220e3b46fa21b4",
                         "Unreviewed v2.5.6 MPP")
             if version == "2.5.5":
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 87,
                         "Unexpected v2.5.5 package members")
-                require(sha256(bundle.read_bytes()) == "5fc3770191cb39c9bd80e9753b17a0ca8bae1b47423a4426b9cd2d3b4b782ee0",
+                require(bundle_sha == "5fc3770191cb39c9bd80e9753b17a0ca8bae1b47423a4426b9cd2d3b4b782ee0",
                         "Unreviewed v2.5.5 MPP")
             if version == "2.5.3":
-                require(sha256(bundle.read_bytes()) == "2e962476d5cb0c377afd347041eff70e242aa3eb1e1f5dd49ec98441b86e622b",
+                require(bundle_sha == "2e962476d5cb0c377afd347041eff70e242aa3eb1e1f5dd49ec98441b86e622b",
                         "Unreviewed v2.5.3 MPP")
             if version == "2.5.2":
-                require(sha256(bundle.read_bytes()) == "8ed0e2a936d4af5c49b9ded6db9eb1c27f396f6fb65f51b4a94a84064b8fb611",
+                require(bundle_sha == "8ed0e2a936d4af5c49b9ded6db9eb1c27f396f6fb65f51b4a94a84064b8fb611",
                         "Unreviewed v2.5.2 MPP")
             if version == "2.4.5":
-                require(sha256(bundle.read_bytes()) == "de797b43c5bf5d5b15a71e4df3bdf11577925e194bc4f68556d44a4edb3cf37d", "Unreviewed v2.4.5 MPP")
+                require(bundle_sha == "de797b43c5bf5d5b15a71e4df3bdf11577925e194bc4f68556d44a4edb3cf37d", "Unreviewed v2.4.5 MPP")
             if version == "2.4.4":
-                require(sha256(bundle.read_bytes()) == "3121ad26ca06d3f5fbda57ea68595a79b87ff5a461f71814089185ef131d8e42", "Unreviewed v2.4.4 MPP")
+                require(bundle_sha == "3121ad26ca06d3f5fbda57ea68595a79b87ff5a461f71814089185ef131d8e42", "Unreviewed v2.4.4 MPP")
             manager_dex = archive.read("classes.dex")
             validate_manager_dex(manager_dex)
             manifest = archive.read("META-INF/MANIFEST.MF")
-            require(("Version: " + version).encode() in manifest, "Wrong MPP manifest version")
+            validate_manifest_version(manifest, version)
             helpers = archive.read("nicoid/helpers.mpe")
             native = archive.read("nicoid/method-delta.dex")
             require(helpers.startswith(b"dex\n"), "Invalid helper DEX signature")
@@ -127,17 +146,17 @@ def inspect(bundle: Path, version: str, baseline: Path | None = None) -> dict:
                     require(sha256(archive.read(name)) == expected, "Unreviewed v2.3.2 member: " + name)
                 require("META-INF/nicoid-cast/NOTICE.txt" in archive.namelist(), "Cast notices missing")
             if version == "2.3.1":
-                require(sha256(bundle.read_bytes()) == "003c3694a9862c60bf214d91fdd952691185f8f90abf8f8b29f7fc8bc137cad8", "Unreviewed v2.3.1 MPP")
+                require(bundle_sha == "003c3694a9862c60bf214d91fdd952691185f8f90abf8f8b29f7fc8bc137cad8", "Unreviewed v2.3.1 MPP")
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 87, "Unexpected v2.3.1 package members")
                 require(manifest.count(b"Version: 2.3.1\r\n") == 1, "Wrong v2.3.1 manifest")
                 require("nicoid/cast-sdk.zip" in archive.namelist() and "META-INF/nicoid-cast/NOTICE.txt" in archive.namelist(), "Cast SDK or notices missing")
             if version == "2.3.0":
-                require(sha256(bundle.read_bytes()) == "06cfb2479e19e27fa4621fa5a0aa4ca0fbd7a14fedfcaaf35282f79a4cabc662", "Unreviewed v2.3.0 MPP")
+                require(bundle_sha == "06cfb2479e19e27fa4621fa5a0aa4ca0fbd7a14fedfcaaf35282f79a4cabc662", "Unreviewed v2.3.0 MPP")
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 87, "Unexpected v2.3.0 package members")
                 require("nicoid/cast-sdk.zip" in archive.namelist() and "META-INF/nicoid-cast/NOTICE.txt" in archive.namelist(), "Cast SDK or notices missing")
             if version == "2.2.0":
                 # Reviewed notice-only package. The source/license/release gates are separate.
-                require(sha256(bundle.read_bytes()) ==
+                require(bundle_sha ==
                         "caa29ae2e567f9799b597b0eb144245421ebca374cb951ff1567ac06726a20f9",
                         "Unreviewed v2.2.0 MPP; exact notice-review candidate required")
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 51,
@@ -299,12 +318,14 @@ def inspect(bundle: Path, version: str, baseline: Path | None = None) -> dict:
                 if original.is_file():
                     require(sha256(helpers) != sha256(original.read_bytes()),
                             "Staged v2.1.1 helper DEX was replaced by repository baseline")
+            require(file_identity(os.fstat(source.fileno())) == ident == file_identity(bundle.stat()),
+                    "MPP changed during inspection")
     except BadZipFile as exc:
         raise ValueError("Invalid MPP archive") from exc
     return {
         "version": version,
-        "sha256": sha256(bundle.read_bytes()),
-        "size": bundle.stat().st_size,
+        "sha256": bundle_sha,
+        "size": ident[2],
         "manager_dex_sha256": sha256(manager_dex),
         "helper_sha256": sha256(helpers),
         "native_sha256": sha256(native),

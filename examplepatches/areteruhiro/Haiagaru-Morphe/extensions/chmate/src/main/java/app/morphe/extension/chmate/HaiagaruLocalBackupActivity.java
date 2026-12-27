@@ -43,6 +43,7 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
     private boolean archiveCopyStarted;
 
     @Override protected void onCreate(Bundle state) {
+        NativeThemeColors.applyActivityTheme(this);
         super.onCreate(state);
         mode = getIntent().getIntExtra(EXTRA_MODE, 0);
         categories = getIntent().getIntExtra(EXTRA_CATEGORIES, HaiagaruSyncSnapshot.DEFAULT)

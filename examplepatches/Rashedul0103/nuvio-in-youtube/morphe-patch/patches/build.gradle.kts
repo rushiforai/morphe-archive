@@ -8,7 +8,7 @@ version = (findProperty("patchVersion") as String?)?.takeIf { it.isNotBlank() } 
 patches {
     about {
         name = "TubeStream Stremio Patch"
-        description = "Update-safe Stremio addon browser with Nuvio-style UI, Media3 ExoPlayer (proxyHeaders + .srt/.vtt + external player fallback), disk caching, and SAF backup/restore (~4.9 MB)."
+        description = "Update-safe Stremio addon browser with Nuvio-style UI, Media3 ExoPlayer (proxyHeaders + .srt/.vtt + external player fallback), disk caching, and SAF backup/restore."
         source = "https://github.com/Rashedul0103/nuvio-in-youtube.git"
         author = "TubeStream"
         contact = "https://github.com/Rashedul0103/nuvio-in-youtube/issues"
@@ -17,7 +17,12 @@ patches {
     }
 }
 
+// Gson is only needed to run the patches list generator, never bundled into the patches.
+val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+
 dependencies {
+    compileOnly(libs.gson)
+    patchListGeneratorClasspath(libs.gson)
     compileOnly(libs.morphe.patcher)
     compileOnly(libs.morphe.patches.library)
     signature(libs.android.api.signature) {
@@ -27,4 +32,19 @@ dependencies {
 
 animalsniffer {
     sourceSets = emptyList()
+}
+
+tasks {
+    val patchesFile = jar.flatMap { it.archiveFile }
+
+    // Writes morphe-patch/patches-list.json, which patch listing sites read.
+    register<JavaExec>("generatePatchesList") {
+        description = "Build patch with patch list"
+        dependsOn(build)
+        classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
+        mainClass.set("util.PatchListGeneratorKt")
+        argumentProviders.add(CommandLineArgumentProvider {
+            listOf(patchesFile.get().asFile.absolutePath)
+        })
+    }
 }

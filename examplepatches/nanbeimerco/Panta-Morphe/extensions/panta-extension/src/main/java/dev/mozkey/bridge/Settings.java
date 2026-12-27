@@ -32,6 +32,11 @@ final class Settings {
     static final String BRACKET_CURSOR = "bridge.bracket_cursor";
     static final String HALFWIDTH_ALNUM = "bridge.halfwidth_alnum";
     static final String COMMIT_CONVERTED = "bridge.commit_converted";
+    /** A segment deleted in stays in kana until something is typed (mozcjni.cc, HoldOnDeleteOn). */
+    static final String HOLD_ON_DELETE = "bridge.hold_on_delete";
+    /** Live conversion, or Gboard's own conversion (InputMode). */
+    static final String INPUT_MODE = "strip.input_mode";
+    static final String MODE_LIVE = "live", MODE_SIMPLE = "simple";
     /** Not a Mozc config field: Space in an open sentence (mozcjni.cc, SpaceCommitsOn). */
     static final String SPACE = "bridge.space";
     static final String SPACE_SEGMENT = "bridge.space_segment";
@@ -118,6 +123,16 @@ final class Settings {
         return v;
     }
 
+    /** Above the sections, on its own: which of them there are follows it. */
+    static final Item MODE = new Item(INPUT_MODE, "入力方式", null, Kind.CHOICE, MODE_LIVE,
+        a(MODE_LIVE, MODE_SIMPLE), a("ライブ変換", "シンプル（Gboardの変換）"));
+
+    /** In the simple mode: words of mozc.data among Gboard's candidates. Read when it starts. */
+    static final String COMBINED = "strip.combined_dictionary";
+    static final Item COMBINED_ITEM = new Item(COMBINED, "複合辞書",
+        "Gboardの候補にない語を、Mozkeyの変換辞書から足します。Gboardの候補どうしの順番は変わりません", Kind.BOOL, "true",
+        null, null);
+
     static {
         Section strip = section("上段（文節の欄）");
         bool(strip, STRIP_HIDE_CANDIDATES, "文節を選ぶまで下の候補欄を隠す",
@@ -177,7 +192,9 @@ final class Settings {
         bool(conv, SPACE_SEGMENT, "文節を選んでいるときもスペースで確定",
             "オフにすると、文節を選んでいる間はスペースで候補を切り替えます（スペースキーが「候補を切り替える」のときは常に切り替え）", true);
         bool(conv, COMMIT_CONVERTED, "確定するときは変換してから",
-            "遅延の途中でエンターや✓を押しても、ひらがなのままではなく変換した文字で確定します", true);
+            "ひらがなが残っているときにエンターや✓を押しても、変換した文字で確定します", true);
+        bool(conv, HOLD_ON_DELETE, "消している間は変換しない",
+            "バックスペースで消している間は、変換し直しません。助詞や送りがなだけを消したときは、漢字を残します。続きを打つと、また変換します", false);
         choice(conv, "punctuation_method", "句読点", "TOUTEN_KUTEN",
             a("TOUTEN_KUTEN", "COMMA_PERIOD", "TOUTEN_PERIOD", "COMMA_KUTEN"),
             a("、。", "，．", "、．", "，。"));
@@ -254,6 +271,11 @@ final class Settings {
         return "dev.mozkey.pixelboard".equals(ctx.getPackageName());
     }
 
+    /** Whether the simple input mode is chosen; what this process runs in is InputMode's. */
+    static boolean simple(Context ctx) {
+        return MODE_SIMPLE.equals(string(ctx, INPUT_MODE, MODE_LIVE));
+    }
+
     static SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
@@ -314,6 +336,10 @@ final class Settings {
             MeltypeBridge.refreshSettings(app);
             if (FitLayouts.DATA.equals(key)) {
                 FitKeyboard.onSettingsChanged();
+                return;
+            }
+            if (key != null && key.startsWith("strip.glass_")) {
+                Glass.onSettingsChanged(app);
                 return;
             }
             SegmentStrip.onSettingsChanged();

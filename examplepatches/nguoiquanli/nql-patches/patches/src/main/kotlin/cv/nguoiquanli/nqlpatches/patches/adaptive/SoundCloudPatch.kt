@@ -89,12 +89,12 @@ private val labels = resourcePatch {
 @Suppress("unused")
 val downloadFilePatch = bytecodePatch(
     name = "Download tracks from anywhere",
-    description = "Adds offline controls to artist and profile lists and opens public track links in Lucida via Download file.",
+    description = "Adds offline controls and a native Download file dialog for Original, WAV, FLAC and MP3 without playback effects.",
     default = true,
 ) {
     compatibleWith(soundcloud)
     category("Playback & Features")
-    dependsOn(offlineButtons, labels)
+    dependsOn(offlineButtons, labels, cv.nguoiquanli.nqlpatches.patches.soundcloud.advancedAudioSettingsPatch)
     execute {
         val classes = allClasses()
         val methods = classes.asSequence().flatMap { it.methods.asSequence() }

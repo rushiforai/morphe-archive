@@ -5,7 +5,7 @@
 import { SETTINGS_PLACE } from '../../ai/src/api.ts';
 import type { Ai } from '../../ai/src/api.ts';
 import { crack, findCopy } from '../../lib/crack.ts';
-import { SelectRow, SliderRow } from '../../lib/kit.tsx';
+import { Chevron, Note, SelectRow, SliderRow } from '../../lib/kit.tsx';
 import type { Option } from '../../lib/kit.tsx';
 import { Fragment, h, useState, useSyncExternalStore } from '../../lib/react.ts';
 import type { Node } from '../../lib/react.ts';
@@ -30,8 +30,8 @@ import { formatCount } from '../../lib/util.ts';
 export interface NoteField {
   value: string;
   /** The screen's length limit, which its text area enforces only while typing. */
-  maxLength?: number;
-  set: (text: string) => void;
+  maxLength: number;
+  onChangeText: (text: string) => void;
 }
 
 /**
@@ -71,15 +71,6 @@ function Label(props: { text: string }) {
       {props.text}
     </Typo>
   );
-}
-
-function Help(props: { text: string; error?: boolean }) {
-  const { Typo } = crack();
-  return props.text ? (
-    <Typo size="xs" fontColor={props.error ? 'destructive' : 'mutedForeground'}>
-      {props.text}
-    </Typo>
-  ) : null;
 }
 
 function AreaRow(props: {
@@ -200,7 +191,7 @@ function ProviderRows(props: {
           }
         }}
       />
-      <Help
+      <Note
         text={`API 키 등 연결 정보는 ${SETTINGS_PLACE}에서 등록하며, 로어 인젝터 등 AI를 쓰는 다른 기능과 함께 사용합니다.`}
       />
     </Fragment>
@@ -223,7 +214,7 @@ function SettingsPanel(props: {
       <ModelRows draft={draft} ai={props.ai} purpose="generate" edit={edit} />
       <ModelRows draft={draft} ai={props.ai} purpose="review" edit={edit} />
       {draft.provider === 'gemini' || draft.provider === 'firebase' ? (
-        <Help text="기본값: 작성/압축 3.8 Flash · 검토 3.1 Pro. 3.1 Pro는 결제 설정과 API 접근 권한이 필요할 수 있습니다." />
+        <Note text="기본값: 작성/압축 3.8 Flash · 검토 3.1 Pro. 3.1 Pro는 결제 설정과 API 접근 권한이 필요할 수 있습니다." />
       ) : null}
       <AreaRow
         label="추가 작성/압축 지침 (선택)"
@@ -232,34 +223,12 @@ function SettingsPanel(props: {
         placeholder="기본 지침에 더할 내용만 입력하세요."
         onChange={(value) => edit({ additionalCompressionPrompt: value })}
       />
-      <Help text="압축 모드에는 1차 압축 지침, 검토에는 2차 구조 분석 지침이 자동 적용됩니다." />
+      <Note text="압축 모드에는 1차 압축 지침, 검토에는 2차 구조 분석 지침이 자동 적용됩니다." />
       <Buttons>
         <Button label="설정 저장" size="small" onPress={props.onSave} />
         <Button label="설정 접기" variant="outline" size="small" onPress={props.onFold} />
       </Buttons>
-      <Help text={props.status} />
-    </View>
-  );
-}
-
-/** How far to turn the square, and where to move it so that the two sides drawn are centered. */
-const CHEVRONS = {
-  down: { transform: [{ rotate: '135deg' }], top: -3 },
-  up: { transform: [{ rotate: '-45deg' }], top: 3 },
-};
-
-/** A chevron like the one on Crack's own rows, drawn as two sides of a square as the lore injector does. */
-function Chevron(props: { up: boolean }) {
-  const { View } = crack();
-  return (
-    <View width={24} height={24} items="center" justify="center">
-      <View
-        width={11}
-        height={11}
-        border={1.5}
-        borderColor="lineGray1"
-        style={{ borderLeftWidth: 0, borderBottomWidth: 0, ...CHEVRONS[props.up ? 'up' : 'down'] }}
-      />
+      {props.status ? <Note text={props.status} /> : null}
     </View>
   );
 }
@@ -354,13 +323,13 @@ function Tools(props: {
       return say('적용할 결과가 없음', true);
     }
     const next = applyToNote(note.value, result, mode);
-    if (note.maxLength !== undefined && next.length > note.maxLength) {
+    if (next.length > note.maxLength) {
       return say(
         `유저노트 길이 제한(${formatCount(note.maxLength)}자)을 넘어서 적용하지 않음 (${formatCount(next.length)}자)`,
         true,
       );
     }
-    note.set(next);
+    note.onChangeText(next);
     say(
       mode === 'append'
         ? '유저노트 아래에 추가함. 저장은 직접 눌러줘.'
@@ -417,7 +386,7 @@ function Tools(props: {
         options={LEVEL_OPTIONS}
         onChange={(value) => edit({ compressionLevel: value })}
       />
-      <Help text={`선택한 ${LEVEL_LABELS[level]} 단계로 압축합니다.`} />
+      <Note text={`선택한 ${LEVEL_LABELS[level]} 단계로 압축합니다.`} />
       <Buttons>
         <Button
           label={busy === 'generate' ? '압축 중…' : modeButtonText(level)}
@@ -462,11 +431,11 @@ function Tools(props: {
           onPress={() => void run('review')}
         />
       </Buttons>
-      <Help text={status.text} error={status.error} />
+      {status.text ? <Note text={status.text} tone={status.error ? 'error' : undefined} /> : null}
       {reviewResult ? (
         <Fragment>
           <Divider />
-          <Help text="선택한 검토 모델이 2차 지침으로 한글화·우선순위·충돌/반영 방식을 분석한 결과입니다." />
+          <Note text="선택한 검토 모델이 2차 지침으로 한글화·우선순위·충돌/반영 방식을 분석한 결과입니다." />
           <AreaRow
             label="검토 결과"
             value={reviewResult}
@@ -495,13 +464,13 @@ function NoSettings(props: { unreadable: boolean; onRetry: () => void }) {
     <View gap={8} pb={14}>
       {props.unreadable ? (
         <Fragment>
-          <Help text="저장된 설정을 읽지 못해 AI를 사용할 수 없음." error />
+          <Note text="저장된 설정을 읽지 못해 AI를 사용할 수 없음." tone="error" />
           <Buttons>
             <Button label="다시 읽기" variant="outline" size="small" onPress={props.onRetry} />
           </Buttons>
         </Fragment>
       ) : (
-        <Help text="저장된 설정을 불러오는 중…" />
+        <Note text="저장된 설정을 불러오는 중…" />
       )}
     </View>
   );
@@ -545,7 +514,7 @@ export function UserNoteAiPanel(props: PanelProps) {
         <Typo size="sm" weight="semibold" leading="none">
           {TITLE}
         </Typo>
-        <Chevron up={open} />
+        <Chevron direction={open ? 'up' : 'down'} />
       </Pressable>
       {body}
     </View>

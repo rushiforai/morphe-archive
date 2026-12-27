@@ -8,11 +8,25 @@ import java.util.*;
 public final class HiddenDroppedThreads {
     static final String KEY="hideDroppedHomeThreads";
     static final String DRAFTS="hideDroppedDrafts",SENT="hideDroppedSent";
-    // Legacy 191/226 HOME uses mode 100 for browsing history. 242+ uses
-    // 100 for the all/favorites screen and 103 for browsing history.
-    private static volatile int legacyHistoryModeState;
+    // 191/226 use native HOME mode 100; 242 uses 103. Keep the build split
+    // here because history, visibility and deletion projections all consult it.
+    private static volatile int nativeHistoryModeState;
     private static final Map<String,Boolean> nativeStatus=new LinkedHashMap<>();
     private static final List<Original> originals=new ArrayList<>();
+    private static final android.os.Handler MAIN=new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Map<List<?>,FilterPass> passes=new IdentityHashMap<>();
+    private static boolean clearPosted;
+    private static final class FilterPass {
+        final List<?> identities,result;final int mode,flags;
+        FilterPass(List<?> source,List<?> result,int mode,int flags){
+            identities=new ArrayList<>(source);this.result=result;this.mode=mode;this.flags=flags;
+        }
+        boolean matches(List<?> source,int m,int f){
+            if(mode!=m||flags!=f||identities.size()!=source.size())return false;
+            Iterator<?> it=identities.iterator();for(Object row:source)if(row!=it.next())return false;
+            return true;
+        }
+    }
     private static final class Original {
         final java.lang.ref.WeakReference<Object> wrapper;final int mode;List<?> source;
         Original(Object w,List<?> s,int m){wrapper=new java.lang.ref.WeakReference<>(w);source=s;mode=m;}
@@ -20,16 +34,16 @@ public final class HiddenDroppedThreads {
     static boolean option(String key){Context c=Haiagaru.applicationContextForExtension();return c!=null&&c.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getBoolean(key,false);}
     static boolean enabled(){return option(KEY);}
     static boolean anyEnabled(){return enabled()||option(DRAFTS)||option(SENT);}
-    private static boolean legacyHistoryMode100(){
-        int state=legacyHistoryModeState;if(state!=0)return state==1;
-        Context context=Haiagaru.applicationContextForExtension();if(context==null)return false;
-        try{
-            String version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;
-            boolean legacy=version!=null&&(version.startsWith("0.8.10.191")||version.startsWith("0.8.10.226"));
-            synchronized(HiddenDroppedThreads.class){if(legacyHistoryModeState==0)legacyHistoryModeState=legacy?1:2;return legacyHistoryModeState==1;}
-        }catch(Exception ignored){return false;}
+    private static int nativeHistoryMode(){
+        int state=nativeHistoryModeState;if(state!=0)return state==1?100:state==2?103:0;
+        Context context=Haiagaru.applicationContextForExtension();if(context==null)return 0;
+        String version=RuntimeVersion.get(context);
+        int resolved=version!=null&&(version.startsWith("0.8.10.191")||version.startsWith("0.8.10.226"))?1
+                :version!=null&&(version.startsWith("0.8.10.241")||version.startsWith("0.8.10.242"))?2:3;
+        synchronized(HiddenDroppedThreads.class){if(nativeHistoryModeState==0)nativeHistoryModeState=resolved;state=nativeHistoryModeState;}
+        return state==1?100:state==2?103:0;
     }
-    static boolean historyMode(int mode){int id=Math.abs(mode);return id==103||(id==100&&legacyHistoryMode100());}
+    static boolean historyMode(int mode){int nativeMode=nativeHistoryMode();return nativeMode!=0&&Math.abs(mode)==nativeMode;}
     static boolean active(int mode){return Math.abs(mode)==104?option(DRAFTS)||option(SENT):enabled();}
     static boolean target(int mode){int id=Math.abs(mode);return id==101||id==102||id==104||historyMode(mode);}
     static Object postData(Object row)throws Exception{
@@ -157,6 +171,16 @@ public final class HiddenDroppedThreads {
     }
     static List<?> filter(List<?> source,int mode,boolean active){
         if(source==null||!target(mode)||!active)return source;
+        if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper())return filterRows(source,mode);
+        int flags=Math.abs(mode)==104?(option(SENT)?1:0)|(option(DRAFTS)?2:0):0;
+        FilterPass pass=passes.get(source);
+        if(pass!=null&&pass.matches(source,mode,flags))return pass.result;
+        List<?> result=filterRows(source,mode);
+        if(passes.size()<16)passes.put(source,new FilterPass(source,result,mode,flags));
+        if(!clearPosted){clearPosted=true;MAIN.post(()->{passes.clear();clearPosted=false;});}
+        return result;
+    }
+    private static List<?> filterRows(List<?> source,int mode){
         try{
             Context context=Haiagaru.applicationContextForExtension();
             boolean posted = Math.abs(mode) == 104;

@@ -115,10 +115,6 @@ public final class HarpyActivity extends Activity
     private boolean hidePossiblySensitive;
     private boolean showAbsoluteTime;
     private boolean showDownloadDialog = true;
-    private boolean showChangelogDialog = true;
-    private boolean crashReports = true;
-    private int restoreStartMode = 2;
-    private boolean restoreRefresh;
     private int systemLightIndex = 1;
     private int systemDarkIndex = 0;
     private static volatile HarpyTheme currentThemeInstance;
@@ -2889,6 +2885,7 @@ public final class HarpyActivity extends Activity
         openTransient(page);
     }
 
+    @Override
     public void onOpenFollowRequests() {
         openTransient(new FollowRequestsPage(this, this, theme, getTransientTopInsetPx()));
     }
@@ -2915,8 +2912,6 @@ public final class HarpyActivity extends Activity
         settingsPage.setAutoplaySettings(autoplayGifsMode, autoplayVideosMode);
         settingsPage.setMediaExtras(cropTweetImage, hidePossiblySensitive,
                 showAbsoluteTime, showDownloadDialog);
-        settingsPage.setGeneralExtras(showChangelogDialog, crashReports,
-                restoreStartMode, restoreRefresh);
         settingsPage.setSystemThemeAssignments(systemLightIndex, systemDarkIndex);
         settingsPage.setSideColumnEnabled(sideColumnEnabled);
         settingsPage.setLayoutMode(layoutMode,
@@ -3013,6 +3008,7 @@ public final class HarpyActivity extends Activity
                 false);
     }
 
+    @Override
     public void onOpenMuteBlock() {
         openTransient(new MuteBlockPage(this, this, theme, getTransientTopInsetPx()));
     }
@@ -3200,32 +3196,9 @@ public final class HarpyActivity extends Activity
                 getTransientTopInsetPx()));
     }
 
+    @Override
     public void onOpenAbout() {
         openTransient(new AboutPage(this, this, theme, getTransientTopInsetPx()));
-    }
-
-    @Override
-    public void onShowChangelogChanged(boolean show) {
-        showChangelogDialog = show;
-        savePreferences();
-    }
-
-    @Override
-    public void onCrashReportsChanged(boolean enabled) {
-        crashReports = enabled;
-        savePreferences();
-    }
-
-    @Override
-    public void onRestoreTimelineStartChanged(int mode) {
-        restoreStartMode = clampMode(mode);
-        savePreferences();
-    }
-
-    @Override
-    public void onRestoreTimelineRefreshChanged(boolean enabled) {
-        restoreRefresh = enabled;
-        savePreferences();
     }
 
     @Override
@@ -3310,13 +3283,9 @@ public final class HarpyActivity extends Activity
 
     @Override
     public void onResetGeneralSettings() {
-        showChangelogDialog = true;
-        crashReports = true;
         performanceMode = false;
         use24Hour = false;
         floatingCompose = false;
-        restoreStartMode = 2;
-        restoreRefresh = false;
         hideAppBar = true;
         bottomAppBar = false;
         hidePromoted = true;
@@ -4269,10 +4238,6 @@ public final class HarpyActivity extends Activity
         hidePossiblySensitive = prefs.getBoolean("hidePossiblySensitive", false);
         showAbsoluteTime = prefs.getBoolean("showAbsoluteTime", false);
         showDownloadDialog = prefs.getBoolean(DownloadPathDialog.PREF_SHOW_DIALOG, true);
-        showChangelogDialog = prefs.getBoolean("showChangelogDialog", true);
-        crashReports = prefs.getBoolean("crashReports", true);
-        restoreStartMode = clampMode(prefs.getInt("restoreStartMode", 2));
-        restoreRefresh = prefs.getBoolean("restoreRefresh", false);
         sideColumnEnabled = HarpyLayout.readSideColumnEnabled(this);
         layoutMode = HarpyLayout.normalizeMode(prefs.getString("layoutMode",
                 HarpyLayout.MODE_AUTO));
@@ -4408,10 +4373,6 @@ public final class HarpyActivity extends Activity
                 .putBoolean("hidePossiblySensitive", hidePossiblySensitive)
                 .putBoolean("showAbsoluteTime", showAbsoluteTime)
                 .putBoolean(DownloadPathDialog.PREF_SHOW_DIALOG, showDownloadDialog)
-                .putBoolean("showChangelogDialog", showChangelogDialog)
-                .putBoolean("crashReports", crashReports)
-                .putInt("restoreStartMode", restoreStartMode)
-                .putBoolean("restoreRefresh", restoreRefresh)
                 .putString("layoutMode", layoutMode)
                 .putBoolean(HarpyLayout.PREF_SIDE_COLUMN, sideColumnEnabled)
                 .putInt("systemLightTheme", systemLightIndex)
@@ -4698,6 +4659,7 @@ public final class HarpyActivity extends Activity
         closeTransient();
     }
 
+    @Override
     public void onOpenPrivacyCenter() {
         openTransient(new PrivacyCenterPage(this, this, theme, getTransientTopInsetPx()));
     }
@@ -4726,6 +4688,7 @@ public final class HarpyActivity extends Activity
 
     // ---- Offline Center + horizontal tab swipe ----
 
+    @Override
     public void onOpenOfflineCenter() {
         openTransient(new OfflineCenterPage(this, this, theme, getTransientTopInsetPx()));
     }

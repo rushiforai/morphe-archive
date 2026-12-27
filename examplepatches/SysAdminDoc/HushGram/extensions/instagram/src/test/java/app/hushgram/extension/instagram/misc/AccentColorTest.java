@@ -16,6 +16,14 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Parcel;
 import android.util.TypedValue;
 
@@ -28,6 +36,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -69,6 +79,7 @@ public class AccentColorTest {
     public void prepare() {
         Settings.ACCENT_COLOR.resetToDefault();
         Settings.ACCENT_HUE.resetToDefault();
+        Settings.ACCENT_CUSTOM.resetToDefault();
         MaterialYou.reset();
         AccentColor.verifiedBadgeIdForTests = null;
         BaseSettings.PAUSED.save(false);
@@ -175,7 +186,31 @@ public class AccentColorTest {
         AccentHue purple = AccentHue.PURPLE;
         assertEquals(AccentColor.Role.LINK_ON_DARK, AccentColor.role(0xff7595ff));
         assertEquals(0xff000000 | purple.linkOnDark, AccentColor.color(0xff7595ff));
-        assertEquals("its indigo_01 neighbor isn't a link", 0xffa1bbff, AccentColor.color(0xffa1bbff));
+        assertEquals("its indigo_01 neighbor is a faded button, not a link", AccentColor.Role.PALE, AccentColor.role(0xffa1bbff));
+    }
+
+    /**
+     * #1238: 460's indigo Follow button on a profile, as its light screen's list has it, takes the color in
+     * every state: pressed indigo_04, faded indigo_01 and Instagram's indigo. Prism's strong and weak links
+     * on both screens and its weaker button on a dark one go along.
+     */
+    @Test
+    public void theIndigoFollowButtonTakesTheColorInEveryState() {
+        Settings.ACCENT_COLOR.save(true);
+        AccentHue purple = AccentHue.PURPLE;
+        ColorStateList follow = new ColorStateList(new int[][] {PRESSED_STATE, DISABLED, {}},
+                new int[] {0xff4d64ff, 0xffa1bbff, INDIGO});
+        ColorStateList swapped = AccentColor.list(follow);
+        assertEquals(0xff000000 | purple.pressed, swapped.getColorForState(PRESSED_STATE, 0));
+        assertEquals(0xff000000 | purple.pale, swapped.getColorForState(DISABLED, 0));
+        assertEquals(0xff000000 | purple.fill, swapped.getDefaultColor());
+        for (int link : new int[] {0xff2536d0, 0xff1f28ad}) {
+            assertEquals(Integer.toHexString(link), 0xff000000 | purple.linkOnLight, AccentColor.color(link));
+        }
+        for (int link : new int[] {0xffa3bcff, 0xffb8cdff}) {
+            assertEquals(Integer.toHexString(link), 0xff000000 | purple.linkOnDark, AccentColor.color(link));
+        }
+        assertEquals(0xff000000 | purple.dim, AccentColor.color(0xff18208b));
     }
 
     /** No other color changes: text, backgrounds, grays and Instagram's other pale blues stay as they are. */
@@ -270,18 +305,64 @@ public class AccentColorTest {
             return;
         }
         Context context = RuntimeEnvironment.getApplication();
-        int fill = context.getColor(android.R.color.system_accent1_500) & 0xffffff;
-        int pressed = context.getColor(android.R.color.system_accent1_600) & 0xffffff;
+        // #1223: the role tokens from Android 14, the accent family's steps on 12 and 13.
+        int[] system = MaterialYou.colors(Build.VERSION.SDK_INT);
+        int fill = context.getColor(system[0]) & 0xffffff;
+        int pressed = context.getColor(system[1]) & 0xffffff;
         assertEquals(0xff000000 | fill, AccentColor.color(BLUE));
         assertEquals(0xff000000 | fill, AccentColor.color(INDIGO));
         assertEquals("a see-through step keeps its alpha", 0x4d000000 | fill, AccentColor.color(0x4d0095f6));
         assertEquals(0xff000000 | pressed, AccentColor.color(PRESSED));
-        assertEquals(context.getColor(android.R.color.system_accent1_800) | 0xff000000, AccentColor.color(DIM));
-        assertEquals(0xff000000 | pressed, AccentColor.color(LINK_LIGHT));
-        assertEquals(context.getColor(android.R.color.system_accent1_200) | 0xff000000, AccentColor.color(LINK_DARK));
-        assertEquals(context.getColor(android.R.color.system_accent1_50) | 0xff000000, AccentColor.color(PALE_BLUE));
+        assertEquals(context.getColor(system[2]) | 0xff000000, AccentColor.color(DIM));
+        assertEquals(context.getColor(system[3]) | 0xff000000, AccentColor.color(LINK_LIGHT));
+        assertEquals(context.getColor(system[4]) | 0xff000000, AccentColor.color(LINK_DARK));
+        assertEquals(context.getColor(system[5]) | 0xff000000, AccentColor.color(PALE_BLUE));
         assertEquals(PRISM_BLACK, AccentColor.color(PRISM_BLACK));
         assertEquals(0xff000000 | pressed, AccentColor.list(button).getColorForState(PRESSED_STATE, 0));
+    }
+
+    /**
+     * #1223: Android 14 and newer take the scheme's role tokens, so a theme or contrast setting that
+     * moves them moves the accent too. Android 12 and 13 keep the first accent family's steps, older
+     * Android has no palette, and from Android 17 the glass of the bars takes inverse primary, the
+     * primary made to stand out against the bar under it.
+     */
+    @Test
+    public void eachAndroidBandTakesItsOwnSystemColors() {
+        assertNull("no palette before Android 12", MaterialYou.colors(30));
+        int[] tones = {
+                android.R.color.system_accent1_500, android.R.color.system_accent1_600, android.R.color.system_accent1_800,
+                android.R.color.system_accent1_600, android.R.color.system_accent1_200, android.R.color.system_accent1_50,
+        };
+        assertArrayEquals(tones, MaterialYou.colors(31));
+        assertArrayEquals(tones, MaterialYou.colors(33));
+        int[] roles = {
+                android.R.color.system_primary_light, android.R.color.system_on_primary_fixed_variant,
+                android.R.color.system_primary_container_dark, android.R.color.system_primary_light,
+                android.R.color.system_primary_dark, android.R.color.system_primary_container_light,
+        };
+        assertArrayEquals(roles, MaterialYou.colors(34));
+        assertArrayEquals(roles, MaterialYou.colors(37));
+
+        assertEquals(0, MaterialYou.glass(30, true));
+        assertEquals(android.R.color.system_accent1_700, MaterialYou.glass(33, true));
+        assertEquals(android.R.color.system_accent1_200, MaterialYou.glass(33, false));
+        assertEquals(android.R.color.system_primary_container_dark, MaterialYou.glass(34, true));
+        assertEquals(android.R.color.system_primary_fixed_dim, MaterialYou.glass(36, false));
+        assertEquals(android.R.color.system_inverse_primary_dark, MaterialYou.glass(37, true));
+        assertEquals(android.R.color.system_inverse_primary_light, MaterialYou.glass(37, false));
+
+        // As the phone reads them: the bar's own color before Android 12, the band's system color after.
+        Context context = RuntimeEnvironment.getApplication();
+        int dark = GlassTabBar.glassColor(context, Color.BLACK, GlassTint.WALLPAPER, null);
+        int light = GlassTabBar.glassColor(context, Color.WHITE, GlassTint.WALLPAPER, null);
+        if (!MaterialYou.available()) {
+            assertEquals(Color.BLACK, dark);
+            assertEquals(Color.WHITE, light);
+            return;
+        }
+        assertEquals(context.getColor(MaterialYou.glass(Build.VERSION.SDK_INT, true)) | 0xff000000, dark);
+        assertEquals(context.getColor(MaterialYou.glass(Build.VERSION.SDK_INT, false)) | 0xff000000, light);
     }
 
     /**
@@ -518,6 +599,84 @@ public class AccentColorTest {
         assertNull("Instagram's blue picked leaves it as it is", blue.getColorFilter());
     }
 
+    /**
+     * #1238: the + badge on Your story has blue_5 drawn in, so its matrix turns blue_5 into the fill and
+     * keeps white, black and grays, and the soft edge between the blue and the white + becomes the same
+     * blend of the fill and white. Alpha is kept, and a gray has no blue to turn.
+     */
+    @Test
+    public void theStoryBadgeMatrixTurnsBlueIntoTheFillAndKeepsWhite() {
+        int fill = 0xff7638fa;
+        float[] matrix = AccentColor.recolor(BLUE, fill);
+        assertColor(fill, applied(matrix, BLUE));
+        assertColor(WHITE, applied(matrix, WHITE));
+        assertColor(0xff000000, applied(matrix, 0xff000000));
+        assertColor(0xff808080, applied(matrix, 0xff808080));
+        assertColor(blend(fill, WHITE, 0.4), applied(matrix, blend(BLUE, WHITE, 0.4)));
+        assertColor(blend(fill, 0xff000000, 0.7), applied(matrix, blend(BLUE, 0xff000000, 0.7)));
+        assertArrayEquals("alpha kept", new float[] {0, 0, 0, 1, 0}, Arrays.copyOfRange(matrix, 15, 20), 0f);
+        for (int row = 0; row < 3; row++) assertEquals("no offset", 0f, matrix[row * 5 + 4], 0f);
+        float[] identity = new ColorMatrix().getArray();
+        assertArrayEquals(identity, AccentColor.recolor(0xff808080, fill), 0f);
+        assertArrayEquals(identity, AccentColor.recolor(BLUE, BLUE), 1e-6f);
+    }
+
+    /**
+     * #1238: Instagram's loader hands the badge over and it takes a filter made for the picked fill, a
+     * custom typed color's fill or the wallpaper's, after being made its own copy. The switch off, blue
+     * picked or no badge leave it as it is.
+     */
+    @Test
+    public void theStoryBadgeTakesThePickedFill() {
+        Badge off = new Badge();
+        AccentColor.storyBadge(off);
+        assertEquals("the switch off leaves the badge blue", List.of(), off.calls);
+        AccentColor.storyBadge(null);
+
+        Settings.ACCENT_COLOR.save(true);
+        Badge badge = new Badge();
+        AccentColor.storyBadge(badge);
+        assertEquals("made its own copy, then filtered", List.of("mutate", "filter"), badge.calls);
+        assertArrayEquals(AccentColor.recolor(BLUE, 0xff7638fa), matrixOf(badge), 0f);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(AccentColor.STORY_BADGES + " 1"));
+
+        Badge downloaded = new Badge();
+        downloaded.copy = new Badge();
+        AccentColor.storyBadge(downloaded);
+        assertArrayEquals("a badge whose copy is the drawable it wraps takes the filter itself",
+                AccentColor.recolor(BLUE, 0xff7638fa), matrixOf(downloaded), 0f);
+
+        Settings.ACCENT_HUE.save(AccentHue.CUSTOM);
+        Settings.ACCENT_CUSTOM.save("#4A6B82");
+        Badge custom = new Badge();
+        AccentColor.storyBadge(custom);
+        assertArrayEquals(AccentColor.recolor(BLUE, 0xff000000 | CustomAccent.shades(0x4a6b82)[0]), matrixOf(custom), 0f);
+
+        Settings.ACCENT_HUE.save(AccentHue.WALLPAPER);
+        Badge wallpaper = new Badge();
+        AccentColor.storyBadge(wallpaper);
+        if (MaterialYou.available()) {
+            assertArrayEquals(AccentColor.recolor(BLUE, AccentColor.swap(BLUE, AccentHue.WALLPAPER)), matrixOf(wallpaper), 0f);
+        } else {
+            assertEquals("no wallpaper palette before Android 12", List.of(), wallpaper.calls);
+        }
+
+        Settings.ACCENT_HUE.save(AccentHue.BLUE);
+        Badge blue = new Badge();
+        AccentColor.storyBadge(blue);
+        assertEquals("Instagram's blue picked leaves it as it is", List.of(), blue.calls);
+    }
+
+    /** A badge that throws is left to Instagram, and the hook says so. */
+    @Test
+    public void aStoryBadgeThatThrowsIsLeftAlone() {
+        Settings.ACCENT_COLOR.save(true);
+        Badge broken = new Badge();
+        broken.broken = true;
+        AccentColor.storyBadge(broken);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains("story badge"));
+    }
+
     /** Paused, not ready yet or Instagram blue picked: the stock blue, in a color and in a list. */
     @Test
     public void pausedUnreadyAndBlueLeaveInstagramsBlue() {
@@ -542,6 +701,78 @@ public class AccentColorTest {
         Settings.ACCENT_HUE.save(AccentHue.PINK);
         assertEquals(0xffd6005a, AccentColor.color(BLUE));
         assertFalse(button == AccentColor.list(button));
+    }
+
+    /** A badge as Instagram's loader hands it over, keeping what's done to it. */
+    private static final class Badge extends Drawable {
+        final List<String> calls = new ArrayList<>();
+        Drawable copy = this;
+        ColorFilter filter;
+        boolean broken;
+
+        @Override
+        public Drawable mutate() {
+            calls.add("mutate");
+            return copy;
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            if (broken) throw new IllegalStateException("recycled");
+            calls.add("filter");
+            filter = colorFilter;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** The matrix of the filter the badge was given. */
+    private static float[] matrixOf(Badge badge) {
+        assertTrue(String.valueOf(badge.filter), badge.filter instanceof ColorMatrixColorFilter);
+        ColorMatrix matrix = new ColorMatrix();
+        ((ColorMatrixColorFilter) badge.filter).getColorMatrix(matrix);
+        return matrix.getArray();
+    }
+
+    /** [color] through a color matrix, as a color filter draws it. */
+    private static int applied(float[] m, int color) {
+        int[] in = {(color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, (color >>> 24) & 0xff};
+        int[] out = new int[4];
+        for (int row = 0; row < 4; row++) {
+            float value = m[row * 5 + 4];
+            for (int column = 0; column < 4; column++) value += m[row * 5 + column] * in[column];
+            out[row] = Math.max(0, Math.min(255, Math.round(value)));
+        }
+        return out[3] << 24 | out[0] << 16 | out[1] << 8 | out[2];
+    }
+
+    /** [share] of [first] and the rest of [second], channel by channel. */
+    private static int blend(int first, int second, double share) {
+        int color = 0xff000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            double value = share * ((first >> shift) & 0xff) + (1 - share) * ((second >> shift) & 0xff);
+            color |= (int) Math.round(value) << shift;
+        }
+        return color;
+    }
+
+    /** Two colors one apart at most in each channel. */
+    private static void assertColor(int expected, int actual) {
+        for (int shift = 0; shift <= 24; shift += 8) {
+            int difference = Math.abs(((expected >> shift) & 0xff) - ((actual >> shift) & 0xff));
+            assertTrue(String.format("#%08x, not #%08x", actual, expected), difference <= 1);
+        }
     }
 
     /** Instagram's Resources as the patch leaves them: each color read passes through the hook. */

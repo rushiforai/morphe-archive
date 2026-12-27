@@ -1,3 +1,27 @@
+## [1.1.7](https://github.com/smacur/Barepatch/compare/v1.1.6...v1.1.7) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Add autoPipMediaPlaying field and related methods ([a3fcc82](https://github.com/smacur/Barepatch/commit/a3fcc8211eb76874ac04623719c6839119466954))
+
+## [1.1.6](https://github.com/smacur/Barepatch/compare/v1.1.5...v1.1.6) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Add methods for Picture-in-Picture functionality ([b878373](https://github.com/smacur/Barepatch/commit/b878373014bb2bca5aa329de87a7e43e0f99b146))
+
+## [1.1.5](https://github.com/smacur/Barepatch/compare/v1.1.4...v1.1.5) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Refactor AutoPipPatch to disable OS auto-enter ([165ed42](https://github.com/smacur/Barepatch/commit/165ed42f9743e3db1720389c1985d3faf2ef45b2))
+
+## [1.1.4](https://github.com/smacur/Barepatch/compare/v1.1.3...v1.1.4) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Enhance autoPipPatch with playback checks and sync ([5a27d95](https://github.com/smacur/Barepatch/commit/5a27d9577a220002af52df7209566cd3c6dcffba))
+
 ## [1.1.3](https://github.com/smacur/Barepatch/compare/v1.1.2...v1.1.3) (2026-12-25)
 
 ### 🐛 Bug Fixes

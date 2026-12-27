@@ -191,6 +191,10 @@ public final class MediaSave {
         public final boolean cancelled;
         /** Of [skipped], the pages left out because they were saved before (#150). */
         public final int already;
+        /** What the first failed page ran into, for the person saving, or null when nothing more is known (#1239). */
+        private final String why;
+        /** The account the pages are from, or null (#1115). Set before the result is shown. */
+        private String owner;
 
         BatchResult(int saved, int failed, int skipped, int lower, boolean cancelled) {
             this(saved, failed, skipped, lower, cancelled, 0);
@@ -201,6 +205,12 @@ public final class MediaSave {
         }
 
         BatchResult(int saved, int failed, int skipped, int lower, int lowStorage, boolean cancelled, int already) {
+            this(saved, failed, skipped, lower, lowStorage, cancelled, already, null);
+        }
+
+        BatchResult(int saved, int failed, int skipped, int lower, int lowStorage, boolean cancelled, int already,
+                String why) {
+            this.why = why;
             this.saved = saved;
             this.failed = failed;
             this.skipped = skipped;
@@ -210,10 +220,20 @@ public final class MediaSave {
             this.already = already;
         }
 
+        /** Every page saved, none failed, passed over, cut short or saved in lower quality. */
+        boolean clean() {
+            return !cancelled && saved > 0 && failed == 0 && skipped == 0 && lower == 0;
+        }
+
         String message(Context application) {
             String text = cancelled
                     ? L10n.f(application, "Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.", saved, failed, skipped)
                     : L10n.f(application, "Saved %1$d. Failed %2$d. Skipped %3$d.", saved, failed, skipped);
+            if (!cancelled && saved > 0) {
+                text = withHandle(owner, handle -> L10n.f(application,
+                        "Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.", saved, handle, failed, skipped), text);
+            }
+            if (failed > 0 && why != null) text += "\n" + why;
             if (lower > 0) text += "\n" + L10n.f(application, "%1$d saved in lower quality than on Instagram.", lower);
             if (lowStorage > 0) {
                 text += "\n" + L10n.f(application, "%1$d of them because storage is low.", lowStorage);
@@ -333,11 +353,14 @@ public final class MediaSave {
             boolean compatible = compatibleSaves();
             boolean convert = convertSaves();
             BatchResult[] outcome = new BatchResult[1];
+            // A page Ask for VP9 instead of AV1 got nothing from the website for, saved as the app's copy.
+            boolean[] vp9Failed = new boolean[1];
             List<String> passedOver = new ArrayList<>();
             // The pages the check let through, each held until the carousel ends.
             List<String> held = new ArrayList<>();
             boolean started = launch(application, false, snapshot.size(), poster(snapshot), line, save -> {
                 int saved = 0, failed = 0, skipped = 0, lower = 0, lowStorage = 0, already = 0;
+                String why = null;
                 boolean cancelled = false;
                 for (int index = 0; index < snapshot.size(); index++) {
                     if (save.cancelled()) {
@@ -376,8 +399,14 @@ public final class MediaSave {
                                 ? singleJob(application, page.renditions, page.video, !page.video, quality)
                                 : (into, progress) -> saveDash(application, "the carousel page", page.manifest,
                                         page.renditions, page.details, into, progress, quality, compatible, convert);
+                        WebManifest.takeVp9Failure();
                         result = job == null ? Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "nothing to save")
                                 : job.run(writer, save);
+                        if (page.music == null) {
+                            result = again(application, result, page.video, page.details, writer, save, quality, compatible,
+                                    convert);
+                        }
+                        if (WebManifest.takeVp9Failure() && result.ok()) vp9Failed[0] = true;
                     } catch (Throwable failure) {
                         failure(() -> "a carousel page could not be saved", failure);
                         result = Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "the page could not be saved");
@@ -385,6 +414,17 @@ public final class MediaSave {
                     final int number = index + 1;
                     final Downloader.Result ended = result;
                     info(() -> "carousel page " + number + " finished: " + ended);
+                    FailedSaves.add(result);
+                    if (result.status != Downloader.Status.CANCELLED) {
+                        // Each page goes in the Download log (#1116), a failed one again on its own.
+                        SaveLog.add(application, SaveLog.kindOf(page.details, null), !result.ok() ? SaveLog.Status.FAILED
+                                : result.lower ? SaveLog.Status.LOWER : SaveLog.Status.SAVED, page.details,
+                                page.video && page.music == null ? quality : null,
+                                writer == null ? null : writer.savedLocation(),
+                                result.ok() ? null : logReason(application, result,
+                                        writer == null ? null : writer.savedLocation()),
+                                () -> saveBatch(application, Collections.singletonList(page), null));
+                    }
                     if (result.ok()) {
                         saved++;
                         if (result.lower) lower++;
@@ -393,17 +433,28 @@ public final class MediaSave {
                         PhotoScrub.scrub(application, writer);
                         PostMetadata.tag(application, writer, page.details);
                         PostDate.apply(application, writer, page.details);
+                        // The carousel's one notification opens its first page saved, not with Save quietly on.
+                        if (!Feedback.quiet() && writer.publishedItem() != null) {
+                            save.saved(writer.publishedItem(), writer.publishedFile(), writer.savedMime(),
+                                    savedText(application, page.details == null ? null : page.details.owner,
+                                            writer.savedLocation()));
+                        }
                     } else if (result.status == Downloader.Status.CANCELLED) {
                         skipped += snapshot.size() - index;
                         cancelled = true;
                         break;
-                    } else failed++;
+                    } else {
+                        failed++;
+                        if (why == null) why = failureText(application, result);
+                    }
                 }
-                outcome[0] = new BatchResult(saved, failed, skipped, lower, lowStorage, cancelled || save.cancelled(), already);
+                outcome[0] = new BatchResult(saved, failed, skipped, lower, lowStorage, cancelled || save.cancelled(), already,
+                        why);
             }, save -> {
                 BatchResult result = outcome[0] != null ? outcome[0]
                         : save.cancelled() ? new BatchResult(0, 0, snapshot.size(), 0, true)
                         : new BatchResult(0, snapshot.size(), 0, 0, false);
+                result.owner = poster(snapshot);
                 outcome[0] = result;
                 DownloadHistory.release(held);
                 // Asked again within the time the message gives, the pages passed over are saved.
@@ -413,7 +464,10 @@ public final class MediaSave {
                 info(() -> "carousel finished: saved " + result.saved + ", failed " + result.failed
                         + ", skipped " + result.skipped + (result.already > 0 ? ", already saved " + result.already : "")
                         + (result.cancelled ? ", cancelled" : ""));
-                Feedback.show(application, result.message(application), true);
+                // Every page saved as asked is the one result Save quietly leaves out (#1259).
+                if (result.clean()) Feedback.done(application, result.message(application), true);
+                else Feedback.show(application, result.message(application), true);
+                if (vp9Failed[0]) Feedback.show(application, WebManifest.vp9FailureText(application), false);
             }, () -> {
                 try {
                     if (completion != null) completion.accept(outcome[0]);
@@ -817,6 +871,24 @@ public final class MediaSave {
             + (isVideo ? qualityNote(quality) + singleFileNote(dash) + belowNote(better) : ""));
     }
 
+    /**
+     * The report line naming what a save from [manifest] leaves out: the tracks the parse can't
+     * take ({@link DashManifest#leftOut}), those whose address a save doesn't fetch ([refused]),
+     * and the single files beside it ([files]). Never an address.
+     */
+    private static String leftOutLine(String label, String manifest, List<DashManifest.Track> refused,
+            List<Rendition> files) {
+        List<String> left = DashManifest.leftOut(manifest);
+        for (DashManifest.Track track : refused) left.add(track + " (an address a save doesn't fetch)");
+        StringBuilder single = new StringBuilder();
+        for (Rendition file : files) {
+            if (single.length() > 0) single.append(", ");
+            single.append(describe(file));
+        }
+        return "the manifest of " + label + " leaves " + left.size() + " track(s) out of the pick: " + left
+            + ", beside " + files.size() + " single file(s): [" + single + "]";
+    }
+
     /** Every one of [renditions] by {@link #describePicture}, for a report line. */
     private static String picturesOf(List<Rendition> renditions) {
         StringBuilder all = new StringBuilder();
@@ -917,7 +989,7 @@ public final class MediaSave {
 
     /** A track's quality as [quality] weighs it: its short side at the best, else its label. */
     static int picture(DashManifest.Track track, DownloadQuality quality) {
-        return quality == DownloadQuality.BEST ? track.shortSide() : track.quality();
+        return quality.best() ? track.shortSide() : track.quality();
     }
 
     /**
@@ -935,10 +1007,13 @@ public final class MediaSave {
 
     /**
      * The quality the save starting now asks for. Read once per save, when it starts, so a save
-     * already running keeps the one it began with. Never throws: before the settings are ready,
+     * already running keeps the one it began with. A quality picked for this one save by holding
+     * Download comes first ({@link QualityPick}). Never throws: before the settings are ready,
      * or when they can't be read, it's the best.
      */
     static DownloadQuality quality() {
+        DownloadQuality picked = QualityPick.picked();
+        if (picked != null) return picked;
         try {
             if (!Utils.settingsReady()) return DownloadQuality.BEST;
             DownloadQuality chosen = Settings.DOWNLOAD_QUALITY.get();
@@ -950,6 +1025,7 @@ public final class MediaSave {
 
     /** What the report adds to a save line for a quality below the best. */
     private static String qualityNote(DownloadQuality quality) {
+        if (QualityPick.picked() != null) return ", quality picked " + quality.fileValue;
         return quality == DownloadQuality.BEST ? "" : ", quality setting " + quality.fileValue;
     }
 
@@ -1007,6 +1083,20 @@ public final class MediaSave {
         }
     }
 
+    /**
+     * Whether the save starting now keeps the original sound ({@link Settings#DOWNLOAD_ORIGINAL_SOUND}):
+     * the highest-bitrate track, xHE-AAC on Instagram, over AAC-LC and HE-AAC, and over a single
+     * file's sound (#242). Never with [compatible] saves, which keep to AAC for other apps and for
+     * the conversion. Never throws: before the settings are ready, or when they can't be read, it's off.
+     */
+    static boolean originalSound(boolean compatible) {
+        try {
+            return !compatible && Utils.settingsReady() && Settings.DOWNLOAD_ORIGINAL_SOUND.get();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** What the phone can convert for a save that converts, else null. */
     private static Predicate<DashManifest.Track> convertible(boolean convert) {
         return convert ? VideoConvert::canConvert : null;
@@ -1019,13 +1109,14 @@ public final class MediaSave {
 
     /**
      * What the report adds to a DASH save line whose sound is xHE-AAC ({@code mp4a.40.42}).
-     * {@link DashManifest#bestAudio} takes it only when the manifest offers no AAC-LC or HE-AAC, and
-     * some players can't play it.
+     * {@link DashManifest#bestAudio} takes it only when the manifest offers no AAC-LC or HE-AAC, or
+     * with Keep the original sound on ([original]), and some players can't play it.
      */
-    private static String soundNote(DashManifest.Track audio) {
-        return audio != null && DashManifest.isXheAac(audio.codecs.trim())
-            ? ", the sound is xHE-AAC because the manifest offers no AAC-LC or HE-AAC, and some players can't play xHE-AAC"
-            : "";
+    private static String soundNote(DashManifest.Track audio, boolean original) {
+        if (audio == null || !DashManifest.isXheAac(audio.codecs.trim())) return "";
+        return original
+            ? ", the sound is xHE-AAC as Keep the original sound is on, and some players can't play xHE-AAC"
+            : ", the sound is xHE-AAC because the manifest offers no AAC-LC or HE-AAC, and some players can't play xHE-AAC";
     }
 
     /**
@@ -1225,23 +1316,34 @@ public final class MediaSave {
                 "the manifest is over the limits a save reads", null, quality, writer, progress);
         }
         List<DashManifest.Track> parsed = new ArrayList<>();
+        List<DashManifest.Track> refused = new ArrayList<>();
         for (DashManifest.Track track : DashManifest.parse(manifest)) {
-            if (MediaUrlPolicy.shapeRefusal(track.url) == null) parsed.add(track);
+            (MediaUrlPolicy.shapeRefusal(track.url) == null ? parsed : refused).add(track);
         }
-        List<DashManifest.Track> tracks = Vp9Video.asked() ? WebManifest.withVp9(label, parsed, details) : parsed;
+        // What the pick below never sees, and every single file beside the manifest, so a report
+        // shows whether a larger picture was offered where a save doesn't look (#546).
+        final List<Rendition> files = renditions;
+        Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE, () -> leftOutLine(label, manifest, refused, files));
+        List<DashManifest.Track> asked = Vp9Video.asked() ? WebManifest.withVp9(label, parsed, details) : parsed;
+        // Not with saves other apps can open on and no conversion: those are H.264, which ends at 1080p.
+        List<DashManifest.Track> tracks = quality == DownloadQuality.ABOVE_1080 && (!compatible || convert)
+            ? WebManifest.withLarger(label, asked, details) : asked;
         renditions = metaOnly(renditions);
         boolean skipAv1 = skipsAv1();
         boolean skipHdr = skipsHdr();
         boolean allowAv1 = DashSave.canWriteAv1() && !skipAv1;
+        // Read here like the two above. Never with [compatible]: those saves keep to AAC.
+        boolean original = originalSound(compatible);
         // Never save HDR video (#352) takes the HDR pictures out before the pick, so no choice
         // below ever sees them. The report still lists every track the manifest offered.
         List<DashManifest.Track> picks = skipHdr ? withoutHdr(tracks) : tracks;
         // What a save below is weighed against when it tells the person it's lower. Not with saves
         // other apps can open on: that switch passes better pictures over by choice, and its own
-        // report lines say so. Nor an AV1 picture with Never save AV1 video on (#379), nor an HDR
-        // one with Never save HDR video on: the save line names what the switch passed over, and a
-        // choice isn't a shortfall.
-        List<DashManifest.Track> offered = compatible ? Collections.emptyList()
+        // report lines say so. Convert to keep the full size does promise the size, so one it
+        // couldn't convert is told (#1093). Nor an AV1 picture with Never save AV1 video on (#379),
+        // nor an HDR one with Never save HDR video on: the save line names what the switch passed
+        // over, and a choice isn't a shortfall.
+        List<DashManifest.Track> offered = compatible && !convert ? Collections.emptyList()
             : skipAv1 ? withoutAv1(picks) : picks;
 
         // What the pick below chose from, as each track's type, codec, size and bitrate. Never its
@@ -1249,7 +1351,8 @@ public final class MediaSave {
         Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE,
             () -> "the manifest of " + label + " offers " + tracks.size() + " track(s): " + tracks);
 
-        DashChoice choice = DashChoice.of(picks, renditions, quality, compatible, allowAv1, convertible(convert));
+        DashChoice choice = DashChoice.of(picks, renditions, quality, compatible, allowAv1, convertible(convert),
+            original);
         Rendition fallback = choice.fallback;
         DashManifest.Pick kept = choice.kept;
         DashManifest.Pick usual = choice.usual;
@@ -1299,7 +1402,7 @@ public final class MediaSave {
             + ", instead of " + (fallback == null ? "nothing" : describe(fallback))
             + qualityNote(quality)
             + (choice.converts ? ", converted to H.264 for other apps" : compatibleNote(keptCompatible))
-            + (choice.soundFromFile ? ", the manifest's sound being only xHE-AAC" : soundNote(audio))
+            + (choice.soundFromFile ? ", the manifest's sound being only xHE-AAC" : soundNote(audio, original))
             + belowNote(better)
             + av1Note(skipAv1, picks, picture(video, quality), quality)
             + hdrNote(skipHdr, tracks, picture(video, quality), quality));
@@ -1309,7 +1412,7 @@ public final class MediaSave {
         Downloader.Result result = compatible || choice.soundFromFile
             ? dashJob(application, video, audio, fallback, quality, choice.converts, instead,
                 choice.soundFromFile).run(writer, progress)
-            : saveOriginalDash(application, picks, choice, quality, allowAv1, writer, progress);
+            : saveOriginalDash(application, picks, choice, quality, allowAv1, original, writer, progress);
         boolean lower = better != null && noticeablyLower(picture(video, quality), better.shortSide());
         return result.ok() && lower ? result.lower() : result;
     }
@@ -1419,8 +1522,20 @@ public final class MediaSave {
          */
         static DashChoice of(List<DashManifest.Track> tracks, List<Rendition> renditions, DownloadQuality quality,
                 boolean compatible, boolean allowAv1, Predicate<DashManifest.Track> convertible) {
+            return of(tracks, renditions, quality, compatible, allowAv1, convertible, false);
+        }
+
+        /**
+         * As above. With Keep the original sound on ([original]) and saves other apps can open off,
+         * the picture keeps the manifest's highest-bitrate sound, xHE-AAC when it's that, and never
+         * takes a single file's sound in its place (#242). With saves other apps can open on, and so
+         * with a conversion, [original] changes nothing.
+         */
+        static DashChoice of(List<DashManifest.Track> tracks, List<Rendition> renditions, DownloadQuality quality,
+                boolean compatible, boolean allowAv1, Predicate<DashManifest.Track> convertible, boolean original) {
+            boolean keepSound = original && !compatible;
             Rendition fallback = RenditionPicker.pickVideo(renditions, quality);
-            DashManifest.Pick kept = DashManifest.pick(tracks, allowAv1, quality, compatible);
+            DashManifest.Pick kept = DashManifest.pick(tracks, allowAv1, quality, compatible, keepSound);
             DashManifest.Pick usual = compatible ? DashManifest.pick(tracks, allowAv1, quality, false) : kept;
             int fallbackQuality = fallback == null ? 0 : RenditionPicker.qualityOf(fallback);
             DashManifest.Pick convert = compatible && convertible != null
@@ -1441,8 +1556,9 @@ public final class MediaSave {
             // which apps that take AAC play silent, and a single file is offered. Keep the picture as
             // it is and take that file's sound, the join the convert path uses but with no transcode
             // (#242). Only when the two switches are off: with saves other apps can open on, [kept] is
-            // null for such a manifest and the single file is saved whole instead.
-            if (taken != null && fallback != null && taken.audio != null
+            // null for such a manifest and the single file is saved whole instead. Nor with Keep the
+            // original sound on, which asks for that xHE-AAC.
+            if (!keepSound && taken != null && fallback != null && taken.audio != null
                     && DashManifest.bestCompatibleAudio(tracks) == null && DashManifest.hasSound(tracks)) {
                 return new DashChoice(fallback, kept, usual, new DashManifest.Pick(taken.video, null), false, true);
             }
@@ -1452,7 +1568,7 @@ public final class MediaSave {
 
     /** Whether [video] suits [quality] better than [other]: at the best quality a larger picture, below it a nearer fit. */
     private static boolean suitsBetter(DashManifest.Track video, DashManifest.Track other, DownloadQuality quality) {
-        if (quality == DownloadQuality.BEST) return video.shortSide() > other.shortSide();
+        if (quality.best()) return video.shortSide() > other.shortSide();
         return quality.compare(video.quality(), other.quality()) < 0;
     }
 
@@ -1473,8 +1589,9 @@ public final class MediaSave {
             if (MediaUrlPolicy.shapeRefusal(track.url) == null) tracks.add(track);
         }
         if (skipsHdr()) tracks = withoutHdr(tracks);
-        DashChoice choice = DashChoice.of(tracks, files, quality, compatibleSaves(), DashSave.canWriteAv1() && !skipsAv1(),
-            convertible(convertSaves()));
+        boolean compatible = compatibleSaves();
+        DashChoice choice = DashChoice.of(tracks, files, quality, compatible, DashSave.canWriteAv1() && !skipsAv1(),
+            convertible(convertSaves()), originalSound(compatible));
         return new Planned(choice.fallback, choice.taken == null ? null : choice.taken.video);
     }
 
@@ -1511,7 +1628,7 @@ public final class MediaSave {
     private static boolean beatsFile(DashManifest.Track video, Rendition fallback, int fallbackQuality,
             DownloadQuality quality) {
         boolean smoother = video.frameRate > FILE_FRAME_RATE;
-        if (quality == DownloadQuality.BEST) {
+        if (quality.best()) {
             return video.shortSide() > fallbackQuality || (smoother && video.shortSide() == fallbackQuality);
         }
         if (fallback == null) return true;
@@ -1537,7 +1654,7 @@ public final class MediaSave {
             return video.bandwidth > 0 && fallback.bitrate > 0 && video.bandwidth < fallback.bitrate;
         }
         if (video.hdr || video.frameRate > FILE_FRAME_RATE) return true;
-        if (quality == DownloadQuality.BEST && video.quality() < fileQuality) return false;
+        if (quality.best() && video.quality() < fileQuality) return false;
         if (video.bandwidth > 0 && fallback.bitrate > 0) return video.bandwidth >= fallback.bitrate;
         return true;
     }
@@ -1568,8 +1685,15 @@ public final class MediaSave {
     static Downloader.Result saveOriginalDash(Context application, List<DashManifest.Track> tracks,
             DashChoice choice, DownloadQuality quality, boolean allowAv1,
             MediaStoreWriter writer, Downloader.Progress progress) {
+        return saveOriginalDash(application, tracks, choice, quality, allowAv1, false, writer, progress);
+    }
+
+    /** As above. With [original], Keep the original sound, the sounds are tried highest bitrate first. */
+    static Downloader.Result saveOriginalDash(Context application, List<DashManifest.Track> tracks,
+            DashChoice choice, DownloadQuality quality, boolean allowAv1, boolean original,
+            MediaStoreWriter writer, Downloader.Progress progress) {
         List<DashManifest.Track> videos = DashManifest.rankedVideos(tracks, allowAv1, quality, false);
-        List<DashManifest.Track> sounds = DashManifest.rankedAudio(tracks, false);
+        List<DashManifest.Track> sounds = DashManifest.rankedAudio(tracks, false, original);
         Set<String> failedSounds = new HashSet<>();
         DashManifest.Track best = choice.taken.video;
         DashManifest.Track bestSound = choice.taken.audio;
@@ -1577,6 +1701,7 @@ public final class MediaSave {
         Downloader.Result last = null;
         boolean lowStorage = false;
         boolean triedFile = false;
+        int unanswered = 0;
         int attempts = 0;
         int beforeFile = dashTracksBeforeFile(videos, fallback, quality);
         for (int i = 0; i < videos.size(); i++) {
@@ -1617,6 +1742,11 @@ public final class MediaSave {
                             ? lowerSave(result, lowStorage) : result;
                 }
                 if (!tryAnother(result)) return result;
+                // A server that kept two tracks waiting to the end does the same to the rest of its
+                // files. Each of those waits is 35 seconds the person saving spends looking at a save
+                // that's already lost (#1239).
+                if (result.trouble == Downloader.Trouble.TIMED_OUT && !result.cutOff) unanswered++;
+                if (unanswered >= 2 && onlyAt(result.host, videos, sounds, fallback)) return result;
                 lowStorage |= result.noRoom;
                 last = result;
 
@@ -1652,6 +1782,42 @@ public final class MediaSave {
         }
         return progress.cancelled() ? Downloader.Result.fail(Downloader.Status.CANCELLED, "cancelled before retry")
                 : last != null ? last : Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "nothing to save");
+    }
+
+    /** Whether every track and [fallback] is on [host], so there's no other server to try. */
+    private static boolean onlyAt(String host, List<DashManifest.Track> videos, List<DashManifest.Track> sounds,
+            Rendition fallback) {
+        if (host == null || (fallback != null && !host.equals(MediaUrlPolicy.host(fallback.url)))) return false;
+        for (DashManifest.Track track : videos) if (!host.equals(MediaUrlPolicy.host(track.url))) return false;
+        for (DashManifest.Track track : sounds) if (!host.equals(MediaUrlPolicy.host(track.url))) return false;
+        return true;
+    }
+
+    /**
+     * [result], or the outcome of one more try when it ended on an expired link: the website's fresh
+     * addresses of the post [details] names, asked for once (#1239). A post Instagram showed from its
+     * own store can carry addresses from days ago, and every one of them answers 403. A story, a
+     * private post and anything the website won't show keep the first answer.
+     */
+    private static Downloader.Result again(Context application, Downloader.Result result, boolean video,
+            PostDetails details, MediaStoreWriter writer, Downloader.Progress progress, DownloadQuality quality,
+            boolean compatible, boolean convert) {
+        if (result.status != Downloader.Status.EXPIRED || progress.cancelled()) return result;
+        WebManifest.Fresh fresh = WebManifest.fresh(details);
+        if (fresh == null || progress.cancelled()) return result;
+        List<Rendition> files = video ? fresh.videos : fresh.pictures;
+        info(() -> "the link had expired (" + result.reason + "), trying the website's " + files.size() + " file(s)"
+                + (video && fresh.manifest != null ? " and its manifest" : ""));
+        Downloader.Result second;
+        if (video && fresh.manifest != null) {
+            second = saveDash(application, "the website's copy", fresh.manifest, files, details, writer, progress, quality,
+                    compatible, convert);
+        } else {
+            Job job = singleJob(application, files, video, !video, quality);
+            if (job == null) return result;
+            second = job.run(writer, progress);
+        }
+        return second.ok() || second.status == Downloader.Status.CANCELLED ? second : result;
     }
 
     /** The next ranked audio URL not already failed or tried with this picture. */
@@ -1819,7 +1985,7 @@ public final class MediaSave {
         // Read on the tap, for the account in front now. Null with Skip what's already saved off,
         // or for a save that doesn't know the media's id: it's saved as it always was.
         final String key = DownloadHistory.key(DownloadHistory.ownerIfOn(), known, kind);
-        return launch(application, video, audio, 0, key != null, known.owner, null, save -> {
+        return launch(application, video, audio, 0, key != null, known.owner, label(video, audio, known), null, save -> {
             if (key != null && DownloadHistory.saved(application, key)) {
                 info(() -> "save skipped: already saved");
                 DownloadHistory.offerAgain(Collections.singletonList(key));
@@ -1832,10 +1998,17 @@ public final class MediaSave {
                 observeDetails(known);
                 MediaStoreWriter writer = audio ? MediaStoreWriter.forAudio(application, known)
                     : new MediaStoreWriter(application, video, known);
-                Downloader.Result result = job.run(writer, save);
+                // A word left on this worker by a save before is that save's, not this one's.
+                WebManifest.takeVp9Failure();
+                Downloader.Result first = job.run(writer, save);
+                Downloader.Result result = kind != DownloadHistory.Kind.VIDEO && kind != DownloadHistory.Kind.PHOTO ? first
+                        : again(application, first, kind == DownloadHistory.Kind.VIDEO, known, writer, save, quality(),
+                                compatibleSaves(), convertSaves());
+                boolean vp9Failed = WebManifest.takeVp9Failure();
                 boolean cancelled = result.status == Downloader.Status.CANCELLED;
                 if (result.ok() || cancelled) info(() -> "save finished: " + result);
                 else failure(() -> "save finished: " + result, null);
+                FailedSaves.add(result);
                 if (result.ok()) {
                     DownloadHistory.record(application, key, writer, known);
                     // A photo or a video, after the file is published: take the hidden data out of
@@ -1846,10 +2019,34 @@ public final class MediaSave {
                         PostDate.apply(application, writer, known);
                     }
                     if (published != null) published(published, writer.publishedItem());
+                    // Its notification stays to open the file with a tap, but not with Save quietly on.
+                    if (!Feedback.quiet() && writer.publishedItem() != null) {
+                        save.saved(writer.publishedItem(), writer.publishedFile(), writer.savedMime(),
+                                savedText(application, known.owner, writer.savedLocation()));
+                    }
                 }
-                Feedback.show(application, message(application, result.status, writer.savedLocation(), result.lower,
-                        result.lowStorage),
-                        !result.ok() && !cancelled);
+                String why = result.ok() || cancelled ? null : failureText(application, result);
+                if (!cancelled) {
+                    // The Download log (#1116): how it ended, and how to start it again with the
+                    // same quality, while Instagram runs.
+                    DownloadQuality picked = QualityPick.picked();
+                    SaveLog.add(application, SaveLog.kindOf(known, kind), !result.ok() ? SaveLog.Status.FAILED
+                            : result.lower ? SaveLog.Status.LOWER : SaveLog.Status.SAVED, known,
+                            video && !audio ? quality() : null, writer.savedLocation(),
+                            result.ok() ? null : logReason(application, result, writer.savedLocation()),
+                            QualityPick.carried(picked, () -> start(application, video, audio, known, kind, job, published)));
+                }
+                // Save quietly leaves out only the word that it went well (#1259).
+                if (why == null && result.ok() && !result.lower) {
+                    Feedback.done(application, savedText(application, known.owner, writer.savedLocation()), false);
+                } else {
+                    Feedback.show(application, why != null ? why
+                            : message(application, result.status, writer.savedLocation(), result.lower, result.lowStorage),
+                            !result.ok() && !cancelled);
+                }
+                // Ask for VP9 instead of AV1 got nothing from the website, so this is the app's copy.
+                // It came out other than asked, so Save quietly still says it.
+                if (vp9Failed && result.ok()) Feedback.show(application, WebManifest.vp9FailureText(application), false);
             } finally {
                 // The check let this save through and held its key, so a double tap saves it once.
                 DownloadHistory.release(key);
@@ -1871,16 +2068,39 @@ public final class MediaSave {
     /** Atomically admits one logical save and retires it for every normal result. */
     private static Thread launch(Context application, boolean video, int pages, String poster,
             SaveLeftovers.Waiting line, Work work, Consumer<SaveControl.Save> finishing, Runnable finished) {
-        return launch(application, video, false, pages, false, poster, line, work, finishing, finished);
+        return launch(application, video, false, pages, false, poster, poster == null ? null : "@" + poster, line, work,
+                finishing, finished);
     }
+
+    /**
+     * What the notification of a save of [details] calls it (#1196): its file's name when that's known
+     * ahead and short enough to read on one line, else the account it's from, or null for neither.
+     */
+    static String label(boolean video, boolean audio, PostDetails details) {
+        try {
+            String name = MediaStoreWriter.nameAhead(video && !audio, audio, details);
+            if (name != null && name.codePointCount(0, name.length()) <= MAX_LABEL) return name;
+        } catch (Throwable failure) {
+            failure(() -> "could not tell the file's name ahead", failure);
+        }
+        return details.hasOwner() ? "@" + details.owner : null;
+    }
+
+    /** The longest file name a notification's title shows whole on a phone. */
+    private static final int MAX_LABEL = 40;
 
     /**
      * The start's toast, naming the account the media is from when that's known (#792). With no
      * notification to cancel it from, the list of saves in the settings is the only way to stop
      * it, so the start says where that is in a second toast, for long enough to read.
+     *
+     * <p>A save that waited its turn already said Queued with the account, and its notification
+     * shows it running, so its start says nothing more: a burst of taps gets one word per save
+     * before its result, not two (#792).
      */
     private static void announce(Context application, SaveControl.Save save, String poster) {
         save.reveal();
+        if (save.waited() && save.manager != null) return;
         if (poster == null) {
             Feedback.note(application, save.manager != null ? L10n.t(application, "Saving...")
                     : L10n.t(application, "Saving... You can cancel from Downloads in HushGram settings."),
@@ -1896,22 +2116,27 @@ public final class MediaSave {
     /**
      * As above. [quiet] leaves the start's toast to [work], for a save that may turn out to be
      * one already saved and should say only that. [poster] is the account the media is from, or
-     * null. With {@link #MAX_IN_FLIGHT} saves running it waits its turn in line, and the answer is
+     * null, and [label] what the notification calls the save, or null.
+     * With {@link #MAX_IN_FLIGHT} saves running it waits its turn in line, and the answer is
      * its worker, which starts when a save before it ends. Null when the line is full too.
      * [held] is the place on the list of a save that already waited, as a Download all does for
      * its turn, or null; a save that waits here gets one, and it's crossed off when it starts.
      */
     private static Thread launch(Context application, boolean video, boolean audio, int pages, boolean quiet,
-            String poster, SaveLeftovers.Waiting held, Work work, Consumer<SaveControl.Save> finishing,
+            String poster, String label, SaveLeftovers.Waiting held, Work work, Consumer<SaveControl.Save> finishing,
             Runnable finished) {
         // Shown once it's known whether the save starts now or waits.
         SaveControl.Save save = SaveControl.begin(application, video && !audio, audio, pages, false);
+        save.label = label;
+        save.owner = poster;
         boolean[] queued = new boolean[1];
         SaveLeftovers.Waiting[] line = { held };
+        // A quality picked on the tap for this one save goes with it to its worker (#1135).
+        DownloadQuality picked = QualityPick.picked();
         Thread worker;
         try {
-            worker = new Thread(() -> runSave(application, save, pages, quiet, queued[0], line[0], poster, work,
-                    finishing, finished), "hushgram-save");
+            worker = new Thread(QualityPick.carried(picked, () -> runSave(application, save, pages, quiet, queued[0],
+                    line[0], poster, work, finishing, finished)), "hushgram-save");
             // A thread that ends when the copy ends leaves nothing behind in a process that is not
             // ours. A pool parks a thread there for as long as the app runs.
             worker.setDaemon(true);
@@ -1990,6 +2215,7 @@ public final class MediaSave {
             // Nothing can leave this thread. The app installs its own handler for uncaught
             // exceptions and reports them as its own crashes.
             failure(() -> "the save failed", t);
+            FailedSaves.stopped(t);
             if (pages == 0) Feedback.show(application, L10n.t(application, "Download failed"), true);
         } finally {
             // A save ending with Instagram behind is counted for the diagnostic report. Never throws.
@@ -2041,6 +2267,42 @@ public final class MediaSave {
         return reason.length() <= 160 ? reason : reason.substring(0, 157) + "...";
     }
 
+    /** The most a toast shows on the two lines Android gives it. */
+    private static final int TOAST_CHARACTERS = 68;
+
+    /** The least of a long account name worth showing in a toast that has no room for all of it. */
+    private static final int SHORTEST_HANDLE = 6;
+
+    /**
+     * What the toast of a save that went well says: the account it's from and where the file went
+     * (#1115), or only the folder when the account isn't known.
+     */
+    static String savedText(Context application, String owner, String location) {
+        String plain = message(application, Downloader.Status.OK, location, false);
+        return location == null ? plain : withHandle(owner, handle -> L10n.f(application, "Saved from @%1$s to %2$s",
+                handle, L10n.isolate(location)), plain);
+    }
+
+    /**
+     * [text] with [owner]'s name, cut to keep the toast on its two lines, or [plain] when the name
+     * isn't known or there's no room for enough of it. It's the name that gives way, never the message.
+     */
+    private static String withHandle(String owner, java.util.function.UnaryOperator<String> text, String plain) {
+        if (owner == null || owner.isEmpty()) return plain;
+        // The marks around a name and a folder take no room.
+        String whole = text.apply(L10n.isolate(owner));
+        int over = shown(whole) - TOAST_CHARACTERS;
+        if (over <= 0) return whole;
+        int kept = owner.codePointCount(0, owner.length()) - over - 1;
+        if (kept < SHORTEST_HANDLE) return plain;
+        return text.apply(L10n.isolate(owner.substring(0, owner.offsetByCodePoints(0, kept)) + "\u2026"));
+    }
+
+    /** How many characters of [text] a person sees. */
+    private static int shown(String text) {
+        return (int) text.codePoints().filter(c -> Character.getType(c) != Character.FORMAT).count();
+    }
+
     /**
      * What the toast at the end of a save says, in the phone's language. [lower] when the saved
      * picture is below the best one Instagram offered within the quality setting.
@@ -2078,9 +2340,55 @@ public final class MediaSave {
             case NETWORK_ERROR:
                 return L10n.t(application, "Download failed. Check your connection and try again.");
             case WRITE_ERROR:
-                return L10n.t(application, "Download didn't finish. Check your connection and free storage, then try again.");
+                return L10n.t(application, "The file couldn't be written. Check your free storage.");
             default:
                 return L10n.t(application, "Download failed");
+        }
+    }
+
+    /**
+     * What to tell the person whose save ended with [result], when the failure says more than its
+     * status does: no network at all, a file server the phone can't reach, one that went quiet, a
+     * dropped connection or the server's own error (#1239). Null leaves it to {@link #message}.
+     */
+    /**
+     * What the Download log keeps for a failed save (#1116): the words its toast said, so a row
+     * says why even when the failure had no network trouble to name.
+     */
+    static String logReason(Context application, Downloader.Result result, String where) {
+        String why = failureText(application, result);
+        return why != null ? why : message(application, result.status, where, false, false);
+    }
+
+    static String failureText(Context application, Downloader.Result result) {
+        if (result.status == Downloader.Status.HTTP_ERROR && result.code > 0) {
+            return L10n.f(application, "Download failed. The server answered %1$d.", result.code);
+        }
+        if (result.trouble == Downloader.Trouble.UNKNOWN) return null;
+        if (offline(application)) return L10n.t(application, "You're offline. Connect and try again.");
+        switch (result.trouble) {
+            case NOT_FOUND:
+            case BLOCKED:
+            case NOT_SECURE:
+                String known = MediaUrlPolicy.domain(result.host);
+                String domain = known == null ? "cdninstagram.com" : known;
+                return L10n.f(application, "Can't reach %1$s. Check your DNS, VPN or ad blocker.",
+                        L10n.isolate(domain));
+            case TIMED_OUT:
+                return L10n.t(application, "Instagram's server took too long. Try again.");
+            default:
+                return L10n.t(application, "The connection dropped. Try again.");
+        }
+    }
+
+    /** Whether the phone has no network in use. No answer means it isn't known to be offline. */
+    private static boolean offline(Context context) {
+        try {
+            android.net.ConnectivityManager manager =
+                (android.net.ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            return manager != null && manager.getActiveNetwork() == null;
+        } catch (Throwable t) {
+            return false;
         }
     }
 

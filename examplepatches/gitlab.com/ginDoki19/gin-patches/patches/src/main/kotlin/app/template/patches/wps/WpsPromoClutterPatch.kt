@@ -38,28 +38,28 @@ private object WpsAccountPanelPromoBannerFingerprint : Fingerprint(
 
 private val suppressServerAdsOption = booleanOption(
     key = "suppressServerAds",
-    default = false,
+    default = true,
     title = "Block ads",
     description = "Blocks WPS ads. Does not change membership or sign-in.",
 )
 
 private val hideUpgradeTipsOption = booleanOption(
     key = "hideUpgradeTipsBar",
-    default = false,
+    default = true,
     title = "Hide storage and export prompts",
     description = "Hides storage and export upgrade prompts. Premium checks and other editor tips stay unchanged.",
 )
 
 private val hideMeCampaignsOption = booleanOption(
     key = "hideMeCampaigns",
-    default = false,
+    default = true,
     title = "Hide Me-tab campaigns",
     description = "Hides campaign cards on the Me tab. The membership card and other Me-tab features stay visible."
 )
 
 private val hideProUpgradeCardsOption = booleanOption(
     key = "hideProUpgradeCards",
-    default = false,
+    default = true,
     title = "Hide Pro+ promotions",
     description = "Hides the Pro+ card on the Me page and the promo banner in the account drawer. Other account details stay visible.",
 )
@@ -67,8 +67,8 @@ private val hideProUpgradeCardsOption = booleanOption(
 @Suppress("unused")
 val wpsPromoClutterPatch = bytecodePatch(
     name = "Reduce WPS ad and promo clutter",
-    description = "Optional controls to block ads and hide upgrade promotions in WPS Office 26.12.1. Sign-in and premium access remain separate.",
-    default = false,
+    description = "Blocks WPS ads and hides selected upgrade promotions by default in WPS Office 26.12.1. Sign-in and premium access remain separate.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_WPS_OFFICE)
 

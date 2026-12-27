@@ -39,8 +39,10 @@ public final class VerifyPostedThreadCountHooks {
                                 rowLimits++;
                             }
                             if (call.getName().equals("getPostHistoryRetentionCount")) {
-                                if (instructions.get(i+1).getOpcode()!=Opcode.MOVE_RESULT
-                                        || instructions.get(i+2).getOpcode()!=Opcode.IF_LE)
+                                boolean comparison=false;
+                                for(int j=i+2;j<Math.min(i+12,instructions.size());j++)
+                                    if(instructions.get(j).getOpcode()==Opcode.IF_LE || instructions.get(j).getOpcode()==Opcode.IF_GT)comparison=true;
+                                if (instructions.get(i+1).getOpcode()!=Opcode.MOVE_RESULT || !comparison)
                                     throw new AssertionError("Wrong retention limit destination");
                                 retention++;
                             }

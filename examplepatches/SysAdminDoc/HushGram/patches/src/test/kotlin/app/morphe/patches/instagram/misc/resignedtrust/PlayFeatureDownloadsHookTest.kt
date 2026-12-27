@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.resignedtrust
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -67,7 +67,7 @@ class PlayFeatureDownloadsHookTest {
         val kept = FixtureDex.withStringPools(bundle, FixtureDex.classesLoadingAny(bundle, setOf(SPLIT_INSTALL_BIND, PLAY_STORE_UNSIGNED)))
             .map { ImmutableClassDef.of(it) }
         val context = PatchContexts.of(kept.distinctBy { it.type })
-        val found = context.splitInstallServiceBuilder()
+        val found = splitInstallServiceBuilder()
         val builder = context.mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
         val what = "$label ${builder.definingClass}->${builder.name}"
 
@@ -104,7 +104,7 @@ class PlayFeatureDownloadsHookTest {
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body) }
+    ).apply { addInstructions(0, body) }
 
     @Test
     fun `a check over a register range keeps its range`() {

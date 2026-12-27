@@ -119,10 +119,6 @@ export function createValues(changed: () => void): StoredValues {
     changed();
   }
 
-  /** The value as stored, or undefined for none: JSON leaves out an undefined value. */
-  const text = (key: string): string | undefined =>
-    Object.prototype.hasOwnProperty.call(values, key) ? JSON.stringify(values[key]) : undefined;
-
   return {
     get(key, fallback) {
       return holds<typeof fallback>(values, key) ? values[key] : fallback;
@@ -150,7 +146,7 @@ export function createValues(changed: () => void): StoredValues {
       rewrite = false;
       dirty.forEach((key) => {
         statements.push(
-          text(key) === undefined
+          values[key] === undefined
             ? writer.delete('kv', key)
             : writer.upsert('kv', key, values[key]),
         );

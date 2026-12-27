@@ -15,6 +15,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
+import dev.hyzor.patches.chesscom.shared.classHolding
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 import dev.hyzor.patches.chesscom.shared.returnString
 import com.android.tools.smali.dexlib2.Opcode
@@ -32,11 +33,6 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 private const val PUZZLES = "${Constants.EXTENSION_PACKAGE}/lichesspuzzle/LichessPuzzles;"
 private const val SETTINGS_COMBINE =
     "Lcom/chess/features/settings/puzzles/PuzzlesSettingsViewModel\$special\$\$inlined\$combine\$1\$1\$1;"
-// The Classic puzzle layout: the state the rating box reads, its rating graph and the
-// graph's points. The constructor parameter lists identify them, not the short names.
-private const val CLASSIC_STATE = "Lcom/chess/features/puzzles/rated/ui/m0\$a;"
-private const val RATING_HISTORY = "Lcom/chess/features/puzzles/rated/ui/o;"
-private const val RATING_POINT = "Lcom/chess/features/puzzles/rated/ui/p;"
 private const val PUZZLES_TAB = "Lcom/chess/features/puzzles/home/ui/HomePuzzlePathRootContentKt;"
 private const val BUTTON_SIZE = "Lcom/chess/palette/core/style/ButtonSize;"
 private const val MENU_LISTENER = "Lcom/chess/palette/components/menu/a;"
@@ -49,16 +45,9 @@ private const val SOLUTION = "Lcom/chess/features/puzzles/db/model/l;"
 private const val RATING = "Lchesscom/puzzles/v1/Rating;"
 private const val API_EXCEPTION = "Lcom/chess/net/errors/ApiException;"
 private const val TACTICS_PROBLEM = "Lcom/chess/net/model/TacticsProblem;"
-private const val SETTINGS_LOADED = "Lcom/chess/features/puzzles/rated/u\$m0;"
 private const val PUZZLE_SETTINGS = "Lcom/chess/features/puzzles/rated/api/PuzzleSettings;"
-private const val PATH_STATS = "Lcom/chess/features/path/ui/q3;"
-private const val RATING_STATS = "Lcom/chess/features/puzzles/db/model/n;"
-private const val STATS_LOADED = "Lcom/chess/features/puzzles/rated/u\$r0;"
 private const val VIEW_MODEL = "Lcom/chess/features/puzzles/rated/RatedPuzzlesGameViewModel;"
 private const val PUZZLE_SERVICE = "Lcom/chess/features/puzzles/api/h;"
-private const val HUB_STATE = "Lcom/chess/features/puzzles/home/ui/e0;"
-private const val HUB_PATH = "Lcom/chess/features/puzzles/home/ui/h0;"
-private const val HUB_USER = "Lcom/chess/features/puzzles/home/ui/i0;"
 private const val UNIT = "sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;\nreturn-object v0"
 private const val NOTHING = "const/4 v0, 0x0\nreturn-object v0"
 
@@ -98,9 +87,15 @@ val lichessPuzzlesPatch = patch(
         markFeaturePatched("lichessPuzzlesPatched")
         val names = mutableClassDefBy(PUZZLES).methods
         fun name(stub: String, value: String) = names.first { it.name == stub }.returnString(value)
+        // The Classic puzzle layout: the state the rating box reads, its rating graph and the
+        // graph's points.
+        val classicStateType = classHolding("Classic(timer=").type
+        val ratingHistoryType = classHolding("PuzzleRatingHistoryState(startPoint=").type
+        val ratingPointType = classHolding("PuzzleRatingPoint(ratingValue=").type
+        val ratingStatsType = classHolding("TacticsStatsSummaryDbModel(user_id=").type
         // Obfuscated model names the extension has to construct (the patcher passes them along).
-        name("ratingStatsClass", RATING_STATS.javaName())
-        name("ratingPointClass", RATING_POINT.javaName())
+        name("ratingStatsClass", ratingStatsType.javaName())
+        name("ratingPointClass", ratingPointType.javaName())
 
         // An enum constant's field, from the name its static initialiser gives it.
         fun enumField(type: String, constant: String): String {
@@ -181,9 +176,12 @@ val lichessPuzzlesPatch = patch(
         }
 
         // The next button: chess.com would fetch a rated puzzle from its server and hit the free
-        // daily limit; during a session the extension reopens the Lichess flow instead.
+        // daily limit; during a session the extension reopens the Lichess flow instead. The button
+        // and 4.10.40's swipe to the next puzzle both end here; the flag only tells them apart
+        // for analytics.
         val onNext = mutableClassDefBy(VIEW_MODEL).methods.singleOrNull { method ->
-            method.parameterTypes.map(CharSequence::toString) == listOf("J") && method.returnType == "V" &&
+            method.parameterTypes.map(CharSequence::toString) == listOf("J", "Z") &&
+                method.returnType == "V" &&
                 method.implementation?.instructions?.any { instruction ->
                     ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type
                         ?.contains("onNextClicked\$2") == true
@@ -328,7 +326,7 @@ val lichessPuzzlesPatch = patch(
 
         // Keep the hub's map and XP on the pre-session values while Lichess closes: the guest
         // path and user data would otherwise jump the map to puzzle 1. The state carries
-        // (…, path, user, …) at positions 6 and 7.
+        // (…, user, path, …) at positions 6 and 7.
         fun hookHubState(
             stateType: String,
             pathType: String,
@@ -356,10 +354,17 @@ val lichessPuzzlesPatch = patch(
                 """,
             )
         }
-        // 4.10.33 added the screen's own flags ahead of the path and the user data, and the
-        // state gained a pending path result, so the two moved from slots 5/6 to 7/8. 4.10.38
-        // reordered the pair (user before path) and grew the state to 19 parameters.
-        hookHubState(HUB_STATE, HUB_PATH, HUB_USER, arity = 19, pathIndex = 7, userIndex = 6)
+        // The slots and the parameter count have moved between releases, so a new layout fails
+        // here instead of hooking the wrong parameter.
+        hookHubState(
+            stateType = classHolding(", isUnifiedPathEnabled=").type,
+            pathType = classHolding("PathUiModel(tierList=").type,
+            userType = classHolding("GuestUser").superclass
+                ?: throw PatchException("The Puzzles hub user was not found"),
+            arity = 19,
+            pathIndex = 7,
+            userIndex = 6,
+        )
 
         val score: MutableMethod = repository.methods.singleOrNull { method ->
             method.parameterTypes.size == 4 && method.parameterTypes[0].toString() == "Ljava/util/List;" &&
@@ -489,7 +494,7 @@ val lichessPuzzlesPatch = patch(
         val regularMode = enumField(MODE, "REGULAR")
         mutableClassDefBy(MODE).methods.single { it.parameterTypes.isEmpty() && it.returnType == "Z" }
             .whileSession("const/4 v0, 0x0\nreturn v0")
-        val settingsLoaded = mutableClassDefBy(SETTINGS_LOADED)
+        val settingsLoaded = mutableClassDefBy(classHolding("SettingsAndCoachLoaded(settings="))
         // The mode getter is inlined, so set the constructor's mode instead.
         settingsLoaded.methods.first { method ->
             method.name == "<init>" && method.parameterTypes.any { it.toString() == MODE }
@@ -522,7 +527,7 @@ val lichessPuzzlesPatch = patch(
                 ExternalLabel("morphe_points", getInstruction(0)),
             )
         }
-        val pathStats = mutableClassDefBy(PATH_STATS)
+        val pathStats = mutableClassDefBy(classHolding("PathUserStats(xp="))
         // The getter is inlined; userRating is the second constructor parameter.
         pathStats.methods.first { method ->
             method.name == "<init>" && method.parameterTypes.size == 12 &&
@@ -542,7 +547,7 @@ val lichessPuzzlesPatch = patch(
         }
 
         // The Classic layout needs path stats, which guest mode never loads.
-        val statsLoaded = mutableClassDefBy(STATS_LOADED)
+        val statsLoaded = mutableClassDefBy(classHolding("StatsAndFriendsLoaded(pathStats="))
         val withStats = statsLoaded.methods.singleOrNull { method ->
             method.returnType == pathStats.type && method.parameterTypes.map { it.toString() } == listOf(pathStats.type)
         } ?: throw PatchException("The puzzle screen's stats were not found")
@@ -559,7 +564,7 @@ val lichessPuzzlesPatch = patch(
             """,
             ExternalLabel("morphe_stats", withStats.getInstruction(0)),
         )
-        val ratingStatsClass = mutableClassDefBy(RATING_STATS)
+        val ratingStatsClass = mutableClassDefBy(ratingStatsType)
         // The current getter is inlined. The constructor is (JIIIIIJII): the first long is
         // user_id, the first int is current, so hook the int, not the long.
         ratingStatsClass.methods.first { method ->
@@ -577,37 +582,37 @@ val lichessPuzzlesPatch = patch(
         // above. Supply an empty summary during a session; its constructor above sets current.
         val statsEvent = statsLoaded.methods.singleOrNull { method ->
             method.name == "<init>" && method.parameterTypes.size == 4 &&
-                method.parameterTypes[1].toString() == RATING_STATS
+                method.parameterTypes[1].toString() == ratingStatsType
         } ?: throw PatchException("The puzzle stats event was not found")
         statsEvent.addInstructions(
             0,
             """
                 invoke-static { p2 }, $PUZZLES->ratingStats(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object p2
-                check-cast p2, $RATING_STATS
+                check-cast p2, $ratingStatsType
             """,
         )
         // The Classic box's rating comes from the path stats captured when the session started,
         // and its graph from chess.com's rating history. Show the live Lichess rating instead
         // (the queue fix makes the screen serve Lichess puzzles), and drop the foreign graph.
-        val classicState = mutableClassDefBy(CLASSIC_STATE).methods.singleOrNull { method ->
+        val classicState = mutableClassDefBy(classicStateType).methods.singleOrNull { method ->
             // (timer, rating, ratingChange, ratingHistory): the hook reads p2, so only the two
             // ints after the timer and the graph's type have to be what it expects.
             val parameters = method.parameterTypes.map(CharSequence::toString)
             method.name == "<init>" && parameters.size == 4 &&
-                parameters[1] == "I" && parameters[2] == "I" && parameters[3] == RATING_HISTORY
+                parameters[1] == "I" && parameters[2] == "I" && parameters[3] == ratingHistoryType
         } ?: throw PatchException("The Classic puzzle layout's state was not found")
         classicState.addInstructions(0, "invoke-static { p2 }, $PUZZLES->displayRating(I)I\nmove-result p2")
-        val ratingGraph = mutableClassDefBy(RATING_HISTORY).methods.singleOrNull { method ->
+        val ratingGraph = mutableClassDefBy(ratingHistoryType).methods.singleOrNull { method ->
             method.name == "<init>" && method.parameterTypes.map(CharSequence::toString) ==
-                listOf(RATING_POINT, "Ljava/util/List;", "I")
+                listOf(ratingPointType, "Ljava/util/List;", "I")
         } ?: throw PatchException("The puzzle rating graph's constructor was not found")
         ratingGraph.addInstructions(
             0,
             """
                 invoke-static { p1 }, $PUZZLES->liveRatingPoint(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object p1
-                check-cast p1, $RATING_POINT
+                check-cast p1, $ratingPointType
                 invoke-static { p2 }, $PUZZLES->ratingHistory(Ljava/util/List;)Ljava/util/List;
                 move-result-object p2
             """,

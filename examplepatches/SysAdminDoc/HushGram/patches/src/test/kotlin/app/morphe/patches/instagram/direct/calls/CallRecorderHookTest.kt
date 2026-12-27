@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -68,9 +68,9 @@ class CallRecorderHookTest {
         val code = init.implementation!!.instructions
         val after = code.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT && (it.reference() as? MethodReference)?.name == "<init>" } + 1
         assertTrue("${bundle.name}: the constructor calls its super", after > 0)
-        init.addInstructionsWithLabels(after, "if-eqz p1, :stored", ExternalLabel("stored", code.last { it.opcode == Opcode.RETURN_VOID }))
+        init.addInstructions(after, "if-eqz p1, :stored", ExternalLabel("stored", code.last { it.opcode == Opcode.RETURN_VOID }))
 
-        context.recordCalls(context.findCallRecorder())
+        recordCalls(findCallRecorder())
 
         val patched = init.implementation!!.instructions.toList()
         val target = (patched[after] as BuilderOffsetInstruction).target.location.index
@@ -111,7 +111,7 @@ class CallRecorderHookTest {
 
     @Test
     fun aSecondRunFailsThePatch() = refusesAfter("$CALL_AUDIO_SINK already extends $AUDIO_SOURCE_SINK") { context ->
-        context.recordCalls(context.findCallRecorder())
+        PatchContexts.on(context) { recordCalls(findCallRecorder()) }
     }
 
     /** The patch refuses in its own name for [reason] on each declared build with these classes left out. */
@@ -128,7 +128,7 @@ class CallRecorderHookTest {
     }
 
     private fun assertRefuses(name: String, reason: String, context: BytecodePatchContext) {
-        val refusal = assertThrows(PatchException::class.java) { context.findCallRecorder() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findCallRecorder() } }
         assertTrue("$name refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         assertTrue("$name refused in another patch's name: ${refusal.message}", refusal.message.orEmpty().startsWith("$RECORDER_PATCH: "))
     }
@@ -138,7 +138,7 @@ class CallRecorderHookTest {
             assertTrue("$name has no $type", type in classes)
         }
         val context = PatchContexts.of(classes.values)
-        val found = context.findCallRecorder()
+        val found = findCallRecorder()
         assertEquals("$name: the audio API is made from its native holder", listOf(NATIVE_HOLDER), found.audioApi)
         val before = classes.mapValues { (_, classDef) -> classDef.methods.associate { it.descriptor() to kept(it.code()) } }
         val apiInit = context.mutableClassDefBy(AUDIO_API_PROXY).methods.single { it.isInit(found.audioApi) }
@@ -146,7 +146,7 @@ class CallRecorderHookTest {
         val sinkInit = context.mutableClassDefBy(CALL_AUDIO_SINK).methods.single { it.name == "<init>" }
         val changed = setOf(apiInit.descriptor(), modelInit.descriptor(), sinkInit.descriptor())
 
-        context.recordCalls(found)
+        recordCalls(found)
 
         assertHooksEveryReturn("$name audio API", apiInit, AUDIO_API_HOOK, before.getValue(AUDIO_API_PROXY).getValue(apiInit.descriptor()))
         assertHooksEveryReturn("$name call model", modelInit, CALL_MODEL_HOOK, before.getValue(CALL_MODEL).getValue(modelInit.descriptor()))

@@ -389,7 +389,17 @@ public final class GboardSpacebarGestureRuntime {
             resetSession(session);
             return;
         }
-        GboardSpacebarGestureState.LongPressResult result = session.state.onLongPressTimeout();
+        String action = GboardSpacebarGestureSettings.readLongPressAction(holder.getContext());
+        EditText internalEditor = null;
+        String selection = null;
+        if (!GboardSpacebarGestureSettings.CURSOR_CONTROL.equals(action)) {
+            // Take one snapshot before cancelling the key. Cancellation can change the selection.
+            internalEditor = findVisibleInternalImeEditor(holder);
+            selection = GboardSpacebarWebSearch.selectedText(currentEditor,
+                    service == null ? null : service.getCurrentInputConnection(), internalEditor);
+        }
+        boolean webSearch = GboardSpacebarGestureSettings.useSearchGesture(action, selection);
+        GboardSpacebarGestureState.LongPressResult result = session.state.onLongPressTimeout(webSearch);
         if (!result.activated) {
             return;
         }
@@ -398,7 +408,14 @@ public final class GboardSpacebarGestureRuntime {
             dispatchSyntheticCancelFromTimeout(holder, session);
         }
 
-        EditText internalEditor = findVisibleInternalImeEditor(holder);
+        if (webSearch) {
+            session.clearActiveEditor();
+            GboardSpacebarWebSearch.search(holder.getContext(), selection);
+            return;
+        }
+        if (GboardSpacebarGestureSettings.CURSOR_CONTROL.equals(action)) {
+            internalEditor = findVisibleInternalImeEditor(holder);
+        }
         if (internalEditor != null) {
             session.captureActiveEditor(currentEditor);
             if (result.finishComposing) {

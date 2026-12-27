@@ -15,8 +15,8 @@ import java.util.Properties;
 /**
  * The canvas settings (canvas.md §13): the sources in the listener's order, each on or off under
  * its master switch (Canvas: the music video and Spotify; Animated covers: Apple), off on mobile
- * data, Apple's quality, the music video's quality and mode. Stored as Metrolist stores them
- * (AnimatedCoverSelection.kt), with our ids.
+ * data, Apple's quality, the music video's quality and mode. How the sources that
+ * are on are stored (empty all, NONE none) is adapted from Metrolist's canvas settings, with our ids.
  */
 public final class CanvasSettings {
     public static final String VIDEO = "video", SPOTIFY = "spotify", APPLE = "apple";

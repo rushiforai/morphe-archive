@@ -1,0 +1,25 @@
+{
+  "apk": "c26e400cbb838b22e689a639d5f14ae81a087d38dbb42cbcb2430a31983c134b",
+  "apk_scope": {
+    "added": {},
+    "changed": {
+      "Le/e/a/InfoPending312;": "e4f6026390486f9dce6cfe7bc6a8f62329c639d5eeed881be0ee845ffc87447c",
+      "Le/e/a/PatchVersion237;": "9181b0d23a606b9db595ad9f4a8bcf234a11c2eee108113864eb89d68976a111",
+      "Le/e/a/VideoTabInlineController248;": "570cbc174818680367ae51e1699843e5907fd96c2db5c016f43cb5a3d49a7057"
+    }
+  },
+  "encoding": {},
+  "helper": "0f904d72cfa49b550abade7a17a0edec33389fc7206a6358a9a3a709861835a6",
+  "helper_scope": {
+    "added": {},
+    "changed": {
+      "Le/e/a/InfoPending312;": "e4f6026390486f9dce6cfe7bc6a8f62329c639d5eeed881be0ee845ffc87447c",
+      "Le/e/a/PatchVersion237;": "9181b0d23a606b9db595ad9f4a8bcf234a11c2eee108113864eb89d68976a111",
+      "Le/e/a/VideoTabInlineController248;": "4304eb33d7ae33a69edc4fb2458ab2865711c97370f714db29ef3e67b510e3a0"
+    }
+  },
+  "mpp": "b38febaa9dec333c40d988fc9caacbcc33336f86f0112c3673d94d762cda5782",
+  "registry": "6b557f638875b14129b2a4a553e94669238b9fdb25dc344c2273a9acea973f6b",
+  "root": "2a929a9d82e1b769a7696844cc7837882d1a0aea86786c77166f1eb56d6a06c1",
+  "root_type": "066586bc0f70faf50fb12fd21d839705d59044e29884a8d5e24d03c9c2510489"
+}

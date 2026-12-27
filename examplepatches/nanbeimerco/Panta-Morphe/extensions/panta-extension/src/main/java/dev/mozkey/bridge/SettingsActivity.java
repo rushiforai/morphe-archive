@@ -73,7 +73,7 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
         Edge.toEdge(w, c.dark);
         prefs.registerOnSharedPreferenceChangeListener(onChange);
         DataJobs.watch(this);
-        if (state == null) TutorialActivity.offer(this);
+        if (state == null && !Settings.simple(this)) TutorialActivity.offer(this);
     }
 
     private TextView howSummary;
@@ -81,7 +81,7 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
     @Override
     protected void onResume() {
         super.onResume();
-        howSummary.setText(TutorialActivity.summary(this));
+        if (howSummary != null) howSummary.setText(TutorialActivity.summary(this));
     }
 
     @Override
@@ -185,13 +185,18 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
             bar.setBackgroundColor(blend(c.background, c.surfaceHigh, Math.min(1f, y / (float) dp(56))));
         });
 
-        View howRow = dataRow("使い方", true, true, v -> TutorialActivity.open(this, TutorialActivity.HUB));
-        howSummary = (TextView) howRow.getTag();
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
-        hl.setMargins(dp(16), 0, dp(16), 0);
-        list.addView(howRow, hl);
+        // What follows is made for the mode chosen; choosing the other ends this screen (setMode).
+        boolean simple = Settings.simple(this);
+        if (!simple) {
+            View howRow = dataRow("使い方", true, true, v -> TutorialActivity.open(this, TutorialActivity.HUB));
+            howSummary = (TextView) howRow.getTag();
+            LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+            hl.setMargins(dp(16), 0, dp(16), 0);
+            list.addView(howRow, hl);
+        }
 
-        addDataSection();
+        addModeSection();
+        addDataSection(simple);
 
         addSectionHeader("キー");
         View lpRow = dataRow("キーの長押し", true, true, v -> new LongPressSettings(this, c).show());
@@ -207,6 +212,7 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
         lpl.setMargins(dp(16), 0, dp(16), 0);
         list.addView(lpRow, lpl);
 
+        if (simple) return root;  // all of them are for live conversion
         for (Settings.Section s : Settings.SECTIONS) {
             if (s.debugOnly && !Settings.debugBuild(this)) continue;
             addSectionHeader(s.title);
@@ -333,17 +339,50 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
         list.addView(h);
     }
 
+    // ---- input mode ----
+
+    private void addModeSection() {
+        addSectionHeader("入力方式");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(dp(16), 0, dp(16), 0);
+        boolean simple = Settings.simple(this);
+        list.addView(row(Settings.MODE, true, !simple), lp);
+        if (simple) {
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
+            cl.setMargins(dp(16), dp(2), dp(16), 0);
+            list.addView(row(Settings.COMBINED_ITEM, false, true), cl);
+        }
+        TextView note = new TextView(this);
+        note.setText("シンプル：Gboardの変換を使います。文節の欄やスペースキーの割り当てなど、"
+            + "ライブ変換用の設定は表示されません（設定した内容は残ります）");
+        note.setTextColor(c.onSurfaceVariant);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        note.setPadding(dp(36), dp(8), dp(36), 0);
+        list.addView(note);
+    }
+
+    /** The mode is chosen: the keyboard starts again in it (InputMode), and this screen closes. */
+    private void setMode(String mode) {
+        if (mode.equals(Settings.get(prefs, Settings.MODE))) return;
+        prefs.edit().putString(Settings.INPUT_MODE, mode).commit();  // the process ends soon
+        DataJobs.restart(this, "入力方式を切り替えました。キーボードを再起動します...");
+    }
+
     // ---- data management section ----
 
-    private void addDataSection() {
-        addSectionHeader("データ管理（辞書・AI モデル）");
-        View mozcRow = dataRow("Mozkey 変換辞書（mozc.data）", true, false, v -> {
+    private void addDataSection(boolean simple) {
+        addSectionHeader(simple ? "データ管理（辞書）" : "データ管理（辞書・AI モデル）");
+        View mozcRow = dataRow("Mozkey 変換辞書（mozc.data）", true, simple, v -> {
             if (!DataJobs.busy(false)) showDataDialog(false);
         });
         mozcStatusView = (TextView) mozcRow.getTag();
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(-1, -2);
         lp1.setMargins(dp(16), 0, dp(16), 0);
         list.addView(mozcRow, lp1);
+        if (simple) {  // no model is used there
+            refreshDataStatus();
+            return;
+        }
 
         View zenzRow = dataRow("Zenz AI 変換モデル（zenz.gguf）", false, true, v -> {
             if (!DataJobs.busy(true)) showDataDialog(true);
@@ -389,6 +428,8 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
     }
 
     private void refreshDataStatus() {
+        if (mozcStatusView == null) return;
+        boolean simple = Settings.simple(this);
         if (DataJobs.busy(false)) {
             setText(mozcStatusView, DataJobs.text(false));
         } else {
@@ -397,7 +438,9 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
             if (f.isFile() && rejected) {
                 setText(mozcStatusView, "入れた辞書では変換できなかったため、前の辞書に戻しました");
             } else if (f.isFile()) {
-                String state = MozkeyBridge.isBound() ? "有効" : "導入済み（キーボード再表示で有効）";
+                String state = MozkeyBridge.isBound() || MozkeyBridge.isCombined() ? "有効"
+                    : simple && !Settings.bool(this, Settings.COMBINED, true) ? "導入済み（複合辞書がオフの間は使いません）"
+                    : "導入済み（キーボード再表示で有効）";
                 String status = state + " ・ " + DataAssets.formatSize(f.length());
                 if (f.length() != DataAssets.MOZC_EXPECTED_BYTES) {
                     status += "\n新しい辞書があります（タップして更新・約 46 MB）";
@@ -407,7 +450,8 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
                 setText(mozcStatusView, "APK 同梱辞書を使用中");
             } else {
                 setText(mozcStatusView, (rejected ? "入れた辞書では変換できませんでした\n" : "")
-                    + "未導入（タップして取得・約 46 MB）\n未導入時は Gboard 標準エンジンで動作します");
+                    + "未導入（タップして取得・約 46 MB）\n"
+                    + (simple ? "未導入の間は、Gboardの候補だけが出ます" : "未導入時は Gboard 標準エンジンで動作します"));
             }
         }
         if (zenzStatusView == null) return;  // the rows are being made
@@ -456,7 +500,8 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
             d.actionOption("導入済みファイルを削除", () -> {
                 d.dismissAnimated();
                 // What the engine reads, it goes on reading until its process ends.
-                boolean inUse = isZenz ? MozkeyBridge.isZenzReady() : MozkeyBridge.isBound();
+                boolean inUse = isZenz ? MozkeyBridge.isZenzReady()
+                    : MozkeyBridge.isBound() || MozkeyBridge.isCombined();
                 DataAssets.deleteFile(target);
                 refreshDataStatus();
                 if (inUse) {
@@ -518,6 +563,13 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
                 row.setOnClickListener(v -> {
                     boolean on = !Boolean.parseBoolean(Settings.get(prefs, item));
                     sw.set(on, true);
+                    if (Settings.COMBINED.equals(item.key)) {  // read when the keyboard starts
+                        prefs.edit().putBoolean(item.key, on).commit();
+                        if (DataAssets.hasMozcData(this)) {
+                            DataJobs.restart(this, "複合辞書を" + (on ? "オン" : "オフ") + "にしました。キーボードを再起動します...");
+                        }
+                        return;
+                    }
                     prefs.edit().putBoolean(item.key, on).apply();
                 });
                 refresh = () -> sw.set(Boolean.parseBoolean(Settings.get(prefs, item)), true);
@@ -597,7 +649,8 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
             marks.add(radio);
             d.option(item.labels[i], radio, () -> {
                 for (int j = 0; j < marks.size(); j++) marks.get(j).set(j == which, true);
-                prefs.edit().putString(item.key, item.values[which]).apply();
+                if (item == Settings.MODE) setMode(item.values[which]);
+                else prefs.edit().putString(item.key, item.values[which]).apply();
                 d.content.postDelayed(d::dismissAnimated, 220);
             });
         }

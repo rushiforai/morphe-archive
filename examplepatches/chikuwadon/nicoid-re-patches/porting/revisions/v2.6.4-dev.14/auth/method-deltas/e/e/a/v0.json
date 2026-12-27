@@ -1,0 +1,91 @@
+[
+  [
+    1419,
+    1420,
+    [
+      "    .registers 1\n",
+      "\n",
+      "    invoke-static {p0}, Le/e/a/SessionCookies194;->acquire314(Landroid/content/Context;)Lorg/apache/http/client/CookieStore;\n",
+      "    move-result-object p0\n",
+      "    return-object p0\n",
+      ".end method\n",
+      "\n",
+      ".method public static legacyLogin314(Landroid/content/Context;J)Lorg/apache/http/client/CookieStore;\n",
+      "    .registers 14\n"
+    ]
+  ],
+  [
+    1470,
+    1477,
+    [
+      "    # A saved session appearing after the worker was admitted belongs to the current epoch, not this request.\n",
+      "    const/4 v0, 0x0\n",
+      "    return-object v0\n"
+    ]
+  ],
+  [
+    1512,
+    1520,
+    []
+  ],
+  [
+    1667,
+    1667,
+    [
+      "    invoke-static {p0,p1,p2}, Le/e/a/SessionCookies194;->legacyAllowed314(Landroid/content/SharedPreferences;J)Z\n",
+      "    move-result v10\n",
+      "    if-nez v10, :auth_credentials_current314\n",
+      "    const/4 v10, 0x0\n",
+      "    goto/16 :goto_17a\n",
+      "    :auth_credentials_current314\n"
+    ]
+  ],
+  [
+    1789,
+    1789,
+    [
+      "    const/4 v10, 0x0\n",
+      "\n"
+    ]
+  ],
+  [
+    1791,
+    1792,
+    [
+      "    move-object v10, v1\n"
+    ]
+  ],
+  [
+    1799,
+    1801,
+    [
+      "    const/4 v10, 0x0\n"
+    ]
+  ],
+  [
+    1810,
+    1813,
+    [
+      "    move-object v0, v10\n",
+      "\n"
+    ]
+  ],
+  [
+    1815,
+    1817,
+    [
+      "    invoke-static {p0, p1, p2, v0}, Le/e/a/SessionCookies194;->commitLegacy314(Landroid/content/SharedPreferences;JLorg/apache/http/client/CookieStore;)Lorg/apache/http/client/CookieStore;\n",
+      "    move-result-object p0\n",
+      "    return-object p0\n",
+      "\n",
+      "    :cond_1a1\n"
+    ]
+  ],
+  [
+    1818,
+    1867,
+    [
+      "    goto :goto_183\n"
+    ]
+  ]
+]

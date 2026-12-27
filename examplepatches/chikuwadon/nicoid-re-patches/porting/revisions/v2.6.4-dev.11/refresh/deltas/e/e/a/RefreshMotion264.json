@@ -1,0 +1,48 @@
+[
+  [
+    594,
+    603,
+    [
+      "    const v3, 0x3cf5c28f    # 0.03f\n",
+      "    mul-float/2addr v3, v2\n",
+      "    const v1, 0x3eae147b    # 0.34f\n",
+      "    sub-float/2addr v1, v3\n",
+      "    mul-float/2addr v1, v8\n"
+    ]
+  ],
+  [
+    614,
+    615,
+    [
+      "    invoke-static {v1, v2}, Le/e/a/RefreshMotion264;->corner(FF)F\n",
+      "    move-result v5\n"
+    ]
+  ],
+  [
+    616,
+    617,
+    [
+      "    .line 191\n",
+      "    iget-object v6, p0, Le/e/a/RefreshMotion264;->ink:Landroid/graphics/Paint;\n"
+    ]
+  ],
+  [
+    618,
+    619,
+    [
+      "    sget-object v7, Landroid/graphics/Paint$Style;->FILL:Landroid/graphics/Paint$Style;\n"
+    ]
+  ],
+  [
+    620,
+    625,
+    [
+      "    invoke-virtual {v6, v7}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V\n"
+    ]
+  ],
+  [
+    648,
+    664,
+    []
+  ]
+]

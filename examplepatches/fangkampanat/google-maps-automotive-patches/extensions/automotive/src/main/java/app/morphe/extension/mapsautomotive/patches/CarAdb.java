@@ -116,7 +116,7 @@ public final class CarAdb {
         M3.Dialog waiting;
         try {
             waiting = new M3.Builder(activity)
-                    .setTitle(thai ? "ตั้งค่า MicroG-RE" : "MicroG-RE setting")
+                    .setTitle(thai ? "ตั้งค่า Morphe MicroG" : "Morphe MicroG setting")
                     .setMessage(thai
                             ? "ถ้า Android ถามเรื่องการแก้ไขข้อบกพร่องผ่าน USB ให้ติ๊ก อนุญาตจากคอมพิวเตอร์เครื่องนี้เสมอ"
                             + " แล้วกด อนุญาต ครั้งต่อไป Maps จะทำได้เองโดยไม่ต้องถามอีก Maps รอได้ถึง 1 นาที"
@@ -601,7 +601,7 @@ public final class CarAdb {
         boolean thai = UiDensityPatch.isThai(activity);
         String message;
         if (attempt.whitelisted) {
-            message = thai ? "เรียบร้อย MicroG-RE อยู่ใน whitelist แบตแล้ว" : "Done. MicroG-RE is on the battery whitelist.";
+            message = thai ? "เรียบร้อย Morphe MicroG อยู่ใน whitelist แบตแล้ว" : "Done. Morphe MicroG is on the battery whitelist.";
         } else {
             String reason;
             switch (attempt.result) {
@@ -621,14 +621,14 @@ public final class CarAdb {
                 default:
                     reason = thai ? "คำสั่งไม่สำเร็จ" : "The command did not work.";
             }
-            message = (thai ? "MicroG-RE ยังไม่อยู่ใน whitelist แบต " : "MicroG-RE is not on the battery whitelist yet. ") + reason
+            message = (thai ? "Morphe MicroG ยังไม่อยู่ใน whitelist แบต " : "Morphe MicroG is not on the battery whitelist yet. ") + reason
                     + (thai ? " ลองอีกครั้งตอนเปิดแอปครั้งหน้า หรือสั่งจากคอมพิวเตอร์:\n"
                     : " Try again at the next start, or run this from a computer:\n")
                     + adbCommand;
         }
         try {
             new M3.Builder(activity)
-                    .setTitle(thai ? "ตั้งค่า MicroG-RE" : "MicroG-RE setting")
+                    .setTitle(thai ? "ตั้งค่า Morphe MicroG" : "Morphe MicroG setting")
                     .setMessage(message)
                     .setPositiveButton(thai ? "ตกลง" : "OK", null)
                     .show();
@@ -656,6 +656,12 @@ public final class CarAdb {
         } catch (IOException | JSONException | RuntimeException error) {
             ReportLog.w(TAG, "MicroG-RE whitelist result not saved", error);
         }
+    }
+
+    /** Another MicroG was installed (MicroG.dropOldState): the last attempt was about the one before. */
+    static void reset(Context base) {
+        File file = new File(base.getFilesDir(), RESULT_FILE);
+        if (file.isFile() && !file.delete()) ReportLog.w(TAG, "the old MicroG-RE whitelist result is still there");
     }
 
     /** The problem report's provider.whitelist_from_car: the last attempt, or null. */

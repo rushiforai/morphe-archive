@@ -435,6 +435,83 @@ internal object HideViewCountFingerprint : Fingerprint(
 )
 
 /**
+ * Binds a video of a list of native views. Its text is the upload time and the view count
+ * of the video, such as "2 years ago - 1M" with a dot, and either can be missing.
+ */
+internal object CompactVideoViewCountFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("fixed_width"),
+        methodCall(smali = "Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z"),
+        string(" \u00b7 ", location = MatchAfterWithin(5)),
+        // Checks if the video has a view count.
+        methodCall(smali = "Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z")
+    )
+)
+
+/**
+ * Binds a video of the watch history. It is the same row of [CompactVideoViewCountFingerprint] with another
+ * renderer, and the text is only created if the video has a view count.
+ */
+internal object HistoryVideoViewCountFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        // Checks if the video has an upload time.
+        methodCall(smali = "Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z"),
+        string(" \u00b7 ", location = MatchAfterWithin(6)),
+        opcode(Opcode.APUT_OBJECT, MatchAfterImmediately()),
+        // Adds the view count to the texts.
+        opcode(Opcode.APUT_OBJECT, MatchAfterImmediately()),
+        methodCall(
+            smali = "Landroid/text/TextUtils;->concat([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;",
+            location = MatchAfterImmediately()
+        )
+    )
+)
+
+/**
+ * Constructor of a row of the playlist panel of the player, also used by the mixes, which shows
+ * the view count and the upload time of its video in a text view of its own, such as "1M - 2y ago" with a dot.
+ */
+internal object PlaylistPanelVideoInfoConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    filters = listOf(
+        resourceLiteral(ResourceType.ID, "video_info"),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            name = "findViewById",
+            location = MatchAfterWithin(3)
+        ),
+        checkCast("Landroid/widget/TextView;", location = MatchAfterWithin(2)),
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            type = "Landroid/widget/TextView;",
+            location = MatchAfterImmediately()
+        )
+    )
+)
+
+/**
+ * Sets the text of the view count and upload time of a row of the playlist panel.
+ *
+ * @param videoInfoField The text view of [PlaylistPanelVideoInfoConstructorFingerprint].
+ */
+internal fun getPlaylistPanelVideoInfoSetTextFingerprint(videoInfoField: FieldReference) = Fingerprint(
+    definingClass = videoInfoField.definingClass,
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            reference = { videoInfoField }
+        ),
+        methodCall(
+            smali = "Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V",
+            location = MatchAfterWithin(6)
+        )
+    )
+)
+
+/**
  * 20.51 and lower. 21.23+ shows the rows of a playlist as Litho elements,
  * whose metadata is changed by [HideViewCountFingerprint].
  *
@@ -649,7 +726,24 @@ internal object ActionBarMenuBuilderFingerprint : Fingerprint(
     filters = listOf(
         methodCall(smali = "Landroid/util/SparseArray;->size()I"),
         methodCall(smali = "Landroid/view/MenuInflater;->inflate(ILandroid/view/Menu;)V"),
-        methodCall(smali = "Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;")
+        methodCall(smali = "Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;"),
+        // The titles of the items added without a title are set after all the items are added,
+        // and so is if an item is a button of the toolbar.
+        methodCall(smali = "Landroid/view/Menu;->getItem(I)Landroid/view/MenuItem;"),
+        opcode(Opcode.RETURN_VOID)
+    )
+)
+
+/**
+ * Item of the menu of a toolbar.
+ */
+internal object ToolbarMenuItemSetShowAsActionFingerprint : Fingerprint(
+    name = "setShowAsAction",
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        string("SHOW_AS_ACTION_ALWAYS, SHOW_AS_ACTION_IF_ROOM, and SHOW_AS_ACTION_NEVER are mutually exclusive."),
+        fieldAccess(opcode = Opcode.IPUT, definingClass = "this", type = "I")
     )
 )
 
@@ -1019,6 +1113,129 @@ internal object LiveChatControllerStartFingerprint : Fingerprint(
 )
 
 /**
+ * Requests the chat of a continuation, when the live chat starts or its chat filter is changed.
+ * The last match is the field that tells if the first response is still awaited.
+ */
+internal object LiveChatControllerRequestFingerprint : Fingerprint(
+    classFingerprint = LiveChatControllerStartFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED),
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        methodCall(smali = "Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;"),
+        fieldAccess(opcode = Opcode.IPUT, definingClass = "this", type = "I"),
+        // Requests the chat, unless the same request is in progress.
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", location = MatchAfterWithin(5)),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            returnType = "V",
+            parameters = listOf("L"),
+            location = MatchAfterImmediately()
+        ),
+        fieldAccess(
+            opcode = Opcode.IPUT_BOOLEAN,
+            definingClass = "this",
+            location = MatchAfterImmediately()
+        )
+    )
+)
+
+/**
+ * Resumes a paused live chat with the continuations of its last response, which the last match reads.
+ */
+internal object LiveChatControllerResumeFingerprint : Fingerprint(
+    classFingerprint = LiveChatControllerStartFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED),
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET, definingClass = "this", type = "I"),
+        // The state of a paused chat.
+        literal(2, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_EQ, location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", type = "Ljava/util/List;")
+    )
+)
+
+/**
+ * Pauses a started live chat. The responses of a paused live chat are dropped.
+ */
+internal object LiveChatControllerPauseFingerprint : Fingerprint(
+    classFingerprint = LiveChatControllerStartFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED),
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET, definingClass = "this", type = "I"),
+        // The state of a started chat.
+        literal(1, location = MatchAfterImmediately()),
+        // The state of a paused chat.
+        literal(2, location = MatchAfterWithin(5)),
+        fieldAccess(opcode = Opcode.IPUT, definingClass = "this", type = "I", location = MatchAfterImmediately())
+    )
+)
+
+/**
+ * Stops the live chat and clears its messages.
+ */
+internal object LiveChatControllerStopFingerprint : Fingerprint(
+    classFingerprint = LiveChatControllerStartFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Z"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, definingClass = "this", type = "Ljava/util/List;"),
+        fieldAccess(opcode = Opcode.IPUT, definingClass = "this", type = "I")
+    )
+)
+
+/**
+ * Shows the messages of a response that was not dropped.
+ */
+internal object LiveChatControllerResponseFingerprint : Fingerprint(
+    classFingerprint = LiveChatControllerStartFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, definingClass = "this", type = "Ljava/util/List;")
+    )
+)
+
+/**
+ * Shows an error message with a retry button in the live chat.
+ */
+internal object LiveChatControllerErrorFingerprint : Fingerprint(
+    classFingerprint = LiveChatControllerStartFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/CharSequence;", "Ljava/lang/Runnable;")
+)
+
+/**
+ * Starts the live chat when its panel is shown, unless the panel already shows the same chat and
+ * the live chat controller is not stopped, which the last match checks.
+ */
+internal fun liveChatPanelStartFingerprint(controllerType: String) = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+            returnType = "Z"
+        ),
+        methodCall(
+            definingClass = controllerType,
+            parameters = listOf(),
+            returnType = "Z",
+            location = MatchAfterWithin(5)
+        )
+    )
+)
+
+/**
  * 21.46+ Shows the live chat gift button as an overlay above a placeholder in the chat input bar.
  */
 internal object LiveChatJewelsButtonOverlayFeatureFlagFingerprint : Fingerprint(
@@ -1217,4 +1434,50 @@ internal object TapAndHoldSpeedEndFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = { "V" },
     parameters = { listOf() }
+)
+
+/**
+ * Builds the layouts of Litho texts.
+ */
+internal object LithoTextLayoutFingerprint : Fingerprint(
+    returnType = "Landroid/text/Layout;",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(definingClass = $$"Landroid/text/StaticLayout$Builder;", name = "obtain"),
+        methodCall(definingClass = $$"Landroid/text/StaticLayout$Builder;", name = "setMaxLines"),
+        methodCall(definingClass = $$"Landroid/text/StaticLayout$Builder;", name = "build")
+    ),
+    strings = listOf(
+        "TextLayoutBuilder",
+        "Hit bug #35412, retrying with Spannables removed"
+    )
+)
+
+/**
+ * Matches the two RenderNext paragraph implementations. Each chooses between a single-line
+ * BoringLayout and a StaticLayout.
+ */
+internal object RenderNextParagraphLayoutFingerprint : Fingerprint(
+    isStatic = true,
+    returnType = "Landroid/text/Layout;",
+    parameters = listOf(
+        "Ljava/lang/CharSequence;",
+        "Landroid/text/TextPaint;",
+        "I",
+        $$"Landroid/text/Layout$Alignment;",
+        "Landroid/text/TextDirectionHeuristic;",
+        "Z",
+        "Z",
+        $$"Landroid/text/TextUtils$TruncateAt;",
+        "I",
+        "Z",
+        "L",
+        "L",
+        "Ljava/lang/Integer;"
+    ),
+    filters = listOf(
+        methodCall(definingClass = $$"Landroid/text/StaticLayout$Builder;", name = "obtain"),
+        methodCall(definingClass = $$"Landroid/text/StaticLayout$Builder;", name = "setMaxLines"),
+        methodCall(definingClass = $$"Landroid/text/StaticLayout$Builder;", name = "build")
+    )
 )

@@ -146,7 +146,9 @@ public class ConfigurationBackupTest {
      */
     @Test public void everySettingButTheOnesLeftOutOnPurposeIsBackedUp() throws Exception {
         java.util.Set<String> leftOut = java.util.Set.of(Settings.RISK_NOTICE_DISMISSED.key, Settings.LOCK_AGAIN.key,
-                Settings.FRIENDS_TAB_SEEN.key, Settings.STORY_BUTTONS_BY_THUMB.key, Settings.SAVE_TREE.key);
+                Settings.FRIENDS_TAB_SEEN.key, Settings.STORY_BUTTONS_BY_THUMB.key, Settings.SAVE_TREE.key,
+                Settings.COMMENT_SAVE_TREE.key, Settings.CHAT_PHOTO_SAVE_TREE.key, Settings.CHAT_VIDEO_SAVE_TREE.key,
+                Settings.CHAT_VOICE_SAVE_TREE.key);
         java.util.Map<String, Setting<?>> eligible = ConfigurationBackup.eligible();
         java.util.List<String> missing = new java.util.ArrayList<>();
         for (Field field : Settings.class.getDeclaredFields()) {
@@ -230,7 +232,9 @@ public class ConfigurationBackupTest {
         original.edit().putString("private-session", "secret-token").commit();
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
         JSONObject values = new JSONObject(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8)).getJSONObject("settings");
-        assertEquals(18, values.length());
+        // 19 with Pause shortcut on the app icon (#1171), which every build has.
+        assertEquals(19, values.length());
+        assertFalse(values.getJSONObject(Settings.PAUSE_SHORTCUT.key).getBoolean("value"));
         assertFalse("#930", values.getJSONObject(Settings.SETTINGS_FOLLOW_DARK_MODE.key).getBoolean("value"));
         assertEquals("#872: the settings page's own name goes in, blank by default", "",
                 values.getJSONObject(Settings.SETTINGS_HEADER_NAME.key).getString("value"));
@@ -1085,6 +1089,40 @@ public class ConfigurationBackupTest {
         ConfigurationBackup.undo();
         assertEquals(PlaybackQuality.DATA_SAVER, Settings.PLAYBACK_QUALITY.savedValue());
         assertFalse(ConfigurationBackup.canUndo());
+    }
+
+    /**
+     * Settings per account (#1199): once the account an import went onto is left, Undo puts back what
+     * every account shares on the settings in use, and the rest in that account's copy, each only while
+     * the copy still holds the import.
+     */
+    @Test public void undoAfterItsAccountIsLeftChangesThatAccountsCopy() throws Exception {
+        String account = "4718250093";
+        try {
+            ConfigurationBackup.restore(file(entry(Settings.PLAYBACK_QUALITY.key, "enum", "HIGHEST") + ","
+                    + entry(Settings.HIDE_PLUS_UPSELL.key, "boolean", true) + ","
+                    + entry(Settings.VIEWING_HISTORY_DAYS.key, "integer", 30)));
+            assertTrue(AccountSettings.keepCopy(account, new String(ConfigurationBackup.accountCopy(), StandardCharsets.UTF_8)));
+            ConfigurationBackup.accountLeft(account);
+            // The copy no longer holds the import's playback quality.
+            JSONObject copy = new JSONObject(AccountSettings.copyOf(account));
+            copy.getJSONObject("settings").getJSONObject(Settings.PLAYBACK_QUALITY.key).put("value", "DATA_SAVER");
+            assertTrue(AccountSettings.keepCopy(account, copy.toString()));
+
+            ConfigurationBackup.Result result = ConfigurationBackup.undo();
+            assertEquals(2, result.applied);
+            assertEquals(1, result.skipped);
+            assertEquals(java.util.Set.of(Settings.VIEWING_HISTORY_DAYS), result.before.keySet());
+            assertEquals(0, (int) Settings.VIEWING_HISTORY_DAYS.savedValue());
+            assertTrue("the settings in use are another account's", Settings.HIDE_PLUS_UPSELL.savedValue());
+            assertEquals(PlaybackQuality.HIGHEST, Settings.PLAYBACK_QUALITY.savedValue());
+            JSONObject settings = new JSONObject(AccountSettings.copyOf(account)).getJSONObject("settings");
+            assertFalse(settings.getJSONObject(Settings.HIDE_PLUS_UPSELL.key).getBoolean("value"));
+            assertEquals("DATA_SAVER", settings.getJSONObject(Settings.PLAYBACK_QUALITY.key).getString("value"));
+            assertFalse(ConfigurationBackup.canUndo());
+        } finally {
+            AccountSettings.resetForTests();
+        }
     }
 
     /**

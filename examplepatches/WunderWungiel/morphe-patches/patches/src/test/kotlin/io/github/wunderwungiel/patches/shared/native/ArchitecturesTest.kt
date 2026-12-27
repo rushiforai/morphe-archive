@@ -12,7 +12,7 @@ import io.github.wunderwungiel.patches.eduvulcan.unlockPremiumPatch as eduVulcan
 import io.github.wunderwungiel.patches.stepsapp.unlockPremiumPatch as stepsAppPremiumPatch
 
 class ArchitecturesTest {
-    private fun assertEnabledOnlyFor(patch: Patch<*>, vararg expected: ApkArchitecture) {
+    private fun assertEnabledOnlyFor(patch: Patch, vararg expected: ApkArchitecture) {
         for (installer in InstallerType.entries) for (architecture in ApkArchitecture.entries) {
             val availability = if (architecture in expected) PatchAvailability.ENABLED else PatchAvailability.UNAVAILABLE
             assertEquals(availability, patch.availability!!.resolve(installer, architecture), "${patch.name} $architecture")

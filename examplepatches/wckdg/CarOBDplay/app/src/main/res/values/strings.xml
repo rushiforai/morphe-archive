@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">TurboReady</string>
+    <string name="perm_read_state">Engine temperature and turbo cooldown state from TurboReady (no personal data).</string>
+</resources>

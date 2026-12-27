@@ -10,11 +10,13 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.s
   const agent=String(B.value(1));prefs.edit().putString('userAgent',agent).putBoolean(keys[1],true).putBoolean(keys[2],true).commit();U.init(prefs,fallback);
   check(!prefs.contains(keys[2]),'retired experiment key removed');check(String(prefs.getString('userAgent',null))===agent,'selected template retained');
   const url='https://fixture.invalid/test/read.cgi/a/123/';
-  for(const method of ['GET','POST'])check(String(U.selected(url,method))===agent&&String(U.selected(url,method))===agent,'fixed template stable for '+method);
+  const resolved=String(B.resolve(agent));
+  check(resolved!==agent&&resolved.length>0,'template resolves to a device UA');
+  for(const method of ['GET','POST']){const first=String(U.selected(url,method)),second=String(U.selected(url,method));check(first===resolved&&second===resolved,'fixed template stable for '+method+' (selected='+first+', resolved='+resolved+', enabled='+prefs.getBoolean(keys[1],false)+')');}
   prefs.edit().putString('userAgent','Haiagaru-Custom/Fixture').commit();check(String(U.selected(url,'GET'))==='Haiagaru-Custom/Fixture','custom UA retained');
   const activity=H.toolbarActivity(null);check(!!activity,'settings host available');
   const root=H.settingsCategory(activity,'ADVANCED'),Text=Java.use('android.widget.TextView'),Group=Java.use('android.view.ViewGroup');let template=false,experiment=false;
-  function walk(view){if(Text.class.isInstance(view)){const text=String(Java.cast(view,Text).getText());template=template||text==='UAテンプレートを選ぶ';experiment=experiment||text.includes('5秒');}if(Group.class.isInstance(view)){const g=Java.cast(view,Group);for(let i=0;i<g.getChildCount();i++)walk(g.getChildAt(i));}}
+  function walk(view){if(Text.class.isInstance(view)){const text=String(Java.cast(view,Text).getText());template=template||text.startsWith('UAテンプレート：');experiment=experiment||text.includes('5秒');}if(Group.class.isInstance(view)){const g=Java.cast(view,Group);for(let i=0;i<g.getChildCount();i++)walk(g.getChildAt(i));}}
   walk(root);check(template,'template picker shown');check(!experiment,'experiment setting absent');
   resolve({checks,networkRequests:0});
  }catch(e){reject(Error(String(e.stack||e)));}finally{

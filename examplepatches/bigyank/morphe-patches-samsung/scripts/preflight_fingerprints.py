@@ -4,8 +4,9 @@
 Single-loop stage 2: checks every fingerprint in Fingerprints.kt and every
 content-scan heuristic the Morphe patches use (OobeKnoxStubber,
 SakSupportedStubber, AccountProviderStubber, PromotionPanelStubber,
-DiagnosticsPatch, HealthSharingPatch, SigninPackageReplacer) against an
-unpatched APK, before anything runs on-device or in a patcher.
+DiagnosticsPatch, HealthSharingPatch, SignInReturnPatch,
+SigninPackageReplacer) against an unpatched APK, before anything runs
+on-device or in a patcher.
 
 Severity mirrors the Kotlin patches: hard fingerprints (fingerprint.method
 throws on miss) and the login-critical account_provider_fetch scan are hard
@@ -300,6 +301,201 @@ def has_six_x_account_redirect(index: dict) -> bool:
     return False
 
 
+# ── Instruction parsing (shared with verify_patched.py) ──────────────────────
+
+# SignInReturnPatch.kt anchors: the activity Android hands the browser's
+# `sasdk://samsunghealthhybridweb` redirect to, and the sign-in screen waiting for it.
+RESPONSE_ACTIVITY = "Lcom/samsung/android/app/shealth/data/accounts/ResponseReceiverActivity;"
+SIGNIN_ACTIVITY = "Lcom/samsung/android/app/shealth/accounts/AuthenticatorActivity;"
+FUNCTION1_INVOKE = "Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+
+
+def instruction_list(meth) -> list:
+    """The method's instructions as a list ([] without a body)."""
+    ref = meth.method_ref
+    return list(ref.get_instructions()) if ref is not None else []
+
+
+def registers(out: str) -> list[int]:
+    """The register list of an invoke's operand rendering (androguard's
+    get_output() omits the opcode): `v0, v3, Lx;->y()` or `v0 ... v7, Lx;->y()`."""
+    m = re.match(r"\s*(v\d+(?:\s*\.\.\.\s*v\d+)?(?:\s*,\s*v\d+)*)\s*,\s*L[^;]+;->", out)
+    if not m:
+        return []
+    listed = m.group(1)
+    r = re.fullmatch(r"v(\d+)\s*\.\.\.\s*v(\d+)", listed)
+    if r:
+        return list(range(int(r.group(1)), int(r.group(2)) + 1))
+    return [int(x) for x in re.findall(r"v(\d+)", listed)]
+
+
+def field_parts(out: str) -> tuple[list[int], str, str, str]:
+    """A field access `(registers, class, name, type)`. Handles androguard's
+    `v0, v1, Lx;->a Ljava/lang/Object;` and smali's `v0, v1, Lx;->a:Lt;`."""
+    m = re.search(r"(L[^;]+;)->(\w+)[:\s]+(\S+)$", out)
+    if not m:
+        return [], "", "", ""
+    return registers_before_ref(out), m.group(1), m.group(2), m.group(3)
+
+
+def registers_before_ref(out: str) -> list[int]:
+    """The registers preceding an instruction's type/field reference."""
+    return [int(x) for x in re.findall(r"v(\d+)", out.split(", L", 1)[0])]
+
+
+def type_ref(out: str) -> str | None:
+    """The type an instruction names (`new-instance v1, Lx;`, `check-cast v0, Lx;`)."""
+    m = re.search(r"(L[^;]+;)\s*$", out)
+    return m.group(1) if m else None
+
+
+class SigninReturnDrift(Exception):
+    """The build's sign-in hand-off differs from the shape SignInReturnPatch.kt reads."""
+
+
+def _reads_field(meth, field: tuple[str, str, str]) -> bool:
+    """A public instance `()Ljava/lang/Object;` whose whole body is `return <field>`."""
+    if meth.descriptor != "()Ljava/lang/Object;" or not meth.access_flags & PUBLIC or meth.access_flags & STATIC:
+        return False
+    body = instruction_list(meth)
+    return (
+        [ins_name(i) for i in body] == ["iget-object", "return-object"]
+        and field_parts(ins_output(body[0]))[1:] == field
+    )
+
+
+def signin_return_anchors(index: dict) -> str:
+    """Mirror SignInReturnPatch.kt's planSignInReturn against an *unpatched*
+    build: every shape the patch reads must resolve, in the order the patch
+    reads it. Returns what it resolved to; raises [SigninReturnDrift] with the
+    patch's own skip reason otherwise. (The superclass check is Kotlin-only:
+    the index keeps no class hierarchy.)"""
+    def find_method(cls, name, descriptor):
+        return next((m for m in index.get(cls, []) if m.name == name and m.descriptor == descriptor), None)
+
+    # A. The redirect receiver: how it dispatches the callback, and where it finishes.
+    on_create = find_method(RESPONSE_ACTIVITY, "onCreate", "(Landroid/os/Bundle;)V")
+    if on_create is None:
+        raise SigninReturnDrift("no ResponseReceiverActivity.onCreate(Bundle)")
+    ins = instruction_list(on_create)
+    names = [ins_name(i) for i in ins]
+    outs = [ins_output(i) for i in ins]
+    dispatch = next((i for i, n in enumerate(names) if n == "invoke-interface" and FUNCTION1_INVOKE in outs[i]), None)
+    if dispatch is None:
+        raise SigninReturnDrift("the redirect receiver no longer dispatches a Function1 callback")
+    # `invoke-interface {function, uri}, Function1.invoke(Object)`: the function is the receiver.
+    dispatch_regs = registers(outs[dispatch])
+    function = dispatch_regs[0] if dispatch_regs else None
+    if function is None or dispatch + 1 >= len(ins):
+        raise SigninReturnDrift("the callback dispatch has no function register / is not followed by finish()")
+    if names[dispatch + 1] != "invoke-virtual" or not outs[dispatch + 1].endswith("->finish()V"):
+        raise SigninReturnDrift("the callback dispatch is no longer followed directly by finish()")
+    owner = registers(outs[dispatch + 1])[0]
+    code = getattr(on_create.method_ref, "get_code", lambda: None)()  # tests' fakes carry none
+    register_count = code.get_registers_size() if code is not None else None
+    if register_count is not None and register_count - len({owner, function}) < 2:
+        raise SigninReturnDrift("no two free registers after the callback dispatch")
+
+    holder_index = next(
+        (i for i in range(dispatch - 1, -1, -1) if names[i] == "iget-object" and field_parts(outs[i])[0][:1] == [function]),
+        None,
+    )
+    if holder_index is None:
+        raise SigninReturnDrift("the callback function is not read from a holder field")
+    holder_regs, holder_cls, _, _ = field_parts(outs[holder_index])
+    slot_index = next(
+        (
+            i
+            for i in range(holder_index - 1, -1, -1)
+            if names[i] == "sget-object" and field_parts(outs[i])[0][:1] == holder_regs[1:2]
+        ),
+        None,
+    )
+    if slot_index is None:
+        raise SigninReturnDrift("the callback holder is not read from a static slot")
+    slot = field_parts(outs[slot_index])[1:]
+
+    # B. The sign-in screen that registers the callback, and the function it registers.
+    producer = next(
+        (
+            m
+            for m in index.get(SIGNIN_ACTIVITY, [])
+            if any(ins_name(i) == "new-instance" and type_ref(ins_output(i)) == holder_cls for i in instruction_list(m))
+            and any(ins_name(i) == "sput-object" and field_parts(ins_output(i))[1:] == slot for i in instruction_list(m))
+        ),
+        None,
+    )
+    if producer is None:
+        raise SigninReturnDrift("nothing in AuthenticatorActivity registers the callback built from the holder")
+    pins = instruction_list(producer)
+    p_names = [ins_name(i) for i in pins]
+    p_outs = [ins_output(i) for i in pins]
+    new_holder = next(
+        (i for i, o in enumerate(p_outs) if p_names[i] == "new-instance" and type_ref(o) == holder_cls),
+        None,
+    )
+    if new_holder is None:
+        raise SigninReturnDrift("AuthenticatorActivity no longer builds the callback holder")
+    holder_init = next(
+        (
+            i
+            for i in range(new_holder, len(pins))
+            if p_names[i].startswith("invoke-direct") and f"{holder_cls}-><init>(" in p_outs[i]
+        ),
+        None,
+    )
+    if holder_init is None:
+        raise SigninReturnDrift("the callback holder is never constructed")
+    init_regs = registers(p_outs[holder_init])
+    if not init_regs or init_regs[0] != registers_before_ref(p_outs[new_holder])[0] or len(init_regs) != 2:
+        raise SigninReturnDrift("the callback holder is no longer built from a single function")
+    function_register = init_regs[1]
+    new_function = next(
+        (
+            i
+            for i in range(holder_init - 1, -1, -1)
+            if p_names[i] == "new-instance" and registers_before_ref(p_outs[i])[:1] == [function_register]
+        ),
+        None,
+    )
+    if new_function is None:
+        raise SigninReturnDrift("the callback function is not created in the registering method")
+    function_type = type_ref(p_outs[new_function])
+    initialized = any(
+        p_names[i].startswith("invoke-direct")
+        and f"{function_type}-><init>(" in p_outs[i]
+        and (registers(p_outs[i]) or [None])[0] == function_register
+        for i in range(new_function, holder_init)
+    )
+    registered = next(
+        (
+            registers_before_ref(p_outs[i])[:1] == init_regs[:1]
+            for i in range(holder_init + 1, len(pins))
+            if p_names[i] == "sput-object" and field_parts(p_outs[i])[1:] == slot
+        ),
+        False,
+    )
+    if not initialized or not registered:
+        raise SigninReturnDrift(f"the registered callback is not the function {function_type} found next to it")
+
+    # C. How the function reaches the sign-in screen, and a public way to read it.
+    invoke = find_method(function_type, "invoke", "(Ljava/lang/Object;)Ljava/lang/Object;")
+    if invoke is None:
+        raise SigninReturnDrift("the callback function has no invoke(Object)")
+    l_ins = instruction_list(invoke)
+    cast = next(
+        (i for i, o in enumerate(l_ins) if ins_name(o) == "check-cast" and ins_output(o).endswith(f", {SIGNIN_ACTIVITY}")),
+        None,
+    )
+    if not cast or ins_name(l_ins[cast - 1]) != "iget-object":
+        raise SigninReturnDrift("the callback function no longer reads the sign-in screen from a field")
+    captured = field_parts(ins_output(l_ins[cast - 1]))[1:]
+    accessor = next((m for m in index.get(captured[0], []) if _reads_field(m, captured)), None)
+    if accessor is None:
+        raise SigninReturnDrift(f"no public accessor reads the captured sign-in screen ({captured[0]}->{captured[1]})")
+    return f"{function_type} via {captured[0]}->{accessor.name}()"
+
+
 def run_heuristics(index: dict, dex_buffers: list[bytes]) -> list[dict]:
     """Mirror the Kotlin stubbers' semantics: scan heuristics stub whatever they
     find and silently no-op on zero matches, so only the account-fetch scan is
@@ -420,6 +616,23 @@ def run_heuristics(index: dict, dex_buffers: list[bytes]) -> list[dict]:
         if any("isHealthSharingAvailable: Not Samsung Device" in s for s in method_strings(m))
     ]
     hits("health_sharing_gates", len(found), found)
+
+    # SignInReturnPatch.kt — the web sign-in hand-off the patch brings back to
+    # the front. A convenience patch: drift here is a logged skip, not a failure.
+    try:
+        detail = signin_return_anchors(index)
+    except SigninReturnDrift as drift:
+        detail = f"drift: {drift}"
+    resolved = not detail.startswith("drift:")
+    results.append(
+        {
+            "heuristic": "signin_return_handoff",
+            "required": False,
+            "hits": 1 if resolved else 0,
+            "classes": [detail],
+            "status": "OK" if resolved else "INFO",
+        }
+    )
 
     # SigninPackageReplacer.kt — raw occurrence count of the account package
     total = sum(buf.count(b"com.osp.app.signin") for buf in dex_buffers)

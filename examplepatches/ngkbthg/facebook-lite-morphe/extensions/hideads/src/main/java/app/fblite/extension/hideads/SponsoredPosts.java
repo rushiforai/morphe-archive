@@ -14,8 +14,8 @@ import java.util.Set;
  * Hides sponsored posts in the news feed.
  *
  * The feed is the container with component id 30001. A post is not one child but a run of children
- * (separator, header, text, media, actions) sharing the same group id (X.0hd.A0w). A sponsored post's
- * header is tappable (A2Z, A2m) and has the references in X.0hg.A0M, which organic headers lack; this
+ * (separator, header, text, media, actions) sharing the same group id (X.0hc.A0x). A sponsored post's
+ * header is tappable (A2b, A2o) and has the references in X.0hf.A0M, which organic headers lack; this
  * holds whatever the language of the "Sponsored" label. The header must also hold a text with letters (the
  * advertiser name): the per-photo action rows of a multi-photo post are tappable with references too, and
  * hiding their group hid the photos.
@@ -26,12 +26,12 @@ import java.util.Set;
  * field is found by its value, not by its obfuscated name.
  *
  * Children are never removed, because the server updates the feed by child index. They are marked
- * hidden (A2c, which the renderer and hit testing skip) and get height 0, and the feed list stacks
+ * hidden (A2g, which the renderer and hit testing skip) and get height 0, and the feed list stacks
  * rows by height, so no gap is left.
  *
  * Sponsored reels are handled by {@link ReelAds}, called from here for every decoded component.
  *
- * Field names are for Facebook Lite 536.0.0.11.107.
+ * Field names are for Facebook Lite 544.0.0.11.106.
  */
 public final class SponsoredPosts {
     private static final int FEED_CONTAINER_ID = 30001;
@@ -155,17 +155,17 @@ public final class SponsoredPosts {
 
     private static void resolve() throws Exception {
         ClassLoader app = SponsoredPosts.class.getClassLoader();
-        Class<?> component = Class.forName("X.0hd", false, app);
-        Class<?> container = Class.forName("X.0hg", false, app);
-        id = component.getDeclaredField("A1c");
-        group = component.getDeclaredField("A0w");
-        height = component.getDeclaredField("A0j");
-        hidden = component.getDeclaredField("A2e");
-        parent = component.getDeclaredField("A19");
-        tappable = component.getDeclaredField("A2Z");
-        tappableFlag = component.getDeclaredField("A2m");
+        Class<?> component = Class.forName("X.0hc", false, app);
+        Class<?> container = Class.forName("X.0hf", false, app);
+        id = component.getDeclaredField("A1e");
+        group = component.getDeclaredField("A0x");
+        height = component.getDeclaredField("A0k");
+        hidden = component.getDeclaredField("A2g");
+        parent = component.getDeclaredField("A1A");
+        tappable = component.getDeclaredField("A2b");
+        tappableFlag = component.getDeclaredField("A2o");
         references = container.getDeclaredField("A0M");
-        children = Class.forName("X.0hc", false, app).getMethod("ADt");
+        children = Class.forName("X.0hb", false, app).getMethod("AFf");
         List<Field> found = new ArrayList<>();
         for (Field f : component.getDeclaredFields()) {
             if (f.getType() != String.class || Modifier.isStatic(f.getModifiers())) continue;

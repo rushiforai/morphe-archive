@@ -16,8 +16,8 @@ internal const val CREX_ORIGINAL_CERT_SHA1 = "6f9e505d730a0922cab55cae561e7876b8
 @Suppress("unused")
 val crexMicroGSupportPatch = patch(
     name = "MicroG support",
-    description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds.",
-    default = false,
+    description = "Redirects Google Play Services and Credential Manager to Morphe MicroG (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds.",
+    default = true,
 ) {
     compatibleWith(CREX_COMPATIBILITY)
 

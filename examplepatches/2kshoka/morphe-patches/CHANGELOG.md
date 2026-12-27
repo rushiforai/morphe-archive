@@ -1,3 +1,19 @@
+## [1.12.1-dev.1](https://github.com/2kshoka/morphe-patches/compare/v1.12.0...v1.12.1-dev.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* add file ([03ee324](https://github.com/2kshoka/morphe-patches/commit/03ee32492fc9e23c2355970e1d7e48c6c7a42159))
+* add liqud glass settings and smooth patch update ([6e7f670](https://github.com/2kshoka/morphe-patches/commit/6e7f6701d000e61019e894152478511d69f05c6d))
+* crossfade, seamless songs, settings ([26a6ce5](https://github.com/2kshoka/morphe-patches/commit/26a6ce5c3c32143c76203c03aa7fcfb80f449d0e))
+* dctm ([eb7f70f](https://github.com/2kshoka/morphe-patches/commit/eb7f70f26a36b0d7a49c3ba8e72be3c4f33c7085))
+* dynamic colortheme ([93da5f2](https://github.com/2kshoka/morphe-patches/commit/93da5f21ac2ba3e3b276cd8d37d61339be86230c))
+* fixx ([d1f1a83](https://github.com/2kshoka/morphe-patches/commit/d1f1a8351214981f3fcb7d885a394e11524fcce3))
+* formatting in DynamicCoverThemeManager.java ([298a2e9](https://github.com/2kshoka/morphe-patches/commit/298a2e9195d3a3a434fcd4a7eb0a1fed1a5fe679))
+* price ([5007546](https://github.com/2kshoka/morphe-patches/commit/5007546c608bbb1e0490a9696c69cf5ce8266a70))
+* settings and seamless songs ([b21262e](https://github.com/2kshoka/morphe-patches/commit/b21262e956b93e1c7560e7235e969afc1a13e6fb))
+* settings and smooth ([f0cb807](https://github.com/2kshoka/morphe-patches/commit/f0cb8077a67a739f2d09d694a279ecceffa74e60))
+* smooth animation ([4f0d592](https://github.com/2kshoka/morphe-patches/commit/4f0d5923d0278780b4f86cc98e8e7f659f9eecb1))
+
 ## [1.12.0](https://github.com/2kshoka/morphe-patches/compare/v1.11.1...v1.12.0) (2026-12-23)
 
 ### 🐛 Bug Fixes

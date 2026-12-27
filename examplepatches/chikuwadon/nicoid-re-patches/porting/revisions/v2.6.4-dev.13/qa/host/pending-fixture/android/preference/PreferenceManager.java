@@ -1,0 +1,1 @@
+package android.preference;import android.content.*;public class PreferenceManager {public static boolean animations=true;public static SharedPreferences getDefaultSharedPreferences(Context c){return (k,d)->animations;}}

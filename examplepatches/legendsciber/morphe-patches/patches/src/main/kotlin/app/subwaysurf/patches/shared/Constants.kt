@@ -9,7 +9,6 @@ object Constants {
         packageName = "com.kiloo.subwaysurf",
         appIconColor = 0xF9A825,
         targets = listOf(
-            AppTarget(version = "3.73.0"),
             AppTarget(version = "3.73.1"),
         )
     )

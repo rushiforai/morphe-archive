@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ui.AfterDetached;
 import app.morphe.extension.youtube.patches.captions.CaptionViewportPolicy.Bounds;
 
 /** Final viewport layout in presenter-local pixels. Source timelines and user choices remain with their owners. */
@@ -55,10 +56,7 @@ public final class CaptionPresentation {
         }
     }
 
-    private static final View.OnAttachStateChangeListener retirement = new View.OnAttachStateChangeListener() {
-        public void onViewAttachedToWindow(View view) {}
-        public void onViewDetachedFromWindow(View view) { restore(view); }
-    };
+    private static final AfterDetached retirement = CaptionPresentation::restore;
 
     private CaptionPresentation() {}
 
@@ -167,8 +165,16 @@ public final class CaptionPresentation {
             if (!visibleWindow(view) || !(CaptionPosition.hasDefaultHorizontalPlacement(view)
                     || StableCaptionBlocks.showsLocalPage(view))) continue;
             var w = NativeCaptionPlacement.Bounds.of(view);
-            final int x = CaptionViewportPolicy.centeredWindowLeft(content, w.left(), w.right() - w.left());
-            adjust(view, x - w.left(), 0, false);
+            int left = w.left(), width = w.right() - left;
+            if (view instanceof ViewGroup window && view.getScaleX() == 1) {
+                View row = window.getChildAt(0);
+                final int textWidth = StableCaptionBlocks.unpaddedBlockWidth(row);
+                if (textWidth > 0) {
+                    left += row.getLeft();
+                    width = textWidth;
+                }
+            }
+            adjust(view, CaptionViewportPolicy.centeredWindowLeft(content, left, width) - left, 0, false);
         }
     }
 

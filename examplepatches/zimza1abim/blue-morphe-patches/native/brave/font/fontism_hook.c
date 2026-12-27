@@ -29,10 +29,10 @@
 #define LOG_TAG "BraveFontNative"
 #endif
 #ifndef FONTISM_ENGINE_VERSION
-#define FONTISM_ENGINE_VERSION "2.3.3-brave1"
+#define FONTISM_ENGINE_VERSION "2.3.3-brave3"
 #endif
 #ifndef FONTISM_BOOTSTRAP_CLASS
-#define FONTISM_BOOTSTRAP_CLASS "app/fontism/extension/brave/BraveFontBootstrap"
+#define FONTISM_BOOTSTRAP_CLASS "app/fontism/extension/chromium/FontBootstrap"
 #endif
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
@@ -1191,12 +1191,27 @@ static void *relative_vtable_method(uintptr_t object, size_t byte_offset) {
     return method;
 }
 
+/* Vtables are constant data in libchrome, which is never unloaded, so one that
+   passed the check below stays valid for the life of the process. */
+static _Thread_local uintptr_t g_checked_vtables[16];
+static _Thread_local unsigned int g_checked_vtable_cursor;
+
 static int object_has_chromium_relative_vtable(uintptr_t object) {
+    uintptr_t vtable = 0;
+    if (object == 0 ||
+        !safe_process_copy(&vtable, (const void *)object, sizeof(vtable)) ||
+        vtable == 0)
+        return 0;
+    for (size_t index = 0; index < 16; ++index) {
+        if (g_checked_vtables[index] == vtable) return 1;
+    }
     unsigned int valid = 0;
     for (size_t offset = 0; offset < 48; offset += sizeof(int32_t)) {
         if (relative_vtable_method(object, offset) != NULL) valid++;
     }
-    return valid >= 6;
+    if (valid < 6) return 0;
+    g_checked_vtables[g_checked_vtable_cursor++ % 16] = vtable;
+    return 1;
 }
 
 static int valid_hint_codepoints(const uint32_t *hints, uint32_t count) {
@@ -1449,6 +1464,53 @@ static uintptr_t decompress_heap_pointer(uintptr_t owner, uint32_t compressed,
     return (uintptr_t)pointer_mask & cage_base;
 }
 
+/* Where a pointer member was found inside an object, and how it was stored:
+   shift 0 is a plain pointer, otherwise a cppgc compressed one. */
+typedef struct {
+    size_t offset;
+    unsigned int shift;
+} member_location;
+
+/* A location is reused only after two different objects led to the same one.
+   Every reuse still validates the object it reaches, and a miss falls back to
+   the full structural scan. */
+typedef struct {
+    member_location location;
+    uintptr_t first_object;
+    int confirmed;
+} learned_location;
+
+static _Thread_local learned_location g_platform_location;
+static _Thread_local learned_location g_simple_location;
+
+static void learn_location(learned_location *learned, member_location found,
+                           uintptr_t object) {
+    if (learned->first_object != 0 &&
+        learned->location.offset == found.offset &&
+        learned->location.shift == found.shift) {
+        if (learned->first_object != object) learned->confirmed = 1;
+        return;
+    }
+    learned->location = found;
+    learned->first_object = object;
+    learned->confirmed = 0;
+}
+
+static uintptr_t member_pointer(const unsigned char *object, uintptr_t owner,
+                                member_location location) {
+    if (location.shift == 0) {
+        uintptr_t pointer = 0;
+        memcpy(&pointer, object + location.offset, sizeof(pointer));
+        return pointer;
+    }
+    uint32_t compressed = 0;
+    memcpy(&compressed, object + location.offset, sizeof(compressed));
+    return decompress_heap_pointer(owner, compressed, location.shift);
+}
+
+static const unsigned int MEMBER_SHIFTS[] = {0, 3, 1};
+#define MEMBER_SHIFT_COUNT (sizeof(MEMBER_SHIFTS) / sizeof(MEMBER_SHIFTS[0]))
+
 static int platform_data_font_details(uintptr_t platform_address,
                                       uintptr_t *typeface_out,
                                       char family_out[96],
@@ -1478,33 +1540,6 @@ static int platform_data_font_details(uintptr_t platform_address,
     return 1;
 }
 
-static int simple_font_data_platform_member_details(
-        const unsigned char *simple, uintptr_t simple_address, size_t offset,
-        uintptr_t *typeface_out, char family_out[96], int allow_empty_family) {
-    uintptr_t candidate = 0;
-    memcpy(&candidate, simple + offset, sizeof(candidate));
-    if (candidate != 0 &&
-        platform_data_font_details(candidate, typeface_out, family_out,
-                                   allow_empty_family))
-        return 1;
-
-    uint32_t compressed = 0;
-    memcpy(&compressed, simple + offset, sizeof(compressed));
-    const unsigned int compression_shifts[] = {3, 1};
-    for (size_t shift_index = 0;
-         shift_index < sizeof(compression_shifts) /
-                               sizeof(compression_shifts[0]);
-         ++shift_index) {
-        candidate = decompress_heap_pointer(
-                simple_address, compressed, compression_shifts[shift_index]);
-        if (candidate != 0 &&
-            platform_data_font_details(candidate, typeface_out, family_out,
-                                       allow_empty_family))
-            return 1;
-    }
-    return 0;
-}
-
 static int simple_font_data_details(uintptr_t simple_address,
                                     uintptr_t *typeface_out,
                                     char family_out[96]) {
@@ -1513,6 +1548,14 @@ static int simple_font_data_details(uintptr_t simple_address,
                            sizeof(simple)) ||
         !object_has_chromium_relative_vtable(simple_address)) return 0;
 
+    if (g_platform_location.confirmed) {
+        uintptr_t platform = member_pointer(simple, simple_address,
+                                            g_platform_location.location);
+        if (platform != 0 &&
+            platform_data_font_details(platform, typeface_out, family_out, 1))
+            return 1;
+    }
+
     /* Discover platform_data_ from the live object. A valid candidate must
        contain a plausible text size and a SkTypeface with a Chromium relative
        vtable. Accept the deliberately empty webfont family only when the
@@ -1520,24 +1563,34 @@ static int simple_font_data_details(uintptr_t simple_address,
        are rejected instead of guessing an offset. */
     uintptr_t selected_typeface = 0;
     char selected_family[96] = {0};
+    member_location selected_location = {0, 0};
     unsigned int matches = 0;
     for (size_t offset = 8; offset + sizeof(uintptr_t) <= sizeof(simple);
          offset += 4) {
         uintptr_t candidate_typeface = 0;
         char candidate_family[96] = {0};
-        if (!simple_font_data_platform_member_details(
-                    simple, simple_address, offset, &candidate_typeface,
-                    candidate_family, 1))
-            continue;
+        member_location location = {offset, 0};
+        int found = 0;
+        for (size_t index = 0; index < MEMBER_SHIFT_COUNT && !found; ++index) {
+            location.shift = MEMBER_SHIFTS[index];
+            uintptr_t platform = member_pointer(simple, simple_address,
+                                                location);
+            found = platform != 0 &&
+                    platform_data_font_details(platform, &candidate_typeface,
+                                               candidate_family, 1);
+        }
+        if (!found) continue;
         if (matches != 0 && candidate_typeface == selected_typeface &&
             strcmp(candidate_family, selected_family) == 0)
             continue;
         if (matches != 0) return 0;
         selected_typeface = candidate_typeface;
         memcpy(selected_family, candidate_family, sizeof(selected_family));
+        selected_location = location;
         matches = 1;
     }
     if (matches != 1) return 0;
+    learn_location(&g_platform_location, selected_location, simple_address);
     *typeface_out = selected_typeface;
     memcpy(family_out, selected_family, 96);
     return 1;
@@ -1550,30 +1603,29 @@ static int fallback_candidate_font_details(void *candidate,
     unsigned char object[32];
     if (candidate == NULL ||
         !safe_process_copy(object, candidate, sizeof(object))) return 0;
-    const size_t member_offsets[] = {8, 16};
-    for (size_t index = 0;
-         index < sizeof(member_offsets) / sizeof(member_offsets[0]); ++index) {
-        size_t offset = member_offsets[index];
-        uintptr_t simple = 0;
-        memcpy(&simple, object + offset, sizeof(simple));
+    if (g_simple_location.confirmed) {
+        uintptr_t simple = member_pointer(object, (uintptr_t)candidate,
+                                          g_simple_location.location);
         if (simple != 0 &&
             simple_font_data_details(simple, typeface_out, family_out)) {
             if (simple_out != NULL) *simple_out = simple;
             return 1;
         }
-        uint32_t compressed = 0;
-        memcpy(&compressed, object + offset, sizeof(compressed));
-        const unsigned int compression_shifts[] = {3, 1};
-        for (size_t shift_index = 0;
-             shift_index < sizeof(compression_shifts) /
-                                   sizeof(compression_shifts[0]);
+    }
+    const size_t member_offsets[] = {8, 16};
+    for (size_t index = 0;
+         index < sizeof(member_offsets) / sizeof(member_offsets[0]); ++index) {
+        for (size_t shift_index = 0; shift_index < MEMBER_SHIFT_COUNT;
              ++shift_index) {
-            simple = decompress_heap_pointer(
-                    (uintptr_t)candidate, compressed,
-                    compression_shifts[shift_index]);
+            member_location location = {member_offsets[index],
+                                        MEMBER_SHIFTS[shift_index]};
+            uintptr_t simple = member_pointer(object, (uintptr_t)candidate,
+                                              location);
             if (simple != 0 &&
                 simple_font_data_details(simple, typeface_out, family_out)) {
                 if (simple_out != NULL) *simple_out = simple;
+                learn_location(&g_simple_location, location,
+                               (uintptr_t)candidate);
                 return 1;
             }
         }
@@ -1857,8 +1909,16 @@ static int resolve_typeface_table_data_slot(uintptr_t typeface) {
     return 1;
 }
 
+/* The allocator reuses the address of a freed SkTypeface, so an address alone
+   can name a different font later. The content value is a hash of the head
+   table (which carries the font's checksum) and the cmap and GSUB sizes. */
 typedef struct {
-    uintptr_t typeface;
+    uintptr_t address;
+    uint64_t content;
+} typeface_key;
+
+typedef struct {
+    typeface_key key;
     unsigned char *cmap;
     size_t cmap_size;
     unsigned char *gsub;
@@ -1866,7 +1926,7 @@ typedef struct {
 } ligature_font_tables;
 
 typedef struct {
-    uintptr_t typeface;
+    typeface_key key;
     uint64_t hash;
     uint32_t count;
     uint32_t first;
@@ -1875,7 +1935,7 @@ typedef struct {
 } ligature_probe_cache_entry;
 
 typedef struct {
-    uintptr_t typeface;
+    typeface_key key;
     int result;
 } ligature_font_class_cache_entry;
 
@@ -1894,18 +1954,51 @@ static sk_typeface_get_table_data_function typeface_table_reader(
             typeface, (size_t)g_typeface_table_data_slot * sizeof(int32_t));
 }
 
+static uint64_t fnv1a(uint64_t hash, const void *data, size_t length) {
+    const unsigned char *bytes = data;
+    for (size_t index = 0; index < length; ++index) {
+        hash ^= bytes[index];
+        hash *= UINT64_C(1099511628211);
+    }
+    return hash;
+}
+
+/* Returns 0 when the font's tables cannot be read. */
+static int identify_typeface(uintptr_t typeface, typeface_key *key_out) {
+    sk_typeface_get_table_data_function read_table =
+            typeface_table_reader(typeface);
+    if (read_table == NULL) return 0;
+    unsigned char head[54] = {0};
+    size_t sizes[3];
+    sizes[0] = read_table((const void *)typeface, FONT_TAG('h', 'e', 'a', 'd'),
+                          0, sizeof(head), head);
+    sizes[1] = read_table((const void *)typeface, FONT_TAG('c', 'm', 'a', 'p'),
+                          0, ~(size_t)0, NULL);
+    sizes[2] = read_table((const void *)typeface, FONT_TAG('G', 'S', 'U', 'B'),
+                          0, ~(size_t)0, NULL);
+    uint64_t hash = fnv1a(UINT64_C(1469598103934665603), head, sizeof(head));
+    key_out->address = typeface;
+    key_out->content = fnv1a(hash, sizes, sizeof(sizes));
+    return 1;
+}
+
+static int same_typeface(const typeface_key *left, const typeface_key *right) {
+    return left->address == right->address && left->content == right->content;
+}
+
 static void clear_ligature_font_tables(void) {
     free(g_ligature_tables.cmap);
     free(g_ligature_tables.gsub);
     memset(&g_ligature_tables, 0, sizeof(g_ligature_tables));
 }
 
-static int load_ligature_font_tables(uintptr_t typeface) {
-    if (g_ligature_tables.typeface == typeface)
+static int load_ligature_font_tables(const typeface_key *key) {
+    uintptr_t typeface = key->address;
+    if (same_typeface(&g_ligature_tables.key, key))
         return g_ligature_tables.cmap != NULL &&
                g_ligature_tables.gsub != NULL;
     clear_ligature_font_tables();
-    g_ligature_tables.typeface = typeface;
+    g_ligature_tables.key = *key;
     sk_typeface_get_table_data_function read_table =
             typeface_table_reader(typeface);
     if (read_table == NULL) return 0;
@@ -2461,17 +2554,17 @@ static int gsub_is_identifier_icon_font(const unsigned char *gsub,
 
 /* Returns 1 for a font whose GSUB table behaves like an identifier-based icon
    font, 0 for an ordinary text font, and -1 when tables cannot be inspected. */
-static int typeface_is_identifier_icon_font(uintptr_t typeface) {
+static int typeface_is_identifier_icon_font(const typeface_key *key) {
     for (size_t index = 0;
          index < sizeof(g_ligature_font_class_cache) /
                          sizeof(g_ligature_font_class_cache[0]);
          ++index) {
         ligature_font_class_cache_entry *entry =
                 &g_ligature_font_class_cache[index];
-        if (entry->typeface == typeface) return entry->result;
+        if (same_typeface(&entry->key, key)) return entry->result;
     }
     int result = -1;
-    if (load_ligature_font_tables(typeface)) {
+    if (load_ligature_font_tables(key)) {
         result = gsub_is_identifier_icon_font(
                          g_ligature_tables.gsub, g_ligature_tables.gsub_size,
                          g_ligature_tables.cmap, g_ligature_tables.cmap_size)
@@ -2481,7 +2574,7 @@ static int typeface_is_identifier_icon_font(uintptr_t typeface) {
     ligature_font_class_cache_entry *entry =
             &g_ligature_font_class_cache[
                     g_ligature_font_class_cache_cursor++ % 32];
-    entry->typeface = typeface;
+    entry->key = *key;
     entry->result = result;
     return result;
 }
@@ -2497,7 +2590,7 @@ static uint64_t ligature_hint_hash(const uint32_t *hints, uint32_t count) {
 
 /* Returns 1 for an exact multi-character-to-one-glyph GSUB substitution,
    0 for an ordinary font, and -1 when the candidate cannot be inspected. */
-static int typeface_has_exact_ligature_span(uintptr_t typeface,
+static int typeface_has_exact_ligature_span(const typeface_key *key,
                                             const uint32_t *hints,
                                             uint32_t count) {
     if (hints == NULL || count < 2 || count > 96) return 0;
@@ -2507,12 +2600,12 @@ static int typeface_has_exact_ligature_span(uintptr_t typeface,
                          sizeof(g_ligature_probe_cache[0]);
          ++index) {
         ligature_probe_cache_entry *entry = &g_ligature_probe_cache[index];
-        if (entry->typeface == typeface && entry->hash == hash &&
+        if (same_typeface(&entry->key, key) && entry->hash == hash &&
             entry->count == count && entry->first == hints[0] &&
             entry->last == hints[count - 1]) return entry->result;
     }
     int result = -1;
-    if (load_ligature_font_tables(typeface)) {
+    if (load_ligature_font_tables(key)) {
         uint16_t glyphs[96];
         int mapped = 1;
         for (uint32_t index = 0; index < count; ++index) {
@@ -2532,21 +2625,13 @@ static int typeface_has_exact_ligature_span(uintptr_t typeface,
     }
     ligature_probe_cache_entry *entry =
             &g_ligature_probe_cache[g_ligature_probe_cache_cursor++ % 64];
-    entry->typeface = typeface;
+    entry->key = *key;
     entry->hash = hash;
     entry->count = count;
     entry->first = hints[0];
     entry->last = hints[count - 1];
     entry->result = result;
     return result;
-}
-
-static int typeface_has_exact_ligature(uintptr_t typeface,
-                                       const void *hint_list) {
-    const uint32_t *hints = NULL;
-    uint32_t count = 0;
-    if (!read_hint_span(hint_list, &hints, &count)) return 0;
-    return typeface_has_exact_ligature_span(typeface, hints, count);
 }
 
 static int is_identifier_codepoint(uint32_t codepoint) {
@@ -2558,11 +2643,10 @@ static int is_identifier_codepoint(uint32_t codepoint) {
    such as "google_logo Play". Returns 1 when a space-separated token with an
    underscore maps to one glyph through an exact GSUB ligature, 0 when none
    does, and -1 when the font cannot be inspected. */
-static int typeface_has_exact_token_ligature(uintptr_t typeface,
-                                             const void *hint_list) {
-    const uint32_t *hints = NULL;
-    uint32_t count = 0;
-    if (!read_hint_span(hint_list, &hints, &count) || count > 96) return 0;
+static int typeface_has_exact_token_ligature(const typeface_key *key,
+                                             const uint32_t *hints,
+                                             uint32_t count) {
+    if (hints == NULL || count > 96) return 0;
     int result = 0;
     uint32_t start = 0;
     while (start < count) {
@@ -2577,7 +2661,7 @@ static int typeface_has_exact_token_ligature(uintptr_t typeface,
         }
         if (identifier && underscore && end - start >= 2) {
             int probe = typeface_has_exact_ligature_span(
-                    typeface, hints + start, end - start);
+                    key, hints + start, end - start);
             if (probe == 1) return 1;
             if (probe < 0) result = -1;
         }
@@ -2621,8 +2705,10 @@ static int could_be_ligature_name(const void *hint_list) {
     return underscore_token ? 2 : 0;
 }
 
+/* name_kind is could_be_ligature_name()'s answer for the same hint list. */
 static int should_preserve_ligature_candidate(void *candidate,
                                               const void *hint_list,
+                                              int name_kind,
                                               char family_out[96]) {
     uintptr_t typeface = 0;
     uintptr_t simple = 0;
@@ -2643,14 +2729,21 @@ static int should_preserve_ligature_candidate(void *candidate,
             LOGI("Preserved loading @font-face candidate: %s", family_out);
         return 1;
     }
-    int exact_probe = could_be_ligature_name(hint_list) == 2
-                              ? typeface_has_exact_token_ligature(typeface,
-                                                                  hint_list)
-                              : typeface_has_exact_ligature(typeface,
-                                                            hint_list);
-    int font_probe = exact_probe == 1
-                             ? 1
-                             : typeface_is_identifier_icon_font(typeface);
+    const uint32_t *hints = NULL;
+    uint32_t count = 0;
+    if (!read_hint_span(hint_list, &hints, &count)) count = 0;
+    typeface_key key;
+    int exact_probe = -1;
+    int font_probe = -1;
+    if (identify_typeface(typeface, &key)) {
+        exact_probe = name_kind == 2
+                              ? typeface_has_exact_token_ligature(&key, hints,
+                                                                  count)
+                              : typeface_has_exact_ligature_span(&key, hints,
+                                                                 count);
+        font_probe = exact_probe == 1 ? 1
+                                      : typeface_is_identifier_icon_font(&key);
+    }
     if (font_probe < 0 &&
         __atomic_exchange_n(&g_logged_ligature_probe_failure, 1,
                             __ATOMIC_RELAXED) == 0) {
@@ -2660,7 +2753,7 @@ static int should_preserve_ligature_candidate(void *candidate,
     /* Keep the former family-based result only as a compatibility fallback.
        New and arbitrarily named icon fonts are accepted by the exact GSUB
        substitution check above. */
-    if (could_be_ligature_name(hint_list) == 2) return exact_probe == 1;
+    if (name_kind == 2) return exact_probe == 1;
     return exact_probe == 1 || font_probe == 1 ||
            is_icon_ligature_family(family_out);
 }
@@ -2715,25 +2808,29 @@ static int apply_custom_font_priority(void *iterator, const void *hint_list) {
     return 0;
 }
 
-static void *fontism_fallback_next_0(void *iterator, const void *hint_list) {
+static void *fallback_next(unsigned int index, void *iterator,
+                           const void *hint_list) {
     int stage = -1;
     if (iterator != NULL)
         memcpy(&stage, (char *)iterator + g_fallback_stage_offset,
                sizeof(stage));
-    if ((stage == 0 || stage == 1) && could_be_ligature_name(hint_list)) {
+    int name_kind = stage == 0 || stage == 1
+                            ? could_be_ligature_name(hint_list)
+                            : 0;
+    if (name_kind != 0) {
         int previous = g_force_custom_family;
         /* Resolve the page's CSS family without substitution first. Enabling
            the custom matcher here destroys the very webfont candidate this
            branch needs to inspect (for example Material Symbols Rounded). */
         g_force_custom_family = 0;
-        void *page_candidate = g_original_fallback_next[0](iterator, hint_list);
+        void *page_candidate = g_original_fallback_next[index](iterator, hint_list);
         int next_stage = -1;
         memcpy(&next_stage, (char *)iterator + g_fallback_stage_offset,
                sizeof(next_stage));
         char family[96] = {0};
         if ((next_stage == 0 || next_stage == 1) &&
             should_preserve_ligature_candidate(page_candidate, hint_list,
-                                                family)) {
+                                               name_kind, family)) {
             g_force_custom_family = previous;
             if (__atomic_exchange_n(&g_logged_ligature_preservation, 1,
                                     __ATOMIC_RELAXED) == 0)
@@ -2747,60 +2844,24 @@ static void *fontism_fallback_next_0(void *iterator, const void *hint_list) {
         memcpy((char *)iterator + g_fallback_stage_offset,
                &g_system_fonts_stage, sizeof(g_system_fonts_stage));
         g_force_custom_family = 1;
-        void *result = g_original_fallback_next[0](iterator, hint_list);
+        void *result = g_original_fallback_next[index](iterator, hint_list);
         g_force_custom_family = previous;
         return result;
     }
     int previous = g_force_custom_family;
     g_force_custom_family = previous ||
                             apply_custom_font_priority(iterator, hint_list);
-    void *result = g_original_fallback_next[0](iterator, hint_list);
+    void *result = g_original_fallback_next[index](iterator, hint_list);
     g_force_custom_family = previous;
     return result;
 }
 
+static void *fontism_fallback_next_0(void *iterator, const void *hint_list) {
+    return fallback_next(0, iterator, hint_list);
+}
+
 static void *fontism_fallback_next_1(void *iterator, const void *hint_list) {
-    int stage = -1;
-    if (iterator != NULL)
-        memcpy(&stage, (char *)iterator + g_fallback_stage_offset,
-               sizeof(stage));
-    if ((stage == 0 || stage == 1) && could_be_ligature_name(hint_list)) {
-        int previous = g_force_custom_family;
-        /* Resolve the page's CSS family without substitution first. Enabling
-           the custom matcher here destroys the very webfont candidate this
-           branch needs to inspect (for example Material Symbols Rounded). */
-        g_force_custom_family = 0;
-        void *page_candidate = g_original_fallback_next[1](iterator, hint_list);
-        int next_stage = -1;
-        memcpy(&next_stage, (char *)iterator + g_fallback_stage_offset,
-               sizeof(next_stage));
-        char family[96] = {0};
-        if ((next_stage == 0 || next_stage == 1) &&
-            should_preserve_ligature_candidate(page_candidate, hint_list,
-                                                family)) {
-            g_force_custom_family = previous;
-            if (__atomic_exchange_n(&g_logged_ligature_preservation, 1,
-                                    __ATOMIC_RELAXED) == 0)
-                LOGI("Preserved identifier webfont candidate: %s", family);
-            return page_candidate;
-        }
-        if (next_stage != 0 && next_stage != 1) {
-            g_force_custom_family = previous;
-            return page_candidate;
-        }
-        memcpy((char *)iterator + g_fallback_stage_offset,
-               &g_system_fonts_stage, sizeof(g_system_fonts_stage));
-        g_force_custom_family = 1;
-        void *result = g_original_fallback_next[1](iterator, hint_list);
-        g_force_custom_family = previous;
-        return result;
-    }
-    int previous = g_force_custom_family;
-    g_force_custom_family = previous ||
-                            apply_custom_font_priority(iterator, hint_list);
-    void *result = g_original_fallback_next[1](iterator, hint_list);
-    g_force_custom_family = previous;
-    return result;
+    return fallback_next(1, iterator, hint_list);
 }
 
 static void *match_custom_family(

@@ -8,9 +8,6 @@ import app.morphe.patcher.patch.patch
 /**
  * Labels the replies in story chats with their turn number, length, time, and cost. It is on in every story chat until
  * the user turns it off for that chat from the chat's settings screen.
- *
- * Crack's application logic is JavaScript, so the feature is the Palace plugin
- * `reply-details` in `crack/plugins`. This patch embeds it.
  */
 @Suppress("unused")
 val replyDetailsPatch = patch(

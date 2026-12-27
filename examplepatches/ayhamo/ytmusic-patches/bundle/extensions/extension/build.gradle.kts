@@ -36,4 +36,6 @@ dependencies {
     // added to the APK by the "Automix v2 libraries" patch.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
     testImplementation("junit:junit:4.13.2")
+    // Android's own JSON is only stubs in JVM tests
+    testImplementation("org.json:json:20250517")
 }

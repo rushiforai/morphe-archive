@@ -70,6 +70,10 @@ final class ExploreCategory {
                         L10n.t("Don't save recent searches"),
                         L10n.t("What you open from search stays out of Recent, in the app and on Instagram's side. "
                                 + "Searches already there stay until you clear them.")));
+                explore.addPreference(toggle(context, Settings.SEARCH_ON_SUBMIT,
+                        L10n.t("Search only when I tap search"),
+                        L10n.t("What you type isn't sent to Instagram letter by letter, so no suggestions come up "
+                                + "while you type. Tap search on the keyboard for results.")));
             }
             if (build.contains(PatchFamily.ALL_RECENT_SEARCHES)) {
                 explore.addPreference(toggle(context, Settings.SHOW_ALL_RECENT_SEARCHES,
@@ -97,6 +101,9 @@ final class ExploreCategory {
                 explore.addPreference(toggle(context, Settings.SEARCH_MAP_BUTTON, L10n.t("Map button on Search"),
                         L10n.t("Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you "
                                 + "can search for a place and see posts from around it.")));
+                explore.addPreference(toggle(context, Settings.SEARCH_BOX_ROOM, L10n.t("Room above the search bar"),
+                        L10n.t("Moves the search bar on Search down to the middle of the bar it sits in, so it has room "
+                                + "under the status bar and barely moves when you tap it.")));
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 explore.addPreference(toggle(context, Settings.FULL_SCREEN_EXPLORE, L10n.t("Full screen Explore"),

@@ -8,9 +8,6 @@ import app.morphe.patcher.patch.patch
 /**
  * Shows Crack's own developer tools in Settings, whose Storybook opens the design system's example
  * screens.
- *
- * Crack's application logic is JavaScript, so the feature is the Palace plugin
- * `developer-tools` in `crack/plugins`. This patch embeds it.
  */
 @Suppress("unused")
 val developerToolsPatch = patch(

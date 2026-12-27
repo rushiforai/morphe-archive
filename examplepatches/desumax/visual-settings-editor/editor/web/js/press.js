@@ -177,6 +177,13 @@ $("list").addEventListener("keydown", e => {
 });
 // the shared list editor: remove a chip, add an entry with + or Enter
 const listMsg = (k, msg) => { const box = document.querySelector(`[data-lst="${k}"]`); if (!box) return; box.querySelector(".lerr")?.remove(); if (msg) box.insertAdjacentHTML("beforeend", `<span class="lerr">${esc(msg)}</span>`); };
+// a control greyed out under its tab's main switch (list-render.js markUnder): a press on it is a press on its card, which
+// points at the switch it needs
+["pointerdown", "mousedown", "click", "keydown"].forEach(type => addEventListener(type, e => {
+  const row = e.target.closest?.(".row.asleep"); if (!row || e.key === "Tab" || !e.target.closest(".side > :not(.goto), .txt > .ctl, .lreset")) return;
+  e.stopImmediatePropagation(); if (type !== "pointerdown") e.preventDefault();
+  if (type === "click" || e.key === "Enter" || e.key === " ") select(row.dataset.row, "list");
+}, true));
 // a press on a cell whose title doesn't fit slides the title to show the rest (fitLines / slideLine)
 // The press may select the card and redraw it (and scroll it), so the title is found again by its setting
 // once that has happened, not by the old element or the point under the finger.

@@ -1,3 +1,38 @@
+## [5.6.0](https://github.com/Blaise0707/Banphimmode/releases/tag/v5.6.0) (2026-12-26)
+
+### Tính năng mới
+
+* **Nhớ cụm từ hay dùng**: cụm nào viết từ 3 lần thì hiện ở hàng gợi ý, chạm là viết tiếp cả cụm. Đang gõ dở một từ cũng gợi ý được, chưa cần bỏ dấu. Nhấn giữ gợi ý để quên cụm đó.
+* **Vuốt quen dần với bạn**: ưu tiên từ và cặp từ bạn hay viết. Từ riêng như tên, từ viết tắt dùng 3 lần là vuốt ra được.
+* Chỉ học những gì chính bạn gõ, sau khi gửi hoặc đóng bàn phím, và lưu trong máy. Không học ở ô mật khẩu, email, địa chỉ web, ô ẩn danh, và không lưu số. Tắt hoặc xoá hết trong cài đặt, mục **Ghi nhớ cách bạn viết**. File sao lưu có kèm phần này.
+
+### Thay đổi
+
+* **Bỏ vuốt liền cả câu** qua phím cách.
+
+### Sửa lỗi
+
+* **Nút sticker trên thanh emoji** không hiện dù đã bật: thanh emoji giờ thu nhỏ lại một chút để nút luôn có chỗ, ở mọi ô chữ và mọi kiểu bàn phím.
+* Chọn giữ phím phẩy để mở sticker thì hình nhỏ trên phím cũng đổi thành sticker.
+
+## [5.5.0](https://github.com/Blaise0707/Banphimmode/releases/tag/v5.5.0) (2026-12-26)
+
+### Tính năng mới
+
+* **Vuốt liền cả câu**: đang vuốt thì lướt xuống phím cách rồi lên lại là sang từ mới, không cần nhấc tay. Câu đang vuốt hiện ở hàng gợi ý, bấm xoá là mất từng từ một.
+* **Gõ chữ ra sticker**: gõ chữ rồi mở khung sticker, chữ đó thành sticker bốn màu. Chạm để gửi, giữ để lưu vào bộ. Trong Quản lý sticker còn chèn được chữ lên sticker có sẵn.
+* **Gắn từ cho sticker**: gõ trúng từ đã gắn thì sticker hiện ở hàng gợi ý.
+* **Chia sẻ gói sticker** thành một file. Người nhận mở file bằng Gboard Việt+ là có đủ.
+* **Sao lưu ra một file**: sticker, viền, từ gắn, gõ tắt, từ đã học, mục đã ghim trong bảng nhớ tạm và cài đặt.
+* **Tính nhẩm**: gõ `125*3` hiện đáp án ở hàng gợi ý. Hiểu số tiền kiểu `250.000`, không nhầm ngày tháng với số điện thoại.
+* **Rung phím theo độ mạnh** thay vì rung dài hay ngắn.
+
+### Tối ưu
+
+* Giải mã vuốt nhanh hơn khoảng 2 lần rưỡi, và sẵn sàng ngay từ cú vuốt đầu.
+* Màn Quản lý sticker có thanh nút ở dưới, ghi rõ từng nút làm gì.
+* Đang gõ liền tay thì không đọc ô chữ nữa, chỉ đọc khi tay dừng.
+
 ## [5.4.0](https://github.com/Blaise0707/Banphimmode/releases/tag/v5.4.0) (2026-12-26)
 
 ### Tính năng mới

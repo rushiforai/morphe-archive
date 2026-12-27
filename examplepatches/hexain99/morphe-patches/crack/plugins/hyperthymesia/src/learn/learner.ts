@@ -29,7 +29,7 @@
 // commits the last answer it handed in, as one checkpoint, and only once it succeeded.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Agent, Ai } from '../../../ai/src/api.ts';
-import type { BackgroundHold } from '../../../lib/background.ts';
+import { createRoomNotice } from '../embed/notice.ts';
 import type { ChatNotice } from '../platform/crack.ts';
 import type { HistoryReader } from '../platform/history.ts';
 import { featureRef } from '../room/destinations.ts';
@@ -40,14 +40,13 @@ import type { Graph, RoomHead } from '../store/graph.ts';
 import type { Known } from '../store/view.ts';
 import { learningTools } from './agent.ts';
 import type { Draft } from './agent.ts';
-import { buildRequest, CONTRACT, KNOWN_LIMIT, readAnswer } from './contract.ts';
+import { buildRequest, KNOWN_LIMIT, readAnswer } from './contract.ts';
 import {
   chainHash,
   completedTurns,
   copiedPrefix,
   coverage,
   cutShort,
-  hashText,
   selectHistory,
 } from './history.ts';
 import type { Coverage, Line, StoredMessage } from './history.ts';
@@ -78,8 +77,6 @@ export interface LearnStatus {
   through: number;
   /** How many completed turns wait. */
   waiting: number;
-  /** How many requests this room made since the app started. */
-  requests: number;
   /** Why the room is paused, for the player. */
   note: string;
   /**
@@ -137,6 +134,11 @@ export interface Learner {
   hashes(chatId: string): ReadonlyArray<string>;
   status(chatId: string): LearnStatus;
   onChange(listener: () => void): () => void;
+  /**
+   * Calls back at once with the room whose memories learning changed: a batch was committed, or its
+   * chain started again from an earlier checkpoint. Returns the undo.
+   */
+  onCommitted(listener: (chatId: string) => void): () => void;
   /** Drops what is held of the chat and cancels its request and its pending wake. */
   close(chatId: string): void;
   /** What rooms learn with changed: cancels the request of every room held and wakes it again. */
@@ -180,8 +182,6 @@ export interface LearnerDeps {
     texts: ReadonlyArray<string>,
     signal: AbortSignalLike,
   ) => Promise<ReadonlyArray<number> | null>;
-  /** A batch was committed, or the room's chain started again from an earlier checkpoint. */
-  committed(chatId: string): void;
   warn(message: string): void;
   /** Records what a request took and which matches of its answer were not used. */
   log(message: string): void;
@@ -194,7 +194,7 @@ export interface LearnerDeps {
   notice?: ChatNotice;
 }
 
-const OFF: LearnStatus = { state: 'off', through: 0, waiting: 0, requests: 0, note: '', run: null };
+const OFF: LearnStatus = { state: 'off', through: 0, waiting: 0, note: '', run: null };
 
 /** What a caller wants of a room's worker: a wake's whole batches, or everything that waits. */
 type Demand = 'wake' | 'everything';
@@ -269,6 +269,8 @@ const sizeOf = (lines: ReadonlyArray<Line>) =>
 export function createLearner(deps: LearnerDeps): Learner {
   const rooms = new Map<string, Room>();
   const listeners = new Set<() => void>();
+  const commitListeners = new Set<(chatId: string) => void>();
+  const committed = (chatId: string) => commitListeners.forEach((listener) => listener(chatId));
 
   function room(chatId: string): Room {
     let held = rooms.get(chatId);
@@ -304,16 +306,9 @@ export function createLearner(deps: LearnerDeps): Learner {
     listeners.forEach((listener) => listener());
   }
 
-  let hold: BackgroundHold | null = null;
-  /** The chat whose page a tap on the notification opens. */
-  let linked: string | null = null;
-  const names = new Map<string, string>();
+  const progressNotice = createRoomNotice(deps.notice, NOTICE_TITLE);
 
   function notice(): void {
-    const { notice: platform } = deps;
-    if (!platform) {
-      return;
-    }
     const shown = [...rooms].flatMap(([chatId, held]) => {
       const work = workOf(held);
       return work && (work.manual || work.progress)
@@ -321,37 +316,13 @@ export function createLearner(deps: LearnerDeps): Learner {
         : [];
     });
     if (!shown.length) {
-      hold?.release();
-      hold = linked = null;
-      return;
-    }
-    hold ??= platform.keepRunning(NOTICE_TITLE);
-    const [first] = shown;
-    if (!names.has(first.chatId)) {
-      names.set(first.chatId, '');
-      void platform.title(first.chatId).then((name) => {
-        names.set(first.chatId, name);
-        notice();
-      });
-    }
-    if (linked !== first.chatId) {
-      linked = first.chatId;
-      const current = hold;
-      void platform.link(first.chatId).then((url) => {
-        if (url && hold === current && linked === first.chatId) {
-          current.link(url);
-        }
-      });
+      return progressNotice.hide();
     }
     const learned = shown.reduce((sum, each) => sum + each.learned, 0);
     const total = shown.reduce((sum, each) => sum + each.total, 0);
-    const name = names.get(first.chatId) || '채팅';
-    const who = shown.length > 1 ? `${name} 외 ${shown.length - 1}개 채팅` : name;
-    hold.progress(
-      total ? `${who} · ${learned}/${total}턴` : `${who} · 배울 턴 확인 중`,
-      learned,
-      total,
-    );
+    const others = shown.length > 1 ? ` 외 ${shown.length - 1}개 채팅` : '';
+    const does = total ? `${learned}/${total}턴` : '배울 턴 확인 중';
+    progressNotice.show(shown[0].chatId, learned, total, (name) => `${name}${others} · ${does}`);
   }
 
   /** The chat's selected history: all of it the first time, then the newest messages read again. */
@@ -450,7 +421,7 @@ export function createLearner(deps: LearnerDeps): Learner {
     deps.log(
       `Chat ${chatId} lost ${read.length - through} learned messages, so what only they supported is taken out`,
     );
-    deps.committed(chatId);
+    committed(chatId);
     return { head: next, covered: { through, hash, checkpoint: next.head, whole: true } };
   }
 
@@ -505,7 +476,7 @@ export function createLearner(deps: LearnerDeps): Learner {
         `Chat ${chatId} starts from what was learned of its first ${covered.through} copied messages`,
       );
     }
-    deps.committed(chatId);
+    committed(chatId);
     return { head: next, covered: { ...covered, whole: true } };
   }
 
@@ -535,7 +506,7 @@ export function createLearner(deps: LearnerDeps): Learner {
     deps.log(
       `Chat ${chatId} starts from what was learned of its first ${found.through} copied messages`,
     );
-    deps.committed(chatId);
+    committed(chatId);
   }
 
   /**
@@ -617,21 +588,8 @@ export function createLearner(deps: LearnerDeps): Learner {
     const agent = choice.agent ? deps.agent : undefined;
     const before = completedTurns(lines.slice(0, covered.through));
     const context = before.length ? before[before.length - 1].lines : [];
-    const claim = {
-      ticket: newId(),
-      batchKey: hashText(
-        [
-          head.head,
-          head.historyRev,
-          CONTRACT,
-          choice.credential,
-          choice.model,
-          ...(agent ? ['agent'] : []),
-          ...batch.map((line) => line.hash),
-        ].join('\n'),
-      ),
-    };
-    await facts.begin(chatId, through, claim.ticket, claim.batchKey);
+    const ticket = newId();
+    await facts.begin(chatId, through, ticket);
     const known = await deps.known(chatId);
     if (dropped()) {
       report(held, { state: 'idle' });
@@ -660,7 +618,6 @@ export function createLearner(deps: LearnerDeps): Learner {
       state: 'working',
       through: covered.through,
       waiting: turns.length,
-      requests: held.status.requests + 1,
     });
     const failed = (why: string, unusable = false): boolean => {
       held.failures++;
@@ -736,15 +693,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       return failed(reading.error, !agent);
     }
     reading.unmatched.forEach((why) => deps.log(`Stored as new in chat ${chatId}: ${why}`));
-    const now = deps.choice(chatId);
-    if (
-      !now ||
-      now.credential !== choice.credential ||
-      now.model !== choice.model ||
-      now.agent !== choice.agent
-    ) {
-      return false;
-    }
+    reading.unlisted.forEach((why) => deps.log(`List of chat ${chatId} left as it was: ${why}`));
     const again = await read(chatId, held, history);
     if (
       batch.some((line) => again[line.pos - 1]?.hash !== line.hash) ||
@@ -758,7 +707,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       return false;
     }
     try {
-      await facts.commit(chatId, head, claim, {
+      await facts.commit(chatId, head, ticket, {
         through,
         inputHash: chainHash(covered.hash, batch),
         changes: reading.changes,
@@ -781,7 +730,7 @@ export function createLearner(deps: LearnerDeps): Learner {
     notice();
     held.tail = again.slice(through).map((line) => line.text);
     report(held, { state: 'idle', through, waiting: turns.length - taken.length });
-    deps.committed(chatId);
+    committed(chatId);
     return true;
   }
 
@@ -929,6 +878,10 @@ export function createLearner(deps: LearnerDeps): Learner {
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    onCommitted(listener) {
+      commitListeners.add(listener);
+      return () => commitListeners.delete(listener);
     },
     close,
     restart() {

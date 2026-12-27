@@ -1,0 +1,39 @@
+{
+  "apk": "603addb658492d4a018de7dac5992ade2593bd47b859d068e5f03d8f82257637",
+  "apk_scope": {
+    "added": {},
+    "changed": {
+      "Lapp/nicoid/castmigration/NicoidCastSession;": "1bb63b7c7327c6037bedcd3ee5eb689b756b23b60f4cb181f1b5e8627caad5fe",
+      "Le/e/a/PageCache;": "ee02b04c7ae0b6c8d055e6686db315ad915b3dc1955972c642aceee1b835e50a",
+      "Le/e/a/PatchVersion237;": "f47c749065eb5da2f61a5e023ee6d3926ece73251264ea24ff2be12ef6b902fc",
+      "Le/e/a/PredictiveBack264;": "6d601bbd79a06d0cbc8c9d8f9049c310cc926a31adffb9372f24243e802ea2b3",
+      "Le/e/a/SessionCookies194;": "9e784795f7cce57bc7c4c12074734c6e5ad8a1f528af9aee053b3700e1808654",
+      "Le/e/a/VideoTabInlineController248;": "c2a68c37a9f76c6fb22553d37eb284a2581ec7f791a6d2b21f9b3d4e2d98c7f7"
+    }
+  },
+  "changed_entries": {
+    "nicoid/cast-sdk.zip": "ac5b1ef7d82ad784231f406383db335aa9fe2a53d10431e67a65797d47c1ff33",
+    "nicoid/cast-sdk.zip!sdk-1.dex": "afefb17921a36fcab4d33f68486e19ab694eea6e7ce8edd55fd8796bb72318b1",
+    "nicoid/helpers.mpe": "607ae552055b652ecb4817f71529d504e77ea1ab39eb1a7a069468e27866b943"
+  },
+  "encoding": {},
+  "mpp": "1cdfc8d46ccbd6f10668bb1eb595ebd29a995f66a07682419015dc6595a4a8ba",
+  "payloads": {
+    "nicoid/cast-sdk.zip!sdk-1.dex": {
+      "added": {},
+      "changed": {
+        "Lapp/nicoid/castmigration/NicoidCastSession;": "1bb63b7c7327c6037bedcd3ee5eb689b756b23b60f4cb181f1b5e8627caad5fe"
+      }
+    },
+    "nicoid/helpers.mpe": {
+      "added": {},
+      "changed": {
+        "Le/e/a/PageCache;": "ee02b04c7ae0b6c8d055e6686db315ad915b3dc1955972c642aceee1b835e50a",
+        "Le/e/a/PatchVersion237;": "f47c749065eb5da2f61a5e023ee6d3926ece73251264ea24ff2be12ef6b902fc",
+        "Le/e/a/PredictiveBack264;": "6d601bbd79a06d0cbc8c9d8f9049c310cc926a31adffb9372f24243e802ea2b3",
+        "Le/e/a/SessionCookies194;": "9e784795f7cce57bc7c4c12074734c6e5ad8a1f528af9aee053b3700e1808654",
+        "Le/e/a/VideoTabInlineController248;": "45e58a2789aafccb70e9b5103c345cd9b54d669b11e8ab03b4aba24185fb9ffa"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "patches": [
     {
       "name": "Custom font",
@@ -68,7 +68,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -251,7 +251,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.2026.349",
+              "version": "1.2026.356",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -330,7 +330,12 @@
           "targets": [
             {
               "version": "3.7.2",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 13070206,
+                "ARMEABI_V7A": 13070205,
+                "X86_64": 13070208,
+                "X86": 13070207
+              },
               "isExperimental": false,
               "minSdk": 21,
               "description": null
@@ -369,7 +374,12 @@
           "targets": [
             {
               "version": "3.7.2",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 13070206,
+                "ARMEABI_V7A": 13070205,
+                "X86_64": 13070208,
+                "X86": 13070207
+              },
               "isExperimental": false,
               "minSdk": 21,
               "description": null

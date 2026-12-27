@@ -13,7 +13,6 @@ import android.text.style.MetricAffectingSpan;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -38,8 +37,7 @@ final class EmojiFontFallback {
     /** missing = only clusters absent from the device, all = every emoji cluster. */
     private static volatile String renderMode = "missing";
     private static boolean lifecycleRegistered;
-    private static final WeakHashMap<View, ViewTreeObserver.OnGlobalLayoutListener>
-            threadObservers = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> threadRoots = new WeakHashMap<>();
     private static final WeakHashMap<View, LayoutRefresh> pendingRefreshes = new WeakHashMap<>();
 
     /** Popups/layout passes must not synchronously walk every visible response on the input frame. */
@@ -104,15 +102,10 @@ final class EmojiFontFallback {
             public void onActivityResumed(Activity activity) {
                 if (!isThreadActivity(activity)) return;
                 View root = activity.getWindow().getDecorView();
-                if (threadObservers.containsKey(root)) return;
-                WeakReference<View> reference = new WeakReference<>(root);
-                ViewTreeObserver.OnGlobalLayoutListener observer = () -> {
-                    View current = reference.get();
-                    if (current != null) scheduleRefresh(current);
-                };
-                root.getViewTreeObserver().addOnGlobalLayoutListener(observer);
-                threadObservers.put(root, observer);
-                scheduleRefresh(root);
+                // Native text binding already calls onBound for recycled rows. A
+                // global-layout listener rescanned the entire screen on every
+                // layout, including during scrolling and toolbar transitions.
+                if (threadRoots.put(root, Boolean.TRUE) == null) scheduleRefresh(root);
             }
 
             @Override
@@ -131,10 +124,7 @@ final class EmojiFontFallback {
             public void onActivityDestroyed(Activity activity) {
                 View root = activity.getWindow().getDecorView();
                 pendingRefreshes.remove(root);
-                ViewTreeObserver.OnGlobalLayoutListener observer = threadObservers.remove(root);
-                if (observer != null && root.getViewTreeObserver().isAlive()) {
-                    root.getViewTreeObserver().removeOnGlobalLayoutListener(observer);
-                }
+                threadRoots.remove(root);
             }
         });
         lifecycleRegistered = true;
@@ -147,7 +137,7 @@ final class EmojiFontFallback {
     }
 
     static void refreshVisibleRows() {
-        for (View root : new ArrayList<>(threadObservers.keySet()))
+        for (View root : new ArrayList<>(threadRoots.keySet()))
             if (root != null) scheduleRefresh(root);
     }
 
@@ -377,11 +367,19 @@ final class EmojiFontFallback {
     private static boolean containsEmojiCandidate(CharSequence text) {
         for (int index = 0; index < text.length(); index++) {
             char value = text.charAt(index);
-            if (Character.isHighSurrogate(value) || value == '\u00a9'
-                    || value == '\u00ae' || value == '\u2122'
-                    || value == '\u2139' || value == '\u20e3' || value == '\ufe0f'
-                    || (value >= '\u2300' && value <= '\u3299')) {
-                return true;
+            if (Character.isHighSurrogate(value)) {
+                int code = Character.codePointAt(text, index);
+                if (code >= 0x1f000 && code <= 0x1ffff) return true;
+            }
+            if (value >= 0x2300 && value <= 0x2bff
+                    && EmojiPresentation.defaultEmojiPresentation(value)) return true;
+            // Text symbols need an explicit emoji selector or a damaged
+            // presentation marker. Ordinary kana and punctuation do not.
+            if (index + 1 < text.length()) {
+                char next = text.charAt(index + 1);
+                if ((next == '\ufe0f' || next == '\ufffd') && isEmojiBase(value)) return true;
+                if ((value == '#' || value == '*' || value >= '0' && value <= '9')
+                        && isKeycapBase(text, index, value)) return true;
             }
         }
         return false;

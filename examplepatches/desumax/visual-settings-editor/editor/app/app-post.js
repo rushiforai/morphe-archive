@@ -42,15 +42,25 @@ if (INAPP) {
     if (!Object.keys(PREF).length) return;
     if (!started) { started = true; ext.snapCat && ext.snapCat(); carryPending(); return; }
     if (MorpheApp.preview && keys.length && ext.simAnswer) setTimeout(ext.simAnswer, SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
+    let batch = {}; // the values of a reset, an undo or an import, which the app saves with one write of its settings file (setBulkAll)
+    const sendBatch = () => {
+      const all = batch, ks = Object.keys(all); batch = {};
+      if (!ks.length) return;
+      if (typeof MorpheApp.setBulkAll === "function") try { MorpheApp.setBulkAll(JSON.stringify(all)); return; } catch (e) { /* one by one */ }
+      for (const mk of ks) try { MorpheApp.setBulk(mk, JSON.stringify(all[mk])); } catch (e) { /* ignore */ }
+    };
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
       if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list-changes.js), keeping its batch mark
       const bulk = bulkPrefs.delete(k) && typeof MorpheApp.setBulk === "function"; // a reset, an undo or an import (setPrefs)
+      if (bulk) { confirmedKeys.delete(k); batch[ext.morpheKey(k)] = state[k]; continue; }
+      sendBatch(); // (the app hears every change in the order it was made)
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
       // asking again; every other change of such a setting still gets the app's question
       const sure = confirmedKeys.delete(k) && typeof MorpheApp.setConfirmed === "function";
-      try { if (bulk) MorpheApp.setBulk(ext.morpheKey(k), JSON.stringify(state[k])); else if (sure) MorpheApp.setConfirmed(ext.morpheKey(k), JSON.stringify(state[k])); else MorpheApp.set(ext.morpheKey(k), JSON.stringify(state[k])); } catch (e) { /* ignore */ }
+      try { if (sure) MorpheApp.setConfirmed(ext.morpheKey(k), JSON.stringify(state[k])); else MorpheApp.set(ext.morpheKey(k), JSON.stringify(state[k])); } catch (e) { /* ignore */ }
     }
+    sendBatch();
   };
   // Changes saved earlier that still wait for a restart (Morphe keeps the values YouTube runs with):
   // they count as changed from the start, so the restart prompt on leaving lists them again, and
@@ -75,11 +85,15 @@ if (INAPP) {
     commit();
   };
   // Morphe kept another value (a confirmation was declined, or the value was refused).
-  window.morpheSetValue = (k, json) => {
-    k = ext.editorKey(k); // Morphe's key for a setting the editor knows under another (app-pre.js)
-    if (!(k in PREF)) return;
-    try { loadPrefs({ [k]: JSON.parse(json) }); } catch (e) { return; }
-    afterGlides(commit);
+  // all: {Morphe's key: the value as JSON}, for one setting or for all that were changed together.
+  window.morpheSetValues = all => {
+    let any = false;
+    for (const mk in all) {
+      const k = ext.editorKey(mk); // Morphe's key for a setting the editor knows under another (app-pre.js)
+      if (!(k in PREF)) continue;
+      try { loadPrefs({ [k]: JSON.parse(all[mk]) }); any = true; } catch (e) { /* not a value */ }
+    }
+    if (any) afterGlides(commit);
   };
   // Availability as Morphe's own list has it. Available natively: unlocked whatever the catalogue's
   // parents say. Not available: the catalogue's parents explain it if they can, otherwise the

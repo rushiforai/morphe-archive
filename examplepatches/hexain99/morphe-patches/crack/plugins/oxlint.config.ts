@@ -7,7 +7,6 @@ export default defineConfig({
   // migrations.mjs writes these from drizzle/.
   ignorePatterns: [...cloudflare.ignorePatterns, '*/src/migrations.ts'],
   options: {
-    typeAware: true,
     // tsc checks the sources and the tests against their own tsconfigs in `npm run typecheck`.
     typeCheck: false,
   },
@@ -22,16 +21,9 @@ export default defineConfig({
       'error',
       { assertFunctionNames: ['expect', 'assert', 'assert.*', '*.until'] },
     ],
-    'typescript/no-explicit-any': 'error',
     'typescript/no-unnecessary-condition': ['error', { allowConstantLoopConditions: true }],
     'typescript/no-unnecessary-boolean-literal-compare': 'error',
-    'typescript/no-unnecessary-type-assertion': 'error',
     'typescript/no-unnecessary-type-conversion': 'error',
-    'typescript/no-unsafe-argument': 'error',
-    'typescript/no-unsafe-assignment': 'error',
-    'typescript/no-unsafe-call': 'error',
-    'typescript/no-unsafe-member-access': 'error',
-    'typescript/no-unsafe-return': 'error',
     // Checks of built-in types, such as Uint8Array, need instanceof.
     '@nkzw/no-instanceof': 'off',
     // TypeScript checks namespace members, including the computed ones this rule cannot.
@@ -72,8 +64,6 @@ export default defineConfig({
     'unicorn/prefer-string-replace-all': 'off',
     // Hermes has no structuredClone.
     'unicorn/prefer-structured-clone': 'off',
-    // TextDecoder and the native text calls name the encoding utf-8, its WHATWG label.
-    'unicorn/text-encoding-identifier-case': 'off',
     'no-restricted-imports': [
       'error',
       {

@@ -63,6 +63,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import semicoloncolonel.mobilestream.patches.moviebase.shared.Constants
+import semicoloncolonel.mobilestream.patches.shared.misc.gms.MICROG_VENDOR
+import semicoloncolonel.mobilestream.patches.shared.misc.gms.microGVersionOption
 import semicoloncolonel.mobilestream.patches.shared.misc.gms.GMS_EXTENSION_CLASS
 import semicoloncolonel.mobilestream.patches.shared.misc.gms.GmsCoreConstants
 import semicoloncolonel.mobilestream.patches.shared.misc.gms.GmsCoreVendorGroupIdFingerprint
@@ -94,8 +96,6 @@ import semicoloncolonel.mobilestream.patches.shared.misc.gms.OriginalPackageName
 private const val FROM_PACKAGE_NAME = Constants.PACKAGE_NAME
 private const val TO_PACKAGE_NAME_DEFAULT = "app.mobilestream.moviebase"
 
-// Old vendor id, which ReVanced's GmsCore and MicroG-RE both still use.
-private const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
 
 // SHA-1 of Moviebase's Play app signing certificate.
 private const val SPOOFED_PACKAGE_SIGNATURE = "80f82a99ff928977211f20e2d148fd0b9a72a3e1"
@@ -142,9 +142,12 @@ internal object MainActivityOnCreateFingerprint : Fingerprint(
 
 private lateinit var cloneAppOption: Option<Boolean>
 private lateinit var packageNameOption: Option<String>
+private lateinit var microGVersionOption: Option<String>
 
 private val toPackageName
     get() = if (cloneAppOption.value == false) FROM_PACKAGE_NAME else packageNameOption.value ?: TO_PACKAGE_NAME_DEFAULT
+
+private val gmsCoreVendor get() = microGVersionOption.value ?: MICROG_VENDOR
 
 private val gmsCoreSupportResourcePatch = resourcePatch {
     execute {
@@ -157,7 +160,7 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
             "android:authorities=\"$FROM_PACKAGE_NAME." to "android:authorities=\"$toPackageName.",
             "$FROM_PACKAGE_NAME.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" to
                 "$toPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-            "com.google.android.c2dm" to "$GMS_CORE_VENDOR_GROUP_ID.android.c2dm",
+            "com.google.android.c2dm" to "$gmsCoreVendor.android.c2dm",
         )
         val manifest = get("AndroidManifest.xml")
         manifest.writeText(
@@ -180,16 +183,16 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
                 )
             }
             // GmsCore presents this package name and signature to Google.
-            addMetaData("$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_NAME", FROM_PACKAGE_NAME)
-            addMetaData("$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_SIGNATURE", SPOOFED_PACKAGE_SIGNATURE)
-            addMetaData("app.revanced.MICROG_PACKAGE_NAME", "$GMS_CORE_VENDOR_GROUP_ID.android.gms")
+            addMetaData("$gmsCoreVendor.android.gms.SPOOFED_PACKAGE_NAME", FROM_PACKAGE_NAME)
+            addMetaData("$gmsCoreVendor.android.gms.SPOOFED_PACKAGE_SIGNATURE", SPOOFED_PACKAGE_SIGNATURE)
+            addMetaData("app.revanced.MICROG_PACKAGE_NAME", "$gmsCoreVendor.android.gms")
 
             // Package visibility, so the app and the extension can see GmsCore.
             val queries = document.getElementsByTagName("queries").item(0)
                 ?: document.createElement("queries").also { root.appendChild(it) }
             queries.appendChild(
                 document.createElement("package").apply {
-                    setAttribute("android:name", "$GMS_CORE_VENDOR_GROUP_ID.android.gms")
+                    setAttribute("android:name", "$gmsCoreVendor.android.gms")
                 }
             )
         }
@@ -233,6 +236,8 @@ val gmsCoreSupportPatch = bytecodePatch(
         it!!.matches(Regex("^[a-z]\\w*(\\.[a-z]\\w*)+$")) && it != FROM_PACKAGE_NAME
     }
 
+    microGVersionOption = microGVersionOption()
+
     dependsOn(gmsCoreSupportResourcePatch)
 
     extendWith("extensions/extension.mpe")
@@ -252,12 +257,12 @@ val gmsCoreSupportPatch = bytecodePatch(
         }
 
         arrayOf(
-            "com.google" to GMS_CORE_VENDOR_GROUP_ID,
-            "com.google.android.gms" to "$GMS_CORE_VENDOR_GROUP_ID.android.gms",
+            "com.google" to gmsCoreVendor,
+            "com.google.android.gms" to "$gmsCoreVendor.android.gms",
         ).forEach { (fromString, toString) -> replaceStrings(fromString, toString) }
 
         (GmsCoreConstants.PERMISSIONS + GmsCoreConstants.ACTIONS + GmsCoreConstants.AUTHORITIES).forEach {
-            replaceStrings(it, it.replace("com.google", GMS_CORE_VENDOR_GROUP_ID))
+            replaceStrings(it, it.replace("com.google", gmsCoreVendor))
         }
 
         // content:// URIs of the Play services providers.
@@ -275,7 +280,7 @@ val gmsCoreSupportPatch = bytecodePatch(
                     Opcode.CONST_STRING,
                     (instruction as OneRegisterInstruction).registerA,
                     ImmutableStringReference(
-                        uri.replace(prefix, "content://${authority.replace("com.google", GMS_CORE_VENDOR_GROUP_ID)}")
+                        uri.replace(prefix, "content://${authority.replace("com.google", gmsCoreVendor)}")
                     ),
                 ),
             )
@@ -308,7 +313,7 @@ val gmsCoreSupportPatch = bytecodePatch(
 
         // Original package name and GmsCore vendor for the extension.
         OriginalPackageNameFingerprint.method.returnEarly(FROM_PACKAGE_NAME)
-        GmsCoreVendorGroupIdFingerprint.method.returnEarly(GMS_CORE_VENDOR_GROUP_ID)
+        GmsCoreVendorGroupIdFingerprint.method.returnEarly(gmsCoreVendor)
 
         // Check that GmsCore is installed and allowed to run in the background.
         MainActivityOnCreateFingerprint.method.addInstruction(

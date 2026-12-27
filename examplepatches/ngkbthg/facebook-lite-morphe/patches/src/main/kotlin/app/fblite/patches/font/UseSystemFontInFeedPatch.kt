@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.bytecodePatch
 private const val EXTENSION_CLASS = "Lapp/fblite/extension/feedfont/FeedFontPatch;"
 
 /**
- * The feed is drawn from glyph outlines the server sends, rasterized by X.0ei in the secondary dex,
+ * The feed is drawn from glyph outlines the server sends, rasterized by X.0eI in the secondary dex,
  * which the patcher cannot modify. The extension adds a class with the same name that draws with the
  * system font, and this loads it at startup, before the secondary dex exists, so it takes precedence.
  */

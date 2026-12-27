@@ -122,6 +122,35 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
             rows.add(baseRows.get(i));
         }
 
+        // 5. Global reset of all patch settings to defaults (native Gboard settings untouched)
+        boolean ru = isRussian(context);
+        String resetTitle = ru
+                ? "Сбросить настройки патчей"
+                : "Reset patch settings to defaults";
+        String resetSummary = ru
+                ? "Вернуть все настройки патчей по умолчанию. Нативные настройки Gboard и личные данные не затрагиваются."
+                : "Restore all patch settings to their defaults. Native Gboard settings and personal data are not affected.";
+        String confirmTitle = ru
+                ? "Сбросить все настройки патчей?"
+                : "Reset all patch settings?";
+        String confirmMessage = ru
+                ? "Все параметры патчей будут возвращены к значениям по умолчанию. Язык интерфейса, нативные настройки Gboard и личные данные останутся нетронутыми."
+                : "All patch options will be restored to default values. Interface language, native Gboard settings, and personal data will remain untouched.";
+        String resetDone = ru
+                ? "Настройки патчей сброшены по умолчанию"
+                : "Patch settings reset to defaults";
+        rows.add(new GboardPatchesSettingsContract.DangerRow(
+                resetTitle,
+                resetSummary,
+                true,
+                () -> {
+                    GboardPatchesSettings.resetAllPatchSettings(context);
+                    GboardPatchesSettingsContract.refresh(host);
+                    GboardPatchesSettingsContract.showMessage(host, resetDone);
+                },
+                confirmTitle,
+                confirmMessage));
+
         return new GboardPatchesSettingsContract.Screen(
                 base.getToolbarTitle(),
                 base.getHeaderBadge(),
@@ -129,5 +158,16 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
                 base.getHeaderSummary(),
                 Collections.emptyList(),
                 Collections.singletonList(new GboardPatchesSettingsContract.Section(null, rows)));
+    }
+
+    private static boolean isRussian(Context context) {
+        try {
+            java.util.Locale locale = context != null && context.getResources() != null
+                    ? context.getResources().getConfiguration().getLocales().get(0)
+                    : java.util.Locale.getDefault();
+            return locale != null && "ru".equalsIgnoreCase(locale.getLanguage());
+        } catch (Throwable ignored) {
+            return "ru".equalsIgnoreCase(java.util.Locale.getDefault().getLanguage());
+        }
     }
 }

@@ -5,8 +5,8 @@ import type { EncoderHost } from './semantic.ts';
 export interface Runtime {
   /** Encodes the text with the pack, loading it first in place of any other. */
   embed(pack: string, text: string): Promise<Array<number>>;
-  /** Unloads the pack the runtime holds unless it is one of these. */
-  keep(packs: ReadonlyArray<string>): Promise<void>;
+  /** Unloads the pack the runtime holds unless it is this one. */
+  keep(pack: string | undefined): Promise<void>;
   /** Deletes the pack's files, unloading it first. */
   remove(pack: string): Promise<void>;
 }
@@ -38,9 +38,9 @@ export function createRuntime(host: EncoderHost): Runtime {
         }
         return host.embed(pack, text);
       }),
-    keep: (packs) =>
+    keep: (pack) =>
       queue(async () => {
-        if (loaded && !packs.includes(loaded)) {
+        if (loaded && loaded !== pack) {
           await unload();
         }
       }),

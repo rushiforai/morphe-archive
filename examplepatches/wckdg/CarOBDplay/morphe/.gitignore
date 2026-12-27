@@ -1,0 +1,6 @@
+# Morphe patches build
+.gradle/
+**/build/
+local.properties
+# Private key that would sign the patches file (never commit)
+morphe-signing.key

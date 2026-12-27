@@ -3,20 +3,20 @@
  * https://github.com/BholeyKaBhakt/android-patches-xtra
  *
  * Ported from the Solid Explorer "Disable Telemetry" patch in BholeyKaBhakt/android-patches-xtra
- * (GPLv3), re-resolved for 3.6.5, 3.7.0b and 3.7.2b.
+ * (GPLv3).
  */
 
 package dev.hyzor.patches.solidexplorer.telemetry
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import dev.hyzor.patches.solidexplorer.shared.Constants.SOLID_EXPLORER
+import dev.hyzor.patches.solidexplorer.shared.Constants.SOLID_EXPLORER_BETA
+import dev.hyzor.patches.solidexplorer.shared.Constants.SOLID_EXPLORER_STABLE
 
 /**
  * Turns Firebase Analytics and Crashlytics collection off, at the two places the app decides.
  *
- * 1. `SEApp.setAnalyticsEnabled(boolean)` (`q` in 3.7.2b, `p` in 3.7.0b) is called with `false` forced into its argument
- *    register. Overwriting `p0` rather than returning early matters: the original body then
+ * 1. `SEApp.setAnalyticsEnabled(boolean)` gets `false` forced into its argument register. Overwriting `p0` rather than returning early matters: the original body then
  *    stores `analyticsEnabled = false`, skips creating the tracker and the crash service, and
  *    tells any instance that already exists to stop collecting. An early `return-void` would
  *    leave the field as the caller set it and the already-created instances collecting.
@@ -35,7 +35,7 @@ val disableTelemetryPatch = patch(
         "at the app's own analytics switch and through the SDK manifest flags.",
     default = true,
 ) {
-    compatibleWith(SOLID_EXPLORER)
+    compatibleWith(SOLID_EXPLORER_BETA, SOLID_EXPLORER_STABLE)
 
     dependsOn(analyticsMetaDataPatch)
 

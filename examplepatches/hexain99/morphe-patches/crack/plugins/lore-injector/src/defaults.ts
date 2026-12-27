@@ -36,13 +36,7 @@ Entries:
 
 /** Fallbacks the core functions use when a setting is absent. */
 export const CORE_DEFAULTS = {
-  loreBudgetChars: 350,
   loreBudgetMax: 600,
-  sceneTagChars: 90,
-  targetCharsPerEntry: { full: 140, compact: 70, micro: 35 },
-  scanRange: 4,
-  scanOffset: 2,
-  maxEntries: 4,
   decayHalfLife: {
     identity: 15,
     character: 15,
@@ -60,7 +54,6 @@ export const CORE_DEFAULTS = {
   embeddingModel: 'gemini-embedding-001',
   embeddingDimensions: 768,
   embeddingTaskType: 'RETRIEVAL_DOCUMENT',
-  embeddingWeight: 0.4,
   embeddingThreshold: 0.3,
   temporalWeight: 0.18,
   activeEntityWeight: 0.25,
@@ -330,9 +323,6 @@ type FeatureNumber = `${ThinkingFeature}Budget`;
 /** The settings that have no default: absent until the user or a backup sets them. */
 const OPTIONAL_SETTINGS = {
   temporalGraphEnabled: 'boolean',
-  autoTuneEmbeddingWeight: 'boolean',
-  deltaSkipEnabled: 'boolean',
-  deltaSkipTurns: 'number',
   activeEntityWeight: 'number',
   relationshipGraphWeight: 'number',
   temporalWeight: 'number',

@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
@@ -44,6 +45,8 @@ internal const val POST_BLOCK_OPTION = "$FEED_POST_ROWS->blockOption()Ljava/lang
 internal const val BLOCK_POST = "$FEED_POST_ROWS->block(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val POST_SPEED_OPTION = "$FEED_POST_ROWS->speedOption()Ljava/lang/Object;"
 internal const val PICK_POST_SPEED = "$FEED_POST_ROWS->speed(Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)V"
+internal const val POST_COPY_TEXT_OPTION = "$FEED_POST_ROWS->copyTextOption()Ljava/lang/Object;"
+internal const val COPY_POST_TEXT = "$FEED_POST_ROWS->copyText(Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)V"
 internal const val FEED_PLAYER_MADE = "$FEED_POST_ROWS->controllerMade(Ljava/lang/Object;)V"
 internal const val RESTING_SPEED = "$FEED_POST_ROWS->restingSpeed(Ljava/lang/Object;F)F"
 
@@ -76,7 +79,7 @@ internal class FeedBlockSheet(val helper: BlockHelper, val activity: String, val
 
 /** Logs why [row] won't show and answers null. The rest of Download any video goes on without it. */
 private fun leftOut(row: String, detail: String): Nothing? {
-    patchLog.warning("Download any video: $row in a feed post's menu is left out, $detail")
+    patchLog.info("Download any video: $row in a feed post's menu is left out, $detail")
     return null
 }
 
@@ -85,12 +88,12 @@ private val Instruction.call get() = (this as? ReferenceInstruction)?.reference 
 
 private val ClassDef.isPublic get() = AccessFlags.PUBLIC.isSet(accessFlags)
 
-private fun BytecodePatchContext.reachable(field: FieldReference): Boolean {
+private fun reachable(field: FieldReference): Boolean {
     val owner = classDefByOrNull(field.definingClass) ?: return false
     return owner.isPublic && owner.fields.any { it.name == field.name && it.type == field.type && AccessFlags.PUBLIC.isSet(it.accessFlags) }
 }
 
-private fun BytecodePatchContext.reachable(call: MethodReference): Boolean {
+private fun reachable(call: MethodReference): Boolean {
     val owner = classDefByOrNull(call.definingClass) ?: return false
     return owner.isPublic && owner.methods.any {
         it.name == call.name && it.returnType == call.returnType && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
@@ -110,7 +113,7 @@ private fun BytecodePatchContext.reachable(call: MethodReference): Boolean {
  * called it. 458 wrote the twin out wherever it was called (05dF.A04, then 04PO.A03 on 386421780), so
  * the extension's bridge reads the same two fields.
  */
-internal fun BytecodePatchContext.findFeedPlayer(): FeedPlayerSite? {
+internal fun findFeedPlayer(): FeedPlayerSite? {
     val row = "Playback speed"
     val resets = classesLoadingString(SPEED_RESET_TAG).flatMap { owner ->
         owner.methods.filter {
@@ -185,7 +188,7 @@ internal fun BytecodePatchContext.findFeedPlayer(): FeedPlayerSite? {
  * Finds [FeedBlockSheet]: the one block sheet helper, and the feed menu's public [activity] and one
  * public session field. Answers null, having logged why, when one is missing.
  */
-internal fun BytecodePatchContext.findFeedBlockSheet(menu: ClassDef, activity: Field): FeedBlockSheet? {
+internal fun findFeedBlockSheet(menu: ClassDef, activity: Field): FeedBlockSheet? {
     val row = "Block"
     val helpers = blockHelpers()
     val helper = helpers.singleOrNull()
@@ -210,7 +213,7 @@ internal fun BytecodePatchContext.findFeedBlockSheet(menu: ClassDef, activity: F
  * of it changes, and one that can't work on this build is left as the extension's stubs have it,
  * which never offer the row.
  */
-internal fun BytecodePatchContext.addFeedPostRows(page: PageIndex) {
+internal fun addFeedPostRows(page: PageIndex) {
     val helper = classDefBy(page.menuState.definingClass)
     val tap = findMenuHandler(helper)
     val type = helper.type
@@ -219,7 +222,7 @@ internal fun BytecodePatchContext.addFeedPostRows(page: PageIndex) {
     val player = findFeedPlayer()
 
     val menu = mutable(tap.handler)
-    menu.addInstructionsWithLabels(
+    menu.addInstructions(
         0,
         """
             move-object/from16 v0, p1
@@ -235,6 +238,18 @@ internal fun BytecodePatchContext.addFeedPostRows(page: PageIndex) {
             :speed
             invoke-static {}, $POST_SPEED_OPTION
             move-result-object v1
+            if-eqz v1, :copy
+            if-ne v0, v1, :copy
+            move-object/from16 v0, p0
+            invoke-static { v0 }, $post
+            move-result-object v1
+            iget-object v2, v0, $type->${tap.activity.name}:${tap.activity.type}
+            iget-object v0, v0, ${page.menuState}
+            invoke-static { v1, v0, v2 }, $PICK_POST_SPEED
+            return-void
+            :copy
+            invoke-static {}, $POST_COPY_TEXT_OPTION
+            move-result-object v1
             if-eqz v1, :next
             if-ne v0, v1, :next
             move-object/from16 v0, p0
@@ -242,7 +257,7 @@ internal fun BytecodePatchContext.addFeedPostRows(page: PageIndex) {
             move-result-object v1
             iget-object v2, v0, $type->${tap.activity.name}:${tap.activity.type}
             iget-object v0, v0, ${page.menuState}
-            invoke-static { v1, v0, v2 }, $PICK_POST_SPEED
+            invoke-static { v1, v0, v2 }, $COPY_POST_TEXT
             return-void
         """,
         ExternalLabel("next", menu.getInstruction(0)),

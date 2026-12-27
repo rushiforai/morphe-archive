@@ -4,7 +4,6 @@
 // are that feature's own settings as well.
 import * as v from 'valibot';
 import { isRecord } from '../../lib/util.ts';
-import { SETTINGS_PLACE } from './place.ts';
 import { lineField, listById, record, textField } from './util.ts';
 
 export const PROVIDERS = [
@@ -28,7 +27,13 @@ export type Provider = v.InferOutput<typeof providerSchema>;
 export const providerSchema = v.picklist(PROVIDERS);
 
 /** How an OpenAI-compatible server is called: at the URL as typed, or at the path of one of three APIs under it. */
-export type OpenAIFormat = 'custom' | 'chat_completions' | 'responses' | 'anthropic_messages';
+export type OpenAIFormat = v.InferOutput<typeof openAIFormatSchema>;
+const openAIFormatSchema = v.picklist([
+  'custom',
+  'chat_completions',
+  'responses',
+  'anthropic_messages',
+]);
 /** Which Gemini API a Firebase project calls. */
 const firebaseBackendSchema = v.picklist(['googleAI', 'vertexAI']);
 
@@ -84,13 +89,7 @@ const CREDENTIAL_SCHEMAS = {
     key: lineField,
     /** The URL of the server. */
     baseUrl: lineField,
-    format: v.fallback(
-      v.pipe(
-        v.string(),
-        v.transform((format) => normalizeOpenAIFormat(format.trim() || 'custom')),
-      ),
-      'custom',
-    ),
+    format: v.fallback(openAIFormatSchema, 'custom'),
   }),
   firebase: v.object({
     ...COMMON,
@@ -159,23 +158,6 @@ const credentialsFileSchema = v.pipe(
 /** The document of the plugin's database that holds the credentials. */
 export const CREDENTIALS_DOCUMENT = 'credentials';
 
-function normalizeOpenAIFormat(format: string | undefined): OpenAIFormat {
-  const raw = (format || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_');
-  if (raw === 'custom' || raw === 'full_url' || raw === 'url') {
-    return 'custom';
-  }
-  if (raw === 'responses' || raw === 'response') {
-    return 'responses';
-  }
-  if (raw === 'anthropic_messages' || raw === 'anthropic' || raw === 'messages') {
-    return 'anthropic_messages';
-  }
-  return 'chat_completions';
-}
-
 export function isProvider(value: unknown): value is Provider {
   return v.is(providerSchema, value);
 }
@@ -219,15 +201,7 @@ export function parseFirebaseConfig(input: string): Record<string, unknown> {
     // Not JSON: read the keys one by one below.
   }
   const config: Record<string, string> = {};
-  for (const key of [
-    'apiKey',
-    'authDomain',
-    'projectId',
-    'storageBucket',
-    'messagingSenderId',
-    'appId',
-    'measurementId',
-  ]) {
+  for (const key of ['apiKey', 'projectId', 'appId']) {
     // [\s\S] and not the `s` flag, which Hermes need not support.
     const match = raw.match(new RegExp(`["']?${key}["']?\\s*:\\s*(["'])([\\s\\S]*?)\\1`));
     if (match) {
@@ -263,14 +237,8 @@ export function openAIBase(baseUrl: string): string {
   return /^https?:\/\/api\.openai\.com$/i.test(base) ? `${base}/v1` : base;
 }
 
-/**
- * Why a provider cannot be asked to write with a credential, for the user to read, or '' when it
- * can. Without a credential, where to add one.
- */
-export function missingCredential(credential: Credential | undefined, provider: Provider): string {
-  if (!credential) {
-    return `${providerLabel(provider)} 연결 없음. ${SETTINGS_PLACE}에서 추가할 것.`;
-  }
+/** Why a provider cannot be asked to write with a credential, for the user to read, or '' when it can. */
+export function missingCredential(credential: Credential): string {
   switch (credential.provider) {
     case 'gemini':
       return credential.key ? '' : 'Gemini API 키 필요.';

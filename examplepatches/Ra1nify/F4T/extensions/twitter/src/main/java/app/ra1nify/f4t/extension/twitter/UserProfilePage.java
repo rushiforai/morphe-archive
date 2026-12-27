@@ -67,13 +67,15 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
     static final int TAB_TIMELINE = 0;
     static final int TAB_MEDIA = 1;
     private static final int TAB_MENTIONS = 2;
+    private static final int TAB_PHOTOS = 3;
     private static final int TAB_REPLIES = 4;
     private static final int TAB_REPOSTS = 5;
+    private static final int TAB_VIDEOS = 6;
     private static final int TAB_HIGHLIGHTS = 8;
     private static final int TAB_ARTICLES = 9;
     private static final int TAB_SLOT_COUNT = 10;
     private static final int[] EXTRA_TABS = {
-            TAB_REPLIES, TAB_REPOSTS, TAB_HIGHLIGHTS, TAB_ARTICLES
+            TAB_REPLIES, TAB_REPOSTS, TAB_HIGHLIGHTS, TAB_ARTICLES, TAB_PHOTOS, TAB_VIDEOS
     };
 
     private final Activity activity;
@@ -131,6 +133,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
     private boolean followedBy;
     private boolean isMuting;
     private boolean isBlocking;
+    private boolean wantRetweets = true;
     private boolean relationshipInFlight;
     private final List<TweetModel> mentionTweets = new ArrayList<>();
     private final List<TweetModel> filteredTimeline = new ArrayList<>();
@@ -223,6 +226,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
             this.followedBy = cached.followedBy;
             this.isMuting = cached.muting;
             this.isBlocking = cached.blocking;
+            this.wantRetweets = cached.wantRetweets;
         }
         if (this.resolvedUserId.isEmpty() && this.isSelfProfile && current != null
                 && !str(current.id).isEmpty()) {
@@ -314,6 +318,8 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         tabs.add(TAB_REPLIES);
         tabs.add(TAB_REPOSTS);
         tabs.add(TAB_MEDIA);
+        tabs.add(TAB_PHOTOS);
+        tabs.add(TAB_VIDEOS);
         tabs.add(TAB_HIGHLIGHTS);
         tabs.add(TAB_ARTICLES);
         if (isSelfProfile) tabs.add(TAB_MENTIONS);
@@ -1421,6 +1427,7 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         followedBy = user.followedBy;
         isMuting = user.muting;
         isBlocking = user.blocking;
+        wantRetweets = user.wantRetweets;
         if (followsYouView != null) {
             followsYouView.setVisibility(followedBy ? View.VISIBLE : View.GONE);
         }
@@ -1829,6 +1836,8 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
 
     private String labelForTab(int tabId) {
         if (tabId == TAB_MEDIA) return HarpyI18n.t("profile.tab_media", "media");
+        if (tabId == TAB_PHOTOS) return HarpyI18n.t("profile.tab_photos", "photos");
+        if (tabId == TAB_VIDEOS) return HarpyI18n.t("profile.tab_videos", "videos");
         if (tabId == TAB_MENTIONS) return HarpyI18n.t("profile.tab_mentions", "mentions");
         if (tabId == TAB_REPLIES) return HarpyI18n.t("profile.tab_replies", "replies");
         if (tabId == TAB_REPOSTS) return HarpyI18n.t("profile.tab_reposts", "reposts");
@@ -1839,6 +1848,8 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
 
     private HarpyIcons.Icon iconForTab(int tabId) {
         if (tabId == TAB_MEDIA) return HarpyIcons.Icon.PHOTO;
+        if (tabId == TAB_PHOTOS) return HarpyIcons.Icon.PHOTO;
+        if (tabId == TAB_VIDEOS) return HarpyIcons.Icon.VIDEO;
         if (tabId == TAB_MENTIONS) return HarpyIcons.Icon.REPLY_ALL;
         if (tabId == TAB_REPLIES) return HarpyIcons.Icon.REPLY;
         if (tabId == TAB_REPOSTS) return HarpyIcons.Icon.REPEAT;
@@ -2206,6 +2217,10 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                 return BackendServices.TimelineKind.USER_HIGHLIGHTS;
             case TAB_ARTICLES:
                 return BackendServices.TimelineKind.USER_ARTICLES;
+            case TAB_PHOTOS:
+                return BackendServices.TimelineKind.USER_PHOTOS;
+            case TAB_VIDEOS:
+                return BackendServices.TimelineKind.USER_VIDEOS;
             default:
                 return null;
         }
@@ -2225,6 +2240,8 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         if (tabId == TAB_REPOSTS) return HarpyI18n.t("profile.no_reposts", "no reposts found");
         if (tabId == TAB_HIGHLIGHTS) return HarpyI18n.t("profile.no_highlights", "no highlights found");
         if (tabId == TAB_ARTICLES) return HarpyI18n.t("profile.no_articles", "no articles found");
+        if (tabId == TAB_PHOTOS) return HarpyI18n.t("profile.no_photos", "no photos found");
+        if (tabId == TAB_VIDEOS) return HarpyI18n.t("profile.no_videos", "no videos found");
         return HarpyI18n.t("profile.no_tweets", "no tweets found");
     }
 
@@ -2987,6 +3004,19 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                         confirmBlock();
                     }
                 }));
+        if (!isSelfProfile) {
+            panel.addView(buildProfileMenuRow(overlay, HarpyIcons.Icon.REPEAT,
+                    HarpyI18n.t(wantRetweets ? "profile.hide_retweets" : "profile.show_retweets",
+                            wantRetweets ? "hide retweets" : "show retweets"),
+                    wantRetweets ? theme.accent : theme.text,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            dismissProfileMenu(overlay);
+                            toggleFollowRetweets();
+                        }
+                    }));
+        }
         final String reportHandle = str(seed.authorHandle);
         String reportLabel = !reportHandle.isEmpty()
                 ? HarpyI18n.tf("profile.report_user", "Report @%s", reportHandle)
@@ -3059,6 +3089,52 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
         row.addView(labelView, lp);
         row.setOnClickListener(click);
         return row;
+    }
+
+    private void toggleFollowRetweets() {
+        if (relationshipInFlight || resolvedUserId.isEmpty() || !HarpyBackend.isReady()) return;
+        relationshipInFlight = true;
+        final boolean next = !wantRetweets;
+        HarpyBackend.get().users().setFollowRetweets(resolvedUserId, next,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(final Boolean ok) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                relationshipInFlight = false;
+                                if (ok != null && ok.booleanValue()) {
+                                    wantRetweets = next;
+                                    HarpyToast.show(activity, theme,
+                                            HarpyI18n.t(wantRetweets
+                                                    ? "profile.retweets_shown"
+                                                    : "profile.retweets_hidden",
+                                                    wantRetweets ? "retweets shown" : "retweets hidden"),
+                                            false);
+                                } else {
+                                    HarpyToast.show(activity, theme,
+                                            HarpyI18n.t("action.failed", "action failed"),
+                                            false);
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                relationshipInFlight = false;
+                                HarpyToast.show(activity, theme,
+                                        HarpyI18n.t("action.failed", "action failed"),
+                                        false);
+                            }
+                        });
+                    }
+                });
     }
 
     private void toggleMute() {

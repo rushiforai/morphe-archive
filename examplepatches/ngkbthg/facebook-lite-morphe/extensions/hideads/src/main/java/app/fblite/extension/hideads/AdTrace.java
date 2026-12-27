@@ -27,14 +27,14 @@ import java.util.WeakHashMap;
  * It logs three things, to morphe-debug.log:
  * - DECODE: every new place in the component tree the server fills in (the chain of container ids), so the
  *   container of Marketplace or any other screen shows up.
- * - PAGER: every list on screen (X.12u, which holds the feed, Reels and other lists) with one line per item:
+ * - PAGER: every list on screen (X.10O, which holds the feed, Reels and other lists) with one line per item:
  *   flags, counts of the markers the existing rules use, and text. Items that carry a "Sponsored" label in any
  *   language, or match the feed rule, get a path to the label and a full field dump, with a few organic items
  *   for comparison.
  * - TREE and WEBVIEW: the view hierarchy of the front activity when it changes and what a web page holds,
  *   to tell whether a screen is native components or a web page.
  *
- * Names are for Facebook Lite 536.0.0.11.107.
+ * Names are for Facebook Lite 544.0.0.11.106.
  */
 final class AdTrace {
     private static final String TAG = "ads";
@@ -276,7 +276,7 @@ final class AdTrace {
 
     // ------------------------------------------------------------------------------------ lists
 
-    /** A list (X.12u) is on screen. Dumps its items when they changed. */
+    /** A list (X.10O) is on screen. Dumps its items when they changed. */
     static void onPager(View pager) {
         if (failed || disabled.contains("PAGER trace failed") || !AdLog.enabled()) return;
         try {
@@ -289,17 +289,17 @@ final class AdTrace {
             Object layout = field(pager, "A05");
             Object snap = field(pager, "A08");
             if (layout == null) return;
-            Object itemList = field(layout, "A0E");
+            Object itemList = field(layout, "A0D");
             if (!(itemList instanceof List)) return;
             Object[] items = snapshot((List<?>) itemList);
             StringBuilder signature = new StringBuilder().append(items.length);
-            for (int i = 0; i < items.length && i < 12; i++) signature.append(':').append(field(items[i], "A0K"));
+            for (int i = 0; i < items.length && i < 12; i++) signature.append(':').append(field(items[i], "A0J"));
             String sig = signature.toString();
             if (sig.equals(PAGER_SIGNATURE.get(pager))) return;
             PAGER_SIGNATURE.put(pager, sig);
 
             int current = (Integer) field(layout, "A03");
-            Object horizontal = pager.getClass().getMethod("APY").invoke(pager);
+            Object horizontal = pager.getClass().getMethod("ASw").invoke(pager);
             Object snapMode = snap == null ? null : field(snap, "A02");
             int[] where = new int[2];
             pager.getLocationOnScreen(where);
@@ -324,7 +324,7 @@ final class AdTrace {
         Object wrapper = field(item, "A0C");
         Object tree = wrapper == null ? null : field(wrapper, "A04");
         StringBuilder line = new StringBuilder("  ").append(isCurrent ? ">" : " ").append('[').append(index).append("] item id=")
-                .append(field(item, "A0K")).append(" h=").append(field(item, "A02")).append(" snappable=").append(field(item, "A0O"));
+                .append(field(item, "A0J")).append(" h=").append(field(item, "A01")).append(" snappable=").append(field(item, "A0N"));
         if (tree == null) {
             AdLog.log(TAG, line.append(" no tree").toString());
             return;
@@ -394,7 +394,7 @@ final class AdTrace {
     private static void walk(View view, int depth, StringBuilder out, List<WebView> webs, int[] count) {
         if (depth > 24 || count[0] > 220 || view.getVisibility() != View.VISIBLE) return;
         String chain = chain(view.getClass());
-        boolean interesting = view instanceof WebView || chain.contains("RecyclerView") || chain.contains("X.12u")
+        boolean interesting = view instanceof WebView || chain.contains("RecyclerView") || chain.contains("X.10O")
                 || chain.contains("VideoView") || chain.contains("TextureView") || chain.contains("SurfaceView");
         // The app has few views (its screens are component trees), so all of them are listed, to find what a story or a
         // photo is made of.
@@ -558,7 +558,7 @@ final class AdTrace {
 
     /**
      * A copy of a list made by index. The app changes its lists while it runs, so they are never iterated live,
-     * and its own list class (X.11f) does not support toArray.
+     * and its own list class (X.0yj) does not support toArray.
      */
     static Object[] snapshot(List<?> list) {
         int n = list.size();
@@ -596,7 +596,7 @@ final class AdTrace {
 
     private static final Object[] NONE = new Object[0];
 
-    /** The node's text (method AHV of text components), or null. */
+    /** The node's text (method AJh of text components), or null. */
     private static String textOf(Object node) {
         Class<?> c = node.getClass();
         Method m;
@@ -604,7 +604,7 @@ final class AdTrace {
             m = TEXT_METHODS.get(c);
         } else {
             try {
-                m = c.getMethod("AHV");
+                m = c.getMethod("AJh");
             } catch (NoSuchMethodException e) {
                 m = NO_METHOD;
             }
@@ -654,18 +654,18 @@ final class AdTrace {
     private static void resolve() throws Exception {
         if (resolved) return;
         ClassLoader app = AdTrace.class.getClassLoader();
-        component = Class.forName("X.0hd", false, app);
-        container = Class.forName("X.0hg", false, app);
+        component = Class.forName("X.0hc", false, app);
+        container = Class.forName("X.0hf", false, app);
         textClass = Class.forName("X.0i5", false, app);
-        childList = Class.forName("X.0hc", false, app).getMethod("ADt");
-        fId = declared(component, "A1c");
-        fGroup = declared(component, "A0w");
-        fHeight = declared(component, "A0j");
-        fHidden = declared(component, "A2e");
-        fParent = declared(component, "A19");
-        fA2X = declared(component, "A2Z");
-        fA2k = declared(component, "A2m");
-        fFlag32 = declared(component, "A34");
+        childList = Class.forName("X.0hb", false, app).getMethod("AFf");
+        fId = declared(component, "A1e");
+        fGroup = declared(component, "A0x");
+        fHeight = declared(component, "A0k");
+        fHidden = declared(component, "A2g");
+        fParent = declared(component, "A1A");
+        fA2X = declared(component, "A2b");
+        fA2k = declared(component, "A2o");
+        fFlag32 = declared(component, "A37");
         fRefs = declared(container, "A0M");
         resolved = true;
     }

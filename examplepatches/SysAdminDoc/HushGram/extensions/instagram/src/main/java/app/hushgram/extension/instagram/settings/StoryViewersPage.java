@@ -40,8 +40,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,6 +56,7 @@ import java.util.Map;
 import app.hushgram.extension.instagram.profile.Unfollowers;
 import app.hushgram.extension.instagram.stories.StoryViewers;
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.ui.Dim;
 
@@ -137,6 +141,8 @@ final class StoryViewersPage {
     final TextView overview;
     final LinearLayout periods;
     final LinearLayout views;
+    /** Undo after Clear. Closing the page makes the clear final. */
+    final UndoBar undo;
     private final ScreenColors palette = ScreenColors.current();
     private final Rows rows;
     private final Drawable nothingYet;
@@ -149,6 +155,8 @@ final class StoryViewersPage {
     @Nullable private String toOpen;
     /** The story the page opened on from Instagram's viewer list, where Back goes back to that list. */
     @Nullable StoryViewers.Story landed;
+    /** The callback over the dialog's own that takes Back while it stays on the page, from Android 13, or null. */
+    @Nullable private Object backCallback;
     private Map<String, String> followers = Collections.emptyMap();
     @Nullable private StoryViewers.Summary allKept;
     @Nullable private StoryViewers.Summary inPeriod;
@@ -156,6 +164,8 @@ final class StoryViewersPage {
     /** [row] is the settings row the page opened from, null from Instagram's viewer list, which has no Clear. */
     private StoryViewersPage(Context context, @Nullable Preference row) {
         dialog = new Dialog(context, palette.theme());
+        undo = new UndoBar(context, palette);
+        dialog.setOnDismissListener(gone -> undo.hide());
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(palette.background);
@@ -175,7 +185,7 @@ final class StoryViewersPage {
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (row != null) {
             bar.addView(iconButton(context, palette, SettingsIcons.DELETE, L10n.t(context, "Clear story viewers"), v ->
-                    HushgramPreferenceFragment.clearStoryViewers(row, row, this::read)),
+                    HushgramPreferenceFragment.clearStoryViewers(row, row, this::read, undo)),
                     new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
         }
         root.addView(bar);
@@ -229,6 +239,11 @@ final class StoryViewersPage {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         list.setEmptyView(empty);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Undo after Clear, under the list as it is under the settings.
+        LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        undoSpace.setMargins(Dim.dp(18), Dim.dp(8), Dim.dp(18), Dim.dp(8));
+        root.addView(undo.view, undoSpace);
 
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {
@@ -244,7 +259,7 @@ final class StoryViewersPage {
         FocusRest.on(root);
         dialog.setContentView(root);
         dialog.setOnKeyListener((shown, key, event) -> {
-            if (key != android.view.KeyEvent.KEYCODE_BACK || opened == null || opened == landed) return false;
+            if (key != android.view.KeyEvent.KEYCODE_BACK || !backStaysOnPage()) return false;
             if (event.getAction() == android.view.KeyEvent.ACTION_UP) back();
             return true;
         });
@@ -290,12 +305,34 @@ final class StoryViewersPage {
 
     /** Back from an opened story to the stories, or else off the page, as from the story it opened on. */
     private void back() {
-        if (opened == null || opened == landed) {
+        if (!backStaysOnPage()) {
             dialog.dismiss();
             return;
         }
         opened = null;
         show();
+    }
+
+    /** Whether Back goes from an opened story back to the stories, rather than off the page. */
+    private boolean backStaysOnPage() {
+        return opened != null && opened != landed;
+    }
+
+    /**
+     * Where Back comes through callbacks and never as a key, as it does from Android 16 on for
+     * Instagram's target, the dialog's own callback closed the page from an opened story. A
+     * callback over it takes Back while Back stays on the page, and goes once it doesn't.
+     */
+    private void followBack() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        boolean wanted = backStaysOnPage();
+        if (wanted == (backCallback != null)) return;
+        if (wanted) {
+            backCallback = BackCallback.register(this);
+        } else {
+            ((BackCallback) backCallback).unregister();
+            backCallback = null;
+        }
     }
 
     /** Opens the story the page was asked for, once the lists it's in are read. */
@@ -358,6 +395,7 @@ final class StoryViewersPage {
             }));
         }
         list();
+        followBack();
     }
 
     /** Fills the list for the picked period and view, the search box applied. */
@@ -650,6 +688,37 @@ final class StoryViewersPage {
             words.addView(what);
             row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             return row;
+        }
+    }
+
+    /** Back from an opened story to the stories, over the dialog's own callback, which closes the page. */
+    @RequiresApi(33)
+    static final class BackCallback implements OnBackInvokedCallback {
+        private final StoryViewersPage page;
+        private final OnBackInvokedDispatcher dispatcher;
+
+        private BackCallback(StoryViewersPage page, OnBackInvokedDispatcher dispatcher) {
+            this.page = page;
+            this.dispatcher = dispatcher;
+        }
+
+        static BackCallback register(StoryViewersPage page) {
+            OnBackInvokedDispatcher dispatcher = page.dialog.getOnBackInvokedDispatcher();
+            BackCallback callback = new BackCallback(page, dispatcher);
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            return callback;
+        }
+
+        @Override public void onBackInvoked() {
+            page.back();
+        }
+
+        void unregister() {
+            try {
+                dispatcher.unregisterOnBackInvokedCallback(this);
+            } catch (RuntimeException gone) {
+                Logger.printDebug(() -> "Story viewers: the Back callback was already gone");
+            }
         }
     }
 }

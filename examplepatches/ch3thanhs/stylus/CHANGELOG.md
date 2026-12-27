@@ -1,3 +1,23 @@
+## [1.14.1](https://github.com/ch3thanhs/stylus/compare/v1.14.0...v1.14.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **VLC:** Use architecture-specific build codes for APK downloads ([df95baf](https://github.com/ch3thanhs/stylus/commit/df95baf9dc3d886e778cd4e0b24fdf17745585b5))
+
+### 🚀 Updated App Support
+
+* **ChatGPT:** Update app support to 1.2026.356 ([a9283c2](https://github.com/ch3thanhs/stylus/commit/a9283c2fd702d9265d60ddda7df4cdc8737abff5))
+
+## [1.14.1-dev.1](https://github.com/ch3thanhs/stylus/compare/v1.14.0...v1.14.1-dev.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **VLC:** Use architecture-specific build codes for APK downloads ([df95baf](https://github.com/ch3thanhs/stylus/commit/df95baf9dc3d886e778cd4e0b24fdf17745585b5))
+
+### 🚀 Updated App Support
+
+* **ChatGPT:** Update app support to 1.2026.356 ([a9283c2](https://github.com/ch3thanhs/stylus/commit/a9283c2fd702d9265d60ddda7df4cdc8737abff5))
+
 ## [1.14.0](https://github.com/ch3thanhs/stylus/compare/v1.13.3...v1.14.0) (2026-12-25)
 
 ### ✨ New Features

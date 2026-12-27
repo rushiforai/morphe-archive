@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.profile.suggested
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -52,8 +52,8 @@ class RequestSuggestionsHookTest {
         val context = PatchContexts.of(classes())
         val before = classes().single().methods.single().code().size
 
-        val site = context.findRequestSuggestions()
-        context.hideRequestSuggestions(site)
+        val site = findRequestSuggestions()
+        hideRequestSuggestions(site)
 
         val patched = context.mutableClassDefBy(builder).methods.single()
         assertAnswered("stand-in", patched, site.register)
@@ -71,9 +71,9 @@ class RequestSuggestionsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findRequestSuggestions() }
+            val failure = assertThrows(expected, PatchException::class.java) { findRequestSuggestions() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            assertNull("$expected: warned and went on", context.findRequestSuggestionsOrWarn())
+            assertNull("$expected: warned and went on", findRequestSuggestionsOrWarn())
             assertTrue(
                 "$expected: something was written",
                 context.mutableClassDefBy(builder).methods.single().code().none { it.referenceText() == EXCLUDE_REQUEST_SUGGESTIONS },
@@ -95,8 +95,8 @@ class RequestSuggestionsHookTest {
             val holders = FixtureDex.classesLoading(bundle, EXCLUDE_SUGGESTED_USERS)
             val context = PatchContexts.of(holders)
 
-            val site = context.findRequestSuggestions()
-            context.hideRequestSuggestions(site)
+            val site = findRequestSuggestions()
+            hideRequestSuggestions(site)
 
             assertTrue("${bundle.name}: the builder ${site.type}", site.type.contains("FollowRequestsGraphQLDataSource"))
             assertEquals("${bundle.name}: its parameters", listOf("Z", "Z"), site.parameters.takeLast(2))
@@ -153,7 +153,7 @@ class RequestSuggestionsHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 

@@ -47,6 +47,7 @@
 %1$s by %2$s	%1$s від %2$s
 %1$s days	%1$s дн.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s не прийняв це збереження, тому файл потрапив до папок Movies та Pictures.
+%1$s didn't take this save, so it went with your other saves.	%1$s не прийняв це збереження, тому файл потрапив до інших.
 %1$s followed you again, %2$s	%1$s знову підписався(-лася) на вас, %2$s
 %1$s has a picture of its own. Tap to pick another.	Для чату %1$s встановлено власне зображення. Натисніть, щоб вибрати інше.
 %1$s has its own background now.	Для чату %1$s встановлено власний фон.
@@ -57,8 +58,17 @@
 %1$s is now %2$d of %3$d	%1$s тепер на позиції %2$d із %3$d
 %1$s is pinned	%1$s закріплено
 %1$s is shown again	%1$s знову показується
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s це підпис до допису в один рядок, скорочений за довжиною, а %2$s те саме без хештегів. Будь-який із них також застосовується до назв фото.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s означає короткий код допису. Для історій та невідомих дописів він пропускається. Якщо його вказати, фото теж отримуватимуть це ім'я.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s це підпис до допису в один рядок, скорочений за довжиною, а %2$s те саме без хештегів. Для історії беруться слова, які Instagram у ній розпізнав.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s означає короткий код допису. Для історій та невідомих дописів він пропускається.
+A GIF you add also goes to the favorites in Instagram's GIF picker, saved the way Instagram saves a GIF from a chat. Taking it off HushGram's list leaves it there.	Доданий GIF також потрапляє до улюбленого у виборі GIF в Instagram і зберігається так, як Instagram зберігає GIF із чату. Якщо прибрати його зі списку HushGram, там він залишиться.
+A GIF you add stays in HushGram's list on your phone.	Доданий GIF залишається у списку HushGram на телефоні.
+Added to favorite GIFs but not to Instagram's	Додано до улюблених GIF, але не в Instagram
+HushGram's list	Список HushGram
+HushGram's list and Instagram's	Список HushGram і улюблене Instagram
+Keep the original sound	Зберігати оригінальний звук
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Фото теж отримують це ім'я, якщо в ньому є %1$s, %2$s, короткий код або підпис.
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s показує ім'я з профілю автора, а якщо його немає, ім'я акаунта. Фото теж його отримують.
 %1$s is unlocked	%1$s розблоковано
 %1$s is unpinned	%1$s відкріплено
 %1$s of %2$s	%1$s з %2$s
@@ -131,6 +141,9 @@ A fainter bar and handle, so more of the video shows through.	Більш про�
 A feed video that keeps playing at 2x shows a 2x label at the top until it goes back to normal speed.	Відео у стрічці, яке продовжує відтворюватися на швидкості 2x, показує позначку «2x» угорі, доки не повернеться до звичайної швидкості.
 A feed video you hold for 2x keeps playing at 2x after you let go. Hold it again to go back to normal speed.	Відео у стрічці, яке ви утримуєте для 2x, продовжує грати на швидкості 2x і після відпускання. Утримайте його знову, щоб повернутися до звичайної швидкості.
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	Відео у стрічці, від якого ви прогортали далі, продовжує відтворення з того самого місця, коли ви повертаєтеся назад, доки ви не закриєте Instagram. Reels на вкладці Reels починаються спочатку як зазвичай.
+# context: a switch under Resume long videos (#56), beside Keep your place in feed videos. A reel in the Reels tab you swipe past and come back to keeps playing from where it was, only until Instagram closes.
+Keep your place in reels	Запам'ятовувати позицію в Reels
+A reel you swipe away from picks up where you left it when you swipe back, until you close Instagram.	Reels, який ви прогорнули, продовжиться з того ж місця, коли ви повернетеся до нього, доки ви не закриєте Instagram.
 A file named %1$s in %2$s paused HushGram.	Файл %1$s у %2$s призупинив HushGram.
 A finished story stays on screen until you tap or swipe. Turn this off for Instagram's timing.	Завершена історія залишається на екрані, доки ви не натиснете або не змахнете її. Вимкніть, щоб повернути стандартний таймер Instagram.
 A font file	Файл шрифту
@@ -188,6 +201,9 @@ A tap in the middle of a story pauses it, and a pause mark shows there. Another 
 A tap on a feed video, or on the screen it shows when it ends, no longer opens it full screen in Reels. Tap a feed video to pause it still pauses it, and the buttons on that screen still work.	Натискання на відео у стрічці або на екран після його завершення більше не відкриває його на весь екран у Reels. «Натискання на відео у стрічці для паузи» все ще ставить його на паузу, а кнопки на тому екрані працюють як зазвичай.
 A tap on a playing reel does nothing, so a stray touch doesn't stop it. A tap right on the play icon still pauses it, and a paused reel plays on a tap.	Натискання на відтворюваний Reels нічого не робить, тож випадковий дотик не зупинить його. Натискання безпосередньо на значок відтворення все ще ставить на паузу, а призупинений Reels запускається натисканням.
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Натискання на Reels під час відтворення показує кнопку паузи, не зупиняючи відео. Натисніть кнопку, щоб поставити паузу. Натискання будь-де інде прибирає її. Якщо для «Натискання на Reels» вибрано «Вимкнути звук», дотик натомість вимикає звук.
+# context: a switch under Reels. Holding a finger on a playing reel pauses it, and lifting the finger plays it again. While it's on, holding a playing reel no longer opens Instagram's menu or plays it at 2x speed. Holding a reel that is already paused still opens the menu.
+Hold a reel to pause it	Утримуйте Reels, щоб поставити на паузу
+Holding a playing reel pauses it until you let go, in place of Instagram's menu or 2x speed. Hold a paused reel to open the menu.	Утримання Reels, що відтворюється, ставить його на паузу, доки ви не відпустите палець, замість меню Instagram або швидкості 2x. Утримуйте Reels на паузі, щоб відкрити меню.
 A tap on a playing reel turns its sound off or on and keeps it playing. A reel that's paused still plays on a tap.	Натискання на відтворюваний Reels вимикає або вмикає звук і не зупиняє відтворення. Призупинений Reels все ще запускається натисканням.
 A tap on a reel	Натискання на Reels
 A tap on a reel does what Instagram does.	Натискання на Reels працює так, як задумано в Instagram.
@@ -279,6 +295,10 @@ Adds a gear at the top of Home that opens HushGram settings. Restart Instagram t
 Adds a ghost button at the top of Home, next to Messages when it's there and at the end of the buttons when it isn't. Tap it to turn Ghost mode on or off. Restart Instagram to see the change.	Додає кнопку привида угорі на Головній: поруч із «Повідомленнями», якщо вони там є, або наприкінці кнопок, якщо немає. Натисніть її, щоб увімкнути або вимкнути режим привида. Перезапустіть Instagram, щоб побачити зміни.
 Adds a magnifier at the top of Home that opens Search, like the Search tab does. It works with the Search tab hidden too. Restart Instagram to see the change.	Додає лупу угорі на Головній, яка відкриває Пошук, як і вкладка «Пошук». Працює навіть тоді, коли вкладку «Пошук» приховано. Перезапустіть Instagram, щоб побачити зміни.
 Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	Додає кнопку карти на верхню панель вкладки Пошук. Вона відкриває власну карту Instagram, де можна шукати місця та переглядати дописи поблизу.
+# context: Explore settings: title of the switch that moves the Search tab's search box down to the middle of its top bar (#1218)
+Room above the search bar	Відступ над рядком пошуку
+# context: Explore settings: summary of the Room above the search bar switch
+Moves the search bar on Search down to the middle of the bar it sits in, so it has room under the status bar and barely moves when you tap it.	Опускає рядок пошуку на вкладці «Пошук» у середину його панелі, щоб під рядком стану було місце і під час натискання він майже не зсувався.
 Adds a menu button at the top of Home with your viewing history, Ghost mode and HushGram settings. Restart Instagram to see the change.	Додає кнопку меню угорі на Головній з історією переглядів, режимом привида та налаштуваннями HushGram. Перезапустіть Instagram, щоб побачити зміни.
 Adds a row next to Download on a reel and a feed video that plays it in an app you pick, such as VLC. The player streams it from Instagram's servers.	Додає рядок поруч із «Завантажити» в Reels і відео у стрічці, який відтворює відео у вибраній програмі, наприклад VLC. Програвач транслює його із серверів Instagram.
 Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it. Replies you haven't opened aren't searched.	Додає поле пошуку над коментарями до допису. Введіть слово або ім'я, і коментарі прогорнуться до наступного збігу. Нерозкриті відповіді не шукаються.
@@ -331,10 +351,22 @@ App icon	Значок програми
 App-only proxy	Проксі лише для програми
 Applies to the next reels loaded.	Застосовується до наступних завантажених Reels.
 Ask before a call	Питати перед викликом
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	Питати перед надсиланням голосового повідомлення
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	Записане голосове повідомлення спершу питає, перш ніж піти в чат, щоб не надіслатися помилково. «Надіслати» надсилає його, «Скасувати» видаляє.
+Send this voice message?	Надіслати це голосове повідомлення?
 Ask before a follow	Питати перед підпискою
 Ask before a like	Питати перед позначкою «Подобається»
 Ask before a refresh	Питати перед оновленням
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	Питати перед відповіддю на стікер
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	Стікер опитування, вікторини чи повзунка в історії або Reels спершу питає, перш ніж надіслати вашу відповідь, щоб випадкове натискання не відповіло за вас. «Надіслати» надсилає її, «Скасувати» нічого не надсилає.
+Send this quiz answer?	Надіслати цю відповідь на вікторину?
+Send this slider vote?	Надіслати цей голос повзунка?
+Send this poll vote?	Надіслати цей голос в опитуванні?
 Ask for VP9 instead of AV1	Запитувати VP9 замість AV1
+# context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
+VP9 request failed. Saved the app's copy.	Запит VP9 не вдався. Збережено копію з додатка.
 Ask for each chat	Питати для кожного чату
 Ask for larger photos	Запитувати більші фото
 Ask to unlock	Просити розблокування
@@ -367,6 +399,7 @@ Battery	Батарея
 Below the Send message box	Під полем «Надіслати повідомлення»
 Bend light at the edges	Заломлювати світло на краях
 Best	Найкраща
+Best, even above 1080p	Найкраща, навіть вище 1080p
 Bigger seek bar on reels	Більша смуга перемотування в Reels
 Biggest: %1$s.	Найбільший: %1$s.
 Bio	Біографія
@@ -387,10 +420,21 @@ Blur strength	Сила розмиття
 Blur the bars around a reel	Розмивати смуги навколо Reels
 Blur the chat behind a held message	Розмивати чат за затиснутим повідомленням
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	Розмиває фон за капсулою на Android 12 і новіших. Коли вимкнено, капсула має матовий відтінок.
+# context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
+Keep HDR on reels under glass	Зберігати HDR у Reels під склом
+Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reels відтворюються у власному переглядачі відео Instagram, тож HDR-ролики лишаються яскравими. Над Reels капсула має матовий відтінок без розмиття. «Вимкнути підсилення яскравості HDR», «Матові краї у Reels», «Розмивати смуги навколо Reels» і «Навколишнє світло» мають перевагу. Відкрийте Reels знову після зміни.
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reels відтворюються у власному переглядачі відео Instagram, тож HDR-ролики лишаються яскравими. «Вимкнути підсилення яскравості HDR», «Матові краї у Reels», «Розмивати смуги навколо Reels» і «Навколишнє світло» мають перевагу. Відкрийте Reels знову після зміни.
 Bold	Жирний
 Both bars	Обидві смуги
 Both sides	З обох боків
 Break length	Тривалість перерви
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	Денний ліміт
+No daily limit	Без денного ліміту
+%1$d minutes a day	%1$d хв на день
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	Найбільше часу на день у Головній, Reels і Цікавому. Коли його використано, вони закриті до завтра, і зміна часу на телефоні його не поверне.
+That's it for today	На сьогодні все
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	Час на сьогодні в Головній, Reels і Цікавому використано. Вони знову відкриються завтра. Повідомлення та ваш профіль працюють і далі.
 Burn-in guard	Захист від вигоряння
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	Захист від вигоряння також приглушує верх і низ історії та кнопку ока, коли ви дивитеся без дотиків. Будь-який дотик повертає їх.
 Buttons in the message box	Кнопки в полі повідомлення
@@ -440,6 +484,7 @@ Choose a file for the settings export.	Виберіть файл для експ
 Choose a file for your installed patches' settings and saved profiles. Your login and history stay on this device.	Виберіть файл для налаштувань установлених патчів і збережених профілів. Ваш вхід та історія залишаються на цьому пристрої.
 Choose a file for your installed patches' settings. Accounts and history stay on this device.	Виберіть файл для налаштувань установлених патчів. Акаунти та історія залишаються на цьому пристрої.
 Choose a folder	Вибрати папку
+Choose a comment media folder	Вибрати папку для коментарів
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Виберіть назву папки в Movies і Pictures. Неприпустимі символи замінюються на підкреслення. Залиште поле порожнім, щоб використовувати папку за замовчуванням: %1$s. Для SD-карти або іншого місця натисніть «Вибрати папку».
 Choose a settings file. All valid choices apply together, and ones this version doesn't know are skipped. The Undo row shows how long you can undo.	Виберіть файл налаштувань. Усі дійсні параметри застосовуються разом, а невідомі цій версії пропускаються. Рядок «Скасувати» показує, скільки часу можна скасувати дію.
 Choose a tab	Виберіть вкладку
@@ -453,6 +498,35 @@ Classic colors	Класичні кольори
 Clear	Очистити
 Clear diagnostic data	Очистити діагностичні дані
 Clear download history	Очистити історію завантажень
+# context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
+Download log	Журнал завантажень
+# context: Downloads > Download log row summary (#1116)
+Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.	Збереження беруть звук відео з найвищим бітрейтом, часто xHE-AAC, замість AAC. Деякі плеєри й галереї не відтворюють xHE-AAC. «Зберігати відео, сумісні з іншими програмами» і далі залишає AAC.
+Turn on Favorite comment GIFs to use this choice.	Увімкніть «Улюблені GIF у коментарях», щоб скористатися цим параметром.
+Where favorite GIFs go	Куди потрапляють улюблені GIF
+Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	Ваші нещодавні збереження: акаунт, результат і час кожного. Невдале можна повторити звідти.
+# context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
+Save quietly	Зберігати без повідомлень
+# context: Downloads > Save quietly summary (#1259)
+No message when a save starts or when it's saved. One that fails, comes out in lower quality or was saved before still says so, and its notification still shows while it runs.	Не показує повідомлень, коли збереження починається або завершується. Якщо збереження не вдалося, вийшло в гіршій якості або вже було зроблене раніше, про це все одно буде сказано, а його сповіщення видно, поки воно триває.
+# context: Download log page > the clear button's description (#1116)
+Clear download log	Очистити журнал завантажень
+# context: Download log page > the line under the title (#1116)
+Tap a failed save to try it again, or another one to open its post.	Торкніться невдалого збереження, щоб повторити його, або іншого, щоб відкрити допис.
+# context: Download log page > the tab that shows only failed saves (#1116)
+Failed	Невдалі
+# context: Download log page > the tab that shows only saves that came out in lower quality (#1116)
+Lower quality	Нижча якість
+# context: Download log page > the tab that shows only sound saves, such as a reel's audio or a song (#1169)
+Audio	Аудіо
+# context: Download log page > shown when the log is empty (#1116)
+Nothing saved yet.	Поки нічого не збережено.
+# context: Download log page > a row's status for a save that came out below the quality on offer (#1116)
+Saved in lower quality	Збережено в нижчій якості
+# context: Download log page > toast after Clear (#1116)
+Download log cleared	Журнал завантажень очищено
+# context: Download log page > toast when a failed save can't run again after a restart and has no post to open (#1116)
+Open the post and save it again.	Відкрийте допис і збережіть його знову.
 Clear online history	Очистити історію мережі
 Clear profile history	Очистити історію профілів
 Clear remembered positions	Очистити запам'ятовані позиції
@@ -477,6 +551,9 @@ Comments and post captions Instagram offers to translate are translated as they 
 Comments are off in Ghost mode.	Коментарі вимкнено в режимі привида.
 Comments aren't looked at	Коментарі не перевіряються
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Коментарі відкриваються без клавіатури. Дотик до поля коментаря або кнопки «Відповісти» все одно її відкриває.
+# context: Comments: the switch under Open comments without the keyboard that swaps the keyboard's Send key for Return (Enter) in the comment box, so a comment can have line breaks (#1189). Post is Instagram's own button that sends the comment
+Line breaks in comments	Перенесення рядків у коментарях
+The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.	Поки ви пишете коментар, клавіатура показує Enter замість Надіслати, тож можна почати новий рядок. Кнопка «Опублікувати» все одно його надсилає.
 Comments per 1,000 views	Коментарів на 1000 переглядів
 Compact	Компактний
 Confirm PIN	Підтвердьте PIN
@@ -509,6 +586,11 @@ Copy text	Копіювати текст
 Copy text button on reels	Кнопка копіювання тексту в Reels
 Copy text button on stories	Кнопка копіювання тексту в історіях
 Copy text in the story menu	Копіювати текст у меню історії
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	Посилання в меню історії
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	Додає «Посилання» до меню трьох крапок в історії, якщо в історії є стікер з посиланням. Показує кожне посилання без міток відстеження. Торкніться посилання, щоб відкрити його, або утримуйте, щоб скопіювати.
+Links	Посилання
+Links in this story	Посилання в цій історії
 Copy text with	Копіювати текст за допомогою
 Copy the commenter's username	Копіювати ім'я автора коментаря
 Copy username	Копіювати ім'я користувача
@@ -575,6 +657,11 @@ Couldn't start recording this call	Не вдалося почати запис �
 Couldn't start that. Try again.	Не вдалося запустити це. Спробуйте ще раз.
 Couldn't start the report export. Try again shortly.	Збій експорту звіту. Спробуйте пізніше.
 Couldn't translate the comment	Не вдалося перекласти коментар
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	Надіслати коментар у чат
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	Додає пункт «Надіслати в чат» до меню вибраного коментаря. Він відкриває меню «Поділитися» для допису з текстом коментаря в полі повідомлення. Нічого не надсилається, доки ви не натиснете «Надіслати».
+Send in a chat	Надіслати в чат
+Couldn't open the share sheet	Не вдалося відкрити меню «Поділитися»
 Couldn't turn HushGram back on. Try again.	Не вдалося знову ввімкнути HushGram. Спробуйте ще раз.
 Couldn't update favorite GIFs	Не вдалося оновити улюблені GIF
 Couldn't update remembered playback positions.	Не вдалося оновити позиції відео.
@@ -641,9 +728,14 @@ Download button on feed posts	Кнопка завантаження на доп�
 Download button on reels	Кнопка завантаження на Reels
 Download button on stories	Кнопка завантаження на історіях
 Download cover	Завантажити обкладинку
-Download didn't finish. Check your connection and free storage, then try again.	Завантаження не завершилося. Перевірте з'єднання та вільне місце, потім спробуйте ще раз.
 Download failed	Помилка завантаження
 Download failed. Check your connection and try again.	Помилка завантаження. Перевірте з'єднання та спробуйте ще раз.
+You're offline. Connect and try again.	Немає з'єднання з інтернетом. Підключіться та спробуйте ще раз.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	Немає доступу до %1$s. Перевірте DNS, VPN або блокувальник реклами.
+Instagram's server took too long. Try again.	Сервер Instagram відповідав занадто довго. Спробуйте ще раз.
+The connection dropped. Try again.	З'єднання перервалося. Спробуйте ще раз.
+Download failed. The server answered %1$d.	Помилка завантаження. Сервер відповів %1$d.
+The file couldn't be written. Check your free storage.	Не вдалося записати файл. Перевірте вільне місце.
 Download feed photos	Завантажувати фото зі стрічки
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	Параметр «Завантажувати фото зі стрічки» зберігає фото в оригінальному розмірі публікації, а не в копії на 1080 пікселів, яку показує Instagram. Зображення в сітці також завантажуються більшими, що витрачає більше трафіку. Перезапустіть Instagram, щоб побачити зміни.
 Download feed videos	Завантажувати відео зі стрічки
@@ -676,8 +768,11 @@ Each time you leave Instagram, it queues a job that downloads your feed before y
 Each time you open who viewed one of your stories, the list is kept on this phone and set beside your followers. Nothing extra is asked of Instagram. Turn it off and it stops at once.	Щоразу, коли ви відкриваєте список глядачів однієї зі своїх історій, цей список зберігається на телефоні й зіставляється з вашими підписниками. До Instagram не надсилається жодних зайвих запитів. Якщо вимкнути, збір одразу припиняється.
 Each time you scroll your own Followers list to the end, compares it with the last time and lists who's gone. Nothing extra is asked of Instagram, and the list stays on your phone.	Щоразу, коли ви прокручуєте власний список «Підписники» до кінця, порівнює його з попереднім і показує, хто зник. Жодних зайвих запитів до Instagram не надсилається, а список залишається на вашому телефоні.
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Кожне відео зберігається в якості %1$s або найближчій нижчій. Якщо нижчої якості немає, зберігається в найближчій вищій.
+# context: Downloads > Download quality summary, the closing sentence after what the choice does; holding a Download button lists the qualities for one save (#1135)
+Hold a Download button to pick the quality for one save.	Утримуйте кнопку «Завантажити», щоб вибрати якість для одного збереження.
 Each video saves at its lowest quality, for the smallest file.	Кожне відео зберігається в найнижчій якості для найменшого розміру файлу.
 Each video saves at the best quality Instagram offers for it.	Кожне відео зберігається в найкращій якості, яку пропонує Instagram.
+A public post or reel is also looked up on Instagram's website, which can have it sharper than the app does, in 1440p or more. Those saves start a moment later.	Публічний допис або Reels також шукається на сайті Instagram, де він може бути чіткішим, ніж у застосунку, у 1440p і вище. Такі збереження починаються трохи пізніше.
 Emoji draw as %1$s, downloaded from its maker. Restart Instagram to see a change.	Емодзі відображаються в стилі %1$s, завантаженому від розробника. Перезапустіть Instagram, щоб побачити зміни.
 Emoji draw from the emoji font file you picked. Pick it again to change the file. Restart Instagram to see a change.	Емодзі відображаються з вибраного вами файлу шрифту емодзі. Виберіть знову, щоб змінити файл. Перезапустіть Instagram, щоб побачити зміни.
 Emoji font in story text	Шрифт емодзі в тексті історій
@@ -714,6 +809,8 @@ Everywhere but Explore	Усюди, крім «Цікавого»
 Everywhere but Reels	Усюди, крім Reels
 Everywhere but Reels and Explore	Усюди, крім Reels і «Цікавого»
 Example file name	Приклад назви файлу
+# context: Stands in for a post's caption in the example file name.
+Post caption	Підпис до допису
 Expand captions	Розгортати підписи
 Expand captions on reels	Розгортати підписи в Reels
 Expandable categories	Розгортувані категорії
@@ -774,6 +871,10 @@ Fingers	Пальці
 Floating buttons on a long press	Плаваючі кнопки за довгим натисканням
 Folder name	Назва папки
 Folder per account	Окрема папка для кожного облікового запису
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	Один альбом для фото й відео
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	Зберігає відео в Pictures разом із фото, щоб галерея показувала один альбом для всього. Якщо вимкнено, відео зберігаються в Movies.
+Photos and videos go to %1$s.	Фото й відео зберігаються в %1$s.
 Folder set to %1$s.	Папку змінено на %1$s.
 Folders: %s	Папки: %s
 Follow	Стежити
@@ -844,6 +945,12 @@ Gap above the gesture line	Відступ над смугою жестів
 Get Edits	Завантажити Edits
 Getting the file ready	Підготовка файлу
 Ghost mode	Режим невидимки
+# context: Home's Ghost mode button > its long press: a list titled Turn on Ghost mode for, with 1 hour, 8 hours and Until tomorrow, the toast once one is picked (%1$s is the clock time it ends) and the toast when that time is up; use this table's word for Ghost mode
+Turn on Ghost mode for	Увімкнути режим невидимки на
+8 hours	8 годин
+Until tomorrow	До завтра
+Ghost mode is on until %1$s.	Режим невидимки увімкнено до %1$s.
+Ghost mode's time is up, so it's off.	Час режиму невидимки минув, його вимкнено.
 Ghost mode button on Home's header	Кнопка режиму невидимки на верхній панелі Головної
 Ghost mode is off, and so is each of its switches.	Режим невидимки вимкнено, як і всі його перемикачі.
 Ghost mode is on, and so is each of its switches.	Режим невидимки ввімкнено, як і всі його перемикачі.
@@ -854,7 +961,7 @@ Gives Search and your messages a plain search bar and removes Meta AI's buttons,
 Gives a chat's top bar and message bar frosted glass and puts the back, call and video buttons on round glass circles. It shows the next time you open a chat. Needs Android 12 or newer for the blur.	Надає верхній панелі чату та панелі повідомлень ефект матового скла й розміщує кнопки «Назад», аудіодзвінка та відеодзвінка на круглих скляних колах. Запрацює під час наступного відкриття чату. Для розмиття потрібен Android 12 або новіший.
 Gives each saved photo and video the time its post went up, so your gallery sorts saves by the post instead of the day you saved them. A save that doesn't know when it was posted keeps the time it was saved.	Призначає кожному збереженому фото та відео дату публікації допису, щоб галерея сортувала збережене за часом публікації, а не за днем збереження. Якщо час публікації невідомий, залишається дата збереження.
 Gives reels the seek bar of a video in a chat, a thin gray line that turns white as it plays, with a big round white handle. The time shows above it. Drag it to seek. When Bigger seek bar on reels is on too, this look wins. It also keeps the bar on short reels.	Надає Reels смугу перемотування, як у відео в чаті: тонку сіру лінію, що стає білою під час відтворення, з великим круглим білим повзунком. Час показується над нею. Перетягуйте для перемотування. Якщо також увімкнено «Більша смуга перемотування в Reels», цей вигляд має перевагу. Також зберігає смугу на коротких Reels.
-Gives the Send message box on other people's stories frosted glass, so it's easy to read over any story. Needs Android 12 or newer for the blur.	Надає полю «Надіслати повідомлення» в чужих Історіях ефект матового скла, щоб текст легко читався поверх будь-якої Історії. Для розмиття потрібен Android 12 або новіший.
+Gives the Send message box on other people's stories frosted glass, so it's easy to read over any story. Needs Android 12 or newer for the blur. Turn on Stories fill the screen too, so the story runs on behind the box.	Надає полю «Надіслати повідомлення» в чужих Історіях ефект матового скла, щоб текст легко читався поверх будь-якої Історії. Для розмиття потрібен Android 12 або новіший. Увімкніть також «Історії на весь екран», щоб історія йшла й під полем.
 Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where the name and caption start and ends at the edge of the buttons. The time sits at its right end.	Заокруглює кінці смуги перемотування в Reels і робить однакові відступи з обох боків, тож вона починається там, де ім'я та підпис, і закінчується біля краю кнопок. Час розташовано праворуч.
 Glass and blur on the tab bar, Home, chats, sheets and Reels.	Скло та розмиття на панелі вкладок, Головній, у чатах, шторках і Reels.
 Glass buttons in chats	Скляні кнопки в чатах
@@ -877,6 +984,24 @@ Got it	Зрозуміло
 Gray out stories you've watched	Робити сірими переглянуті Історії
 Gray text in the accent color	Сірий текст в акцентному кольорі
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	Сірий текст, як-от час і підписи, набуває м'якшого відтінку того самого кольору. Перезапустіть Instagram, щоб побачити зміни.
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	Колір тексту
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	Колір для тексту з шести шістнадцяткових цифр, наприклад #4A6B82. «Текст в акцентному кольорі» бере його замість кольору значків. Залиште поле порожнім, щоб лишити той. Перезапустіть Instagram, щоб побачити.
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	Немає. Текст бере колір значків.
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	Колір посилань
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	Колір для посилань з шести шістнадцяткових цифр, наприклад #4A6B82. Посилання беруть його замість вибраного кольору. Залиште поле порожнім, щоб лишити той. Перезапустіть Instagram, щоб побачити.
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	Немає. Посилання беруть вибраний колір.
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	Колір роздільників
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	Колір для тонких ліній між рядками й розділами, з шести шістнадцяткових цифр, наприклад #4A6B82. Залиште поле порожнім, щоб лишити сірий Instagram. Перезапустіть Instagram, щоб побачити.
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	Немає. Роздільники лишаються сірими, як в Instagram.
 Green	Зелений
 Group by type	Групувати за типом
 Group name	Назва групи
@@ -1121,7 +1246,7 @@ Hides the grid of posts and reels under the Search tab's bar. Search, recent sea
 Hides the posts, accounts and communities from Threads that Instagram mixes into your feed.	Приховує дописи, акаунти та спільноти з Threads, які Instagram додає у вашу стрічку.
 Hides the rewind cards, which bring back old highlights, from the row of stories at the top of Home.	Приховує картки спогадів, які повертають старі актуальні історії, із рядка історій угорі Головної.
 Hides the rows of accounts, shops and hashtags Instagram suggests you follow.	Приховує рядки акаунтів, крамниць і хештегів, на які Instagram пропонує підписатися.
-Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts with tagged products don't show the shopping bag.	Приховує рядки товарів і покупок наживо, які Instagram вставляє між дописами, а також плитки крамниць у Цікавому. На дописах із позначеними товарами не показується значок сумки.
+Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts don't show the shopping bag, the product labels a tap brings up or the View shop bar, and profiles don't show the Shop button.	Приховує рядки товарів і покупок наживо, які Instagram вставляє між дописами, а також плитки крамниць у Цікавому. На дописах не показуються значок сумки, мітки товарів за дотиком і смуга крамниці, а в профілях не показується кнопка крамниці.
 Hides the rows of stories that Instagram puts between posts, like stories that are about to expire. Pull down on Home to refresh after changing it.	Приховує рядки історій, які Instagram вставляє між дописами, наприклад історій, термін яких незабаром спливає. Потягніть Головну вниз для оновлення після зміни.
 Hides the status bar and the navigation bar while Explore shows. Swipe in from the edge to bring them back for a moment.	Приховує рядок стану та панель навігації під час перегляду Цікавого. Проведіть від краю, щоб тимчасово повернути їх.
 Hides the status bar and the navigation bar while Home shows. Swipe in from the edge to bring them back for a moment.	Приховує рядок стану та панель навігації на Головній. Проведіть від краю, щоб тимчасово повернути їх.
@@ -1161,14 +1286,21 @@ Home's posts scroll up behind the clock instead of stopping under a strip. Home'
 Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	Прозора верхня панель Головної та скляна верхня панель чату плавно згасають на довшій ділянці без чіткої межі.
 Home, Reels and Explore open again when the countdown ends. Messages and your profile still work.	Головна, Reels і Цікаве знову відкриються, коли завершиться відлік. Повідомлення та ваш профіль працюють і далі.
 Home, Reels and the other tabs run down behind the pill, so the glass has real content to blur.	Головна, Reels та інші вкладки заходять під капсулу, тож скло має реальний вміст для розмиття.
-Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Головна, Пошук і Цікаве м'яко розмиваються вгорі та внизу екрана, а поле Пошуку стає скляним. Для розмиття потрібен Android 12 або новіший.
+Home, Search and Explore blur softly at the top and bottom of the screen, and the search boxes in Search and Messages turn to glass. Needs Android 12 or newer for the blur.	Головна, Пошук і Цікаве м'яко розмиваються вгорі та внизу екрана, а поля пошуку в Пошуку та Повідомленнях стають скляними. Для розмиття потрібен Android 12 або новіший.
 How far a photo or video you're saving has got, with a button to cancel it	Скільки вже збережено з фото або відео, з кнопкою скасування
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	Завершені збереження HushGram
+A photo or video you saved, to open with a tap	Збережене фото або відео, яке відкривається дотиком
+Video saved	Відео збережено
+Photo saved	Фото збережено
+Voice message saved	Голосове повідомлення збережено
 How long until the story expires, like 18h 14m left. Older stories show the date and time.	Скільки часу залишилося до зникнення історії, наприклад «18г 14хв залиш.». Для старіших історій показуються дата й час.
 How the time shows	Як показувати час
 How you open HushGram and lay out settings.	Як відкривати HushGram і налаштувати оформлення.
 HushGram %1$s on Instagram %2$s	HushGram %1$s на Instagram %2$s
 HushGram PIN	PIN-код HushGram
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram більше не має доступу до %1$s, тому збереження йдуть у Movies і Pictures. Виберіть папку ще раз.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram більше не має доступу до %1$s, тому медіа з коментарів зберігаються разом з іншими. Виберіть папку ще раз.
 HushGram is on	HushGram увімкнено
 HushGram is paused	HushGram призупинено
 HushGram launch screen	Екран запуску HushGram
@@ -1257,7 +1389,7 @@ Instagram's text uses your phone's font. Restart Instagram to see a change.	Те
 Instagram's thickness	Товщина Instagram
 Interested	Цікаво
 Interested on every post and reel	«Цікаво» для кожного допису й Reels
-It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Може знадобитися відеоселфі або фото документа, що посвідчує особу. Це стандартна перевірка Meta.
+If Instagram asks for a video selfie or a photo of your ID, do it in the official Instagram app or a browser, not in HushGram. The people behind piko, another Instagram mod, say every banned account they've seen did this check in the patched app. That's what they saw, not a proven cause.	Якщо Instagram просить відеоселфі або фото документа, що посвідчує особу, пройдіть перевірку в офіційному додатку Instagram або в браузері, а не в HushGram. Автори piko, іншого моду для Instagram, кажуть, що всі заблоковані акаунти, які вони бачили, проходили цю перевірку в пропатченому додатку. Це їхнє спостереження, а не доведена причина.
 Items in the three-dot menus	Пункти в меню з трьома крапками
 Joined-up handwriting.	Зв'язне рукописне письмо.
 Joining the picture and sound	Об'єднання зображення та звуку
@@ -1274,6 +1406,16 @@ Keep HDR on video uploads	Зберігати HDR під час завантаж�
 Keep Home's top bar	Залишати верхню панель Головної
 Keep Instagram's saved photos and videos from filling your phone.	Не дає збереженим фото й відео Instagram заповнювати пам'ять телефона.
 Keep Search in the pill	Залишати Пошук у капсулі
+# context: Liquid glass settings: choice of where the glass tab bar's pill sits across the screen: in the middle, against the left side or against the right side (#1133)
+Pill position	Положення капсули
+# context: Liquid glass settings: Pill position choice that keeps the pill in the middle of the screen (#1133)
+Middle	Посередині
+# context: Liquid glass settings: description of Pill position's Middle choice (#1133)
+The pill sits in the middle of the screen, as it always has.	Капсула стоїть посередині екрана, як завжди.
+# context: Liquid glass settings: description of Pill position's Left choice (#1133). Side margin is the slider of that name
+The pill sits against the left side, with the room from Side margin on its right. Raise Side margin to make the pill narrower.	Капсула притиснута до лівого краю, а місце з «Бічного відступу» лишається праворуч від неї. Збільште «Бічний відступ», щоб капсула стала вужчою.
+# context: Liquid glass settings: description of Pill position's Right choice (#1133). Side margin is the slider of that name
+The pill sits against the right side, with the room from Side margin on its left. Raise Side margin to make the pill narrower.	Капсула притиснута до правого краю, а місце з «Бічного відступу» лишається ліворуч від неї. Збільште «Бічний відступ», щоб капсула стала вужчою.
 Keep a seek bar	Залишати повзунок перемотування
 Keep a viewing history	Зберігати історію переглядів
 Keep at least two speeds.	Залиште принаймні дві швидкості.
@@ -1421,11 +1563,11 @@ Locked collections	Заблоковані добірки
 Log out	Вийти
 Log out in Home's menu	«Вийти» в меню Головної
 Logo and titles at the start	Логотип і заголовки на початку
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Утримуйте «%1$s», щоб відкрити Вибране замість звичайної дії цієї вкладки. Звичайне натискання та інші вкладки працюють як раніше. Якщо ця сама вкладка відкриває HushGram, вибирає якість відтворення, перемикає режим невидимки або відкриває Збережені профілі, то ці дії мають пріоритет.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.	Утримуйте «%1$s», щоб відкрити Вибране замість звичайної дії цієї вкладки. Звичайне натискання та інші вкладки працюють як раніше. Якщо ця сама вкладка відкриває HushGram, вибирає якість відтворення, перемикає режим невидимки або відкриває Збережені профілі, то ці дії мають пріоритет.
 Long press %1$s to open HushGram instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Утримуйте «%1$s», щоб відкрити HushGram замість звичайної дії цієї вкладки. Звичайне натискання та інші вкладки працюють як раніше. Можна використовувати лише вкладки, які показує ваш акаунт.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	Утримуйте «%1$s», щоб відкрити «Ваші збережені профілі» замість звичайної дії цієї вкладки. Звичайне натискання та інші вкладки працюють як раніше. Потрібно ввімкнути «Збережені профілі». Якщо ця сама вкладка відкриває HushGram, вибирає якість відтворення або перемикає режим невидимки, то ці дії мають пріоритет.
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Довго натискайте %1$s, щоб відкривати збережені дописи та Reels замість звичайної дії цієї вкладки. Звичайні натискання та інші вкладки не змінюються. Якщо на цю саму вкладку призначено відкриття HushGram, вибір якості відтворення, Режим невидимки, Збережені профілі або Вибране, вони мають пріоритет.
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Довго натискайте %1$s, щоб відкривати чат-ярлик замість звичайної дії цієї вкладки. Звичайні натискання та інші вкладки не змінюються. Якщо на цю саму вкладку призначено відкриття HushGram, вибір якості відтворення, Режим невидимки, Збережені профілі, Вибране або Збережене, вони мають пріоритет.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode on or off, that comes first.	Утримуйте «%1$s», щоб відкрити «Ваші збережені профілі» замість звичайної дії цієї вкладки. Звичайне натискання та інші вкладки працюють як раніше. Потрібно ввімкнути «Збережені профілі». Якщо ця сама вкладка відкриває HushGram, вибирає якість відтворення або перемикає режим невидимки, то ці дії мають пріоритет.
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles or Favorites, that comes first.	Довго натискайте %1$s, щоб відкривати збережені дописи та Reels замість звичайної дії цієї вкладки. Звичайні натискання та інші вкладки не змінюються. Якщо на цю саму вкладку призначено відкриття HushGram, вибір якості відтворення, Режим невидимки, Збережені профілі або Вибране, вони мають пріоритет.
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, Favorites or Saved, that comes first.	Довго натискайте %1$s, щоб відкривати чат-ярлик замість звичайної дії цієї вкладки. Звичайні натискання та інші вкладки не змінюються. Якщо на цю саму вкладку призначено відкриття HushGram, вибір якості відтворення, Режим невидимки, Збережені профілі, Вибране або Збережене, вони мають пріоритет.
 Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens HushGram, that comes first.	Утримуйте «%1$s», щоб вибрати якість відтворення замість звичайної дії цієї вкладки. Звичайне натискання та інші вкладки працюють як раніше. Потрібно ввімкнути «Якість відтворення за замовчуванням». Якщо ця сама вкладка відкриває HushGram, то ця дія має пріоритет.
 Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens HushGram or picks the playback quality, that comes first.	Утримуйте «%1$s», щоб увімкнути або вимкнути режим невидимки замість звичайної дії цієї вкладки; спливне повідомлення підкаже поточний стан. Звичайне натискання та інші вкладки працюють як раніше. Якщо ця сама вкладка відкриває HushGram або вибирає якість відтворення, то ці дії мають пріоритет.
 Long press a chat and tap Move to group to put it in a group you name. It leaves your main inbox. Long press the Messages button to show one group, or all chats. Groups stay on this phone.	Утримуйте чат і натисніть «Перемістити до групи», щоб додати його до створеної вами групи. Він зникне з головної папки «Вхідні». Утримуйте кнопку «Повідомлення», щоб показати одну групу або всі чати. Групи зберігаються на цьому телефоні.
@@ -1685,7 +1827,7 @@ Only your fingerprint or face unlocks your messages. If the phone has none set u
 Open	Відкрити
 Open Accounts first in search results	Спершу відкривати «Облікові записи» в результатах пошуку
 Open Favorites with a tab long press	Відкривати «Вибране» довгим натисканням вкладки
-Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Відкрийте Instagram або instagram.com у браузері, увійдіть в акаунт і виконайте інструкції на екрані призупинення. У сповіщенні вказано строк для подання апеляції, зазвичай 180 днів.
+Sign in at instagram.com in a browser or in the official Instagram app, and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Увійдіть на instagram.com у браузері або в офіційному додатку Instagram і виконайте інструкції на екрані призупинення. У сповіщенні вказано строк для подання апеляції, зазвичай 180 днів.
 Open Instagram's help page	Відкрити довідку Instagram
 Open Saved profiles with a tab long press	Відкривати «Збережені профілі» довгим натисканням вкладки
 Open Saved with a tab long press	Відкривати «Збережене» довгим натисканням вкладки
@@ -1740,6 +1882,10 @@ People don't see Active now for you while you use Instagram, and you still see w
 People on your list don't ring your phone. Everyone else still does.	Люди з вашого списку не додзвоняться до вас. Усі інші дзвінки проходитимуть як зазвичай.
 People you're chatting with don't see the typing dots while you write, and you still see theirs.	Співрозмовники не бачать крапок набору, коли ви пишете, а ви й далі бачите їхні.
 Phone layout on big screens	Телефонний макет на великих екранах
+# context: Layout settings: switch under Phone layout on big screens that keeps Instagram as wide as a phone in the middle of a tablet turned sideways (#1219). Phone layout on big screens is the row of that name
+Phone width in landscape	Ширина телефона в альбомній орієнтації
+# context: Layout settings: description of Phone width in landscape (#1219)
+On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a phone in the middle of the screen instead of stretching across it.	На планшеті, поверненому боком, стрічка, дописи, Reels і профілі лишаються завширшки з телефон посередині екрана, а не розтягуються на всю його ширину.
 Phone lock	Блокування телефона
 Photo and carousel reels go in Instagram's small window for reels too. A carousel shows a dot for each page, and Previous and Next go through its pages first.	Фото- та карусельні Reels також відкриваються в малому вікні Instagram для Reels. Карусель показує крапку для кожної сторінки, а кнопки «Назад» і «Далі» спочатку гортають її сторінки.
 Photo or video	Фото або відео
@@ -1752,6 +1898,10 @@ Photos and videos sent as view once or replayable stay in the chat so you can op
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Фото, GIF і відео, збережені з коментарів, потрапляють до %1$s усередині вибраної папки.
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Фото, GIF і відео, збережені з коментарів, потрапляють до цієї папки в Movies і Pictures або всередині вибраної вами папки. Неприпустимі символи замінюються підкресленнями. Залиште поле порожнім, щоб зберігати їх разом з іншими файлами.
 Photos, GIFs and videos you save from comments go with your other saves.	Фото, GIF і відео, збережені з коментарів, зберігаються разом з іншими файлами.
+Comment media goes with your other saves again.	Медіа з коментарів знову зберігаються разом з іншими.
+Stop using that folder for comments	Не використовувати цю папку для коментарів
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	Фото, GIF і відео з коментарів зберігаються до %1$s. Натисніть, щоб вибрати іншу папку.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	Виберіть будь-яку папку на телефоні чи SD-карті для фото, GIF і відео з коментарів. Інші збереження залишаться на місці.
 Pick a chat first. Long press it in your inbox and tap Shortcut.	Спершу виберіть чат. Довго натисніть на нього у Вхідних і виберіть «Ярлик».
 Pick a message first.	Спочатку виберіть повідомлення.
 Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	Виберіть картинку або GIF із телефона, які з'являтимуться замість серця при подвійному натисканні на допис.
@@ -1776,13 +1926,15 @@ Picture in picture for stories	Картинка в картинці для іс�
 Picture: %1$s, %2$s, then %3$s	Зображення: %1$s, %2$s, потім %3$s
 Pill look	Вигляд капсули
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	Зведіть або розведіть два пальці на Reels, щоб увімкнути чистий режим, і повторіть жест, щоб вийти з нього. Коли увімкнено «Зведення для масштабування», два пальці натомість масштабують відео.
+# context: a line under the two pinch rows on Reels when this account's reels viewer never handed a touch to HushGram
+This account's reels player didn't pass any touch to HushGram, so pinching can't work here yet.	Програвач Reels у цьому акаунті не передав HushGram жодного дотику, тому щипок двома пальцями тут поки не працює.
 Pinch for clear mode	Зведення пальців для чистого режиму
 Pinch to zoom	Зведення для масштабування
 Pine	Хвойний
 Pink	Рожевий
 Pinned chats	Закріплені чати
 Place	Місце
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Звичайні рядки, перемикачі та кольори, як у власних налаштуваннях Instagram, темні або світлі залежно від теми Instagram. Замінює чорну та світлу сторінки налаштувань, доки увімкнено.
+Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black settings page and Light settings page while it's on.	Звичайні рядки, перемикачі та кольори, як у власних налаштуваннях Instagram, темні або світлі залежно від теми Instagram. Замінює чорну та світлу сторінки налаштувань, доки увімкнено.
 Play	Відтворити
 Play and pause button on reels	Кнопка відтворення й паузи в Reels
 Play only the reel you opened	Відтворювати лише відкритий Reels
@@ -1843,6 +1995,8 @@ Pure black dark mode isn't in this build	Чисто чорної темної т
 Purple	Фіолетовий
 Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	Push-сповіщення та інші запити Instagram до сервісів Google Play надходять до microG-RE, який встановлено й увімкнено.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Push-сповіщення та інші запити Instagram до сервісів Google Play надходять до microG-RE.
+# context: Set when you patched, the GmsCore support row's summary, its last line: %s is the package of the microG-RE app the build was patched for, like app.morphe.android.gms (#748)
+This build was patched for %s.	Цю збірку пропатчено для %s.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Push-сповіщення та інші запити Instagram до сервісів Google Play надходять до microG-RE. Він не встановлений, тому push-сповіщення можуть не надходити, доки ви його не встановите.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Push-сповіщення та інші запити Instagram до сервісів Google Play надходять до microG-RE. Він вимкнений, тому push-сповіщення можуть не надходити, доки ви знову його не увімкнете.
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Поставте палець на панель вкладок і проведіть убік. Підсвічування слідуватиме за пальцем, а коли відпустите, відкриється вкладка під ним. Натискання та довгі натискання на вкладку працюють як раніше. Працює як із «Скляною панеллю вкладок», так і без неї. Перезапустіть Instagram після зміни.
@@ -1874,8 +2028,9 @@ Puts a green check by the menu at the top of the profile when they follow you an
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	Додає зелену галочку на фото кожного акаунта, який підписаний на вас у відповідь, і червоний хрестик на тих, хто не підписаний, замість тексту.
 Puts a music icon beside a reel. Tap it and the Reels tab skips other reels using that sound. Tap it again to bring them back.	Додає значок музики біля Reels. Натисніть його, щоб вкладка Reels пропускала інші відео з цим звуком. Натисніть ще раз, щоб повернути їх.
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Додає іконку паузи біля Reels. Натисніть, щоб поставити Reels на паузу або продовжити відтворення. Якщо ввімкнено «Показувати лічильник переглядів у Reels», лічильник відображається під нею.
-Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	Додає маленьку зелену крапку на іконку «Завантажити» біля Reels, який ви вже зберігали. Потрібен параметр «Пропускати вже збережене», який веде цей список.
+Puts a small green dot on the Download icon beside a reel or under a post, on a story's Download button, and on a post in a profile's grid, when you saved it before. Needs Skip what's already saved, which keeps the list.	Додає маленьку зелену крапку на іконку «Завантажити» біля Reels або під дописом, на кнопку «Завантажити» в історії та на допис у сітці профілю, якщо ви їх уже зберігали. Потрібен параметр «Пропускати вже збережене», який веде цей список.
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	Додає м'яке світіння в кольорах допису навколо його фото чи відео, а також у смугах навколо Reels, які не заповнюють екран. Світіння змінюється під час відтворення відео.
+Videos play without HDR while it's on.	Поки ввімкнено, відео відтворюються без HDR.
 Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay easy to read over messages passing under the glass.	Додає м'яку тінь за іменем угорі чату та рядком під ним, щоб вони легко читалися поверх повідомлень під склом.
 Puts a speaker icon beside a reel. Tap it to turn the sound off or on while the reel keeps playing.	Додає значок динаміка біля Reels. Натисніть, щоб вимкнути або ввімкнути звук, не зупиняючи відтворення.
 Puts a speed button at the top of a video story, beside the three dots. Tap it for 1.5x, again for 2x and once more for 1x. Later video stories keep the speed until you change it or restart Instagram. Ads play at normal speed.	Додає кнопку швидкості вгорі відеоісторії, біля трьох крапок. Натисніть для 1.5x, ще раз для 2x і знову для 1x. Наступні відеоісторії зберігають швидкість, доки ви її не зміните або не перезапустите Instagram. Реклама відтворюється зі звичайною швидкістю.
@@ -1886,7 +2041,7 @@ Puts each page of reels in the order they were posted, newest on top.	Упоря
 Puts every notification from Instagram in one group that shows how many it holds, so they don't fill your notification shade. Tapping one still opens it.	Об'єднує всі сповіщення від Instagram в одну групу з лічильником, щоб вони не заповнювали шторку сповіщень. Натискання на сповіщення все одно відкриває його.
 Puts the accounts on your list first in the stories row at the top of Home while they have a story you haven't watched, in the order of the list. Once you've watched it, Instagram's own placement applies again. Your own story stays first.	Ставить акаунти з вашого списку першими в рядку історій угорі Головної, поки в них є непереглянута історія, у порядку списку. Після перегляду знову діє стандартне сортування Instagram. Ваша власна історія залишається першою.
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	Показує статус у плашці під лічильниками дописів, підписників і підписок профілю та пише «Взаємна підписка», якщо ви теж підписані. Натисніть плашку, щоб побачити все інше, що Instagram знає про ваш зв'язок: Близькі друзі, ігнорування та обмеження.
-Puts the arrow next to Reels on every profile, so you can sort them by Latest or Most viewed where Instagram took the choice away.	Додає стрілку біля Reels у кожному профілі, щоб ви могли сортувати їх за «Найновішими» або «Найпопулярнішими» там, де Instagram прибрав цей вибір.
+Puts the arrow next to Reels on every profile, so you can sort them by Latest or Most viewed where Instagram took the choice away. Most viewed shows the loaded reels with the most views first. Scroll down to load more.	Додає стрілку біля Reels у кожному профілі, щоб ви могли сортувати їх за «Найновішими» або «Найпопулярнішими» там, де Instagram прибрав цей вибір. «Найпопулярніші» показують завантажені Reels, починаючи з тих, що мають найбільше переглядів. Прокрутіть униз, щоб завантажити ще.
 Puts the name and username at the top of a chat in the middle of the bar. A long name sits as near the middle as the call buttons leave room for.	Розміщує ім'я та ім'я користувача вгорі чату посередині панелі. Довге ім'я розташовується настільки близько до центру, наскільки дозволяють кнопки виклику.
 Puts the seek bar right on the bottom edge of the video, so it's harder to touch by accident while you scroll.	Розміщує смугу перемотування прямо на нижньому краї відео, щоб її було важче випадково зачепити під час прокручування.
 Puts the time in the corner under the tags button instead of the middle of the bar.	Розміщує час у куті під кнопкою позначок замість середини смуги.
@@ -1922,6 +2077,8 @@ Reels and Explore	Reels і Цікаве
 Reels and videos in Explore wait for your tap. Feed videos and stories play as Instagram plays them.	Reels і відео у «Цікавому» чекають на ваш дотик. Відео в стрічці та історії відтворюються як зазвичай.
 Reels before swiping stops	Кількість Reels до зупинки гортання
 Reels from chats are off	Reels із чатів вимкнено
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	Відкривається...
 Reels longer than this many seconds are left out. Type a whole number, or 0 for no longest.	Reels, довші за вказану кількість секунд, пропускаються. Введіть ціле число або 0 без обмеження.
 Reels on Home below the name	Reels на Головній під назвою
 Reels open in clear mode from the first one, with no tap. Leave it yourself and the next reels show their buttons again. Instagram blocks screenshots in clear mode unless Allow screenshots is on.	Reels відкриваються в чистому режимі одразу з першого відео без натискання. Якщо ви вийдете з нього вручну, наступні Reels знову покажуть кнопки. Instagram блокує знімки екрана в чистому режимі, якщо не ввімкнено «Дозволити знімки екрана».
@@ -1990,7 +2147,7 @@ Removes the Muse button from the top bar of your profile. Your username and the 
 Removes the empty gap under Instagram's tab bar that appears when your phone hides its navigation bar or Instagram is in a pop-up window. Restart Instagram to see the change.	Прибирає порожній відступ під панеллю вкладок Instagram, що з'являється, коли телефон приховує панель навігації або Instagram відкрито у спливному вікні. Перезапустіть Instagram, щоб побачити зміни.
 Removes the stack of Instants (quick photos from friends) from your messages. Restart Instagram to see the change.	Прибирає стос Instants (швидких фото від друзів) із ваших повідомлень. Перезапустіть Instagram, щоб побачити зміни.
 Removes the summary, Sources and Ask Meta AI box from a reel's more menu. In your feed the audio row goes too. Other options stay.	Прибирає опис, «Джерела» та поле «Запитати Meta AI» з додаткового меню Reels. У стрічці також зникає рядок аудіо. Інші параметри залишаються.
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Видаляє параметри відстеження з посилань, які ви копіюєте чи надсилаєте, і відкриває посилання в біографії без трекера переходів Instagram. Посилання все одно веде на той самий допис, Reel або профіль.
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	Видаляє параметри відстеження з посилань, які ви копіюєте чи надсилаєте, і відкриває посилання в біографії без трекера переходів Instagram. Посилання все одно веде на той самий допис, Reel або профіль. Посилання /share/ на Історію чи профіль зберігає свій id надсилання, як і посилання на допис, якщо скопіювати посилання двох дописів одночасно.
 Rename folder	Перейменувати папку
 Renamed the folder to %s	Папку перейменовано на %s
 Reopen the media and save again.	Відкрийте медіа повторно та збережіть знову.
@@ -2056,6 +2213,7 @@ Save videos other apps can open	Зберігати відео, сумісні з
 Save your HushGram choices to a file, or bring them back.	Збережіть налаштування HushGram у файл або відновіть їх.
 Saved	Збережено
 Saved %1$d. Failed %2$d. Skipped %3$d.	Збережено: %1$d. Помилок: %2$d. Пропущено: %3$d.
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	Збережено від @%2$s: %1$d. Помилок: %3$d. Пропущено: %4$d.
 Saved @%1$s to %2$d folders	Збережено @%1$s у %2$d папок
 Saved @%1$s to %2$s	Збережено @%1$s у %2$s
 Saved @%s	Збережено @%s
@@ -2067,6 +2225,7 @@ Saved profiles added: %d.	Додано збережених профілів: %d
 Saved profiles is full.	Список збережених профілів заповнений.
 Saved tab on your profile	Вкладка «Збережене» у вашому профілі
 Saved to %1$s	Збережено в %1$s
+Saved from @%1$s to %2$s	Збережено від @%1$s в %2$s
 Saved to %1$s in lower quality because storage is low	Збережено в %1$s у нижчій якості через брак пам'яті
 Saved to %1$s in lower quality than on Instagram	Збережено в %1$s у нижчій якості, ніж в Instagram
 Saved to the gallery	Збережено в галерею
@@ -2077,12 +2236,16 @@ Saves aren't looked at	Збереження не враховуються
 Saves go to Movies and Pictures again.	Збереження знову в Movies і Pictures.
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Файли зберігаються в Movies і Pictures. Виберіть будь-яку іншу папку, зокрема приховану, і всі фото та відео зберігатимуться туди.
 Saves videos as .mkv files instead of .mp4, for galleries that show no thumbnail for VP9 or AV1 videos. Nothing is re-encoded. A video Instagram sends as one file stays .mp4.	Зберігає відео як файли .mkv замість .mp4 для галерей, які не показують мініатюри відео VP9 або AV1. Перекодування не виконується. Відео, яке Instagram надсилає одним файлом, залишається .mp4.
-Saves videos other apps can open, at full size. A video Instagram only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 3 minutes or in HDR stay smaller.	Зберігає відео у форматі, який відкривають інші програми, у повному розмірі. Відео, яке Instagram має лише у VP9 або AV1, конвертується в H.264 на вашому телефоні замість збереження в меншому розмірі. Це повільніше, а відео понад 3 хвилини або в HDR залишаються меншими.
+Saves videos other apps can open, at full size. A video Instagram only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 3 minutes stay smaller. So does HDR your phone can't convert.	Зберігає відео у форматі, який відкривають інші програми, у повному розмірі. Відео, яке Instagram має лише у VP9 або AV1, конвертується в H.264 на вашому телефоні замість збереження в меншому розмірі. Це повільніше, а відео понад 3 хвилини залишаються меншими. HDR, який телефон не може конвертувати, теж.
 Saving a carousel	Збереження каруселі
 Saving a photo	Збереження фото
 Saving a post or reel shows Instagram's Saved message instead of the tray that asks you to start a collection.	Збереження допису чи Reels показує повідомлення Instagram «Збережено» замість панелі з пропозицією створити добірку.
 Saving a video	Збереження відео
 Saving a voice message	Збереження голосового повідомлення
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	Збереження відео від @%1$s
+Saving a photo from @%1$s	Збереження фото від @%1$s
+Saving a voice message from @%1$s	Збереження голосового повідомлення від @%1$s
 Saving diagnostic report...	Збереження діагностичного звіту...
 Saving from @%1$s...	Збереження від @%1$s...
 Saving...	Збереження...
@@ -2387,6 +2550,9 @@ Tab bar	Панель вкладок
 Tab bar corners	Кути панелі вкладок
 Tab bar height	Висота панелі вкладок
 Tab bar layout	Макет панелі вкладок
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	Закріплена панель вкладок
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	Панель вкладок Instagram лежить рівно вздовж нижнього краю екрана замість плаваючої, а екрани закінчуються над нею. Перезапустіть Instagram після зміни.
 Tab icon size	Розмір значків вкладок
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Довге натискання на вкладку зберігає стандартну дію Instagram. Виберіть вкладку, щоб відкривати «Вибране».
 Tab long presses keep Instagram's own action. Choose one to open HushGram instead.	Довге натискання на вкладку зберігає стандартну дію Instagram. Виберіть вкладку, щоб відкривати HushGram.
@@ -2413,7 +2579,7 @@ Takes GIFs and stickers out of comments, and the GIF button off the comment box.
 Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.	Прибирає «Головну» з панелі вкладок. Початкова вкладка відкриватиметься замість «Головної», тож виберіть іншу вкладку, що є на панелі, інакше «Головна» залишиться. Перезапустіть Instagram, щоб побачити зміни.
 Takes Instagram's Messages button off the top of Home, for when Messages is on your tab bar too. Restart Instagram to see the change.	Прибирає кнопку Повідомлень Instagram із верхньої частини «Головної», якщо Повідомлення вже є на панелі вкладок. Перезапустіть Instagram, щоб побачити зміни.
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Прибирає пропозиції Instagram спробувати Plus із чатів, історій і меню. Жодна функція Plus не вмикається.
-Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	Видаляє тег відстеження FBMD від Meta з кожного збереженого фото разом із даними камери, місця й часу. Зображення та його кольори не змінюються. Якщо ввімкнено «Додавати джерело», джерело додається після очищення. Лише для фото JPEG.
+Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source to saved photos and videos on, the source still goes in afterward. JPEG photos only.	Видаляє тег відстеження FBMD від Meta з кожного збереженого фото разом із даними камери, місця й часу. Зображення та його кольори не змінюються. Якщо ввімкнено «Додавати джерело», джерело додається після очищення. Лише для фото JPEG.
 Takes Profile off the tab bar. Your profile still opens from other places in the app. Restart Instagram to see the change.	Прибирає «Профіль» із панелі вкладок. Профіль усе одно можна відкрити з інших місць у застосунку. Перезапустіть Instagram, щоб побачити зміни.
 Takes Reels off the tab bar. Reels in your feed and reels people send you still open. Restart Instagram to see the change.	Прибирає Reels із панелі вкладок. Reels у стрічці та ті, що вам надсилають, усе одно відкриваються. Перезапустіть Instagram, щоб побачити зміни.
 Takes Reply off each comment in a post's or reel's comments. View more replies stays, so you can still open them.	Прибирає кнопку «Відповісти» під кожним коментарем у дописах і Reels. Кнопка «Переглянути більше відповідей» залишається.
@@ -2575,7 +2741,7 @@ The Follow and Subscribe buttons beside a reel's author. Their profile still has
 The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets HushGram's settings. A saved settings backup brings the rest back, but not the PIN.	PIN-код неможливо відновити. Щоб видалити його, очистіть дані Instagram у налаштуваннях програм Android. Це призведе до виходу з облікового запису та скидання налаштувань HushGram. Збережена резервна копія налаштувань поверне все інше, окрім PIN-коду.
 The PINs don't match.	PIN-коди не збігаються.
 The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill. With Glass tab bar off, it works with Instagram's own floating bar.	Відео Reels заповнює екран за капсулою. Його опис, кнопки та смуга прокрутки розташовуються трохи вище капсули. Коли «Скляна панель вкладок» вимкнено, працює з власною плаваючою панеллю Instagram.
-The Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	Поле «Відповісти» під відео Reels, відкритим із чату, разом із реакціями та кнопкою «плюс». Власне поле повідомлень чату залишається.
+Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	Приховує поле «Відповісти» під відео Reels, відкритим із чату, разом із реакціями та кнопкою «плюс». Власне поле повідомлень чату залишається.
 The bar and round handle you know, on feed videos only.	Звична смуга та круглий повзунок лише на відео в стрічці.
 The bar and round handle you know.	Звична смуга та круглий повзунок.
 The bar sits in the space under the Send message box. Where there's no room under it, the bar stays above it.	Смуга розташована під полем «Надіслати повідомлення». Там, де під ним немає місця, вона залишається над полем.
@@ -2613,10 +2779,14 @@ The message Instagram shows at the bottom of the screen once you block someone d
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	Ім'я та смужка прогресу зберігають відступи Instagram і піднімаються настільки високо, наскільки дозволяє простір.
 The name and progress bar sit in the middle of the black space above the story.	Ім'я та смужка прогресу розташовуються посередині чорного простору над Історією.
 The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Ім'я та рядки під ним переміщуються на його місце, а натискання на ім'я все одно відкриває профіль. Якщо увімкнено показ точного часу та давності публікації, вони розміщуються в одному рядку.
-The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Ім'я на дописі, яким ви ділитеся в історії, набирається першим шрифтом із «Ваші шрифти для історій». Телефон вбудовує його в історію, тож глядачі теж бачать цей шрифт.
+The name on a post you share to your story uses a font file you pick. Turning it on asks for the file. Your phone draws it into the story, so viewers see that font too.	Ім'я на дописі, яким ви ділитеся в історії, набирається шрифтом із вибраного вами файлу. Увімкнення запитає файл. Телефон вбудовує його в історію, тож глядачі теж бачать цей шрифт.
+# context: Stories: a toast after a font file is picked for Your font on shared posts (#968).
+Font saved for shared posts.	Шрифт для поширених дописів збережено.
 The name over a feed video stays while you hold it for 2x. Instagram's 2x and time labels don't show then.	Ім'я поверх відео в стрічці залишається, поки ви утримуєте для 2x. Мітки 2x та часу Instagram тоді не показуються.
 The navigation bar only	Лише панель навігації
 The newest 500 stay, however old they are.	Зберігаються 500 найновіших записів незалежно від їхнього віку.
+Newest %1$s	Останні %1$s
+The newest %1$s stay, however old they are.	Зберігаються %1$s найновіших записів незалежно від їхнього віку.
 The people on the share sheet stay hidden until you type in its search bar, so a tap meant for Copy link can't land on someone.	Люди на панелі поширення залишаються прихованими, доки ви не введете текст у рядок пошуку, щоб випадково не натиснути на когось замість «Копіювати посилання».
 The phone's font at its regular weight.	Шрифт телефона звичайної жирності.
 The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Капсула зникає з Історії. Лічильник стає першим пунктом меню з трьома крапками, наприклад «@1 згадка», а список відкривається знизу екрана. Якщо в Історії нікого не згадано, пункт не з'являється.
@@ -2791,6 +2961,7 @@ Upload quality applies to	Якість завантаження застосов
 Upload stories at full quality	Завантажувати історії в повній якості
 Use 4 to 8 digits.	Використовуйте від 4 до 8 цифр.
 Use Choose a folder for a path or an SD card.	Шлях і SD-карта у «Вибрати папку».
+Use Choose a comment media folder for a path.	Шлях: «Вибрати папку для коментарів».
 Use Movies and Pictures	Використовувати Movies і Pictures
 Use as reference	Використати як зразок
 Use template	Використати шаблон
@@ -2801,7 +2972,7 @@ Username	Ім'я користувача
 Username copied	Ім'я користувача скопійовано
 Usernames, one on each line. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Початковий символ @ і регістр літер не мають значення.
 Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Залиште порожнім, щоб зберігати кожен відкритий профіль. Символ @ на початку та регістр літер не мають значення.
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Перший рядок іде першим. Початковий символ @ і регістр літер не мають значення.
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Перший рядок іде першим. Щоб задати порядок, поставте після імені число від 1 до 10, наприклад anna 2. Менші числа йдуть першими, а ім’я без числа рахується як 5. Початковий символ @ і регістр літер не мають значення.
 Version	Версія
 Version %1$s for Instagram %2$s	Версія %1$s для Instagram %2$s
 Version warnings	Попередження про версію
@@ -2813,6 +2984,7 @@ Video resolution	Роздільна здатність відео
 Video stories you post are sent at 1080p and a higher bitrate, as with Instagram's own Upload at highest quality setting on. Instagram still shrinks story videos to 720p on its servers, so the difference viewers see is small. Photo stories already go up larger than Instagram keeps.	Опубліковані вами відеоісторії надсилаються в 1080p і з вищим бітрейтом, як за ввімкненого власного налаштування Instagram «Завантажувати в найвищій якості». Instagram усе одно стискає відео в історіях до 720p на своїх серверах, тому різниця для глядачів невелика. Фотоісторії вже завантажуються більшими, ніж зберігає Instagram.
 Videos and photos use %1$s. A post without a caption leaves it out.	Відео та фото використовують %1$s. У дописах без підпису це пропускається.
 Videos and photos use %1$s. Unknown codes are left out.	Відео та фото використовують %1$s. Невідомі коди пропускаються.
+Videos and photos use %1$s.	Відео та фото використовують %1$s.
 Videos and reels over two minutes pick up where you left off. Seek to start elsewhere. Live videos and ads start as usual.	Відео та Reels довші за дві хвилини продовжуються з того місця, де ви зупинилися. Перемотайте, щоб почати з іншого місця. Прямі трансляції та реклама починаються як завжди.
 Videos are named %1$s. Photos are named %2$s followed by the date and time.	Відео називаються %1$s. Фото називаються %2$s із датою та часом після нього.
 Videos go to %1$s and photos to %2$s.	Відео зберігаються в %1$s, а фото в %2$s.
@@ -2856,6 +3028,8 @@ Went offline, %s	Вийшов(ла) з мережі, %s
 What to do and how to appeal	Що робити та як подати апеляцію
 What to hide under names	Що приховувати під іменами
 What you open from search stays out of Recent, in the app and on Instagram's side. Searches already there stay until you clear them.	Усе, що ви відкриваєте з пошуку, не потрапляє до «Нещодавніх» ні в програмі, ні на боці Instagram. Запити, які вже там є, залишаються, доки ви не очистите їх.
+Search only when I tap search	Шукати лише після натискання «Пошук»
+What you type isn't sent to Instagram letter by letter, so no suggestions come up while you type. Tap search on the keyboard for results.	Набраний текст не надсилається в Instagram по літерах, тому підказки під час введення не з'являються. Натисніть «Пошук» на клавіатурі, щоб побачити результати.
 WhatsApp	WhatsApp
 WhatsApp status	Статус WhatsApp
 When For you brings an account only suggested posts, page after page, Home opens on Following for that account. A feed you pick at the top of Home stays picked. Restart Instagram to see the change.	Коли вкладка «Для вас» показує обліковому запису лише рекомендовані дописи сторінка за сторінкою, Головна для цього облікового запису відкривається на «Підписках». Стрічка, яку ви вибираєте вгорі Головної, залишається вибраною. Перезапустіть Instagram, щоб побачити зміни.
@@ -2864,7 +3038,7 @@ When a comment has a GIF or sticker, its menu shows its name. Tap the name to co
 When a comment has a GIF, its menu gets a GIF reply that sends that same GIF back as your reply, animated.	Якщо коментар містить GIF, у його меню з'являється пункт відповіді з GIF, який надсилає цей самий GIF у відповідь з анімацією.
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	Якщо коментар починається з @імен, як більшість відповідей, копіювання пропускає їх. Сам коментар в Instagram залишається без змін.
 When a profile you open has a new picture, puts the old picture and the new one in your gallery, each once. Needs Keep profile history.	Коли відкритий вами профіль має нове фото, зберігає старе й нове фото до галереї, по одному разу. Потребує «Зберігати історію профілів».
-When a reel ends, Reels moves on to the next one instead of playing it again. It uses Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. While it's on, Instagram's own Auto scroll switch can't turn it off. Restart Instagram to see the change.	Коли відео Reels закінчується, відкривається наступне замість повторного відтворення. Використовує власне автопрокручування Instagram, навіть для облікових записів, де Instagram його не пропонує. Поки це ввімкнено, власний перемикач автопрокручування Instagram не може його вимкнути. Перезапустіть Instagram, щоб побачити зміни.
+When a reel ends, Reels moves on to the next one instead of playing it again. It uses Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. Turning Instagram's own Auto scroll off turns this off too. Restart Instagram to see the change.	Коли відео Reels закінчується, відкривається наступне замість повторного відтворення. Використовує власне автопрокручування Instagram, навіть для облікових записів, де Instagram його не пропонує. Якщо вимкнути власне автопрокручування Instagram, цей параметр теж вимкнеться. Перезапустіть Instagram, щоб побачити зміни.
 When a reel in your feed ends, Watch again plays it over right there instead of opening Reels.	Коли відео Reels у стрічці закінчується, кнопка «Переглянути ще раз» відтворює його знову просто там, а не відкриває Reels.
 When the name and progress bar move up, the progress bar stays on top with the name under it.	Коли ім'я та смуга прогресу переміщуються вгору, смуга прогресу залишається зверху, а ім'я під нею.
 When the reel isn't on the first screen, the profile shows a Find the reel button instead of scrolling on its own.	Коли відео Reels немає на першому екрані, профіль показує кнопку «Знайти Reels» замість автоматичного гортання.
@@ -2896,7 +3070,7 @@ Why you're seeing this post	Чому ви бачите цей допис
 Wi-Fi stays as it is. Turn this off to save data on every network.	Wi-Fi залишається без змін. Вимкніть це, щоб економити трафік у кожній мережі.
 Wide	Широка
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	Коли ввімкнено «Розгортання категорій», натискання відкриває категорію на окремій сторінці. Кнопка «Назад» повертає до списку.
-With Liquid glass look off, scrolling a list down makes the pill smaller, and scrolling up or changing tab brings it back to full size. Hide the tab bar as you scroll takes over when it's on. Restart Instagram after changing it.	Коли «Вигляд рідкого скла» вимкнено, прокручування списку вниз зменшує капсулу, а прокручування вгору або зміна вкладки повертає їй повний розмір. «Приховувати панель вкладок під час прокручування» переймає керування, коли ввімкнено. Перезапустіть Instagram після зміни.
+Scrolling a list down makes the whole pill smaller with every tab kept, and scrolling up or changing tab brings it back to full size. With Liquid glass look on, it's used in place of the shrink to the tab you're on. Hide the tab bar as you scroll takes over when it's on. Restart Instagram after changing it.	Прокручування списку вниз зменшує всю капсулу, усі вкладки лишаються, а прокручування вгору або зміна вкладки повертає їй повний розмір. Коли «Вигляд рідкого скла» ввімкнено, це замінює стискання до поточної вкладки. «Приховувати панель вкладок під час прокручування» переймає керування, коли ввімкнено. Перезапустіть Instagram після зміни.
 With Liquid glass look off, the pill looks like Android's own Material 3 bars. It's solid, with no blur, in your phone's colors on Android 12 and newer, and a round marker sits on the tab you're on. Restart Instagram after changing it.	Коли «Вигляд рідкого скла» вимкнено, капсула виглядає як стандартні панелі Material 3 в Android. Вона суцільна, без розмиття, у кольорах вашого телефона на Android 12 і новіших, а круглий маркер позначає поточну вкладку. Перезапустіть Instagram після зміни.
 With Liquid glass look on, Search stays in the pill with the other tabs instead of a glass circle of its own. Restart Instagram after changing it.	Коли «Вигляд рідкого скла» ввімкнено, Пошук залишається в капсулі з іншими вкладками, а не в окремому скляному колі. Перезапустіть Instagram після зміни.
 With Name saves by account and post time on, only a save that doesn't know who posted or when is named this way.	Коли ввімкнено «Називати збереження за обліковим записом і часом публікації», так називаються лише ті збереження, для яких невідомо, хто і коли опублікував.
@@ -2978,12 +3152,16 @@ Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbl
 Skip the map's introduction	Пропускати знайомство з Картою
 # context: Messages settings: description of Skip the map's introduction (#995)
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram вважає знайомство з Картою вже переглянутим, тож воно не спливає, коли ви відкриваєте Повідомлення чи Карту. Сама Карта, як і раніше, відкривається.
-# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
-Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Розмиває стрічку під верхньою панеллю «Головної» з ефектом матового скла. Повідомлення, Цікаве та профілі теж м'яко розмиваються одразу під своїми верхніми панелями.
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages and profile top bars get a frosted edge under them (#1070), while Search's bar follows Frosted edges on Home and Search instead (#1000)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages and profiles blur softly just under their top bars too.	Розмиває стрічку під верхньою панеллю «Головної» з ефектом матового скла. Повідомлення та профілі теж м'яко розмиваються одразу під своїми верхніми панелями.
 # context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	Сповіщення над панеллю вкладок
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
 HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Короткі повідомлення самого HushGram, наприклад «Збережено», з'являються просто над панеллю вкладок і мають її вигляд. Коли «Скляна панель вкладок» увімкнена, вони скляні, а коли вимкнена, беруть кольори панелі. На екранах без панелі вкладок і для повідомлень самого Instagram усе лишається на звичному місці.
+# context: Tab bar settings: switch under Toasts above the tab bar that moves Instagram's own toasts there too (#1084). Toasts above the tab bar is the row of that name
+Instagram's messages too	І повідомлення Instagram
+# context: Tab bar settings: description of Instagram's messages too (#1084)
+Instagram's own short messages show above the tab bar too, in the same look. Screens with no tab bar keep the usual spot.	Короткі повідомлення самого Instagram теж з'являються над панеллю вкладок і мають такий самий вигляд. На екранах без панелі вкладок усе лишається на звичному місці.
 # context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
 See-through status bar on Reels	Прозорий рядок стану в Reels
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
@@ -3038,6 +3216,14 @@ Adds Likes to the top of the screen the three lines on your profile open. It ope
 Likes	Вподобання
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	Не вдалося відкрити вподобання.
+# context: Profiles settings: title of the switch that adds a Likes feed row to the top of Settings and activity, the screen the three lines on your own profile open (#1120). The row opens the posts and reels you liked as one scrolling feed. Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes feed in the profile menu	Стрічка вподобань у меню профілю
+# context: Profiles settings: help text for Likes feed in the profile menu (#1120). The three lines are the menu button at the top of your own profile; use the same name for Likes feed as its row label
+Adds Likes feed to the top of the screen the three lines on your profile open. It opens the posts and reels you liked as one feed, newest first, and older likes load as you scroll.	Додає «Стрічку вподобань» вгорі екрана, який відкривають три лінії у вашому профілі. Відкриває дописи й Reels, які вам сподобалися, однією стрічкою, спершу нові, а старіші вподобання довантажуються під час гортання.
+# context: Label of the row HushGram adds to the top of Settings and activity that opens the posts and reels you liked as one scrolling feed, newest first (#1120); keep it short
+Likes feed	Стрічка вподобань
+# context: Toast when the Likes feed row couldn't open the feed (#1120); keep it short, two lines of 28 characters at most
+Couldn't open Likes feed.	Не вдалося відкрити стрічку вподобань.
 # context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
 Tap a shared reel to pause	Натискання на Reels в історії для паузи
 # context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
@@ -3045,7 +3231,7 @@ A tap on a reel shared in a story pauses the story instead of opening the reel, 
 # context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
 Highlight cover and details	Обкладинка й відомості про актуальне
 # context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
-On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	В актуальному натисніть і утримуйте кнопку «Завантажити», щоб побачити «Переглянути обкладинку», яка відкриває обкладинку на весь екран для збереження, і рядки про те, скільки в ньому історій і коли його створено. Показує лише те, що Instagram уже надіслав.
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. The menu a highlight's three dots open has View the cover too, so the button can stay off. It shows only what Instagram already sent.	В актуальному натисніть і утримуйте кнопку «Завантажити», щоб побачити «Переглянути обкладинку», яка відкриває обкладинку на весь екран для збереження, і рядки про те, скільки в ньому історій і коли його створено. У меню трьох крапок актуального теж є «Переглянути обкладинку», тож кнопку можна не вмикати. Показує лише те, що Instagram уже надіслав.
 # context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
 View the cover	Переглянути обкладинку
 # context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
@@ -3072,5 +3258,363 @@ Once you search on a share sheet, its people stay until you close it, so the one
 Settings Meta can see	Налаштування, які бачить Meta
 # context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
 Every switch with the red ! in one list, each with the category it's in.	Усі перемикачі з червоним знаком ! в одному списку, біля кожного вказано його розділ.
+See them	Показати
+Turn all of these off	Вимкнути всі
+Every switch on this page that's on goes off at once. Undo puts them back.	Усі ввімкнені перемикачі на цій сторінці вимкнуться разом. «Скасувати» ввімкне їх знову.
+Every switch here is already off.	Усі перемикачі тут уже вимкнено.
+Every switch Meta can see is off.	Усі перемикачі, які бачить Meta, вимкнено.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	Відступ над панеллю вкладок
+What's new	Що нового
+The settings this update added, in one list. Gone once you open it.	Налаштування, додані цим оновленням, в одному списку. Зникає після відкриття.
+Turn HushGram back on	Знову ввімкнути HushGram
+Pause shortcut on the app icon	Ярлик паузи на значку програми
+Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	Додає «Призупинити HushGram» до меню, яке відкривається довгим натисканням на значок Instagram. Натискання призупиняє HushGram і перезапускає Instagram. Поки HushGram призупинено, той самий ярлик знову вмикає його.
+Still saving. Try the shortcut again in a moment.	Ще зберігається. Натисніть ярлик пізніше.
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Скільки місця збережені фото й відео Instagram можуть займати на телефоні, перш ніж їх буде видалено.
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	Скільки хвилин тримається екран перерви. Час, коли Instagram у фоні, теж зараховується.
+How strong the tick feels each time the highlight moves to another tab.	Наскільки сильно відчувається відгук, коли підсвічування переходить на іншу вкладку.
+How loud the click is each time the highlight moves to another tab.	Наскільки гучне клацання, коли підсвічування переходить на іншу вкладку.
+How far a double tap on a feed video goes back or ahead.	Наскільки подвійний дотик до відео в стрічці перемотує назад або вперед.
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	Скільки тримається фото чи карусель, перш ніж «Головна» перейде далі. Відео переходить, коли закінчиться.
+How far a double tap on a reel goes back or ahead.	Наскільки подвійний дотик до Reels перемотує назад або вперед.
+How far a double tap on a video story goes back or ahead.	Наскільки подвійний дотик до відеоісторії перемотує назад або вперед.
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	Який відступ смуга перемотування Reels тримає над лінією жестів унизу екрана.
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	Який відступ ім'я, підпис, кнопки й смуга перемотування Reels тримають над панеллю вкладок. На 0 вони там, де їх ставить Instagram.
+How much the glass blurs what's behind the tab bar.	Наскільки скло розмиває те, що за панеллю вкладок.
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	Наскільки сильний відтінок у скляної панелі вкладок. Що менше, то більше видно те, що за нею.
+How strong the frosted tint behind a chat's top bar is.	Наскільки сильний матовий відтінок за верхньою панеллю чату.
+How strong the frosted tint behind a chat's message bar is.	Наскільки сильний матовий відтінок за полем повідомлення в чаті.
+How dark the soft shadow under a shared post's card is.	Наскільки темна м'яка тінь під карткою поширеного допису.
+How much the glass rim bends what passes under its edge.	Наскільки край скла заломлює те, що проходить під ним.
+How vivid the colors behind the glass look through it.	Наскільки яскравими виглядають кольори за склом крізь нього.
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	Який відступ панель вкладок залишає з боків екрана. На 0 вона сягає країв.
+How many reels you can swipe through before swiping stops.	Скільки Reels можна прогорнути, перш ніж гортання зупиниться.
+How long Instagram has to stay in the background before swiping in Reels works again.	Скільки Instagram має пробути у фоні, щоб гортання в Reels знову запрацювало.
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	Наскільки великий текст в Instagram порівняно з розміром із налаштування шрифту телефона. Перезапустіть Instagram, щоб побачити зміну.
+How long after you leave Instagram your chats lock again.	Через скільки часу після виходу з Instagram чати знову блокуються.
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	Чим відкриваються заблоковані чати: блокуванням телефона, PIN-кодом HushGram або лише відбитком чи обличчям.
+The tab you press and hold for this. A normal tap on that tab still opens it.	Вкладка, яку треба натиснути й утримувати для цього. Звичайний дотик до неї так само її відкриває.
+The video quality a download asks for. Photos always save whole.	Якість відео, яку запитує завантаження. Фото завжди зберігаються повністю.
+The quality videos, reels and stories start playing at.	Якість, з якою починають відтворюватися відео, Reels та історії.
+How long your viewing history keeps what you saw.	Як довго історія переглядів зберігає те, що ви бачили.
+Where videos wait for your tap before they play.	Де відео чекають вашого дотику, перш ніж почати відтворення.
+Which of your uploads get the quality choices below.	Які ваші завантаження отримують налаштування якості нижче.
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	Найменший бітрейт, з яким готується відео, яке ви публікуєте. Що вищий, то більше деталей і довше завантаження.
+The size a video you post is prepared at.	Розмір, у якому готується відео, яке ви публікуєте.
+The frame rate a video you post is prepared at.	Частота кадрів, з якою готується відео, яке ви публікуєте.
+The least JPEG quality a photo you post is prepared at.	Найменша якість JPEG, з якою готується фото, яке ви публікуєте.
+The longest side a photo you post can keep.	Найдовша сторона, яку може зберегти фото, яке ви публікуєте.
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	Приглушує кнопки Reels через кілька секунд без дотиків і може також трохи зсувати екран кожні кілька хвилин.
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	Скільки Захист від вигоряння чекає без дотиків, перш ніж приглушити кнопки Reels.
+How long you can scroll Home, Reels and Explore before a break screen covers them.	Скільки можна гортати «Головну», Reels і «Цікаве», перш ніж їх закриє екран перерви.
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	Значок на головному екрані й у списку застосунків. Він зміниться, коли Instagram наступного разу піде у фон.
+The language these settings show in.	Мова, якою показуються ці налаштування.
+What a single tap on a reel does.	Що робить один дотик до Reels.
+Which tick plays as the highlight moves between tabs.	Який відгук спрацьовує, коли підсвічування переходить між вкладками.
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Шрифт, яким малюється текст Instagram. Перезапустіть Instagram, щоб побачити зміну.
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Звідки беруться емодзі Instagram: з телефона, з набору емодзі, який завантажує HushGram, або з вибраного файлу шрифту. Перезапустіть Instagram, щоб побачити зміну.
+The color that takes the place of Instagram's blue on buttons and links.	Колір, який замінює синій Instagram на кнопках і посиланнях.
+How tall the tab bar is. Restart Instagram to see a change.	Висота панелі вкладок. Перезапустіть Instagram, щоб побачити зміну.
+How round the tab bar's corners are.	Наскільки заокруглені кути панелі вкладок.
+How big the tab bar's icons are, next to Instagram's size.	Розмір значків панелі вкладок порівняно з розміром Instagram.
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	Скільки місця плаваюча панель вкладок залишає під собою. Перезапустіть Instagram, щоб побачити зміну.
+How long Reels goes without a touch before the tab bar slides out of the way.	Скільки Reels має пробути без дотиків, перш ніж панель вкладок від'їде.
+How many fingers you hold down on a post or reel to save it.	Скількома пальцями треба утримувати допис або Reels, щоб зберегти.
+How long your fingers stay down before the save starts.	Скільки пальці мають лишатися на екрані, перш ніж почнеться збереження.
+How round the rounded corners are.	Наскільки заокруглені заокруглені кути.
+How far the glow reaches out from a post's photo or video.	Наскільки далеко сяйво розходиться від фото чи відео допису.
+How quickly the glow follows the colors of a playing video.	Як швидко сяйво стежить за кольорами відео, що грає.
+How thick the progress bar along the top of a story is.	Товщина смуги прогресу вгорі історії.
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Які акаунти лишаються в ряду історій угорі «Головної», за значком підтвердження Instagram.
+What a swipe right on Home opens.	Що відкриває свайп праворуч на «Головній».
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	Вкладка, з якої відкривається Instagram під час запуску зі значка. Перезапустіть Instagram, щоб побачити зміну.
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Яку панель вкладок малює Instagram: ту, що він вибирає для акаунта, нову панель зі свайпом або класичну. Перезапустіть Instagram, щоб побачити зміну.
+How a story's header shows when it was posted.	Як заголовок історії показує, коли її опубліковано.
+Where the mention pill sits on a story and what it says.	Де на історії розташована плашка згадок і що на ній написано.
+Where the follow chip sits on a profile and how big it is.	Де на профілі розташована плашка підписки і якого вона розміру.
+Which bars Full screen Reels hides.	Які панелі приховують Повноекранні Reels.
+How big the rings are in the stories row at the top of Home.	Розмір кілець у ряду історій угорі «Головної».
+The color of the rings around stories you haven't watched yet.	Колір кілець навколо історій, які ви ще не переглянули.
+How thick the story rings are.	Товщина кілець історій.
+Which of Instagram's own animations plays when you like something.	Яка з власних анімацій Instagram відтворюється, коли ви вподобуєте щось.
+Who can ring your phone with an Instagram call.	Хто може зателефонувати вам в Instagram так, щоб телефон задзвонив.
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	Опустити рядок кнопок
+# context: Reels page > title of a switch right under Lower the button row: a dark text shadow round the author's name and the lines under it at the bottom of a reel (#1113)
+Shadow behind the reel's name	Тінь за іменем у Reels
+# context: Reels page > summary of Shadow behind the reel's name (#1113)
+Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Додає м'яку темну тінь навколо імені автора Reels і рядків під ним, щоб білий текст читався на білому відео.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	Наскільки нижче опускається ряд кнопок біля імені. Він ніколи не заходить за рядки під іменем.
+# context: Settings backup > title of the Settings per account switch (#1199): each Instagram account keeps its own HushGram settings
+Settings per account	Налаштування для кожного акаунта
+# context: Settings backup > summary of Settings per account (#1199); Pause is the Pause HushGram switch
+Each account you switch to keeps its own HushGram settings, starting from the ones you have now. The locks, Pause, fonts and pictures stay the same on every account.	Кожен акаунт, на який ви перемикаєтеся, зберігає власні налаштування HushGram, починаючи з поточних. Блокування, пауза, шрифти й зображення однакові в усіх акаунтах.
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings need a restart (#1199); keep it to two short lines
+Restart to use this account's settings.	Перезапустіть для налаштувань цього акаунта.
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
+Switched to this account's settings.	Увімкнено налаштування цього акаунта.
+# context: Profiles > title of the switch that puts an unsave bookmark on each post in Saved (#1142); Saved is Instagram's Saved screen
+Unsave button in Saved	Кнопка видалення у «Збереженому»
+# context: Profiles > summary of Unsave button in Saved (#1142): a bookmark on each post's corner, one tap unsaves that post, another tap saves it again
+Adds a bookmark to the corner of each post in Saved and your collections. Tap it to unsave that one post, and tap again to save it back.	Додає закладку в куток кожного допису у «Збереженому» та ваших колекціях. Торкніться, щоб прибрати лише цей допис, і торкніться ще раз, щоб зберегти його знову.
+# context: Toast after the Saved bookmark unsaved a post (#1142)
+Unsaved.	Прибрано зі збереженого.
+# context: Toast after a second tap on the Saved bookmark saved the post again (#1142)
+Saved again.	Знову збережено.
+# context: Toast when the Saved bookmark's unsave or save again didn't go through (#1142)
+Couldn't change this save.	Не вдалося змінити збереження.
+# context: Screen reader label of the bookmark on a saved post in Saved, which unsaves it (#1142)
+Unsave	Прибрати зі збереженого
+# context: Screen reader label of the bookmark on a post just unsaved in Saved, which saves it again (#1142)
+Save again	Зберегти знову
+# context: Post Details > row under Open with (#1111): sends the post's own photo or video to WhatsApp, addressed to the person's WhatsApp status, instead of a link
+Share to WhatsApp status	Поділитися в статусі WhatsApp
+# context: Toast when Share to WhatsApp status finds neither WhatsApp nor WhatsApp Business on the phone (#1111)
+WhatsApp isn't on this phone	На цьому телефоні немає WhatsApp
+# context: Stories: row under View stories anonymously that opens a list of usernames; their stories never put you on the viewer list (#1217)
+Hide my views from	Приховувати мої перегляди від
+# context: Stories: what the Hide my views from row says under its title while its list is empty (#1217)
+No one yet	Поки нікого
+# context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
+Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Їхні історії не показуватимуть вас у списку глядачів, навіть коли анонімний перегляд історій вимкнено. Початковий символ @ і регістр літер не мають значення.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	Тонший рядок відповіді в історіях
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Прибирає рамку з поля «Надіслати повідомлення» внизу чужих історій, робить текст трохи більшим і сірішим та ставить перед ним значок повідомлення. Кнопки «Подобається» і «Поділитися» лишаються як є.
+# context: Reels page > title of a switch under Space above the tab bar: in Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar instead of turning them black (#1173)
+Light bars on Reels	Світлі панелі в Reels
+# context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
+In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	У світлій темі рядок стану, панель вкладок і панель навігації на вкладці Reels залишаються світлими, як на інших вкладках. Прозорий рядок стану в Reels має перевагу.
+# context: Reels page > title of a switch under Pinch to zoom: a reel zoomed with two fingers stays zoomed after they lift (#1233)
+Keep the zoom	Зберігати масштаб
+# context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
+With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	Із Зведенням для масштабування Reels лишається збільшеним, коли ви піднімаєте пальці. Ведіть одним пальцем, щоб роздивитися. Дотик повертає масштаб.
+Dark grey highlight	Темно-сіре підсвічування
+Draws the highlight round the tab you're on in dark grey in place of light glass.	Малює підсвічування навколо відкритої вкладки темно-сірим замість світлого скла.
+Tab names	Назви вкладок
+Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Пише назву кожної вкладки під її значком так, як Instagram називає її вашою мовою. Значки зсуваються вгору, щоб звільнити місце. Зі скляною панеллю вкладок розмір «Висока» дає назвам більше місця.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Залишати лічильники в коментарях
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+While Hide Reply on comments or Hide likes on comments is on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Коли ввімкнено «Сховати Відповісти» або «Сховати вподобання в коментарях», у кожного коментаря лишаються сердечко, кількість вподобань і відповідей, а натискання на них нічого не робить.
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	Пункти в меню коментаря
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	Показано всі пункти. Зніміть позначку з тих, які не потрібні в меню, що відкривається, коли утримуєте коментар.
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	Прибрано з меню коментаря: %1$s.
+# context: Downloads: the switch that adds Copy text to the three-dot menu of posts and reels (#1119)
+Copy text in a post's menu	Копіювати текст у меню допису
+# context: Downloads: the summary under Copy text in a post's menu (#1119)
+Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	Додає «Копіювати текст» у меню з трьома крапками дописів і Reels. Копіює слова, які Instagram знайшов на зображенні, а якщо не знайшов жодного, відкривається Google Lens, де їх можна скопіювати.
+# context: Feed: the row that opens the list of items to keep in the menu under a post you hold up from a grid (#603)
+Items when you hold a grid post	Пункти під час утримання допису в сітці
+# context: Feed: summary of the hold menu items row while every item shows (#603)
+Every item shows. Untick the ones you don't want under a post you hold in a grid.	Видно всі пункти. Зніміть позначки з тих, що не потрібні під дописом, який ви утримуєте в сітці.
+# context: Feed: summary of the hold menu items row listing the items left out (#603); %1$s is a list of item names
+Left off when you hold a grid post: %1$s.	Прибрано під час утримання допису в сітці: %1$s.
+# context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
+Like	Подобається
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	Приховувати старі дописи
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	Прибирає з Головної та Підписок дописи, старші за «Найстаріший допис». Реклама лишається як є. Потягніть вниз на Головній, щоб оновити після зміни.
+# context: Settings slider value: a number of days
+%1$d days	%1$d дн.
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	Скільки днів може бути допису на Головній, перш ніж він зникне.
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	Приховувати «Повідомлення» у списку підписок
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	Прибирає кнопку «Повідомлення» в кінці кожного акаунта, на який ви підписані, у вашому списку підписок, і імені вистачає місця. Відписатися можна через три крапки.
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	Експорт імен користувачів
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	Зберігає імена користувачів, які ваш список підписок завантажив останніми, файлом CSV у Downloads. Щоб потрапили всі, спершу прокрутіть список до кінця. В Instagram більше нічого не запитується.
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	Спершу відкрийте список підписок.
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	Не вдалося зберегти імена користувачів.
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	Імена користувачів збережено в папці завантажень додатка.
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	Імена користувачів збережено в Downloads/HushGram.
+# context: Stories settings: title of the switch that takes Watch full reel off a story sharing a reel and puts it in the story's three-dot menu (#1067). Use the label Instagram shows for Watch full reel in this language
+Watch full reel in the menu	«Дивитися Reels повністю» в меню
+# context: Stories settings: help text for Watch full reel in the menu (#1067). Watch full reel is Instagram's own line under the name on a story with a shared reel; use its label in this language
+Takes the Watch full reel line off a story that shares a reel and puts Watch full reel in the story's three-dot menu instead.	Прибирає рядок «Дивитися Reels повністю» з історії, у якій поділилися Reels, і додає «Дивитися Reels повністю» в меню історії з трьома крапками.
+# context: a row of a story's three-dot menu that opens the full reel the story shares (#1067), and its name in Items in the three-dot menus. Use the label Instagram shows for it in this language
+Watch full reel	Дивитися Reels повністю
+# context: a short message when the Watch full reel row of a story's menu can't open the reel (#1067)
+Couldn't open the reel	Не вдалося відкрити Reels
+# context: Stories settings: title of a switch under Show a story's exact time that puts a story's time on its own line above the account name in the story's header (#1052)
+Time above the name	Час над ім'ям
+# context: Stories settings: help text for Time above the name (#1052). The time is the one in a story's header, next to the account name
+Puts a story's time on its own line above the name instead of beside it. Restart Instagram to see the change.	Показує час історії окремим рядком над ім'ям, а не поруч із ним. Перезапустіть Instagram, щоб побачити зміни.
+# context: Stories settings: title of a switch that leaves the profile picture off the card Instagram draws for a feed post you share to your story (#1064)
+Hide the picture on shared posts	Ховати фото в поширених дописах
+# context: Stories settings: help text for Hide the picture on shared posts (#1064). The card is the sticker of a shared post in the story editor, with the post owner's name and picture above or below it
+A post you share to your story leaves out the profile picture beside the name on its card. The name stays where it was.	На картці допису, яким ви ділитеся в історії, немає фото профілю поруч з іменем. Ім'я лишається на місці.
+# context: Reels page > title of a switch: the finger that long pressed a reel stays down, slides onto a row of Instagram's long press menu and lifts to pick it (#1126)
+Slide onto the long press menu	Вибір у меню утримання ковзанням
+# context: Summary of Slide onto the long press menu; Instagram's menu is the one a long press on a reel opens (#1126)
+When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and let go to pick it. Let go without sliding and the menu stays for a tap.	Коли утримання Reels відкриває меню Instagram, не відпускайте палець, проведіть ним до рядка й відпустіть, щоб вибрати його. Якщо відпустити без ковзання, меню залишиться відкритим для натискання.
+# context: Reels page > title of a switch: Instagram's own captions show on a reel while it plays muted (#1185)
+Captions when the sound is off	Субтитри з вимкненим звуком
+# context: Summary of Captions when the sound is off; feed videos are the videos on Home; Captions switch is Instagram's own captions toggle in a video's menu (#1185)
+Shows Instagram's captions on reels and feed videos that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	Показує субтитри Instagram у Reels і відео в стрічці, які грають без звуку. Зі звуком субтитри слідують власному перемикачу субтитрів Instagram.
+# context: Comments settings, under Keep your place in comments; puts the comments a sheet has loaded in order of their likes (#994)
+Sort comments by likes	Сортувати коментарі за вподобаннями
+# context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
+The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	Уже завантажені коментарі йдуть за кількістю вподобань, закріплені першими. Відповіді лишаються під своїм коментарем. Додаткові коментарі для цього не завантажуються.
+# context: Comments settings, under Sort comments by likes; a line over a post's comments counts your comments among the ones loaded, for giveaways that pick a winner from the comments (#1053)
+Giveaway odds	Шанси в розіграші
+# context: Comments settings > summary of Giveaway odds; a share is a percentage, replies are answers under a comment, an entry is one chance in the giveaway (#1053)
+A line over a post's comments says how many of the comments loaded are yours, as a share, and how many the post has. Replies don't count as entries. Scroll to load more.	Рядок над коментарями до допису показує, скільки із завантажених коментарів ваші, у відсотках, і скільки коментарів має допис. Відповіді не зараховуються як участь. Прокрутіть, щоб завантажити більше.
+# context: Giveaway odds line over a post's comments while the sheet has no comments loaded (#1053)
+No comments loaded yet.	Коментарі ще не завантажено.
+# context: Giveaway odds line over a post's comments; %1$s is how many loaded comments are yours, %2$s how many comments are loaded, %3$s that share as a percentage such as 12.5% (#1053)
+Your comments: %1$s of the %2$s loaded (%3$s).	Ваші коментарі: %1$s із %2$s завантажених (%3$s).
+# context: Giveaway odds line, after the sentence above; %1$s is the post's comment count from Instagram, replies included (#1053)
+Comments on the post: %1$s.	Коментарів до допису: %1$s.
+# context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
+Mute reaction notifications	Вимкнути сповіщення про реакції
+# context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
+No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	Немає сповіщення, коли хтось реагує на ваше повідомлення в чаті або вподобає його. Реакція й далі видна в чаті. Інші сповіщення про повідомлення залишаються.
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	«Вибране» на вкладці «Reels»
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	Дотик до вкладки «Reels» відкриває стрічку «Вибране» на Головній замість Reels. Вкладка зберігає значок Reels. «Приховати вкладку Reels» прибирає вкладку, тож залиште це вимкненим.
+# context: Row in the menu you get holding a comment; keeps the comment on a list on the phone (#1243)
+Save comment	Зберегти коментар
+# context: Toast after Save comment kept a comment (#1243)
+Comment saved	Коментар збережено
+# context: Toast when Save comment is tapped on a comment that is on the saved list already (#1243)
+Already in your saved comments	Уже в збережених коментарях
+# context: Toast when the saved comments list holds as many as it can (#1243)
+Your saved comments are full	Список збережених коментарів повний
+# context: Toast when Save comment failed (#1243)
+Couldn't save the comment	Не вдалося зберегти коментар
+# context: Comments settings, switch that adds Save comment to a comment's hold menu (#1243)
+Save comments	Збереження коментарів
+# context: Comments settings > summary of Save comments; what is kept stays on the phone (#1243)
+Adds Save comment to a selected comment's menu. It keeps the text, who wrote it, a link to the post and when it went up, on your phone only.	Додає «Зберегти коментар» до меню вибраного коментаря. Зберігає текст, автора, посилання на допис і час, коли коментар з’явився, лише на вашому телефоні.
+# context: Comments settings, row that opens the list of saved comments (#1243)
+Your saved comments	Ваші збережені коментарі
+# context: Comments settings > Your saved comments, when the list is empty (#1243)
+Nothing saved yet. With Save comments on, hold a comment and tap Save comment.	Ще нічого не збережено. Увімкніть «Збереження коментарів», утримуйте коментар і торкніться «Зберегти коментар».
+# context: Title of the page listing the saved comments (#1243)
+Saved comments	Збережені коментарі
+# context: Toast after a comment was taken off the saved comments list (#1243)
+Comment removed	Коментар прибрано
+# context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
+Saved %s	Збережено %s
+# context: Feed settings: title of a switch that makes tapping "more" on a cut caption open the whole caption on the post, the way Instagram used to, instead of the comments sheet (discussion #1168)
+Open captions on the post	Відкривати підписи в дописі
+# context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
+Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Натискання на «ще» або на підпис допису у стрічці показує весь підпис просто там, а не відкриває коментарі. Кнопка коментарів і далі їх відкриває.
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	Масштабувати одноразові фото
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	Двома пальцями можна збільшити відкрите одноразове фото або фото з повторним переглядом. Ведіть одним пальцем, щоб роздивитися. Дотик повертає масштаб. Нічого не зберігається.
+# context: Row in the long press menu on a comment on the Saved comments page, and title of the folder list it opens; a comment sits in one folder at most (#1243)
+Move to folder	Перенести в папку
+# context: Choice in the folder list Save comment and Move to folder open, and the name over the saved comments that are in no folder on the Saved comments page (#1243)
+No folder	Без папки
+# context: Toast after Save comment puts a comment in a folder; %s is the folder's name (#1243)
+Comment saved to %s	Коментар збережено в %s
+# context: Toast after Move to folder puts a saved comment in a folder; %s is the folder's name (#1243)
+Comment moved to %s	Коментар перенесено в %s
+# context: Toast after Move to folder with No folder picked; the comment stays saved (#1243)
+The comment is in no folder now	Коментар тепер у жодній папці
+# context: sentence an import of a settings file adds to its receipt; %d is how many saved comments it put on the list (#1243)
+Saved comments added: %d.	Додано збережених коментарів: %d.
+# context: summary under Export HushGram settings in a build with Saved profiles and Save comments; the file holds the settings and both saved lists, never the Instagram sign-in or any history (#629, #1243)
+Choose a file for your installed patches' settings, saved profiles and saved comments. Your login and history stay on this device.	Виберіть файл для налаштувань установлених патчів, збережених профілів і коментарів. Ваш вхід та історія залишаються на цьому пристрої.
+# context: summary under Export HushGram settings in a build with Save comments but without Saved profiles; the file holds the settings and the saved comments, never the Instagram sign-in or any history (#1243)
+Choose a file for your installed patches' settings and saved comments. Your login and history stay on this device.	Виберіть файл для налаштувань установлених патчів і збережених коментарів. Ваш вхід та історія залишаються на цьому пристрої.
+# context: Hint at the top of the Saved comments page; a tap opens the post scrolled to the saved comment in its comments, a long press offers Copy, Move to folder and Remove, and a long press on a folder's chip or name offers Rename folder and Remove folder (#1243)
+Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.	Торкніться коментаря, щоб побачити його в дописі. Утримуйте, щоб скопіювати його, перенести в іншу папку або прибрати зі списку. Утримуйте папку, щоб перейменувати чи прибрати її.
+# context: Profiles: choice under Sort reels on profiles of the order a profile's loaded posts and reels show in (#1096)
+Order of loaded posts on profiles	Порядок завантажених дописів у профілях
+# context: Profiles: Order of loaded posts on profiles choice that keeps the order Instagram sends (#1096)
+Instagram's order	Порядок Instagram
+# context: Profiles: Order of loaded posts on profiles choice that shows the posts with the most likes first (#1096)
+Most liked	Найбільше вподобань
+# context: Profiles: Order of loaded posts on profiles choice that shows the posts with the most comments first (#1096)
+Most commented	Найбільше коментарів
+# context: Profiles: description of the Instagram's order choice of Order of loaded posts on profiles (#1096)
+A profile's posts and reels show in Instagram's own order.	Дописи та Reels профілю показуються в порядку самого Instagram.
+# context: Profiles: description of the Oldest first choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
+A profile's loaded posts and reels show oldest first. Scroll down to load more.	Завантажені дописи та Reels профілю показуються починаючи зі старіших. Прокрутіть униз, щоб завантажити ще.
+# context: Profiles: description of the Most liked choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
+A profile's loaded posts and reels show the most liked first. Scroll down to load more.	Завантажені дописи та Reels профілю показуються починаючи з тих, що мають найбільше вподобань. Прокрутіть униз, щоб завантажити ще.
+# context: Profiles: description of the Most commented choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
+A profile's loaded posts and reels show the most commented first. Scroll down to load more.	Завантажені дописи та Reels профілю показуються починаючи з тих, що мають найбільше коментарів. Прокрутіть униз, щоб завантажити ще.
+# context: Profiles: switch, the row in a profile's three dot menu and the title of its text box, which shows only the loaded posts holding the typed words (#1095)
+Search loaded posts	Пошук у завантажених дописах
+# context: Profiles: summary of the Search loaded posts switch (#1095)
+Adds Search loaded posts to the menu on a profile. The grids then show only the loaded posts and reels whose caption, hashtags or alt text have your words. No more posts load until you clear it.	Додає «Пошук у завантажених дописах» до меню профілю. Тоді сітки показують лише завантажені дописи та Reels, у підписі, хештегах або альтернативному тексті яких є ваші слова. Нові дописи не завантажуються, доки ви не очистите пошук.
+# context: Profiles: the row in a profile's three dot menu that takes away the search of its loaded posts (#1095)
+Clear the search	Очистити пошук
+# context: Profiles: hint in the Search loaded posts text box (#1095)
+Words or #hashtags	Слова або #хештеги
+# context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
+%1$d of %2$d loaded posts match	Збігається %1$d із %2$d завантажених
+# context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
+Showing all loaded posts	Показано всі завантажені дописи
+# context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
+No loaded posts to search	Немає завантажених дописів для пошуку
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	Пошук у збереженому
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Додає «Пошук у завантажених дописах» до параметрів збереженого та кожної добірки. Тоді сітка показує лише завантажені дописи, у підписі, хештегах або @імені користувача яких є ваші слова. Нові дописи не завантажуються, доки ви не очистите пошук.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	Слова, #хештеги або @імена
+Choose a chat photos folder	Вибрати папку для фото з чатів
+Choose a chat videos folder	Вибрати папку для відео з чатів
+Choose a voice messages folder	Вибрати папку для голосових повідомлень
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	Виберіть будь-яку папку на телефоні чи SD-карті для фото з чатів. Інші збереження залишаться на місці.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	Виберіть будь-яку папку на телефоні чи SD-карті для відео з чатів. Інші збереження залишаться на місці.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	Виберіть будь-яку папку на телефоні чи SD-карті для голосових повідомлень, які ви зберігаєте. Інші збереження залишаться на місці.
+Photos you save from chats go to %1$s. Tap to pick another folder.	Фото з чатів зберігаються до %1$s. Натисніть, щоб вибрати іншу папку.
+Videos you save from chats go to %1$s. Tap to pick another folder.	Відео з чатів зберігаються до %1$s. Натисніть, щоб вибрати іншу папку.
+Voice messages you save go to %1$s. Tap to pick another folder.	Голосові повідомлення зберігаються до %1$s. Натисніть, щоб вибрати іншу папку.
+Stop using that folder for chat photos	Не використовувати цю папку для фото з чатів
+Stop using that folder for chat videos	Не використовувати цю папку для відео з чатів
+Stop using that folder for voice messages	Не використовувати цю папку для голосових повідомлень
+Chat photos go where they used to.	Фото з чатів знову йдуть туди, куди раніше.
+Chat videos go where they used to.	Відео з чатів знову йдуть туди, куди раніше.
+Voice messages go where they used to.	Голосові повідомлення знову йдуть туди, куди раніше.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram більше не має доступу до %1$s, тому збереження з чатів зберігаються разом з іншими. Виберіть папку ще раз.
+Speed button on feed videos	Кнопка швидкості на відео у стрічці
+Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from 0.5x to 3x. The next video plays at normal speed.	Додає значок швидкості біля кнопки звуку на відео у стрічці. Натисніть, щоб вибрати швидкість від 0.5x до 3x. Наступне відео відтворюється зі звичайною швидкістю.
+Patch health	Стан патчів
+Which patches took hold in this Instagram and which ones are missing. Copy the list for a bug report.	Які патчі спрацювали в цьому Instagram, а яких бракує. Скопіюйте список для звіту про помилку.
+Attached	Працює
+Missing	Бракує
+Part missing	Частини бракує
+Not in this build	Немає в цій збірці
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	Список відновлено.
+# context: Reels switch under Hide AI-labeled reels: it also takes posts carrying Instagram's AI label out of Home and out of the posts Explore opens
+Hide AI-labeled posts on Home	Приховати дописи з міткою ШІ на Головній
+# context: the line under the Hide AI-labeled posts on Home switch
+Also leaves out posts with that label on Home and in Explore, and stories that carry it.	Також прибирає дописи з цією міткою на Головній і в «Цікавому», і Історії з нею.
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	Кнопка «Заблокувати» у списках підписок
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Додає кнопку «Заблокувати» до кожного акаунта в будь-якому списку підписників або підписок. Дотик відкриває екран блокування самого Instagram для цього акаунта, і нічого не блокується, доки ви не підтвердите там.
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	Не вдалося відкрити екран блокування
+Other patch bundles in this app: %1$s	Інші набори патчів у цьому застосунку: %1$s
+Carousel saved	Карусель збережено
+# context: Settings backup: what the Import HushGram settings row and a toast say when the chosen file holds Instagram's flags (an override export from old HushGram or Instagram's own mc_overrides.json), which HushGram doesn't import (#825). Flags are Instagram's server experiment switches. Two lines of 28 characters at most.
+That's a file of Instagram flags. Nothing changed.	Це файл прапорців Instagram. Нічого не змінилося.
+# context: Settings > Messages, two rows under Hide Instants (#1269). The add Instants card is what the stack of Instants in Messages shows while no friend has an Instant to see. Instants is a product name, keep it in English.
+Hide Instants when there are none	Приховувати Instants, коли їх немає
+Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	Прибирає з ваших повідомлень картку додавання Instants, поки жоден друг не має Instant для вас. Стос повернеться, коли він з'явиться. Перезапустіть Instagram, щоб побачити зміни.
+Close Instants after the last one	Закривати Instants після останнього
+When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	Коли ви переглянете Instant кожного друга, Instants закриється замість того, щоб відкрити камеру, і не попросить доступ до камери.

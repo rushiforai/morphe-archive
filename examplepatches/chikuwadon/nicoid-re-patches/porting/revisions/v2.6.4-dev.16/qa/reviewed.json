@@ -1,0 +1,24 @@
+{
+  "apk": "f701ef46f7ac7983b7993721e262da93fbf846d8ef928f8158f7cfa040f1ef36",
+  "apk_scope": {
+    "added": {},
+    "changed": {
+      "Le/e/a/LoadingMotion314;": "71094bc54926f8e01b040f99bd047bcb0666c2bbc1de4916fe7d3bf17f687233",
+      "Le/e/a/PatchVersion237;": "1d4cb5606c006540efe07df262599a35fc62492ff02b461b84df70fa0933d087"
+    }
+  },
+  "changed_entries": {
+    "nicoid/helpers.mpe": "7ad8624f6e60c2113a5d79a9f20ec469efd9fbb5d8964e330992f2b2499f6d0e"
+  },
+  "encoding": {},
+  "mpp": "4759574630220abcb852c22ad6b46596ec3c063bfda27a1f128074712e551257",
+  "payloads": {
+    "nicoid/helpers.mpe": {
+      "added": {},
+      "changed": {
+        "Le/e/a/LoadingMotion314;": "71094bc54926f8e01b040f99bd047bcb0666c2bbc1de4916fe7d3bf17f687233",
+        "Le/e/a/PatchVersion237;": "1d4cb5606c006540efe07df262599a35fc62492ff02b461b84df70fa0933d087"
+      }
+    }
+  }
+}

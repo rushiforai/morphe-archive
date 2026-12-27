@@ -8,7 +8,7 @@ private const val METADATA = "Lkotlin/Metadata;"
 
 /** 本体に組み込む DEX と接続テストの DEX に、元の名前で Kotlin の型を要求する箇所がないか調べる。 */
 fun main(args: Array<String>) {
-    val dex = DexFileFactory.loadDexFile(File(args.single()), Opcodes.forApi(34))
+    val dex = DexFileFactory.loadDexFile(File(args.single()), Opcodes.forApi(33))
     fun checkReference(reference: Any?) {
         check("Lkotlin/" !in reference.toString()) { "Kotlin への実行時参照があります: $reference" }
     }

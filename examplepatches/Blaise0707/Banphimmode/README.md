@@ -12,14 +12,21 @@
 ## Có gì trong này
 
 - **Sticker từ ảnh của bạn.** Mở bằng nút ở đầu thanh emoji. Thêm bao nhiêu cũng được, có màn quản lý để chọn, xoá, sắp xếp và lưu lại ra Ảnh.
+- **Gõ chữ ra sticker.** Gõ `chịu` rồi mở khung sticker là có ngay sticker chữ, bốn màu. Chèn chữ lên sticker có sẵn cũng được.
+- **Gắn từ cho sticker.** Gắn `haha` cho một con, gõ haha là nó hiện ở hàng gợi ý.
+- **Chia sẻ cả gói sticker** thành một file, người nhận mở file là có đủ.
 - **Vuốt gõ kiểu Telex.** Vuốt `nhuw` ra **như**, `nguowif` ra **người**. Vuốt sai thì bấm xoá một lần là mất cả từ. Từ đứng trước giúp đoán từ sau.
+- **Nhớ cách bạn viết.** Cụm từ viết 3 lần là được gợi ý, chạm một cái là viết tiếp. Từ riêng của bạn như tên, từ viết tắt cũng vuốt ra được. Chỉ lưu trong máy, tắt hoặc xoá lúc nào cũng được.
 - **Gõ Telex dễ hơn.** `dduwojc` ra **được** dù thiếu một chữ w, `bawnggggg` ra **bănggggg** chứ không vỡ dấu.
 - **Giữ phím cách để di con trỏ**, như iPhone. Thích thì chuyển sang đổi ngôn ngữ, hoặc tắt hẳn.
 - **Giữ phím phẩy để đổi ngôn ngữ**, hoặc để mở sticker.
 - **Gõ tắt.** Tự đặt `ntn` thành **như thế nào**.
+- **Tính nhẩm.** Gõ `125*3` hiện **= 375** ở hàng gợi ý. Hiểu `250.000*3` là tiền Việt.
+- **Sao lưu ra một file**: sticker, gõ tắt, từ đã học, mục đã ghim, cài đặt.
+- **Rung phím theo độ mạnh**, nếu máy có loại mô tơ đó.
 - **Lắc để hoàn tác.**
 - Khung emoji và GIF cao bằng bàn phím, không nhảy khung chat.
-- **Bảng nhớ tạm** giữ lâu hơn, lưu nhiều hơn, chọn tất cả để xoá. Và **bàn phím chia đôi**. Hai phần này lấy từ [Gboard-patches](https://github.com/jasonwu1994/Gboard-patches); ai cần các tính năng khác của bản đó thì dùng thẳng nguồn gốc.
+- **Bảng nhớ tạm** giữ lâu hơn, lưu nhiều hơn, chọn tất cả để xoá. Và **bàn phím chia đôi**. Hai phần này, phần rung và phần tính toán lấy từ [Gboard-patches](https://github.com/jasonwu1994/Gboard-patches); ai cần các tính năng khác của bản đó thì dùng thẳng nguồn gốc.
 
 ## Cài đặt
 
@@ -37,7 +44,7 @@ Bản vá cài song song với Gboard gốc, không đụng tới bản gốc. C
 - Đây là bản chỉnh sửa không chính thức. Nên giữ Gboard gốc và dùng nó khi gõ mật khẩu, ngân hàng.
 - Nếu đang dùng nguồn Gboard-patches của jasonwu1994 thì tắt nguồn đó đi, bật cả hai sẽ vá lỗi.
 - Messenger tự đổi sticker thành ảnh trong chat nhóm. Đó là do Messenger.
-- Gỡ app là mất sticker đã thêm. Lưu ra Ảnh trước khi gỡ.
+- Gỡ app là mất sticker và cài đặt. Vào **Sao lưu** lưu ra file trước khi gỡ. File đó có cả từ bạn hay gõ, đừng gửi cho người khác; muốn cho sticker thì dùng **Chia sẻ** trong Quản lý sticker.
 
 ## Báo lỗi
 

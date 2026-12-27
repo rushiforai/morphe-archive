@@ -31,8 +31,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * canvas.md §13 rule 8: Apple's artist image and artist video in YT Music's artist page header, as
- * Metrolist's fetchArtistArtwork (and the PC, ad53f33): the iTunes artist id by an exact name match
+ * canvas.md §13 rule 8: Apple's artist image and artist video in YT Music's artist page header. The
+ * lookup is adapted from Metrolist's fetchArtistArtwork: the iTunes artist id by an exact name match
  * (two or more: none), Apple's artist with its artwork and motion video (wide 16:9, fullscreen 16:9,
  * square) at the quality asked. Hits kept 30 days, misses (and a video asked but none) 7, failures
  * not kept. Keyed by the storefront, the language, the name, both switches and the quality. Off by
@@ -58,7 +58,7 @@ final class ArtistHeader {
         return m.find() ? m.group(1).trim() : null;
     }
 
-    /** Metrolist's profile name: trimmed, lower case, curly apostrophes straight, spaces single. */
+    /** The name as compared: trimmed, lower case, curly apostrophes straight, spaces single. */
     static String profileName(String s) {
         return s == null ? "" : s.trim().toLowerCase(Locale.ROOT).replaceAll("[‘’‛′]", "'").replaceAll("\\s+", " ");
     }

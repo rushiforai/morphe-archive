@@ -28,6 +28,7 @@ import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.cloneParameters
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.numberOfParameterRegistersLogical
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.layout.comments.hookCommentsInfoButton
@@ -36,6 +37,7 @@ import app.morphe.patches.shared.misc.litho.context.EXTENSION_CONTEXT_INTERFACE
 import app.morphe.patches.shared.misc.litho.filter.addLithoFilter
 import app.morphe.patches.shared.misc.litho.node.hookTreeNodeResult
 import app.morphe.patches.shared.misc.proto.hookElement
+import app.morphe.patches.shared.misc.settings.preference.EXPLAINED_LIST_PREFERENCE
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
 import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
@@ -44,19 +46,25 @@ import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPrefer
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.TextPreference
+import app.morphe.patches.shared.misc.settings.preference.bulletPointPreference
 import app.morphe.patches.shared.misc.settings.preference.noTitleUnsortedPreferenceCategory
 import app.morphe.patches.shared.misc.settings.preference.screenInfoPreferenceCategory
+import app.morphe.patches.shared.misc.settings.preference.seekBarPreference
 import app.morphe.patches.shared.misc.settings.preference.switchesDialogPreference
 import app.morphe.patches.shared.misc.spans.addSpanFilter
 import app.morphe.patches.shared.misc.spans.inclusiveSpanPatch
+import app.morphe.patches.shared.misc.textcomponent.hookLithoSpannableString
 import app.morphe.patches.shared.misc.textcomponent.hookSpannableStringResult
 import app.morphe.patches.shared.misc.textcomponent.lithoSpannableStringPatch
 import app.morphe.patches.youtube.ad.injectHideViewCall
 import app.morphe.patches.youtube.layout.hide.shelves.hideHorizontalShelvesPatch
 import app.morphe.patches.youtube.layout.hide.updatescreen.hideUpdateScreenPatch
+import app.morphe.patches.youtube.layout.originaltitles.hookCompactVideoTitle
+import app.morphe.patches.youtube.layout.originaltitles.hookPlaylistPanelVideoTitle
 import app.morphe.patches.youtube.misc.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.misc.litho.filter.lithoFilterPatch
 import app.morphe.patches.youtube.misc.litho.rendernext.hookRenderNextSpannableString
+import app.morphe.patches.youtube.misc.litho.rendernext.hookRenderNextTouch
 import app.morphe.patches.youtube.misc.litho.rendernext.renderNextHookPatch
 import app.morphe.patches.youtube.misc.litho.node.treeNodeElementHookPatch
 import app.morphe.patches.youtube.misc.navigation.addBrowseIdHook
@@ -66,6 +74,7 @@ import app.morphe.patches.youtube.misc.navigation.browseIdHookPatch
 import app.morphe.patches.youtube.misc.navigation.navigationBarHookPatch
 import app.morphe.patches.youtube.misc.playservice.is_20_31_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_11_or_greater
+import app.morphe.patches.youtube.misc.playservice.is_21_13_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_20_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_23_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_25_or_greater
@@ -82,8 +91,7 @@ import app.morphe.patches.youtube.misc.settings.settingsPatch
 import app.morphe.patches.youtube.misc.toolbar.hookToolBar
 import app.morphe.patches.youtube.misc.toolbar.toolBarHookPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
-import app.morphe.patches.youtube.shared.ModernRelateVideoOverlayFingerprint
-import app.morphe.patches.youtube.shared.RelateVideoOverlayLayoutParamFingerprint
+import app.morphe.patches.youtube.shared.overrideRelatedVideoOverlay
 import app.morphe.patches.youtube.video.speed.custom.TapAndHoldSpeedFingerprint
 import app.morphe.util.ResourceGroup
 import app.morphe.util.copyResources
@@ -102,12 +110,15 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import app.morphe.patches.shared.misc.litho.filter.EXTENSION_CLASS as LITHO_FILTER_EXTENSION_CLASS
 
 private const val LAYOUT_COMPONENTS_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/LayoutComponentsFilter;"
 private const val EXTENSION_FLYOUT_MENU_ITEM_INTERFACE =
     $$"Lapp/morphe/extension/youtube/patches/components/LayoutComponentsFilter$FlyoutMenuItem;"
+private const val EXTENSION_TOOLBAR_MENU_ITEM_INTERFACE =
+    $$"Lapp/morphe/extension/youtube/patches/components/LayoutComponentsFilter$ToolbarMenuItem;"
 private const val DESCRIPTION_COMPONENTS_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/DescriptionComponentsFilter;"
 private const val EXPLORE_MENU_FILTER =
@@ -118,6 +129,8 @@ private const val VIEW_COUNT_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/ViewCountFilter;"
 private const val VIDEO_DURATION_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/VideoDurationFilter;"
+private const val FEED_TITLE_CLASS =
+    "Lapp/morphe/extension/youtube/patches/components/FeedTitlePatch;"
 private const val WATCHED_VIDEO_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/WatchedVideoFilter;"
 private const val UNWATCHED_VIDEOS_BUTTON =
@@ -199,9 +212,8 @@ val hideLayoutComponentsPatch = patch(
                     SwitchPreference("morphe_hide_subscribe_button"),
                     SwitchPreference("morphe_hide_transcript_section"),
                     SwitchPreference("morphe_hide_video_details_section"),
-                    PreferenceCategory(
+                    switchesDialogPreference(
                         key = "morphe_hide_description_featured_category",
-                        sorting = Sorting.UNSORTED,
                         preferences = setOf(
                             SwitchPreference("morphe_hide_featured_videos_section"),
                             SwitchPreference("morphe_hide_featured_playlists_section"),
@@ -210,9 +222,8 @@ val hideLayoutComponentsPatch = patch(
                             SwitchPreference("morphe_hide_channel_links_section")
                         )
                     ),
-                    PreferenceCategory(
+                    switchesDialogPreference(
                         key = "morphe_hide_description_learning_category",
-                        sorting = Sorting.UNSORTED,
                         preferences = setOf(
                             SwitchPreference("morphe_hide_course_progress_section"),
                             SwitchPreference("morphe_hide_explore_course_section"),
@@ -227,13 +238,20 @@ val hideLayoutComponentsPatch = patch(
         PreferenceScreen.COMMENTS_SECTION.addPreferences(
             SwitchPreference("morphe_hide_comments_channel_guidelines"),
             SwitchPreference("morphe_hide_comments_by_members_header"),
-            SwitchPreference("morphe_hide_comments_section"),
-            SwitchPreference("morphe_hide_comments_section_in_home_feed"),
+            switchesDialogPreference(
+                key = "morphe_hide_comments_section_where",
+                titleKey = "morphe_hide_comments_section_title",
+                preferences = setOf(
+                    SwitchPreference("morphe_hide_comments_section", titleKey = "morphe_hide_comments_section_in_player_title"),
+                    SwitchPreference("morphe_hide_comments_section_in_home_feed")
+                )
+            ),
             SwitchPreference("morphe_hide_comments_community_guidelines"),
             SwitchPreference("morphe_hide_comments_contexts"),
             SwitchPreference("morphe_hide_comments_filter_bar_options", summary = true),
             SwitchPreference("morphe_hide_comments_gifs_and_images", summary = true),
             SwitchPreference("morphe_hide_comments_none_yet"),
+            SwitchPreference("morphe_hide_comments_preview_comment", summary = true),
             SwitchPreference("morphe_hide_comments_preview_comment_cards", summary = true),
             SwitchPreference("morphe_hide_comments_topics", summary = true),
             SwitchPreference("morphe_hide_comments_visit_the_community_section")
@@ -261,7 +279,7 @@ val hideLayoutComponentsPatch = patch(
                 NonInteractivePreference(
                     "morphe_hide_comments_carousel_filter_strings",
                     summaryKey = null,
-                    tag = "app.morphe.extension.youtube.settings.preference.FilterNamesPreference",
+                    tag = "app.morphe.extension.youtube.settings.preference.FilterPartialNamesPreference",
                     selectable = true
                 )
             ),
@@ -318,9 +336,8 @@ val hideLayoutComponentsPatch = patch(
                     preferences = setOf(
                         SwitchPreference("morphe_hide_explore_button"),
                         SwitchPreference("morphe_hide_privacy_tos_footer"),
-                        PreferenceCategory(
+                        switchesDialogPreference(
                             key = "morphe_explore_menu_sections_category",
-                            sorting = Sorting.UNSORTED,
                             preferences = setOf(
                                 SwitchPreference("morphe_hide_shopping_menu"),
                                 SwitchPreference("morphe_hide_music_menu"),
@@ -339,9 +356,8 @@ val hideLayoutComponentsPatch = patch(
                                 SwitchPreference("morphe_hide_memberships_menu")
                             )
                         ),
-                        PreferenceCategory(
+                        switchesDialogPreference(
                             key = "morphe_explore_menu_apps_category",
-                            sorting = Sorting.UNSORTED,
                             preferences = setOf(
                                 SwitchPreference("morphe_hide_youtube_premium_menu"),
                                 SwitchPreference("morphe_hide_youtube_studio_menu"),
@@ -357,16 +373,13 @@ val hideLayoutComponentsPatch = patch(
         }
 
         PreferenceScreen.FEED.addPreferences(
+            SwitchPreference("morphe_show_full_feed_titles", summary = true),
             PreferenceScreenPreference(
                 key = "morphe_unwatched_videos_screen",
                 sorting = Sorting.UNSORTED,
                 preferences = setOf(
                     SwitchPreference("morphe_hide_watched_videos", summary = true),
-                    NonInteractivePreference(
-                        key = "morphe_watched_video_percentage",
-                        tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
-                        selectable = true
-                    ),
+                    seekBarPreference("morphe_watched_video_percentage", selectable = true),
                     SwitchPreference("morphe_unwatched_videos_button", summary = true),
                     switchesDialogPreference(
                         key = "morphe_unwatched_videos_screens",
@@ -380,11 +393,7 @@ val hideLayoutComponentsPatch = patch(
                     screenInfoPreferenceCategory(
                         key = "morphe_unwatched_videos_about_category",
                         preferences = setOf(
-                            NonInteractivePreference(
-                                key = "morphe_unwatched_videos_about",
-                                titleKey = null,
-                                tag = "app.morphe.extension.shared.settings.preference.BulletPointPreference"
-                            )
+                            bulletPointPreference("morphe_unwatched_videos_about")
                         )
                     )
                 )
@@ -415,11 +424,7 @@ val hideLayoutComponentsPatch = patch(
                     screenInfoPreferenceCategory(
                         key = "morphe_hide_keyword_content_about_category",
                         preferences = setOf(
-                            NonInteractivePreference(
-                                key = "morphe_hide_keyword_content_about",
-                                titleKey = null,
-                                tag = "app.morphe.extension.shared.settings.preference.BulletPointPreference"
-                            ),
+                            bulletPointPreference("morphe_hide_keyword_content_about"),
                             NonInteractivePreference(
                                 key = "morphe_hide_keyword_content_about_whole_words",
                                 tag = "app.morphe.extension.youtube.settings.preference.HTMLPreference"
@@ -446,11 +451,7 @@ val hideLayoutComponentsPatch = patch(
                     screenInfoPreferenceCategory(
                         key = "morphe_hide_videos_by_views_about_category",
                         preferences = setOf(
-                            NonInteractivePreference(
-                                key = "morphe_hide_videos_by_views_about",
-                                titleKey = null,
-                                tag = "app.morphe.extension.shared.settings.preference.BulletPointPreference"
-                            )
+                            bulletPointPreference("morphe_hide_videos_by_views_about")
                         )
                     )
                 )
@@ -473,11 +474,7 @@ val hideLayoutComponentsPatch = patch(
                     screenInfoPreferenceCategory(
                         key = "morphe_hide_videos_by_duration_about_category",
                         preferences = setOf(
-                            NonInteractivePreference(
-                                key = "morphe_hide_videos_by_duration_about",
-                                titleKey = null,
-                                tag = "app.morphe.extension.shared.settings.preference.BulletPointPreference"
-                            )
+                            bulletPointPreference("morphe_hide_videos_by_duration_about")
                         )
                     )
                 )
@@ -522,7 +519,7 @@ val hideLayoutComponentsPatch = patch(
                 NonInteractivePreference(
                     "morphe_hide_account_menu_filter_strings",
                     summaryKey = null,
-                    tag = "app.morphe.extension.youtube.settings.preference.FilterNamesPreference",
+                    tag = "app.morphe.extension.youtube.settings.preference.FilterPartialNamesPreference",
                     selectable = true
                 ),
                 switchesDialogPreference(
@@ -566,8 +563,7 @@ val hideLayoutComponentsPatch = patch(
             SwitchPreference("morphe_hide_latest_videos_button", summary = true),
             SwitchPreference("morphe_hide_notify_me_button", summary = true),
             SwitchPreference("morphe_hide_show_more_button", summary = true),
-            SwitchPreference("morphe_hide_subscribed_channels_bar"),
-            SwitchPreference("morphe_hide_subscribed_channels_bar_names", summary = true),
+            ListPreference("morphe_subscribed_channels_bar"),
             SwitchPreference("morphe_hide_view_channel_button"),
             SwitchPreference("morphe_hide_visit_channel_button"),
             SwitchPreference("morphe_hide_visit_community_button")
@@ -621,8 +617,7 @@ val hideLayoutComponentsPatch = patch(
                 sorting = Sorting.UNSORTED,
                 preferences = setOf(
                     ListPreference("morphe_post_buttons_layout"),
-                    SwitchPreference("morphe_hide_post_like_dislike_buttons", titleKey = "morphe_hide_like_dislike_buttons_title"),
-                    SwitchPreference("morphe_hide_post_dislike_button", titleKey = "morphe_hide_dislike_button_title", summary = true),
+                    ListPreference("morphe_post_like_dislike_buttons", tag = EXPLAINED_LIST_PREFERENCE),
                     SwitchPreference("morphe_hide_post_comment_button"),
                     SwitchPreference("morphe_hide_post_comments_preview", summary = true),
                     SwitchPreference("morphe_hide_post_share_button", titleKey = "morphe_hide_share_button_title", summary = true)
@@ -675,6 +670,44 @@ val hideLayoutComponentsPatch = patch(
         addLithoFilter(KEYWORD_FILTER)
         addLithoFilter(VIEW_COUNT_FILTER)
         addLithoFilter(VIDEO_DURATION_FILTER)
+        hookElement("$FEED_TITLE_CLASS->onElementLoaded")
+        hookSpannableStringResult(FEED_TITLE_CLASS)
+        hookLithoSpannableString(FEED_TITLE_CLASS)
+        hookRenderNextSpannableString(FEED_TITLE_CLASS)
+        hookCompactVideoTitle("$FEED_TITLE_CLASS->onVideoTitleBound")
+        hookPlaylistPanelVideoTitle("$FEED_TITLE_CLASS->onVideoTitleBound")
+
+        // Change the line limit before measurement, so the card reserves space for the extra lines.
+        LithoTextLayoutFingerprint.let {
+            val obtain = it.instructionMatches.first()
+            val textRegister = obtain.instruction.registersUsed.first()
+            val maxLinesRegister = it.instructionMatches[1].instruction.registersUsed[1]
+
+            it.method.addInstructionsAtControlFlowLabel(
+                obtain.index,
+                """
+                    invoke-static { v$textRegister, v$maxLinesRegister }, $FEED_TITLE_CLASS->getMaxLines(Ljava/lang/CharSequence;I)I
+                    move-result v$maxLinesRegister
+                """
+            )
+        }
+
+        // The element of a RenderNext text, and with it the title mark, is known only from 21.13.
+        if (is_21_13_or_greater) {
+            RenderNextParagraphLayoutFingerprint.matchAll().forEach {
+                // Change the parameters before the method chooses a single-line BoringLayout.
+                it.method.addInstructions(
+                    0,
+                    $$"""
+                        invoke-static { p0, p7 }, $$FEED_TITLE_CLASS->getEllipsize(Ljava/lang/CharSequence;Landroid/text/TextUtils$TruncateAt;)Landroid/text/TextUtils$TruncateAt;
+                        move-result-object p7
+                        invoke-static { p0, p8 }, $$FEED_TITLE_CLASS->getMaxLines(Ljava/lang/CharSequence;I)I
+                        move-result p8
+                    """
+                )
+            }
+        }
+
         addLithoFilter(WATCHED_VIDEO_FILTER)
         // The rows of the channel pages have no video in the buffer of their path.
         hookElement("$WATCHED_VIDEO_FILTER->filterElement")
@@ -868,6 +901,9 @@ val hideLayoutComponentsPatch = patch(
         // The RenderNext cards show them in the text below the title.
         hookRenderNextSpannableString(LAYOUT_COMPONENTS_FILTER)
 
+        // The view count below the title of the watch page and at the top of the description.
+        hookElement("$LAYOUT_COMPONENTS_FILTER->hideWatchPageViewCount")
+
         // endregion
 
         // region post buttons
@@ -879,6 +915,10 @@ val hideLayoutComponentsPatch = patch(
         // region hide comments carousel and Topics, and disable collapsing of the replies
 
         hookElement("$COMMENTS_FILTER->onCommentsLoaded")
+
+        // The title of the carousel scrolls its pages while the preview comment is hidden.
+        // Litho uses the touch listener of the view.
+        hookRenderNextTouch("$COMMENTS_FILTER->onRenderNextTouch(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z")
 
         // endregion
 
@@ -1089,6 +1129,65 @@ val hideLayoutComponentsPatch = patch(
             }
         }
 
+        // The videos of some lists, such as the watch history, are native views.
+        CompactVideoViewCountFingerprint.let {
+            it.method.apply {
+                val index = it.instructionMatches.last().index
+                val viewCountRegister = getInstruction<FiveRegisterInstruction>(index).registerC
+
+                addInstructionsAtControlFlowLabel(
+                    index,
+                    """
+                        invoke-static { v$viewCountRegister }, $LAYOUT_COMPONENTS_FILTER->hideCompactVideoViewCount(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                        move-result-object v$viewCountRegister
+                    """
+                )
+            }
+        }
+
+        HistoryVideoViewCountFingerprint.let {
+            it.method.apply {
+                val concatIndex = it.instructionMatches.last().index
+                val textsRegister = getInstruction<FiveRegisterInstruction>(concatIndex).registerC
+
+                replaceInstruction(
+                    concatIndex,
+                    "invoke-static { v$textsRegister }, $LAYOUT_COMPONENTS_FILTER->concatHistoryVideoText([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
+                )
+
+                val viewCountRegister = getInstruction<OneRegisterInstruction>(
+                    it.instructionMatches[3].index
+                ).registerA
+
+                // The view count is the whole text of a video without an upload time.
+                addInstructionsAtControlFlowLabel(
+                    it.instructionMatches.first().index,
+                    """
+                        invoke-static { v$viewCountRegister }, $LAYOUT_COMPONENTS_FILTER->hideCompactVideoViewCount(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                        move-result-object v$viewCountRegister
+                    """
+                )
+            }
+        }
+
+        // The videos of the playlist panel of the player are native views.
+        getPlaylistPanelVideoInfoSetTextFingerprint(
+            PlaylistPanelVideoInfoConstructorFingerprint.instructionMatches.last().fieldReference
+        ).let {
+            it.method.apply {
+                val index = it.instructionMatches.last().index
+                val textRegister = getInstruction<FiveRegisterInstruction>(index).registerD
+
+                addInstructions(
+                    index,
+                    """
+                        invoke-static { v$textRegister }, $LAYOUT_COMPONENTS_FILTER->modifyPlaylistVideoMetadata(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                        move-result-object v$textRegister
+                    """
+                )
+            }
+        }
+
         // endregion
 
         // region hide filter bar
@@ -1130,7 +1229,8 @@ val hideLayoutComponentsPatch = patch(
             }
         }
 
-        mapOf(
+        // The mirror class has two views to hide, the last one is hooked first to keep the index of the other.
+        listOf(
             RelatedChipCloudFingerprint to 2,
             RelatedChipCloudMirrorClassFingerprint to 4,
             RelatedChipCloudMirrorClassFingerprint to 2
@@ -1150,18 +1250,7 @@ val hideLayoutComponentsPatch = patch(
         }
 
         // fix: related video overlay is broken due to patch.
-        listOf(
-            ModernRelateVideoOverlayFingerprint,
-            RelateVideoOverlayLayoutParamFingerprint
-        ).forEach { fingerprint ->
-            fingerprint.clearMatch()
-            fingerprint.matchAll().forEach {
-                it.method.insertLiteralOverride(
-                    it.instructionMatches.first().index,
-                    "$LAYOUT_COMPONENTS_FILTER->hideInRelatedVideos(Z)Z"
-                )
-            }
-        }
+        overrideRelatedVideoOverlay("$LAYOUT_COMPONENTS_FILTER->hideInRelatedVideos(Z)Z")
 
         PanelSubheaderFingerprint.let {
             it.method.apply {
@@ -1356,8 +1445,16 @@ val hideLayoutComponentsPatch = patch(
 
         ActionBarMenuBuilderFingerprint.let {
             it.method.apply {
-                val addIndex = it.instructionMatches.last().index
+                val addIndex = it.instructionMatches[2].index
                 val addInstruction = getInstruction<FiveRegisterInstruction>(addIndex)
+
+                // The later index first, so the earlier one is not shifted.
+                addInstructionsAtControlFlowLabel(
+                    it.instructionMatches.last().index,
+                    "invoke-static { p0 }, " +
+                            "$LAYOUT_COMPONENTS_FILTER->hideToolbarMenuItems(Landroid/view/Menu;)V"
+                )
+
                 val insertIndex = if (getInstruction(addIndex + 1).opcode == Opcode.MOVE_RESULT_OBJECT) {
                     addIndex + 2
                 } else {
@@ -1366,10 +1463,19 @@ val hideLayoutComponentsPatch = patch(
 
                 addInstruction(
                     insertIndex,
-                    "invoke-static { v${addInstruction.registerC}, v${addInstruction.registerE}, v${addInstruction.registerG} }, " +
-                            "$LAYOUT_COMPONENTS_FILTER->hideFlyoutMenu(Landroid/view/Menu;ILjava/lang/CharSequence;)V"
+                    "invoke-static { v${addInstruction.registerE} }, " +
+                            "$LAYOUT_COMPONENTS_FILTER->onToolbarMenuItemAdded(I)V"
                 )
             }
+        }
+
+        // The buttons of the toolbar are not hidden.
+        ToolbarMenuItemSetShowAsActionFingerprint.let {
+            it.classDef.addPatchInterface(
+                EXTENSION_TOOLBAR_MENU_ITEM_INTERFACE,
+                "patch_getShowAsAction",
+                it.instructionMatches.last().fieldReference
+            )
         }
 
         // endregion
@@ -1774,6 +1880,86 @@ val hideLayoutComponentsPatch = patch(
                     nop
                 """
             )
+        }
+
+        // endregion
+
+        // region fix blank live chat
+
+        // The app drops the response of a chat that is paused, such as when the player goes to fullscreen
+        // or the app is left. A resumed chat is requested with the continuations of its last response.
+        // If the first response was dropped there are none, and the chat stays blank with the chat filter
+        // the server chose, until another chat filter is selected. Request the chat again in this case.
+        LiveChatControllerRequestFingerprint.let {
+            val request = it.instructionMatches[3]
+            val controllerField = it.instructionMatches[2].fieldReference
+            val awaitsFirstResponseField = it.instructionMatches.last().fieldReference
+            val continuationField = ImmutableField(
+                it.classDef.type,
+                "patch_continuation",
+                request.methodReference.parameterTypes.first().toString(),
+                AccessFlags.PRIVATE.value,
+                null,
+                null,
+                null
+            ).toMutable()
+            it.classDef.fields.add(continuationField)
+
+            it.method.addInstruction(
+                request.index,
+                "iput-object v${request.getInstruction<FiveRegisterInstruction>().registerD}, p0, $continuationField"
+            )
+
+            LiveChatControllerResumeFingerprint.let { resume ->
+                resume.method.addInstructions(
+                    resume.instructionMatches.last().index,
+                    """
+                        iget-boolean t0, p0, $awaitsFirstResponseField
+                        if-eqz t0, :has_response
+                        iget-object t0, p0, $controllerField
+                        iget-object t1, p0, $continuationField
+                        invoke-virtual { t0, t1 }, ${request.methodReference}
+                        :has_response
+                        nop
+                    """
+                )
+
+                // The chat can also be paused while its panel is not shown, such as in landscape. The app
+                // does not start a chat again that is not stopped, and only resumes it if the panel was
+                // already shown. Resume it when the panel is shown. This does nothing if it is not paused.
+                liveChatPanelStartFingerprint(it.classDef.type).let { panel ->
+                    val isNotStopped = panel.instructionMatches.last()
+                    panel.method.addInstruction(
+                        isNotStopped.index,
+                        "invoke-virtual { v${isNotStopped.getInstruction<FiveRegisterInstruction>().registerC} }, " +
+                                resume.method
+                    )
+                }
+
+                // Log the steps of the live chat, to find why it is blank.
+                val stateField = resume.instructionMatches.first().fieldReference
+                mapOf(
+                    "start" to LiveChatControllerStartFingerprint,
+                    "request" to it,
+                    "response" to LiveChatControllerResponseFingerprint,
+                    "pause" to LiveChatControllerPauseFingerprint,
+                    "resume" to resume,
+                    "stop" to LiveChatControllerStopFingerprint,
+                    "error" to LiveChatControllerErrorFingerprint
+                ).forEach { (event, fingerprint) ->
+                    fingerprint.method.addInstructions(
+                        0,
+                        """
+                            move-object/from16 t0, p0
+                            iget t1, t0, $stateField
+                            iget-boolean t2, t0, $awaitsFirstResponseField
+                            iget-object t3, t0, $controllerField
+                            const-string t0, "$event"
+                            invoke-static { t0, t1, t2, t3 }, $COMMENTS_FILTER->logLiveChat(Ljava/lang/String;IZLjava/lang/Object;)V
+                        """
+                    )
+                }
+            }
         }
 
         // endregion

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.5.0** (`main`) · **8 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0** (`main`) · **10 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -13,6 +13,17 @@
 | **Free ad rewards (I Love Crosswords)** | Rewarded button grants 25 tokens and 25 coins per tap without a video. |
 | **Free coin &amp; token packs (I Love Crosswords)** | Credits coin and token packs instantly without Play Billing. |
 | **Remove ads (I Love Crosswords)** | Blocks AdMob, UMP consent, and Second Gear Games house ads. |
+
+---
+
+## Material Capsule (com.pryshedko.mtisland)
+
+**Supported versions:** `20.9` `20.8`
+
+| Patch | Details |
+|---|---|
+| **Bypass PairIP license check (Material Capsule)** | Disables Material Capsule's Play PairIP licence check so a re-signed build runs. |
+| **Unlock Pro (Material Capsule)** | Unlocks Material Capsule Pro on-device without a Play purchase. |
 
 ---
 

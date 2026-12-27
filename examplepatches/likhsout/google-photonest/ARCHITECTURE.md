@@ -272,7 +272,12 @@ device storage and stays stock.
 
 **Toolkit.** Settings card → `NativeToolkitDialog` → `StorageScanner` enumerates → operation dispatch via
 bound builder/task classes → `MediaExport`/`ExportSafety` for any file write → `ThermalGovernor` throttles →
-`ToolkitWebViewDialog` is the fallback surface for operations not yet native.
+`ToolkitWebViewDialog` is the fallback surface for operations not yet native. A second, optional entry point
+(OFF by default) is `AlbumToolkitShortcut`: a hook at the start of `AlbumActivity.onCreate` adds a button to
+the album screen's top bar that calls `NativeToolkitDialog.showForAlbum` with the album key read from the
+activity's intent; while the switch is off the hook returns after reading one preference. The button is removed while Photos'
+single photo / video viewer is open on top of the album (detected by the viewer's own view ids), because the
+Toolkit cannot yet be opened on one item or on a selection.
 
 ---
 

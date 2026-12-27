@@ -287,6 +287,7 @@ public final class XPostPreview {
         DirectBodySelection.prepare(object);
         InlineGifPlayback.onBound(object);
         SiteCards.onBound(object);
+        if (object instanceof TextView) PosterHighlight.apply((TextView) object);
         if (!(object instanceof TextView) || object instanceof EditText || !Haiagaru.xPostPreviewEnabled()) return;
         TextView view = (TextView) object;
         CharSequence source = SiteCards.strip(view.getText());

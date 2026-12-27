@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.0** (`main`) · **12 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.8.0** (`main`) · **16 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Patch | Details |
 |---|---|
-| **MicroG support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds.<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
+| **MicroG support** | Redirects Google Play Services and Credential Manager to Morphe MicroG (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds.<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Unlock Premium** | Unlocks fancode 5-minute stream limit and removes ads. |
 
 ---
@@ -46,7 +46,7 @@
 
 | Patch | Details |
 |---|---|
-| **MicroG support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds — needed for HabitKit's Google Drive backup/restore.<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
+| **MicroG support** | Redirects Google Play Services and Credential Manager to Morphe MicroG (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds — needed for HabitKit's Google Drive backup/restore.<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Unlock Premium** | Unlocks lifetime subscription. |
 
 ---
@@ -58,5 +58,18 @@
 | Patch | Details |
 |---|---|
 | **Disable ads and trackers** | Removes ads and restores reminder receivers for Hindu Calendar. |
+
+---
+
+## Samsung Capture (com.samsung.android.app.smartcapture)
+
+**Supported versions:** `6.2.12` `6.2.44.29`
+
+| Patch | Details |
+|---|---|
+| **Change package name** | Installs next to Samsung's own Samsung Capture on Galaxy phones (One UI Core).<br><sub>Options: Package name</sub> |
+| **Disable share one app toggle** | Adds a toggle to disable Android default picker's 'Share one app' option to set 'Share entire screen' option as a default. |
+| **Enable non-One UI ROM support** | Makes Samsung Capture's screen recorder and editor usable on non-One UI ROMs. |
+| **Unlock selfie camera** | Unlocks the selfie camera button on the screen recording floating toolbar. |
 
 ---

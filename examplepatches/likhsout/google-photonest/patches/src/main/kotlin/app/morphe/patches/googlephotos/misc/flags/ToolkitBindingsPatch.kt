@@ -1,5 +1,6 @@
 package app.morphe.patches.googlephotos.misc.flags
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.googlephotos.misc.*
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -9,6 +10,7 @@ import java.lang.reflect.Modifier
 import java.util.logging.Logger
 
 private const val TOOLKIT_BINDINGS_CLASS = "Lapp/morphe/extension/shared/patches/toolkit/ToolkitBindings;"
+private const val ALBUM_SHORTCUT_CLASS = "Lapp/morphe/extension/shared/patches/toolkit/AlbumToolkitShortcut;"
 
 /** Dynamically resolves obfuscated Google Photos internal symbols at patch time into [ToolkitBindings]. */
 @Suppress("unused")
@@ -396,6 +398,13 @@ val toolkitBindingsPatch = bytecodePatch(
                 Modifier.isStatic(it.accessFlags) && it.parameters.size == 1 && it.parameters[0].type == "Ljava/lang/String;" && it.returnType == cd.type
             }?.let { descriptorToClassName(cd.type) to it.name }
         }?.let { (cls, m) -> bind("getDedupKeyClass" to cls, "getDedupKeyFactoryMethod" to m) }
+
+        // Optional album-screen shortcut (OFF by default at runtime). A build whose album screen
+        // does not match keeps the Toolkit and only loses the shortcut.
+        AlbumActivityOnCreateFingerprint.methodOrNull?.addInstruction(
+            0,
+            "invoke-static { p0 }, $ALBUM_SHORTCUT_CLASS->onAlbumCreate(Landroid/app/Activity;)V",
+        ) ?: logger.warning("Album screen not found; the Toolkit button in albums is unavailable on this build")
 
         logger.info("Bound Toolkit symbols dynamically for target APK (serviceLocator=$serviceLocatorClass#$serviceLocatorMethod)")
         setExtensionIsPatchIncluded(TOOLKIT_BINDINGS_CLASS)

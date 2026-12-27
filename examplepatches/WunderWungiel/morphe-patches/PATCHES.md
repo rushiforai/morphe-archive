@@ -1,6 +1,16 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **11 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.15.0** (`main`) · **13 patches** across **7 apps** · back to [README](README.md)
+
+---
+
+## Battery Guru (com.paget96.batteryguru)
+
+**Supported versions:** `2.5.1.5`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium** | Unlocks Battery Guru Premium, which also removes ads. |
 
 ---
 
@@ -10,7 +20,7 @@
 
 | Patch | Details |
 |---|---|
-| **Add pull-to-refresh** | Pull down to refresh Messages, Attendance (week), school announcements, Grades, Homework, Exams, praises/remarks, Calendar and lesson plan. |
+| **Add pull-to-refresh** | Adds pulling down to refresh Messages, Attendance (week), school announcements, Grades, Homework, Exams, praises/remarks, Calendar and lesson plan. |
 | **Load messages from the web portal** | Loads messages through the web portal so they work without a subscription. Requires saving the portal login in the app. |
 | **Unlock premium** | Unlocks premium features and removes purchase prompts. |
 
@@ -36,6 +46,16 @@
 
 ---
 
+## MobiOffice (com.mobisystems.office)
+
+**Supported versions:** `17.0.61953`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium** | Unlocks MobiOffice Premium and removes paywall restrictions. |
+
+---
+
 ## Niagara Launcher (bitpit.launcher)
 
 **Supported versions:** `1.16.42`
@@ -44,9 +64,9 @@
 |---|---|
 | **Close apps into their icon** | On Samsung phones, makes apps shrink towards their icon when swiping home. Needs Shizuku. |
 | **Fix One UI touch delay** | Shortens the time Samsung phones ignore touches after swiping home. Works best with Niagara's accessibility service on. |
-| **Open Breezy Weather** | Long-pressing the hourly weather forecast opens Breezy Weather, if installed, instead of OpenWeather. |
-| **Open-Meteo weather** | Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo. |
+| **Open Breezy Weather** | Opens Breezy Weather, if installed, instead of OpenWeather when the hourly weather forecast is long-pressed. |
 | **Unlock premium** | Unlocks Niagara Pro and skips the 7-day trial prompt. |
+| **Use Open-Meteo weather** | Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo. |
 
 ---
 

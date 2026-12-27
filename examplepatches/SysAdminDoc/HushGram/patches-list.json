@@ -10,9 +10,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -50,8 +49,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -89,8 +88,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -128,8 +127,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -163,12 +162,12 @@
     },
     {
       "name": "Ask before a call",
-      "description": "Asks you to confirm before a call starts from a chat, so a stray tap on the call button doesn't ring anyone, and can take the call buttons, Blend and the back arrow off the top of a chat. All start off. Turn them on in HushGram settings > Messages.",
+      "description": "Asks you to confirm before a call starts from a chat, so a stray tap on the call button doesn't ring anyone, and, with a switch of its own, before a voice message you've recorded goes to the chat. It can also take the call buttons, Blend and the back arrow off the top of a chat. All start off. Turn them on in HushGram settings > Messages.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -206,8 +205,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -241,12 +240,12 @@
     },
     {
       "name": "Ask before a like",
-      "description": "Asks you to confirm before the Like button under a post, on a reel or on a comment likes or unlikes it, so a stray tap doesn't do it for you. Starts off. Turn it on in HushGram settings > Feed.",
+      "description": "Asks you to confirm before the Like button under a post, on a reel or on a comment likes or unlikes it, so a stray tap doesn't do it for you, and, with a switch of its own, before your answer on a poll, quiz or slider sticker in a story or reel goes. Both start off. Turn them on in HushGram settings > Feed and HushGram settings > Stories.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -284,8 +283,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -323,8 +322,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -362,8 +361,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -401,8 +400,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -440,8 +439,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -480,8 +479,8 @@
       "use": true,
       "dependencies": [
         "Ask before a like",
-        "BytecodePatch",
         "HushGram settings",
+        "Patch",
         "Turn off double tap to like"
       ],
       "compatiblePackages": {
@@ -520,8 +519,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -559,8 +558,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -598,8 +597,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -637,8 +636,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -676,8 +675,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -715,8 +714,8 @@
       "category": "Updates",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -754,8 +753,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -793,8 +792,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -832,8 +831,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -871,8 +870,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -910,8 +909,8 @@
       "category": "Settings",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -949,8 +948,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -988,8 +987,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1023,12 +1022,12 @@
     },
     {
       "name": "Copy comment",
-      "description": "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the commenter's username. It can also add View profile, and Translate where Instagram offers it. Starts off. Turn it on in HushGram settings > Comments.",
+      "description": "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the commenter's username. It can also add View profile, Save comment, which keeps the comment on a list on your phone, and Translate where Instagram offers it. Starts off. Turn it on in HushGram settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1066,8 +1065,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1105,10 +1104,10 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "Default playback quality",
         "Full resolution photos",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1146,8 +1145,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1185,8 +1184,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1224,8 +1223,8 @@
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1263,8 +1262,8 @@
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1298,12 +1297,12 @@
     },
     {
       "name": "Don't save recent searches",
-      "description": "Keeps the accounts and tags you open from search out of your Recent list. Searches already in Recent stay until you clear them. Starts off. Turn it on in HushGram settings > Explore. Meta can see this one.",
+      "description": "Keeps the accounts and tags you open from search out of your Recent list. Searches already in Recent stay until you clear them. Its second switch, Search only when I tap search, keeps what you type from going to Instagram letter by letter. Both start off. Turn them on in HushGram settings > Explore. Meta can see these.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1341,8 +1340,8 @@
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1380,8 +1379,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1419,8 +1418,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1458,9 +1457,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1498,8 +1496,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1537,9 +1535,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1577,8 +1574,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1616,8 +1613,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1655,8 +1652,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1694,8 +1691,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1733,8 +1730,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1772,8 +1769,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1811,8 +1808,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1850,8 +1847,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1889,8 +1886,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1928,8 +1925,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1967,9 +1964,8 @@
       "category": "Updates",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -1999,16 +1995,29 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "gmsCoreVendor",
+          "title": "microG-RE version",
+          "description": "The microG-RE on your phone. MicroG 8 and later is app.morphe.android.gms. MicroG 7 and older is app.revanced.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "MicroG 8 and later": "app.morphe",
+            "MicroG 7 and older": "app.revanced"
+          }
+        }
+      ]
     },
     {
       "name": "Group Instagram's notifications",
-      "description": "Puts Instagram's notifications in one group, or in a group for each type, so they don't fill your notification shade. Tapping one still opens it. You can also mute the types you pick, like promo pushes. Starts off. Turn it on in HushGram settings > Notifications.",
+      "description": "Puts Instagram's notifications in one group, or in a group for each type, so they don't fill your notification shade. Tapping one still opens it. You can also mute the types you pick, like promo pushes, and the notification when someone reacts to your message in a chat. Starts off. Turn it on in HushGram settings > Notifications.",
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2046,8 +2055,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2085,8 +2094,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2124,8 +2133,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2163,8 +2172,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2202,8 +2211,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2241,8 +2250,8 @@
       "category": "Ads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2276,12 +2285,12 @@
     },
     {
       "name": "Hide Instants",
-      "description": "Takes the stack of Instants out of your messages. Instants is Instagram's no-edit camera for sharing quick photos with friends. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Takes the stack of Instants out of your messages. Instants is Instagram's no-edit camera for sharing quick photos with friends. Two more switches keep Instants: one hides the add Instants card while there are none, one closes Instants after the last one. All start off. Turn them on in HushGram settings > Messages.",
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2319,8 +2328,8 @@
       "category": "Ads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2358,8 +2367,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2397,8 +2406,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2436,8 +2445,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2475,8 +2484,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2514,8 +2523,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2553,8 +2562,8 @@
       "category": "Ads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2592,8 +2601,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2631,8 +2640,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2670,8 +2679,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2709,8 +2718,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2748,8 +2757,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2787,8 +2796,8 @@
       "category": "Ads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2826,8 +2835,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2865,8 +2874,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2904,8 +2913,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2943,8 +2952,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -2982,8 +2991,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3021,8 +3030,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3060,8 +3069,8 @@
       "category": "Settings",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3099,8 +3108,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3138,8 +3147,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3177,8 +3186,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3212,12 +3221,12 @@
     },
     {
       "name": "Hide suggested posts",
-      "description": "Removes posts from accounts you don't follow, suggested accounts, surveys and shopping rows from Home. It also takes shop tiles out of Explore and the shopping bag off posts with tagged products. Posts from accounts you follow stay. Extra switches can also hide the 'Are you interested in this post?' question on Home and Reels, the caught up card, the Join bar on channel posts, rows of stories about to expire, all videos, photos, carousels, posts you've liked, posts from business and creator accounts or posts from accounts you pick. A post's menu has Hide posts from this account to add one to that list, and those posts leave Home on the next refresh. On by default. Turn it off in HushGram settings > Feed.",
+      "description": "Removes posts from accounts you don't follow, suggested accounts, surveys and shopping rows from Home. It also takes shop tiles out of Explore, the shopping bag, product labels and View shop bar off posts, and the Shop button off profiles. Posts from accounts you follow stay. Extra switches can also hide the 'Are you interested in this post?' question on Home and Reels, the caught up card, the Join bar on channel posts, rows of stories about to expire, all videos, photos, carousels, posts you've liked, posts from business and creator accounts or posts from accounts you pick. A post's menu has Hide posts from this account to add one to that list, and those posts leave Home on the next refresh. On by default. Turn it off in HushGram settings > Feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3255,8 +3264,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3294,8 +3303,8 @@
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3333,8 +3342,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3372,8 +3381,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3411,8 +3420,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3450,8 +3459,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3489,8 +3498,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3528,8 +3537,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3567,8 +3576,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3606,8 +3615,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3645,8 +3654,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3684,8 +3693,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3723,8 +3732,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3762,8 +3771,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3801,8 +3810,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3840,8 +3849,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3879,8 +3888,8 @@
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3918,8 +3927,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3957,8 +3966,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -3996,9 +4005,8 @@
       "category": "Settings",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4036,7 +4044,7 @@
       "category": "Settings",
       "use": true,
       "dependencies": [
-        "BytecodePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4074,8 +4082,7 @@
       "category": "Updates",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4141,8 +4148,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4180,8 +4187,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4219,8 +4226,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4258,8 +4265,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4297,8 +4304,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4336,8 +4343,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4375,8 +4382,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4414,8 +4421,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4453,8 +4460,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4492,9 +4499,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4532,8 +4538,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4571,8 +4577,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4610,8 +4616,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4649,8 +4655,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4688,8 +4694,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4727,8 +4733,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4766,8 +4772,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4805,8 +4811,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4844,8 +4850,47 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.android": [
+          "460.0.0.45.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Instagram",
+          "packageName": "com.instagram.android",
+          "description": null,
+          "appIconColor": 14757996,
+          "signatures": [
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386614099,
+                "ARMEABI_V7A": 386614098,
+                "X86": 386614100
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Line breaks in comments",
+      "description": "The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it. Starts off. Turn it on in HushGram settings > Comments.",
+      "category": "Comments",
+      "use": true,
+      "dependencies": [
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4883,8 +4928,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4922,8 +4967,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -4961,8 +5006,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5000,8 +5045,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5039,8 +5084,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5078,8 +5123,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5117,8 +5162,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
+        "Patch",
         "Save comment photo"
       ],
       "compatiblePackages": {
@@ -5157,8 +5202,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5196,8 +5241,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5235,8 +5280,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5274,8 +5319,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5313,9 +5358,8 @@
       "category": "Settings",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5353,8 +5397,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5392,8 +5436,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5431,8 +5475,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5470,8 +5514,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5509,9 +5553,8 @@
       "category": "Interface",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5549,8 +5592,8 @@
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5588,8 +5631,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5627,8 +5670,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5666,8 +5709,8 @@
       "category": "Updates",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5705,9 +5748,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5745,8 +5787,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5784,8 +5826,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5823,8 +5865,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5862,8 +5904,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5901,8 +5943,8 @@
       "category": "Updates",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5940,8 +5982,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -5979,8 +6021,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6018,8 +6060,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6057,8 +6099,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6096,8 +6138,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6131,12 +6173,12 @@
     },
     {
       "name": "Saved on your profile",
-      "description": "Adds a bookmark to the tabs on your own profile, beside posts, reels and tagged, that opens Saved on All, a handle to drag through Saved and your collections, and switches that hide the + for a new collection, Saved's Reels tab and the Saved bookmark on the Search tab. The same handle can run down Home and your chats, and a Likes row can sit at the top of the screen your profile's three lines open. All start off. Turn them on in HushGram settings > Profiles, Feed and Messages. The bookmarks need an Instagram restart.",
+      "description": "Adds a bookmark to the tabs on your own profile, beside posts, reels and tagged, that opens Saved on All, a handle to drag through Saved and your collections, and switches that hide the + for a new collection, Saved's Reels tab and the Saved bookmark on the Search tab. The same handle can run down Home and your chats, and a Likes row and a Likes feed row, which shows your likes newest first, can sit near the top of the screen your profile's three lines open. All start off. Turn them on in HushGram settings > Profiles, Feed and Messages. The bookmarks need an Instagram restart.",
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6174,8 +6216,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6209,12 +6251,12 @@
     },
     {
       "name": "Search comments",
-      "description": "Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it, loading more as they go. The arrows step forward and back through the matches. Replies you haven't opened aren't searched. A second switch opens the same post's or reel's comments where you left off. Both start off. Turn them on in HushGram settings > Comments.",
+      "description": "Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it, loading more as they go. The arrows step forward and back through the matches. Replies you haven't opened aren't searched. A second switch opens the same post's or reel's comments where you left off, a third puts the comments already loaded in order of their likes, and a fourth shows how many of the comments loaded are yours and how many the post has. All start off. Turn them on in HushGram settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6252,8 +6294,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6291,8 +6333,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushGram settings",
+        "Patch",
         "Stop swiping between tabs"
       ],
       "compatiblePackages": {
@@ -6331,8 +6373,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6370,8 +6412,8 @@
       "category": "Settings",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6409,8 +6451,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6448,8 +6490,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6487,8 +6529,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6526,8 +6568,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6565,8 +6607,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6604,8 +6646,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6643,8 +6685,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6682,8 +6724,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6721,8 +6763,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6760,8 +6802,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6799,8 +6841,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6838,8 +6880,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6877,8 +6919,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6916,8 +6958,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6955,8 +6997,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -6994,8 +7036,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7033,8 +7075,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7072,8 +7114,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7111,8 +7153,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7150,8 +7192,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7189,8 +7231,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7228,8 +7270,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7267,8 +7309,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7306,8 +7348,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7345,8 +7387,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7384,8 +7426,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7423,8 +7465,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7462,8 +7504,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7501,8 +7543,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7540,8 +7582,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7579,8 +7621,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7618,8 +7660,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7657,8 +7699,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7696,8 +7738,8 @@
       "category": "Profiles",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7735,8 +7777,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7774,8 +7816,8 @@
       "category": "Messages",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7813,8 +7855,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7852,8 +7894,8 @@
       "category": "Interaction",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7891,8 +7933,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7930,8 +7972,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -7969,8 +8011,8 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8008,8 +8050,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8047,8 +8089,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8086,8 +8128,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8125,8 +8167,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8164,8 +8206,8 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8203,8 +8245,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8242,8 +8284,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8281,8 +8323,8 @@
       "category": "Ghost mode",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8320,8 +8362,8 @@
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8359,8 +8401,8 @@
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8398,8 +8440,8 @@
       "category": "Fixes",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8437,8 +8479,8 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [
@@ -8476,8 +8518,8 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushGram settings"
+        "HushGram settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.instagram.android": [

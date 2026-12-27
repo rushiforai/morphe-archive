@@ -19,7 +19,7 @@ public final class VietExtrasSettingsFeature implements GboardPatchesSettingsCon
 
     @Override
     public String getEntrySummary() {
-        return "Gõ và vuốt tiếng Việt, sticker, gõ tắt, lắc để hoàn tác";
+        return "Gõ và vuốt tiếng Việt, sticker, gõ tắt, máy tính, sao lưu";
     }
 
     @Override

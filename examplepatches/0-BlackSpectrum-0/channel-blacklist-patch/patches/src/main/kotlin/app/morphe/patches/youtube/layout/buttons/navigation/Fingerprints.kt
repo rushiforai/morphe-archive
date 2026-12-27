@@ -34,11 +34,35 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 
 internal const val PIVOT_BAR_CLASS = "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;"
 
-internal object WatchLaterIconEnumFingerprint : Fingerprint(
+/**
+ * Matches the static field of the icon enum value with the given name.
+ */
+internal open class IconEnumFingerprint(iconName: String) : Fingerprint(
     classFingerprint = ImageEnumConstructorFingerprint,
     filters = listOf(
-        string("WATCH_LATER"),
+        string(iconName),
         opcode(Opcode.SPUT_OBJECT, location = MatchAfterWithin(5))
+    )
+)
+
+internal object WatchLaterIconEnumFingerprint : IconEnumFingerprint("WATCH_LATER")
+
+internal object DownloadsIconEnumFingerprint : IconEnumFingerprint("OFFLINE_DOWNLOAD")
+
+internal object HistoryIconEnumFingerprint : IconEnumFingerprint("WATCH_HISTORY")
+
+/**
+ * Finds the navigation button to select for a page, from the descriptor of the page.
+ * The 'You' button is used for the pages of the local downloads library.
+ */
+internal object PagePivotIdentifierFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Lj$/util/Optional;",
+    parameters = listOf("L"),
+    filters = listOf(
+        // Navigation endpoint the page was opened with.
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(), returnType = "L"),
+        string("FElibrary")
     )
 )
 
@@ -133,9 +157,7 @@ internal object SearchResultsAutoHideNavigationBarFingerprint : Fingerprint(
         literal(45649805L),
         methodCall(returnType = "Z", location = MatchAfterImmediately()),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf("Z", "Z"), returnType = "V"),
-        // Header that follows the scroll.
-        fieldAccess(opcode = Opcode.SGET_OBJECT, type = "Landroid/util/Property;")
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf("Z", "Z"), returnType = "V")
     )
 )
 
@@ -405,6 +427,24 @@ internal object NavigationBarBlurTintFingerprint : Fingerprint(
     filters = listOf(
         methodCall(smali = "Landroid/graphics/Paint;->setColor(I)V"),
         methodCall(smali = "Landroid/graphics/Paint;->setAlpha(I)V", location = MatchAfterWithin(4))
+    )
+)
+
+/**
+ * Reads the last query, which the search page shows in its text field, from the arguments of the page.
+ */
+internal object SearchFragmentOnCreateFingerprint : Fingerprint(
+    classFingerprint = SearchFragmentOnCreateViewFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+    filters = listOf(
+        string("query"),
+        methodCall(
+            smali = "Landroid/os/Bundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            location = MatchAfterWithin(3)
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately())
     )
 )
 

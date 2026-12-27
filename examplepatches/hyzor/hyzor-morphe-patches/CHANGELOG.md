@@ -1,3 +1,68 @@
+## [1.27.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.26.0...v1.27.0) (2026-12-27)
+
+### ✨ New Features
+
+* **chesscom:** add Disable tracking ([01d3e70](https://github.com/hyzor/hyzor-morphe-patches/commit/01d3e70d3d48f681c80e09c445dcde7dcdfd4269))
+
+### 🐛 Bug Fixes
+
+* **chesscom:** stop Crashlytics before consent is known ([2ef7a7a](https://github.com/hyzor/hyzor-morphe-patches/commit/2ef7a7aff653f343482e9373ffb189fa294a4cb7))
+* **chesscom:** stop the bonus time slider at zero ([79adcca](https://github.com/hyzor/hyzor-morphe-patches/commit/79adccaaed6bf90a8ee2523a1730929e95868762))
+
+### 🚀 Updated App Support
+
+* **chesscom:** support 4.10.40-googleplay ([02c0d8f](https://github.com/hyzor/hyzor-morphe-patches/commit/02c0d8f8df54814e8ad81d7e6777d7c643774029))
+* **nova-launcher:** support 9.0.9 ([932538f](https://github.com/hyzor/hyzor-morphe-patches/commit/932538f792e93651263f315edd852744049c29f2))
+* **snorelab:** support 2.34.1.8988 ([42bb0b9](https://github.com/hyzor/hyzor-morphe-patches/commit/42bb0b9ea346d0b26cd5f30c0709c22882fa59d7))
+* **solidexplorer:** declare 3.6.9 as XAPK ([c5a8a6c](https://github.com/hyzor/hyzor-morphe-patches/commit/c5a8a6cfd17260cadb2b494cf8ff9b086cf61674))
+* **solidexplorer:** support 3.6.9 and 3.7.3b ([fa9812e](https://github.com/hyzor/hyzor-morphe-patches/commit/fa9812e1e7af068620d32e292d104fd183c0e2a1))
+* **trakt:** support 3.34.2 ([06c980f](https://github.com/hyzor/hyzor-morphe-patches/commit/06c980fe5932696f91a3a454765230d4c2268554))
+
+## [1.27.0-dev.5](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.27.0-dev.4...v1.27.0-dev.5) (2026-12-27)
+
+### 🚀 Updated App Support
+
+* **solidexplorer:** declare 3.6.9 as XAPK ([c5a8a6c](https://github.com/hyzor/hyzor-morphe-patches/commit/c5a8a6cfd17260cadb2b494cf8ff9b086cf61674))
+* **solidexplorer:** support 3.6.9 and 3.7.3b ([fa9812e](https://github.com/hyzor/hyzor-morphe-patches/commit/fa9812e1e7af068620d32e292d104fd183c0e2a1))
+
+## [1.27.0-dev.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.27.0-dev.3...v1.27.0-dev.4) (2026-12-27)
+
+### 🚀 Updated App Support
+
+* **trakt:** support 3.34.2 ([06c980f](https://github.com/hyzor/hyzor-morphe-patches/commit/06c980fe5932696f91a3a454765230d4c2268554))
+
+## [1.27.0-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.27.0-dev.2...v1.27.0-dev.3) (2026-12-27)
+
+### 🚀 Updated App Support
+
+* **snorelab:** support 2.34.1.8988 ([42bb0b9](https://github.com/hyzor/hyzor-morphe-patches/commit/42bb0b9ea346d0b26cd5f30c0709c22882fa59d7))
+
+## [1.27.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.27.0-dev.1...v1.27.0-dev.2) (2026-12-27)
+
+### 🚀 Updated App Support
+
+* **nova-launcher:** support 9.0.9 ([932538f](https://github.com/hyzor/hyzor-morphe-patches/commit/932538f792e93651263f315edd852744049c29f2))
+
+## [1.27.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.26.1-dev.1...v1.27.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **chesscom:** add Disable tracking ([01d3e70](https://github.com/hyzor/hyzor-morphe-patches/commit/01d3e70d3d48f681c80e09c445dcde7dcdfd4269))
+
+### 🐛 Bug Fixes
+
+* **chesscom:** stop Crashlytics before consent is known ([2ef7a7a](https://github.com/hyzor/hyzor-morphe-patches/commit/2ef7a7aff653f343482e9373ffb189fa294a4cb7))
+
+## [1.26.1-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.26.0...v1.26.1-dev.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** stop the bonus time slider at zero ([79adcca](https://github.com/hyzor/hyzor-morphe-patches/commit/79adccaaed6bf90a8ee2523a1730929e95868762))
+
+### 🚀 Updated App Support
+
+* **chesscom:** support 4.10.40-googleplay ([02c0d8f](https://github.com/hyzor/hyzor-morphe-patches/commit/02c0d8f8df54814e8ad81d7e6777d7c643774029))
+
 ## [1.26.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.25.1...v1.26.0) (2026-12-26)
 
 ### ✨ New Features

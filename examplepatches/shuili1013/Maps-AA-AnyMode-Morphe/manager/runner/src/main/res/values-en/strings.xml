@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="runner_channel">Patching progress</string>
+    <string name="runner_running">Patching Maps</string>
+    <string name="runner_loading">Checking the file</string>
+    <string name="runner_merging">Merging the package</string>
+    <string name="runner_patching">Applying patches (%1$d/%2$d)</string>
+    <string name="runner_writing">Writing the package</string>
+    <string name="runner_signing">Signing</string>
+    <string name="runner_cancel">Cancel</string>
+    <string name="runner_done">Patched. Tap to go back to the app and install it</string>
+    <string name="runner_failed">Patching failed. Tap to see why</string>
+
+    <string name="runner_fail_unreadable">This file is not a complete APK or APKM. Download it again.</string>
+    <string name="runner_fail_not_maps">This file is not Google Maps (%1$s).</string>
+    <string name="runner_fail_not_google">This file is not signed by Google. It may have been changed or damaged.</string>
+    <string name="runner_fail_version">Maps %1$s is not supported. Use %2$s.</string>
+    <string name="runner_fail_parts">The file lacks parts this phone needs (%1$s). Download the complete APKM.</string>
+    <string name="runner_fail_bundle">The patches in this app are damaged. Install the app again.</string>
+    <string name="runner_fail_key">The signing key cannot be read. Import your backup of it. The key file was left as it is.</string>
+    <string name="runner_fail_space">Not enough storage. About %1$s MB more is needed.</string>
+    <string name="runner_fail_patch">Patching failed: %1$s</string>
+    <string name="runner_fail_heap">Patching ran out of memory. This phone may allow apps too little of it. Please share the log.</string>
+    <string name="runner_fail_low_memory">Android stopped patching to free memory. Close other apps and try again.</string>
+    <string name="runner_fail_killed">Android stopped patching. Try again.</string>
+    <string name="runner_fail_crashed">Patching crashed. Share the log so the cause can be found.</string>
+    <string name="runner_fail_start">Android did not allow patching to start. Go back to the app and try again.</string>
+</resources>

@@ -9,9 +9,6 @@ export type EmbeddingField = 'summary' | 'condition';
 
 export const EMBEDDING_SCHEMA_VERSION = 2;
 
-const summaryText = (entry: LoreEntry, level: 'full' | 'compact' | 'micro') =>
-  summaryAt(entry.summary, level);
-
 const joined = (value: Array<string> | undefined) => (value || []).join(' ');
 
 function squeeze(parts: Array<string | undefined>): string {
@@ -74,9 +71,9 @@ function timelineEmbeddingText(entry: LoreEntry): string {
     joined(entry.locations),
     entry.relativeTimeHint,
     entry.embed_text || '',
-    summaryText(entry, 'full'),
-    summaryText(entry, 'compact'),
-    summaryText(entry, 'micro'),
+    summaryAt(entry.summary, 'full'),
+    summaryAt(entry.summary, 'compact'),
+    summaryAt(entry.summary, 'micro'),
   ]);
 }
 
@@ -117,9 +114,9 @@ export function buildEmbeddingText(entry: LoreEntry, field: EmbeddingField = 'su
     flattenCallState(entry),
     timeline,
     events,
-    summaryText(entry, 'full'),
-    summaryText(entry, 'compact'),
-    summaryText(entry, 'micro'),
+    summaryAt(entry.summary, 'full'),
+    summaryAt(entry.summary, 'compact'),
+    summaryAt(entry.summary, 'micro'),
   ]);
 }
 
