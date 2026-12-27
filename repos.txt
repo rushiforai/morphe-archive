@@ -38,6 +38,7 @@ AbShaheen184/CinemaHQ-Morphe_Patches
 AbShaheen184/Media-Patches
 adderalladmiral/psychonaut-journal-patches
 adderalladmiral/psychonaut-wiki-journal-patches
+Adebiisi/morphe-patches
 Adiker/reddit-client-patches
 Adish08/morphe-patches
 Adrianoowo/morphe-patches
@@ -255,6 +256,7 @@ ComoEstaisAmigos/ck-zombies-morphe-patches
 ComoEstaisAmigos/morphe-patches
 contactjayclatty/tracket-patches
 Cookiemonster75/itvx-morphe-patch
+Cookiemonster75/morphe-androidtv-patches-cookie
 cosm1c-matcha/hris-apn
 CozyCode890/HoiTruyenChu-patches
 crimera/piko
@@ -708,6 +710,7 @@ madhu-gowda6/atharv-patches
 madushas/morphe-patches-custom
 madushas/pdb_patch
 madushas/tele_web_patch
+mahfujarr/morphe-google-photos
 mahirsn/mahirsn-patches
 Makroselo/itu-mobil-morphe-patches
 mandy54994/morphe-patches
@@ -919,6 +922,7 @@ rafag00/morphe-patches
 rahaaatul/morphe-patches
 rahmanjimmy504-code/BitLife-Morphe-Patches
 rahmanjimmy504-code/Vector-Morphe-Patches
+rahmanjimmy504-code/WorldBox-Morphe-Patches
 rahul9999xda/morphe-patches
 rahul9999xda/telegram-morphe-patches
 RainbowGravity/firefox-accent-patches
@@ -1062,6 +1066,7 @@ ShubhamJ010/gboard-clipboard-history
 ShuhaibNC/morphe-patches
 shuili1013/GoogleMap-Morphe
 shuili1013/Maps-AA-AnyMode-Morphe
+shuili1013/Pamogug
 sillyredsoup/reddit-morphe-patches
 SimpleDevPerson/oto-patches
 sircoderin/morphe-patches
@@ -1128,6 +1133,7 @@ t1224-dev/twitcasting-patches
 TabbyEgg/tabby-patches
 tachibana-shin/morphe-patches
 tadikwa/google-clock-morphe-patches
+taee0/ForgePatches
 TahmidSummy/proxy-patches
 tdortman/morphe-patches
 tedcook94/pebble-patches
@@ -1145,6 +1151,7 @@ theodotdot/niagara-left-patches
 theol-git/morphe-patches
 TheRealCrazyfuy/abeja-morphe-patches
 TheRealSkywarp/morphe-patches
+theshoqanebi/morphi-patches
 TheSilencer97/custom-patches
 Thewanwan/bestapp
 thititongumpun/c5-patches
@@ -1236,6 +1243,7 @@ way-lo/waylo-patches
 wchill/anddea-rvx-morphed
 wchill/patcheddit
 wchill/rvx-morphed
+wckdg/CarOBDplay
 weird-aftertaste/quetta-privacy-patches
 wertos97/morphe-patches
 whylegit/KLTV-Patches

@@ -4563,22 +4563,6 @@
                 "updatedAt": 1794516550200
             },
             {
-                "name": "nai64extrapatches",
-                "source": "https://gitlab.com/kmru/nai64extrapatches/-/raw/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 696,
-                "createdAt": 1794516554418,
-                "updatedAt": 1794516554418
-            },
-            {
-                "name": "nai64patches",
-                "source": "https://gitlab.com/kmru/nai64patches/-/raw/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 697,
-                "createdAt": 1794516554709,
-                "updatedAt": 1794516554709
-            },
-            {
                 "name": "gvoice-patches",
                 "source": "https://raw.githubusercontent.com/abegumbo-ui/gvoice-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6217,14 +6201,6 @@
                 "sortOrder": 921,
                 "createdAt": 1795849419972,
                 "updatedAt": 1795849419972
-            },
-            {
-                "name": "gearhead-patches",
-                "source": "https://raw.githubusercontent.com/ccloud-admin/gearhead-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 922,
-                "createdAt": 1795849420247,
-                "updatedAt": 1795849420247
             },
             {
                 "name": "anhpan-patches",
@@ -8659,14 +8635,6 @@
                 "updatedAt": 1798089161427
             },
             {
-                "name": "rea-morphe-patches",
-                "source": "https://raw.githubusercontent.com/initguru/rea-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1248,
-                "createdAt": 1798089163271,
-                "updatedAt": 1798089163271
-            },
-            {
                 "name": "TermuxPatches",
                 "source": "https://raw.githubusercontent.com/ivanniks-sudo/TermuxPatches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8923,14 +8891,6 @@
                 "updatedAt": 1798262332905
             },
             {
-                "name": "nuvio-in-youtube",
-                "source": "https://raw.githubusercontent.com/Rashedul0103/nuvio-in-youtube/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1282,
-                "createdAt": 1798262335131,
-                "updatedAt": 1798262335131
-            },
-            {
                 "name": "antigravity-microg-patches",
                 "source": "https://raw.githubusercontent.com/ryuya0124/antigravity-microg-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8985,6 +8945,86 @@
                 "sortOrder": 1289,
                 "createdAt": 1798262339547,
                 "updatedAt": 1798262339547
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/Adebiisi/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1290,
+                "createdAt": 1798346887360,
+                "updatedAt": 1798346887360
+            },
+            {
+                "name": "x-shim",
+                "source": "https://raw.githubusercontent.com/Capricornus007/x-shim/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1291,
+                "createdAt": 1798346889678,
+                "updatedAt": 1798346889678
+            },
+            {
+                "name": "morphe-androidtv-patches-cookie",
+                "source": "https://raw.githubusercontent.com/Cookiemonster75/morphe-androidtv-patches-cookie/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1292,
+                "createdAt": 1798346890606,
+                "updatedAt": 1798346890606
+            },
+            {
+                "name": "gboard-voice-patches",
+                "source": "https://raw.githubusercontent.com/ElectroUndead/gboard-voice-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1293,
+                "createdAt": 1798346891505,
+                "updatedAt": 1798346891505
+            },
+            {
+                "name": "morphe-google-photos",
+                "source": "https://raw.githubusercontent.com/mahfujarr/morphe-google-photos/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1294,
+                "createdAt": 1798346898253,
+                "updatedAt": 1798346898253
+            },
+            {
+                "name": "WorldBox-Morphe-Patches",
+                "source": "https://raw.githubusercontent.com/rahmanjimmy504-code/WorldBox-Morphe-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1295,
+                "createdAt": 1798346900273,
+                "updatedAt": 1798346900273
+            },
+            {
+                "name": "Pamogug",
+                "source": "https://raw.githubusercontent.com/shuili1013/Pamogug/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1296,
+                "createdAt": 1798346901416,
+                "updatedAt": 1798346901416
+            },
+            {
+                "name": "ForgePatches",
+                "source": "https://raw.githubusercontent.com/taee0/ForgePatches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1297,
+                "createdAt": 1798346902384,
+                "updatedAt": 1798346902384
+            },
+            {
+                "name": "morphi-patches",
+                "source": "https://raw.githubusercontent.com/theshoqanebi/morphi-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1298,
+                "createdAt": 1798346902838,
+                "updatedAt": 1798346902838
+            },
+            {
+                "name": "CarOBDplay",
+                "source": "https://raw.githubusercontent.com/wckdg/CarOBDplay/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1299,
+                "createdAt": 1798346904153,
+                "updatedAt": 1798346904153
             }
         ]
     }
