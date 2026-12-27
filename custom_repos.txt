@@ -4,3 +4,5 @@
 hxreborn/hxreborn-tiktok-patches
 gitlab.com/kmru/nai64patches
 gitlab.com/kmru/nai64extrapatches
+mjyoke1111/x-enhanced
+mjyoke1111/mjyoke-morphe-patches
