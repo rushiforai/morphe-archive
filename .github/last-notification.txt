@@ -1,9 +1,8 @@
-# Repos reported by the last notification (8)
-Adebiisi/morphe-patches
-Capricornus007/x-shim
-Cookiemonster75/morphe-androidtv-patches-cookie
-ElectroUndead/gboard-voice-patches
-mahfujarr/morphe-google-photos
-rahmanjimmy504-code/WorldBox-Morphe-Patches
-taee0/ForgePatches
-wckdg/CarOBDplay
+# Repos reported by the last notification (7)
+Daaarlis/Arcgon-Morphe
+Schweitzerle/schweizerle-studio
+SirKimochi/StressFreeX
+betterclient/my-morphe-patches
+lazargugleta/stremio-skip-intro
+longhangoc/yoosee-morphe-patches
+yelloduxx/duxxed-patches
