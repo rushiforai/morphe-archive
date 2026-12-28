@@ -795,14 +795,6 @@
                 "updatedAt": 1785034851561
             },
             {
-                "name": "morphe-patches-yavot",
-                "source": "https://raw.githubusercontent.com/MarcaDian/morphe-patches-yavot/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 105,
-                "createdAt": 1785034851803,
-                "updatedAt": 1785034851803
-            },
-            {
                 "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/andrewliang25/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8243,14 +8235,6 @@
                 "updatedAt": 1797827704354
             },
             {
-                "name": "vbook-patche",
-                "source": "https://raw.githubusercontent.com/HaoDH/vbook-patche/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1196,
-                "createdAt": 1797827705114,
-                "updatedAt": 1797827705114
-            },
-            {
                 "name": "bestest-patches",
                 "source": "https://raw.githubusercontent.com/HelioFloxZ/bestest-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8859,14 +8843,6 @@
                 "updatedAt": 1798262319166
             },
             {
-                "name": "snapchat",
-                "source": "https://raw.githubusercontent.com/caltcoder/snapchat/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1278,
-                "createdAt": 1798262320288,
-                "updatedAt": 1798262320288
-            },
-            {
                 "name": "PatchCore-Patches",
                 "source": "https://raw.githubusercontent.com/ItsArhamRiaz/PatchCore-Patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -9025,6 +9001,62 @@
                 "sortOrder": 1299,
                 "createdAt": 1798346904153,
                 "updatedAt": 1798346904153
+            },
+            {
+                "name": "Arcgon-Morphe",
+                "source": "https://raw.githubusercontent.com/Daaarlis/Arcgon-Morphe/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1300,
+                "createdAt": 1798435279311,
+                "updatedAt": 1798435279311
+            },
+            {
+                "name": "schweizerle-studio",
+                "source": "https://raw.githubusercontent.com/Schweitzerle/schweizerle-studio/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1301,
+                "createdAt": 1798435302200,
+                "updatedAt": 1798435302200
+            },
+            {
+                "name": "StressFreeX",
+                "source": "https://raw.githubusercontent.com/SirKimochi/StressFreeX/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1302,
+                "createdAt": 1798435303075,
+                "updatedAt": 1798435303075
+            },
+            {
+                "name": "my-morphe-patches",
+                "source": "https://raw.githubusercontent.com/betterclient/my-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1303,
+                "createdAt": 1798435312451,
+                "updatedAt": 1798435312451
+            },
+            {
+                "name": "stremio-skip-intro",
+                "source": "https://raw.githubusercontent.com/lazargugleta/stremio-skip-intro/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1304,
+                "createdAt": 1798435340054,
+                "updatedAt": 1798435340054
+            },
+            {
+                "name": "yoosee-morphe-patches",
+                "source": "https://raw.githubusercontent.com/longhangoc/yoosee-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1305,
+                "createdAt": 1798435341941,
+                "updatedAt": 1798435341941
+            },
+            {
+                "name": "duxxed-patches",
+                "source": "https://raw.githubusercontent.com/yelloduxx/duxxed-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1306,
+                "createdAt": 1798435358051,
+                "updatedAt": 1798435358051
             }
         ]
     }
